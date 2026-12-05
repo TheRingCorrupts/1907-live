@@ -27,6 +27,7 @@ jobs:
           python3 scripts/test_news_classifier.py
           python3 scripts/test_news_filters.py
           python3 scripts/test_broadcast_rights.py
+          python3 scripts/test_football_zones.py
           python3 scripts/test_preview_markup.py
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -61,13 +62,13 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          LABEL="$VERSION-alpha.3"
+          LABEL="$VERSION-alpha.4"
           TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.0 Alpha 3: preserve multi-feed news tags, improve regional broadcaster matching and remove subscription preferences." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.0 Alpha 4: semantic result colours, equal-height home summary cards and provisional qualification zones." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'
