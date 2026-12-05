@@ -621,16 +621,26 @@
       "titleIT": "Coppa Italia: il Como eliminato dalla Cremonese",
       "date": "2026-12-02",
       "url": "https://comofootball.com/en/como-1907-cremonese-0-2-match-report-coppa-italia/",
-      "urlIT": "https://www.comofootball.com/como-1907-cremonese-0-2-match-report-coppa-italia/"
+      "urlIT": "https://www.comofootball.com/como-1907-cremonese-0-2-match-report-coppa-italia/",
+      "summary": "Como were eliminated from the Coppa Italia after a 2–0 home defeat to Cremonese in the round of 16 on 2 December.",
+      "summaryIT": "Il Como è stato eliminato dalla Coppa Italia dopo la sconfitta interna per 0–2 contro la Cremonese negli ottavi di finale del 2 dicembre.",
+      "opponent": "Cremonese",
+      "publisher": "Como 1907",
+      "credit": "1907 Live"
     },
     {
       "id": "cup-preview",
       "category": "Football",
-      "title": "Como–Cremonese: the cup preview",
-      "titleIT": "Como–Cremonese: la presentazione della partita",
+      "title": "Como–Cremonese: cup match information",
+      "titleIT": "Como–Cremonese: informazioni sulla partita",
       "date": "2026-12-02",
-      "url": "https://comofootball.com/en/match-preview-coppa-italia-frecciarossa-como-1907-cremonese/",
-      "urlIT": "https://comofootball.com/match-preview-coppa-italia-frecciarossa-como-1907-cremonese/"
+      "url": "https://comofootball.com/en/como-1907-vs-cremonese-coppa-italia-frecciarossa-round-of-16-ticket-sales-information/",
+      "urlIT": "https://comofootball.com/en/como-1907-vs-cremonese-coppa-italia-frecciarossa-round-of-16-ticket-sales-information/",
+      "summary": "Como hosted Cremonese at the Sinigaglia on 2 December in the Coppa Italia round of 16. The match was scheduled for 21:00 CET.",
+      "summaryIT": "Il Como ha ospitato la Cremonese al Sinigaglia il 2 dicembre per gli ottavi di Coppa Italia. Il calcio d’inizio era previsto alle 21:00.",
+      "opponent": "Cremonese",
+      "publisher": "Como 1907",
+      "credit": "1907 Live"
     },
     {
       "id": "bologna-ticket",
@@ -638,8 +648,13 @@
       "title": "Bologna home match: ticket information",
       "titleIT": "Como–Bologna: informazioni sui biglietti",
       "date": "2026-11-19",
-      "url": "https://www.comofootball.com/como-1907-bologna-info-e-modalita-di-vendita/",
-      "urlIT": "https://www.comofootball.com/como-1907-bologna-info-e-modalita-di-vendita/"
+      "url": "https://comofootball.com/en/como-1907-vs-bologna-ticket-sales-information/",
+      "urlIT": "https://comofootball.com/en/como-1907-vs-bologna-ticket-sales-information/",
+      "summary": "General sale for the home sectors began on 19 November at 15:00 CET. Como host Bologna at the Sinigaglia on 12 December at 20:45 CET. The club's announcement also lists territorial restrictions and accessible ticketing information.",
+      "summaryIT": "La vendita libera dei settori di casa è iniziata il 19 novembre alle 15:00. Como–Bologna è in programma al Sinigaglia il 12 dicembre alle 20:45. Il comunicato del club indica anche le restrizioni territoriali e le modalità di acquisto per i tifosi con disabilità.",
+      "opponent": "Bologna",
+      "publisher": "Como 1907",
+      "credit": "1907 Live"
     }
   ],
   "standing": {
@@ -1116,7 +1131,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 4,
+  "revision": 5,
   "leagueTable": [
     {
       "position": 1,
