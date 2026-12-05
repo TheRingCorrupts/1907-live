@@ -1299,7 +1299,7 @@ struct LeagueTableView: View {
                 LeagueZoneLabel(zone:zone,lang:lang)
             }
             if !champions && !women {
-                Text(Words.get("Standard qualification zones; cup results and UEFA extra places may change them.","Zone di qualificazione standard; la Coppa Italia e i posti UEFA aggiuntivi possono modificarle.",lang)).font(.caption2).foregroundStyle(.secondary)
+                Text(Words.get("Projected zones: assumes the Coppa Italia winner finishes in the top five. Extra UEFA places or cup results may change them.","Zone previste: si presume che la vincitrice della Coppa Italia arrivi tra le prime cinque. I posti UEFA aggiuntivi o i risultati di coppa possono modificarle.",lang)).font(.caption2).foregroundStyle(.secondary)
             }
         }
     }
@@ -1618,6 +1618,7 @@ struct NewsView: View {
     var body: some View {
         let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang).filter { HeritageNews.includes($0,women:women) }
         let categories=NewsCategory.all.filter{$0 != "Women" || women}
+        let categoryCounts=Dictionary(uniqueKeysWithValues:categories.map { category in (category,articles.filter{HeritageNews.matches($0,category:category)}.count) })
         let tagged=articles.filter{HeritageNews.matches($0,category:filter)}
         let sourceCounts=tagged.reduce(into:[String:Int]()) {counts,article in
             for source in HeritageNews.sourceNames(article) {counts[source,default:0]+=1}
@@ -1645,7 +1646,7 @@ struct NewsView: View {
                 }
             }.padding(12)
                 .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-            DisclosureGroup(Words.get("Feed status","Stato delle notizie",lang)) {
+            DisclosureGroup {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(Words.get("News feed", "Notizie", lang)).font(.headline)
@@ -1674,20 +1675,30 @@ struct NewsView: View {
                     }
                     Text(Words.get("Headlines may be translated on-device. Original articles stay unchanged. Transfer reports may be unconfirmed.", "I titoli possono essere tradotti sul dispositivo. Gli articoli originali restano invariati. Le notizie di mercato potrebbero non essere confermate.", lang)).font(.caption2).foregroundStyle(.secondary)
                 }
+            } label: {
+                HStack(spacing:8) {
+                    Label(Words.get("Feed status","Stato delle notizie",lang),systemImage:"dot.radiowaves.left.and.right")
+                    if newsStore.loading {ProgressView().controlSize(.small)}
+                }.font(.subheadline.weight(.medium))
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(categories, id: \.self) { category in
                         Button { filter = category; publisher = "All" } label: {
-                            Text(NewsCategory.label(category, language: lang)+" · "+String(articles.filter{HeritageNews.matches($0,category:category)}.count)).font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12).padding(.vertical, 9)
-                                .background(filter == category ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1), in: Capsule())
-                        }.buttonStyle(.plain)
+                            HStack(spacing:6) {
+                                Image(systemName:NewsSymbols.icon(category)).font(.caption.weight(.medium)).accessibilityHidden(true)
+                                Text(NewsCategory.label(category,language:lang)).font(.caption.weight(.semibold))
+                                Text(String(categoryCounts[category] ?? 0)).font(.caption2.monospacedDigit()).foregroundStyle(filter == category ? Color.accentColor : .secondary)
+                            }.padding(.horizontal,12).padding(.vertical,10)
+                                .foregroundStyle(filter == category ? Color.accentColor : .primary)
+                                .background(filter == category ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08),in:Capsule())
+                                .fixedSize(horizontal:true,vertical:false)
+                        }.buttonStyle(.plain).accessibilityAddTraits(filter == category ? [.isSelected] : [])
                     }
                 }
             }
             HStack {
-                Text(Words.get("Source", "Fonte", lang)).font(.subheadline.weight(.semibold))
+                Label(Words.get("Source", "Fonte", lang),systemImage:"newspaper").font(.subheadline.weight(.semibold))
                 Spacer()
                 Picker(Words.get("Source", "Fonte", lang), selection: Binding(get:{effectivePublisher},set:{publisher=$0})) {
                     Text(Words.get("All sources", "Tutte le fonti", lang)).tag("All")
@@ -1697,8 +1708,12 @@ struct NewsView: View {
             if filter == "Tickets" {
                 Surface {
                     VStack(alignment: .leading, spacing: 10) {
-                        Link(Words.get("Official ticket shop", "Biglietteria ufficiale", lang), destination: URL(string:"https://tickets.comofootball.com/")!)
-                        Link(Words.get("Accessible tickets", "Biglietti accessibili", lang), destination: URL(string:lang == "it" ? "https://comofootball.com/accrediti-persone-con-disabilita/" : "https://comofootball.com/en/disabled-fans/")!)
+                        Link(destination:URL(string:"https://tickets.comofootball.com/")!) {
+                            Label(Words.get("Official ticket shop","Biglietteria ufficiale",lang),systemImage:"ticket")
+                        }
+                        Link(destination:URL(string:lang == "it" ? "https://comofootball.com/accrediti-persone-con-disabilita/" : "https://comofootball.com/en/disabled-fans/")!) {
+                            Label(Words.get("Accessible tickets","Biglietti accessibili",lang),systemImage:"figure.roll")
+                        }
                     }
                 }
             }
@@ -1714,7 +1729,7 @@ struct NewsView: View {
             }
             if let first=visible.first {ArticleRow(article:first,featured:true)}
             ForEach(Array(visible.dropFirst())) { article in Divider();ArticleRow(article:article) }
-            DisclosureGroup(Words.get("Source directory","Elenco delle fonti",lang)) {
+            DisclosureGroup {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(Words.get("Feed totals across all categories","Totali delle fonti per tutte le categorie",lang)).font(.caption2).foregroundStyle(.secondary)
                     ForEach(newsStore.directory) { source in
@@ -1729,6 +1744,8 @@ struct NewsView: View {
                         }
                     }
                 }
+            } label: {
+                Label(Words.get("Source directory","Elenco delle fonti",lang),systemImage:"list.bullet.rectangle").font(.subheadline.weight(.medium))
             }
         }.toolbar(.hidden,for:.navigationBar).scrollDismissesKeyboard(.interactively)
         .onChange(of:women){_,_ in filter="All";publisher="All"}
@@ -1865,7 +1882,7 @@ struct MoreView: View {
                 DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.3.0")
+                LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")

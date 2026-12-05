@@ -55,20 +55,20 @@ jobs:
           name: 1907-Live-unsigned-IPA
           path: ${{ runner.temp }}/ipa/1907-Live.ipa
           if-no-files-found: error
-      - name: Publish alpha and update source
+      - name: Publish version and update source
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          LABEL="$VERSION-alpha.4"
+          LABEL="$VERSION"
           TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.0 Alpha 4: semantic result colours, equal-height home summary cards and provisional qualification zones." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.1: news category and source icons, projected European qualification zones, and interface refinements. Preview release for device testing." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

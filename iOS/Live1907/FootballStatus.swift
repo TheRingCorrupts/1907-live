@@ -1,7 +1,8 @@
 import SwiftUI
 
-// Standard domestic league zones, not a guarantee of UEFA qualification.
-// Extra UEFA performance spots and cup-winner redistribution are not assumed.
+// Projected domestic league zones, not a guarantee of UEFA qualification.
+// Men's projection assumes the cup winner already occupies a top-five place.
+// Extra UEFA performance spots are not assumed.
 enum FootballZone:String,CaseIterable {
     case champions,europa,conference,womenChampions,relegation,roundOf16,playoff,eliminated
     static func domestic(_ position:Int,women:Bool)->FootballZone? {
@@ -10,8 +11,8 @@ enum FootballZone:String,CaseIterable {
         }
         switch position {
         case 1...4:return .champions
-        case 5:return .europa
-        case 6:return .conference
+        case 5...6:return .europa
+        case 7:return .conference
         case 18...20:return .relegation
         default:return nil
         }
@@ -79,12 +80,12 @@ struct StatusSurface<Content:View>:View {
         content.padding(14)
             .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
             .background(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:9))
-            .background(accent?.opacity(0.06) ?? .clear,in:RoundedRectangle(cornerRadius:9))
+            .overlay { RoundedRectangle(cornerRadius:9).fill(accent?.opacity(0.045) ?? .clear).allowsHitTesting(false) }
             .overlay(alignment:.topLeading) {
                 if let accent {
                     RoundedRectangle(cornerRadius:1).fill(accent).frame(width:28,height:2).padding(.leading,14).padding(.top,1)
                 }
             }
-            .overlay {RoundedRectangle(cornerRadius:9).strokeBorder(accent?.opacity(0.26) ?? Color.primary.opacity(0.075),lineWidth:1)}
+            .overlay {RoundedRectangle(cornerRadius:9).strokeBorder(accent?.opacity(0.26) ?? Color.primary.opacity(0.075),lineWidth:1).allowsHitTesting(false)}
     }
 }

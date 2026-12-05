@@ -5,7 +5,7 @@ src=(root/"iOS/Live1907/FootballStatus.swift").read_text()
 zones=src[src.index("enum FootballZone:"):src.index("extension FootballZone")]
 cases=r'''
 for position in 1...20 {
-    let expected:FootballZone? = position<=4 ? .champions : position==5 ? .europa : position==6 ? .conference : position>=18 ? .relegation : nil
+    let expected:FootballZone? = position<=4 ? .champions : position<=6 ? .europa : position==7 ? .conference : position>=18 ? .relegation : nil
     precondition(FootballZone.domestic(position,women:false)==expected)
 }
 for position in 1...12 {
