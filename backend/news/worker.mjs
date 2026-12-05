@@ -44,37 +44,82 @@ export function normalize(xml,source,now=Date.now()){
  }
  return out;
 }
-async function bounded(url,max,timeout=9000){
- const response=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(timeout),headers:{Accept:"application/rss+xml, application/atom+xml, application/json, application/xml, text/xml"}});
- if(!response.ok||!response.body)throw Error("HTTP "+response.status);
- const reader=response.body.getReader(), chunks=[];let total=0;
- try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max)throw Error("Too large");chunks.push(value);}}
- finally{await reader.cancel().catch(()=>{});}
- const bytes=new Uint8Array(total);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
- return new TextDecoder().decode(bytes);
+// Use a single timeout for the response and its body; no unbounded downloads.
+async function bounded(url,max,timeout=9000,fetcher=fetch){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeout);
+ let reader;
+ try{
+   const response=await fetcher(url,{redirect:"error",signal:controller.signal,headers:{Accept:url===CONFIG?"application/json, text/plain;q=0.9":"application/rss+xml, application/atom+xml, application/xml, text/xml"}});
+   if(!response.ok)throw Object.assign(new Error("Upstream HTTP"),{code:"upstream_http",status:response.status});
+   if(!response.body)throw Object.assign(new Error("Missing body"),{code:"empty_response"});
+   reader=response.body.getReader();
+   const chunks=[];let total=0;
+   for(;;){
+     const {done,value}=await reader.read();
+     if(done){reader.releaseLock();reader=undefined;break;}
+     total+=value.length;
+     if(total>max)throw Object.assign(new Error("Too large"),{code:"response_too_large"});
+     chunks.push(value);
+   }
+   const bytes=new Uint8Array(total);let offset=0;
+   for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
+   return new TextDecoder().decode(bytes).replace(/^\uFEFF/,"");
+ }finally{
+   clearTimeout(timer);
+   if(reader){try{await reader.cancel();}catch{}}
+ }
 }
-export default {async fetch(request,env,ctx){
+function configError(error){
+ if(error?.code==="upstream_http")return "github_http_"+error.status;
+ if(error?.code==="response_too_large")return "github_response_too_large";
+ if(error?.code==="empty_response")return "github_empty_response";
+ if(error?.name==="AbortError"||error?.name==="TimeoutError")return "github_timeout";
+ if(error instanceof SyntaxError)return "github_invalid_json";
+ if(error?.code==="invalid_manifest")return "github_invalid_manifest";
+ return "github_fetch_failed";
+}
+export async function handle(request,ctx={},deps={}){
  const url=new URL(request.url);
  const path=url.pathname.replace(/\/+$/,"")||"/";
+ const json=(body,status=200,cacheControl="no-store")=>Response.json(body,{status,headers:{"Cache-Control":cacheControl,"X-Content-Type-Options":"nosniff"}});
  if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers:{Allow:"GET","Cache-Control":"no-store"}});
- if(path==="/"||path==="/health"){
-   return Response.json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news"},{headers:{"Cache-Control":"no-store"}});
- }
- if(path!=="/news")return Response.json({error:"Not found",path,available:["/health","/news"]},{status:404,headers:{"Cache-Control":"no-store"}});
+ if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:2});
+ if(path!=="/news")return json({error:"Not found",path,available:["/health","/news"]},404);
+ const fetcher=deps.fetcher??fetch;
+ let cache;
+ try{cache=deps.cache??globalThis.caches?.default;}catch{}
  const key=new Request(url.origin+"/news");
- const cache=caches.default;
- const cached=await cache.match(key);if(cached)return cached;
+ if(cache){try{const cached=await cache.match(key);if(cached)return cached;}catch{ /* Cache is optional. */ }}
+ let config;
  try{
-   const config=JSON.parse(await bounded(CONFIG,150000));
-   if(config.schema!==1||!Array.isArray(config.sources))throw Error("Bad config");
-   const sources=config.sources.filter(s=>s.serverEnabled===true&&s.feed&&valid(s.feed,s)).slice(0,12);
-   const results=await Promise.all(sources.map(async s=>{try{return {source:s.name,articles:normalize(await bounded(s.feed,2000000),s)};}catch{return null;}}));
-   const good=results.filter(Boolean);
-   if(sources.length && !good.length)return Response.json({error:"All enabled sources unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
-   const map=new Map();
-   for(const r of good)for(const a of r.articles)if(!map.has(a.id))map.set(a.id,a);
-   const articles=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,250);
-   const response=Response.json({schema:1,activeSources:good.map(r=>r.source),enabledSources:sources.length,failedSources:sources.length-good.length,articles,checkedAt:new Date().toISOString()},{headers:{"Cache-Control":"public,max-age=600","X-Content-Type-Options":"nosniff"}});
-   ctx.waitUntil(cache.put(key,response.clone()));return response;
- }catch{return Response.json({error:"News temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});}
-}};
+   config=JSON.parse(await bounded(CONFIG,150000,9000,fetcher));
+   if(config.schema!==1||!Array.isArray(config.sources))throw Object.assign(new Error("Bad manifest"),{code:"invalid_manifest"});
+ }catch(error){
+   // Fail closed on publisher permissions; do not activate any source using stale config.
+   // Return a decodable, empty envelope so the iOS app can continue its direct RSS fallback.
+   const reason=configError(error);
+   console.warn("1907-live-news config:",reason);
+   return json({schema:1,activeSources:[],enabledSources:0,failedSources:0,articles:[],checkedAt:new Date().toISOString(),status:"degraded",configStatus:reason});
+ }
+ const sources=config.sources.filter(s=>s&&s.serverEnabled===true&&s.feed&&valid(s.feed,s)).slice(0,12);
+ const results=await Promise.all(sources.map(async s=>{
+   try{return {source:s.name,articles:normalize(await bounded(s.feed,2000000,9000,fetcher),s)};}
+   catch{return null;}
+ }));
+ const good=results.filter(Boolean);
+ const map=new Map();
+ for(const r of good)for(const a of r.articles)if(!map.has(a.id))map.set(a.id,a);
+ const articles=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,250);
+ const status=sources.length===0?"not_configured":good.length===0?"degraded":good.length<sources.length?"partial":"ok";
+ const response=json({schema:1,activeSources:good.map(r=>r.source),enabledSources:sources.length,failedSources:sources.length-good.length,articles,checkedAt:new Date().toISOString(),status,configStatus:"ok"},200,status==="ok"||status==="not_configured"?"public,max-age=300":"no-store");
+ if(cache&&(status==="ok"||status==="not_configured")){
+   try{
+     const write=Promise.resolve(cache.put(key,response.clone())).catch(()=>{});
+     if(typeof ctx.waitUntil==="function")ctx.waitUntil(write);
+     else await write;
+   }catch{ /* Cache write failure must not break the response. */ }
+ }
+ return response;
+}
+export default {fetch(request,env,ctx){return handle(request,ctx);}};

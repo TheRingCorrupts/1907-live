@@ -11,3 +11,6 @@ The Worker collects on demand, caches successful responses at the edge for ten m
 
 ## Setup checklist
 In Workers & Pages → Create application → GitHub select `TheRingCorrupts/1907-live`, project name `1907-live-news`, production branch `main`, root directory `backend/news`, build command `npm test` (after dependency installation), deploy command `npx wrangler deploy`. If the UI does not auto-install dependencies use `npm install --ignore-scripts && npm test` as build command. Set build watch paths to `backend/news/**` if available. No secrets or KV bindings. Verify `/health` returns `service: 1907-live-news` and `/news` returns schema 1. Do not edit the existing football Worker.
+
+## Endpoint diagnostics
+`/health` identifies the deployed Worker revision. `/news` reports `configStatus` (`ok` or a sanitized GitHub retrieval error code) and `status` (`not_configured`, `ok`, `partial`, or `degraded`). A config failure returns an empty schema-compatible envelope, is not cached, and never enables publishers. The app falls back to direct RSS. A cache outage does not block the endpoint. Test the actual HTTP handler with `npm test`.
