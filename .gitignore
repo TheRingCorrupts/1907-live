@@ -1,0 +1,5 @@
+iOS/*.xcodeproj/
+DerivedData/
+.DS_Store
+*.ipa
+*.xcuserstate
