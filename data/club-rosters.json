@@ -1,0 +1,487 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "menChecked": "2026-12-05",
+  "womenChecked": "2026-12-05",
+  "men": [
+    {
+      "number": 1,
+      "name": "Jean Butez",
+      "position": "Goalkeepers",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165860126_1790165758952-butez.jpg",
+      "profile": {
+        "nationality": "France",
+        "sourceURL": "https://comofootball.com/en/player/jean-butez/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 22,
+      "name": "Mauro Vigorito",
+      "position": "Goalkeepers",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165462713_1790165381138-vigorito.jpg",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/player/mauro-vigorito/",
+        "sourceAge": "1 month"
+      }
+    },
+    {
+      "number": 97,
+      "name": "Robert Sánchez",
+      "position": "Goalkeepers",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790250540733_1790250429443-sanchez.jpg",
+      "profile": {
+        "nationality": "Spain",
+        "sourceURL": "https://comofootball.com/en/player/robert-sanchez/"
+      }
+    },
+    {
+      "number": 53,
+      "name": "Willy Kambwala",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164138148_1790163953917-kambwala.jpg",
+      "profile": {
+        "nationality": "France / DR Congo",
+        "sourceURL": "https://comofootball.com/en/player/willy-kambwala/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 99,
+      "name": "Trevoh Chalobah",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164265802_1790164176194-chalobah.jpg",
+      "profile": {
+        "nationality": "England",
+        "sourceURL": "https://comofootball.com/en/player/trevoh-chalobah/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 27,
+      "name": "Yan Couto",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790241780805_1790166461773-couto.jpg",
+      "profile": {
+        "nationality": "Brazil",
+        "sourceURL": "https://comofootball.com/en/player/yan-couto/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 16,
+      "name": "Kaiki Bruno",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165821006_1790165696916-kaiki.jpg",
+      "profile": {
+        "nationality": "Brazil",
+        "sourceURL": "https://comofootball.com/en/player/kaiki-bruno/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 4,
+      "name": "Jacobo Ramón",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166179960_1790166056247-ramon.jpg",
+      "profile": {
+        "nationality": "Spain",
+        "sourceURL": "https://comofootball.com/en/player/jacobo-ramon/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 3,
+      "name": "Álex Valle",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790242017982_1790241750008-valle.jpg",
+      "profile": {
+        "nationality": "Spain",
+        "sourceURL": "https://comofootball.com/en/player/alex-valle/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 28,
+      "name": "Ivan Smolčić",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166200904_1790166082390-smolcic.jpg",
+      "profile": {
+        "nationality": "Croatia",
+        "sourceURL": "https://comofootball.com/en/player/ivan-smolcic/",
+        "sourceAge": "1 month"
+      }
+    },
+    {
+      "number": 2,
+      "name": "Marc Oliver Kempf",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165615380_1790165524987-kempf.jpg",
+      "profile": {
+        "nationality": "Germany",
+        "sourceURL": "https://comofootball.com/en/player/marc-oliver-kempf/",
+        "sourceAge": "3 months"
+      }
+    },
+    {
+      "number": 18,
+      "name": "Edoardo Goldaniga",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166220193_1790166151359-goldaniga.jpg",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/player/edoardo-goldaniga/",
+        "sourceAge": "3 weeks"
+      }
+    },
+    {
+      "number": 13,
+      "name": "Alberto Dossena",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166333279_1790166237570-dossena.jpg",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/player/alberto-dossena/",
+        "sourceAge": "1 month"
+      }
+    },
+    {
+      "number": 21,
+      "name": "Samuele Ricci",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790242588820_1790242200083-ricci.jpg",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/player/samuele-ricci/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 30,
+      "name": "Mattia Liberali",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165580361_1790165433551-liberali.jpg",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/player/mattia-liberali/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 6,
+      "name": "Luis Milla",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165698466_1790165553945-milla.jpg",
+      "profile": {
+        "nationality": "Spain",
+        "sourceURL": "https://comofootball.com/en/player/luis-milla/",
+        "sourceAge": "1 day"
+      }
+    },
+    {
+      "number": 20,
+      "name": "Martin Baturina",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165597780_1790165482141-baturina.jpg",
+      "profile": {
+        "nationality": "Croatia",
+        "sourceURL": "https://comofootball.com/en/player/martin-baturina/",
+        "sourceAge": "3 weeks"
+      }
+    },
+    {
+      "number": 7,
+      "name": "Lucas Da Cunha",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165716901_1790165594520-da_cunha.jpg",
+      "profile": {
+        "nationality": "France",
+        "sourceURL": "https://comofootball.com/en/player/lucas-da-cunha/",
+        "sourceAge": "1 week"
+      }
+    },
+    {
+      "number": 10,
+      "name": "Nicolás Paz",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164397057_1790164331018-paz.jpg",
+      "profile": {
+        "nationality": "Argentina",
+        "sourceURL": "https://comofootball.com/en/player/nico-paz/",
+        "sourceAge": "1 day"
+      }
+    },
+    {
+      "number": 8,
+      "name": "Maxence Caqueret",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165357377_1790165273165-caqueret.jpg",
+      "profile": {
+        "nationality": "France",
+        "sourceURL": "https://comofootball.com/en/player/maxence-caqueret/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 5,
+      "name": "Máximo Perrone",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165339798_1790164360506-perrone.jpg",
+      "profile": {
+        "nationality": "Argentina",
+        "sourceURL": "https://comofootball.com/en/player/maximo-perrone/",
+        "sourceAge": "2 weeks"
+      }
+    },
+    {
+      "number": 15,
+      "name": "Adrian Lahdo",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166350148_1790166270560-lahdo.jpg",
+      "profile": {
+        "nationality": "Sweden",
+        "sourceURL": "https://comofootball.com/en/player/adrian-lahdo/",
+        "sourceAge": "1 week"
+      }
+    },
+    {
+      "number": 90,
+      "name": "Moise Kean",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790250557858_1790250456581-kean.jpg",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/player/moise-kean/"
+      }
+    },
+    {
+      "number": 42,
+      "name": "Jayden Addai",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166060150_1790166030753-addai.jpg",
+      "profile": {
+        "nationality": "Netherlands",
+        "sourceURL": "https://comofootball.com/en/player/jayden-addai/",
+        "sourceAge": "1 month"
+      }
+    },
+    {
+      "number": 17,
+      "name": "Jesús Rodríguez",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165840698_1790165731371-rodriguez.jpg",
+      "profile": {
+        "nationality": "Spain",
+        "sourceURL": "https://comofootball.com/en/player/jesus-rodriguez/",
+        "sourceAge": "today"
+      }
+    },
+    {
+      "number": 11,
+      "name": "Assane Diao",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166300721_1790166181267-diao.jpg",
+      "profile": {
+        "nationality": "Senegal",
+        "sourceURL": "https://comofootball.com/en/player/assane-diao/",
+        "sourceAge": "3 weeks"
+      }
+    },
+    {
+      "number": 9,
+      "name": "Anastasios Douvikas",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164377260_1790164291298-douvikas.jpg",
+      "profile": {
+        "nationality": "Greece",
+        "sourceURL": "https://comofootball.com/en/player/tasos-douvikas/",
+        "sourceAge": "3 weeks"
+      }
+    }
+  ],
+  "women": [
+    {
+      "number": 2,
+      "name": "Francesca Durante",
+      "position": "Goalkeepers",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101670392_1786099387371-Progetto_senza_titolo_1.jpg",
+      "profile": null
+    },
+    {
+      "number": 22,
+      "name": "Emma Guidi",
+      "position": "Goalkeepers",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/02/Emma-Guidi-2no-logo-min.png",
+      "profile": null
+    },
+    {
+      "number": 30,
+      "name": "Margot Shore",
+      "position": "Goalkeepers",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101680423_1786099414892-Progetto_senza_titolo_2.jpg",
+      "profile": null
+    },
+    {
+      "number": 16,
+      "name": "Eseosa Aigbogun",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101689425_1786099659152-Progetto_senza_titolo_3.jpg",
+      "profile": null
+    },
+    {
+      "number": 20,
+      "name": "Aurora De Rita",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101699617_1786099830400-Progetto_senza_titolo_4.jpg",
+      "profile": null
+    },
+    {
+      "number": 14,
+      "name": "Carmen Menayo",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101709144_1786100019006-Progetto_senza_titolo_5.jpg",
+      "profile": null
+    },
+    {
+      "number": 13,
+      "name": "Osinachi Ohale",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1791800646941_1791800516537-Progetto_senza_titolo_1.jpg",
+      "profile": null
+    },
+    {
+      "number": 23,
+      "name": "Elena Pisani",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Elena-Pisani.jpg",
+      "profile": null
+    },
+    {
+      "number": 24,
+      "name": "Francesca Pittaccio",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Francesca-Pittaccio.jpg",
+      "profile": null
+    },
+    {
+      "number": 5,
+      "name": "Sofie Svava",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101720382_1786100180547-Progetto_senza_titolo_6.jpg",
+      "profile": null
+    },
+    {
+      "number": 3,
+      "name": "Federica Veritti",
+      "position": "Defenders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Federica-Veritti.jpg",
+      "profile": null
+    },
+    {
+      "number": 21,
+      "name": "Sofia Colombo",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Sofia-Colombo.jpg",
+      "profile": null
+    },
+    {
+      "number": 17,
+      "name": "Dominika Conc",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Dominika-Conc.jpg",
+      "profile": null
+    },
+    {
+      "number": 6,
+      "name": "Louise Eriksen",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Louise-Eriksen.jpg",
+      "profile": null
+    },
+    {
+      "number": 28,
+      "name": "Silvana Flores",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1791800767980_1791800635692-Progetto_senza_titolo_2.jpg",
+      "profile": null
+    },
+    {
+      "number": 8,
+      "name": "Freja Siri",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101734014_1786100454490-Progetto_senza_titolo_7.jpg",
+      "profile": null
+    },
+    {
+      "number": 26,
+      "name": "Martyna Wiankowska",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101745083_1786100657223-Progetto_senza_titolo_8.jpg",
+      "profile": null
+    },
+    {
+      "number": 10,
+      "name": "Riola Xhemaili",
+      "position": "Midfielders",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101757314_1786100908544-Progetto_senza_titolo_9.jpg",
+      "profile": null
+    },
+    {
+      "number": 4,
+      "name": "Agnese Bonfantini",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101771302_1786101124088-Progetto_senza_titolo_10.jpg",
+      "profile": null
+    },
+    {
+      "number": 87,
+      "name": "Veronica Boquete",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Veronica-Boquete.jpg",
+      "profile": null
+    },
+    {
+      "number": 9,
+      "name": "Elisa Del Estal",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Elisa-De-Lestal.jpg",
+      "profile": null
+    },
+    {
+      "number": 19,
+      "name": "Valentina Giacinti",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2026/01/web-23-1-1.jpg",
+      "profile": null
+    },
+    {
+      "number": 7,
+      "name": "Emilie Haavi",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101780558_1786101365169-Progetto_senza_titolo_11.jpg",
+      "profile": null
+    },
+    {
+      "number": 11,
+      "name": "Giuseppina Moraca",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Giuseppina-Moraca.jpg",
+      "profile": null
+    },
+    {
+      "number": 18,
+      "name": "Roberta Picchi",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Roberta-Picchi.jpg",
+      "profile": null
+    },
+    {
+      "number": 33,
+      "name": "Tessa Wullaert",
+      "position": "Forwards",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101793975_1786101465656-Progetto_senza_titolo_12.jpg",
+      "profile": null
+    }
+  ]
+}

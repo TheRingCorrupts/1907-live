@@ -1599,15 +1599,22 @@ struct SquadView: View {
     @State private var query = ""
     @State private var selectedPlayer: Player?
     @State private var women = false
+    @StateObject private var clubRoster = ClubRosterStore()
     var body: some View {
-        Page {
+        Page(refreshAction: {
+            await clubRoster.refresh(force:true)
+            await store.refresh(force:true)
+        }) {
             Picker(Words.get("Team", "Squadra", lang), selection: $women) {
                 Text(Words.get("Men", "Maschile", lang)).tag(false)
                 Text(Words.get("Women", "Femminile", lang)).tag(true)
             }.pickerStyle(.segmented)
             if women {
-                Text(Words.get("Como 1907 Femminile · 2026/27 roster checked 5 Dec 2026", "Como 1907 Femminile · Rosa 2026/27 verificata il 5 dic 2026", lang)).font(.caption).foregroundStyle(.secondary)
-            } else { SnapshotNote() }
+                Text("Como 1907 Femminile · " + Words.get("Roster","Rosa",lang) + " · " + Words.date(clubRoster.data?.womenChecked ?? "2026-12-05",lang)).font(.caption).foregroundStyle(.secondary)
+            } else {
+                SnapshotNote()
+                if let day = clubRoster.data?.menChecked { Text(Words.get("Roster checked","Rosa verificata",lang) + " · " + Words.date(day,lang)).font(.caption).foregroundStyle(.secondary) }
+            }
             if query.isEmpty || coachName.localizedCaseInsensitiveContains(query) {
                 SectionHeading(title: Words.get("Head coach", women ? "Allenatrice" : "Allenatore", lang))
                 Surface {
@@ -1629,7 +1636,7 @@ struct SquadView: View {
                 }
             }
             ForEach(["Goalkeepers", "Defenders", "Midfielders", "Forwards"], id: \.self) { position in
-                let players = (women ? WomenRoster.players : (store.data?.players ?? [])).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+                let players = (women ? (clubRoster.data?.women ?? WomenRoster.players) : (clubRoster.data?.men ?? store.data?.players ?? [])).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
                 if !players.isEmpty {
                     SectionHeading(title: title(position))
                     Surface {
@@ -1654,6 +1661,7 @@ struct SquadView: View {
             }
             Link(Words.get("Official player profiles", "Profili ufficiali", lang), destination: women ? WomenRoster.source : Official.squad(lang)).font(.subheadline)
         }.navigationTitle(Words.get("Squad", "Rosa", lang)).searchable(text: $query, prompt: Words.get("Find player", "Cerca giocatore", lang))
+            .task { await clubRoster.refresh() }
             .sheet(item: $selectedPlayer) { player in
                 PlayerQuickView(player: player, women: women)
                     .presentationDetents([.large, .medium])
