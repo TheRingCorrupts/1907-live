@@ -1,0 +1,89 @@
+name: Build 1907 Live
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'iOS/**'
+      - '.github/workflows/build.yml'
+permissions:
+  contents: read
+concurrency:
+  group: live1907-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate data
+        run: python3 -m json.tool data/snapshot.json >/dev/null
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Prepare app icon
+        run: |
+          swift iOS/prepare-icon.swift
+          sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Generate project
+        working-directory: iOS
+        run: xcodegen generate
+      - name: Build unsigned application
+        working-directory: iOS
+        run: |
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/live1907-build" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/live1907-build/Build/Products/Release-iphoneos/Live1907.app" "$RUNNER_TEMP/ipa/Payload/"
+          test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/snapshot.json"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry 1907-Live.ipa Payload
+          unzip -t 1907-Live.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 1907-Live-unsigned-IPA
+          path: ${{ runner.temp }}/ipa/1907-Live.ipa
+          if-no-files-found: error
+      - name: Publish alpha and update source
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="0.1.0"
+          LABEL="0.1.0-alpha.1"
+          TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
+          IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
+          ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          export VERSION LABEL TAG IPA
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Initial unsigned iOS 17+ alpha. Five native screens, bilingual interface, dated official-source snapshot, and offline cache. Live scores and automated official feeds are not integrated. Device testing pending." --prerelease
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 - <<'PY'
+          import json, os, datetime, pathlib
+          p = pathlib.Path("source.json")
+          source = json.loads(p.read_text())
+          base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/download/" + os.environ["TAG"] + "/"
+          version = os.environ["VERSION"]
+          date = datetime.datetime.now(datetime.timezone.utc).isoformat()
+          size = pathlib.Path(os.environ["IPA"]).stat().st_size
+          app = {
+            "name": "1907 Live", "bundleIdentifier": "com.theringcorrupts.live1907",
+            "developerName": "1907 Live", "subtitle": "Independent Como 1907 fan app",
+            "localizedDescription": "Browse official-source match snapshots, news links and the first-team squad. Not a real-time feed.",
+            "iconURL": base + "AppIcon.png", "tintColor": "0B3D91",
+            "version": version, "versionDate": date, "versionDescription": os.environ["LABEL"],
+            "downloadURL": base + "1907-Live.ipa", "size": size,
+            "versions": [{"version": version, "date": date, "downloadURL": base + "1907-Live.ipa", "size": size, "minOSVersion": "17.0", "localizedDescription": os.environ["LABEL"]}]
+          }
+          source["iconURL"] = app["iconURL"]
+          source["apps"] = [app]
+          p.write_text(json.dumps(source, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          git commit -m "Publish 1907 Live $LABEL source listing"
+          git push origin main
