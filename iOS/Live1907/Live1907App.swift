@@ -23,6 +23,15 @@ struct Match: Codable, Identifiable {
     let venue: String
     let matchday: Int?
     let details: MatchReport?
+    let status: String?
+    let providerMatchID: Int?
+    var displayStatus: String? {
+        switch status {
+        case "IN_PLAY", "PAUSED": return "IN_PROGRESS"
+        case "POSTPONED", "SUSPENDED": return status
+        default: return nil
+        }
+    }
     var result: String? {
         guard let homeScore, let awayScore else { return nil }
         if homeScore == awayScore { return "D" }
@@ -316,7 +325,7 @@ struct SnapshotNote: View {
             HStack(spacing: 6) {
                 Image(systemName: store.failed ? "wifi.slash" : "clock")
                 if let data = store.data {
-                    Text((data.dataStatus?.mode == "provider" ? Words.get("Football sync", "Sync calcio", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + data.asOf)
+                    Text((data.dataStatus?.mode == "provider" ? Words.get("SA / UCL sync", "Sync Serie A / UCL", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + data.asOf)
                 } else { Text(Words.get("Data unavailable", "Dati non disponibili", lang)) }
                 Spacer()
                 if store.loading { ProgressView().controlSize(.small) }
@@ -632,7 +641,7 @@ struct MatchRow: View {
                                 .background(match.resultColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
                         }
                     } else {
-                        Text(match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.time)
+                        Text(match.displayStatus == "IN_PROGRESS" ? Words.get("In progress", "In corso", lang) : match.displayStatus == "POSTPONED" ? Words.get("Postponed", "Rinviata", lang) : match.displayStatus == "SUSPENDED" ? Words.get("Suspended", "Sospesa", lang) : match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.time)
                             .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
@@ -661,6 +670,7 @@ struct MatchDetailsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     MatchCard(match: match)
+                    if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(.caption).foregroundStyle(.secondary) }
                     if let result = match.result {
                         Label(result == "W" ? Words.get("Como win", "Vittoria del Como", lang) : result == "L" ? Words.get("Como defeat", "Sconfitta del Como", lang) : Words.get("Draw", "Pareggio", lang), systemImage: result == "W" ? "checkmark.circle.fill" : result == "L" ? "xmark.circle.fill" : "equal.circle.fill")
                             .font(.headline).foregroundStyle(match.resultColor)
@@ -669,6 +679,7 @@ struct MatchDetailsSheet: View {
                         Text(Words.get("Matchday", "Giornata", lang) + " " + String(round)).font(.subheadline)
                     }
                     if let report = match.details {
+                        Text(Words.get("Editorial match report", "Resoconto redazionale", lang)).font(.caption).foregroundStyle(.secondary)
                         reportContent(report)
                     } else {
                         Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
@@ -1009,7 +1020,7 @@ struct MatchesView: View {
                     }.pickerStyle(.segmented)
                     SectionHeading(title: (tableCompetition == 0 ? "Serie A" : "Champions League") + " · " + data.season)
                     if tableCompetition == 1, let date = data.championsTableAsOf {
-                        Text(Words.get("After matchday 5 · ", "Dopo la 5ª giornata · ", lang) + Words.date(date, lang)).font(.caption).foregroundStyle(.secondary)
+                        Text(Words.get("Table date · ", "Data classifica · ", lang) + Words.date(date, lang)).font(.caption).foregroundStyle(.secondary)
                     }
                     if let table = tableCompetition == 0 ? data.leagueTable : data.championsTable, !table.isEmpty {
                         LeagueTableView(rows: table, champions: tableCompetition == 1)
