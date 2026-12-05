@@ -99,6 +99,7 @@ struct Article: Codable, Identifiable {
     var imageCredit: String? = nil
     var feedCategories: [String]? = nil
     var feedPublishers: [String]? = nil
+    var publishedAt: Date? = nil
 }
 struct MatchReport: Codable {
     let scorers: [GoalEvent]
@@ -239,7 +240,7 @@ private enum WorkerFootball {
     struct Tables: Decodable { let season: Season; let standings: [Table] }
     struct Goals: Decodable { let home: Int?; let away: Int? }
     struct Score: Decodable { let fullTime: Goals? }
-    struct FixtureTeam: Decodable { let id: Int? }
+    struct FixtureTeam: Decodable { let id: Int?; let name:String?; let shortName:String? }
     struct Fixture: Decodable {
         let id: Int
         let season: Season?
@@ -251,6 +252,8 @@ private enum WorkerFootball {
         let matchday: Int?
         let venue: String?
         let score: Score?
+        let minute:Int?
+        let lastUpdated:String?
     }
     struct Fixtures: Decodable { let matches: [Fixture] }
     struct Competition {
@@ -464,6 +467,9 @@ final class FootballStore: ObservableObject {
     @Published private(set) var refreshError: String?
     @Published private(set) var partialRefresh = false
     @Published private(set) var lastSuccessfulRefresh: Date?
+    @Published private(set) var inPlay:[String:LiveObservation]=[:]
+    private var liveLoading=false
+    private var liveLastAttempt:Date?
     private let cacheKey = "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
@@ -473,6 +479,55 @@ final class FootballStore: ObservableObject {
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
         else { data = bundled.flatMap { $0.isStructurallyValid ? $0 : nil } }
+    }
+    func liveObservation(for match:Match)->LiveObservation? {
+        inPlay[LiveObservation.key(match)]
+    }
+    func refreshLive(force:Bool=false) async {
+        guard !liveLoading,let snapshot=data else{return}
+        if !force,let liveLastAttempt,Date().timeIntervalSince(liveLastAttempt)<55{return}
+        let now=Date()
+        let candidates=snapshot.matches.filter{match in
+            guard match.score==nil,["Serie A","UEFA Champions League"].contains(match.competition),let kickoff=match.kickoff else{return false}
+            let delta=now.timeIntervalSince(kickoff)
+            return (-900...14400).contains(delta)
+        }
+        let keys=Set(candidates.map(LiveObservation.key))
+        inPlay=inPlay.filter{keys.contains($0.key)}
+        guard !candidates.isEmpty else{return}
+        liveLoading=true;liveLastAttempt=now
+        defer{liveLoading=false}
+        let year=String(snapshot.season.split(separator:"/").first ?? "")
+        let known=Set(snapshot.matches.flatMap{[$0.home,$0.away]})
+        for competition in Set(candidates.map{$0.competition}).sorted() {
+            let route=competition=="Serie A" ? "serie-a":"champions-league"
+            do {
+                let payload=try await WorkerFootball.fetch(route+"/matches",as:WorkerFootball.Fixtures.self)
+                try Task.checkCancellation()
+                for match in candidates where match.competition==competition {
+                    let rows=competition=="Serie A" ? snapshot.leagueTable : snapshot.championsTable
+                    let homeID=rows?.first{$0.team==match.home}?.providerTeamID
+                    let awayID=rows?.first{$0.team==match.away}?.providerTeamID
+                    func label(_ team:WorkerFootball.FixtureTeam?)->String? {
+                        guard let team,let id=team.id,let name=team.name else{return nil}
+                        return WorkerFootball.label(WorkerFootball.Team(id:id,name:name,shortName:team.shortName,crest:nil),known:known)
+                    }
+                    let matched=payload.matches.filter{fixture in
+                        guard fixture.season?.startDate.hasPrefix(year+"-")==true else{return false}
+                        if let id=match.providerMatchID{return id==fixture.id}
+                        guard let utc=fixture.utcDate,let instant=ISO8601DateFormatter().date(from:utc),let kickoff=match.kickoff,abs(instant.timeIntervalSince(kickoff))<60 else{return false}
+                        if let homeID,let awayID{return fixture.homeTeam?.id==homeID && fixture.awayTeam?.id==awayID}
+                        return label(fixture.homeTeam)==match.home && label(fixture.awayTeam)==match.away
+                    }
+                    guard matched.count==1,let fixture=matched.first,let status=fixture.status else{continue}
+                    let key=LiveObservation.key(match)
+                    if let observation=LiveObservation.make(status:status,home:fixture.score?.fullTime?.home,away:fixture.score?.fullTime?.away,minute:fixture.minute,checked:Date(),updated:fixture.lastUpdated) {
+                        if let previous=inPlay[key],let old=previous.updated,let new=observation.updated,new<old {continue}
+                        inPlay[key]=observation
+                    } else if inPlay[key]==nil {continue}
+                }
+            }catch{if Task.isCancelled{return}}
+        }
     }
     func refresh(force: Bool = false) async {
         guard !loading else { return }
@@ -629,10 +684,17 @@ struct Root: View {
             guard phase == .active else { return }
             while !Task.isCancelled {
                 await newsStore.refresh()
-                do { try await Task.sleep(for: .seconds(900)) } catch { return }
+                do { try await Task.sleep(for: .seconds(300)) } catch { return }
             }
         }
-        .onChange(of: phase) { _, value in if value == .active { Task { await store.refresh() } } }
+        .task(id:phase) {
+            guard phase == .active else{return}
+            while !Task.isCancelled {
+                await store.refreshLive()
+                await store.refresh()
+                do {try await Task.sleep(for:.seconds(60))} catch{return}
+            }
+        }
     }
 }
 
@@ -1027,11 +1089,14 @@ struct PlayerQuickView: View {
 }
 struct MatchCard: View {
     let match: Match
+    @EnvironmentObject private var store:FootballStore
+    private var live:LiveObservation? {store.liveObservation(for:match)}
     var onOpen: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     var body: some View {
         VStack(spacing:16) {
+            if let live {LiveMatchLabel(observation:live,lang:lang)}
             HStack(spacing:6) {
                 CompetitionMark(competition:match.competition)
                 Text(match.competition).font(.caption.weight(.medium))
@@ -1040,16 +1105,16 @@ struct MatchCard: View {
             HStack(alignment:.center,spacing:10) {
                 TeamMark(team:match.home)
                 VStack(spacing:5) {
-                    Text(match.score ?? (match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime()))
+                    Text(live?.score ?? match.score ?? (live != nil ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime()))
                         .font(.system(.largeTitle,design:.serif).weight(.semibold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1).foregroundStyle(ResultTone.color(match.result,scheme))
-                    Text(match.score == nil ? (match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()) : Words.get("Full time","Finale",lang)).font(.caption2).foregroundStyle(.secondary)
+                    if live == nil {Text(match.score == nil ? (match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()) : Words.get("Full time","Finale",lang)).font(.caption2).foregroundStyle(.secondary)}
                 }.frame(minWidth:80)
                 TeamMark(team:match.away)
             }
             Text(Words.date(match.localDay(),lang)+(match.venue.isEmpty ? "" : " · "+match.venue)).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let onOpen {
                 Button(action:onOpen) {
-                    HStack(spacing:8) { Text(Words.get("Match centre","Centro partita",lang)); Image(systemName:"arrow.right").font(.caption) }
+                    HStack(spacing:8) { Text(live?.isPlaying == true ? Words.get("Live match centre","Partita in diretta",lang):Words.get("Match centre","Centro partita",lang)); Image(systemName:"arrow.right").font(.caption) }
                         .font(.subheadline.weight(.medium)).padding(.horizontal,18).padding(.vertical,11)
                         .foregroundStyle(scheme == .dark ? Color.black : Color.white)
                         .background(scheme == .dark ? Heritage.lake : Heritage.ink,in:Capsule())
@@ -1064,6 +1129,8 @@ struct MatchCard: View {
 struct MatchRow: View {
     @Environment(\.colorScheme) private var scheme
     let match: Match
+    @EnvironmentObject private var store:FootballStore
+    private var live:LiveObservation? {store.liveObservation(for:match)}
     @AppStorage("language") private var lang = "en"
     @State private var showDetails = false
     var body: some View {
@@ -1081,7 +1148,9 @@ struct MatchRow: View {
                         team(match.away)
                     }
                     Spacer(minLength: 4)
-                    if let score = match.score {
+                    if let live {
+                        VStack(alignment:.trailing,spacing:5){Text(live.score ?? "—").font(.title2.monospacedDigit());LiveMatchLabel(observation:live,lang:lang)}
+                    } else if let score = match.score {
                         Text(score).font(.system(.title2,design:.serif).weight(.semibold)).monospacedDigit().foregroundStyle(ResultTone.color(match.result,scheme))
                         if let result = match.result {
                             Text(lang == "it" ? (result == "W" ? "V" : result == "D" ? "P" : "S") : result)
@@ -1333,7 +1402,7 @@ struct ArticleRow: View {
                 .foregroundStyle(.primary).multilineTextAlignment(.leading)
                 .fixedSize(horizontal:false,vertical:true)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            Text(HeritageNews.publisherName(article.publisher)+" · "+Words.date(article.date,lang)).font(.caption2).foregroundStyle(.secondary)
+            Text(HeritageNews.publisherName(article.publisher)+" · "+Words.date(article.date,lang)+(article.publishedAt.map{" · "+$0.formatted(date:.omitted,time:.shortened)} ?? "")).font(.caption2).foregroundStyle(.secondary)
             if translations.isTranslated(article,language:lang) {Text(Words.get("Auto-translated","Traduzione automatica",lang)).font(.caption2).foregroundStyle(.secondary)}
         }
     }
@@ -1441,6 +1510,7 @@ struct HomeView: View {
             m.score == nil && (m.kickoff ?? ISO8601DateFormatter().date(from:m.date+"T23:59:59Z") ?? .distantPast) >= Date()
         }.sorted{$0.date == $1.date ? $0.time < $1.time : $0.date < $1.date}
     }
+    private var liveMatch:Match? {matches.first{store.liveObservation(for:$0) != nil}}
     private var last:Match? {matches.filter{$0.score != nil}.max{$0.date < $1.date}}
     private var articles:[Article] {
         newsStore.articles(editorial:store.data?.news ?? [],language:lang).filter { HeritageNews.includes($0,women:womenMatches) }
@@ -1454,8 +1524,9 @@ struct HomeView: View {
             await newsStore.refresh(force:true)
         }) {
             HeritageMasthead(women:$womenMatches)
-            SectionHeading(title:Words.get("Next match","Prossima partita",lang))
-            if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}) }
+            SectionHeading(title:liveMatch == nil ? Words.get("Next match","Prossima partita",lang):Words.get("Match in progress / latest update","Partita in corso / ultimo aggiornamento",lang))
+            if let current=liveMatch {MatchCard(match:current,onOpen:{selectedMatch=current})}
+            else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}) }
             else { Surface { Text(Words.get("No upcoming fixture available","Nessuna prossima gara disponibile",lang)).foregroundStyle(.secondary); Button(Words.get("View fixtures","Calendario",lang)){openMatches(0)} } }
             HStack(alignment:.top,spacing:10) {
                 if let row=rows.first(where:{$0.team=="Como"}) {
@@ -1492,7 +1563,7 @@ struct HomeView: View {
             ForEach(Array(articles.dropFirst().prefix(2))) {article in Divider();ArticleRow(article:article)}
             if articles.isEmpty {Text(Words.get("No matching news available","Nessuna notizia disponibile",lang)).font(.caption).foregroundStyle(.secondary)}
             SectionHeading(title:Words.get("Upcoming fixtures","Calendario",lang),action:Words.get("See all","Tutte",lang)){openMatches(0)}
-            ForEach(Array(upcoming.dropFirst().prefix(3))) {match in MatchRow(match:match);Divider()}
+            ForEach(Array((liveMatch == nil ? Array(upcoming.dropFirst()):upcoming.filter{$0.id != liveMatch?.id}).prefix(3))) {match in MatchRow(match:match);Divider()}
             if let row=rows.first(where:{$0.team=="Como"}) {
                 SectionHeading(title:Words.get("Standings","Classifica",lang),action:Words.get("Full table","Completa",lang)){openMatches(2)}
                 VStack(spacing:0) {
@@ -1581,7 +1652,12 @@ struct MatchesView: View {
                             Label(Words.get("Loss", "Sconfitta", lang), systemImage: "circle.fill").foregroundStyle(.red)
                         }.font(.caption)
                     }
-                    let matches = data.matches.filter { (mode == 1 ? $0.score != nil : $0.score == nil) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
+                    let active=data.matches.filter{store.liveObservation(for:$0) != nil && (competition=="All" || $0.competition==competition)}
+                    if mode==0 && !active.isEmpty {
+                        SectionHeading(title:Words.get("Match updates","Aggiornamenti partita",lang))
+                        ForEach(active){match in MatchRow(match:match);Divider()}
+                    }
+                    let matches = data.matches.filter { (mode == 1 ? $0.score != nil : $0.score == nil && store.liveObservation(for:$0)==nil) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
                     let months = Array(Set(matches.map { String($0.localDay().prefix(7)) })).sorted(by: mode == 1 ? (>) : (<))
                     ForEach(months, id: \.self) { month in
                         SectionHeading(title: monthTitle(month))
@@ -1737,9 +1813,13 @@ struct NewsView: View {
                             Link(source.name, destination: source.website)
                             Spacer()
                             if let status = newsStore.sourceStatus[source.name] {
-                                Text(status).font(.caption2).foregroundStyle(.secondary)
+                                VStack(alignment:.trailing,spacing:3) {
+                                    Text(status=="Unavailable" ? Words.get("Unavailable","Non disponibile",lang):status).font(.caption2).foregroundStyle(.secondary)
+                                    if let time=newsStore.sourceLastSuccess[source.name] {Text(time.formatted(date:.omitted,time:.shortened)).font(.caption2).foregroundStyle(.secondary)}
+                                    if let day=newsStore.sourceNewest[source.name] {Text(Words.get("Newest: ","Ultima: ",lang)+Words.date(day,lang)).font(.caption2).foregroundStyle(.secondary)}
+                                }
                             } else if source.feed == nil {
-                                Text(Words.get("Website", "Sito", lang)).font(.caption2).foregroundStyle(.secondary)
+                                Text(Words.get("Website only", "Solo sito", lang)).font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -1749,7 +1829,6 @@ struct NewsView: View {
             }
         }.toolbar(.hidden,for:.navigationBar).scrollDismissesKeyboard(.interactively)
         .onChange(of:women){_,_ in filter="All";publisher="All"}
-            .task { await newsStore.refresh() }
             .onChange(of: publishers) { _, values in if publisher != "All" && !values.contains(publisher) { publisher = "All" } }
     }
 }

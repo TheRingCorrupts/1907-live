@@ -166,6 +166,11 @@ enum NewsRules {
         f.timeZone = TimeZone(identifier: "Europe/Rome"); f.dateFormat = "yyyy-MM-dd"
         return f.string(from: date)
     }
+    static func newest(_ a:Article,_ b:Article)->Bool {
+        if a.date != b.date {return a.date > b.date}
+        if a.publishedAt != b.publishedAt {return (a.publishedAt ?? .distantPast) > (b.publishedAt ?? .distantPast)}
+        return a.id < b.id
+    }
     static func digest(_ key: String) -> String { SHA256.hash(data: Data(key.utf8)).map { String(format:"%02x",$0) }.joined() }
     static func read(_ data: Data, source: ComoNewsSource, now: Date = Date()) throws -> [Article] {
         let reader = RSSReader()
@@ -193,7 +198,7 @@ enum NewsRules {
             let image = URL(string: item.image).flatMap { imageAllowed($0, source: source) ? $0 : nil }
             return Article(id: "rss-" + digest(key), category: category,
                 title: title, titleIT: title, date: day(date), url: url, urlIT: url,
-                summary: nil, summaryIT: nil, publisher: source.name, credit: "RSS", opponent: nil, imageURL: image, imageCredit: image == nil ? nil : source.name)
+                summary: nil, summaryIT: nil, publisher: source.name, credit: "RSS", opponent: nil, imageURL: image, imageCredit: image == nil ? nil : source.name, publishedAt: date)
         }
     }
 }
@@ -250,6 +255,8 @@ final class ComoNewsStore: ObservableObject {
     @Published private(set) var lastChecked: Date?
     @Published private(set) var failedCount = 0
     @Published private(set) var sourceStatus: [String:String] = [:]
+    @Published private(set) var sourceLastSuccess:[String:Date]=[:]
+    @Published private(set) var sourceNewest:[String:String]=[:]
     private let cacheKey = "1907.news.rss.v1"
     private var lastAttempt: Date?
     init() {
@@ -326,7 +333,7 @@ final class ComoNewsStore: ObservableObject {
             let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
             var merged = Dictionary(centralArticles.filter { allowed.contains($0.publisher ?? "") && $0.date >= cutoff }.map { ($0.id,$0) },uniquingKeysWith:{ first,_ in first })
             for article in accepted { merged[article.id] = article }
-            centralArticles = Array(merged.values.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }.prefix(250))
+            centralArticles = Array(merged.values.sorted(by:NewsRules.newest).prefix(250))
             if let cache = try? JSONEncoder().encode(centralArticles) { UserDefaults.standard.set(cache,forKey:centralKey) }
             backendActive = true
             centralSourceCount = active.count
@@ -373,12 +380,14 @@ final class ComoNewsStore: ObservableObject {
         // publishers even when the displayed headline is the editorial version.
         var categoriesByLink:[String:Set<String>]=[:]
         var publishersByLink:[String:Set<String>]=[:]
+        var timestampsByLink:[String:Date]=[:]
         for article in editorialNews + editorial + preferred {
             for link in Set([NewsRules.canonical(article.url),NewsRules.canonical(article.urlIT)]) {
                 categoriesByLink[link,default:[]].insert(article.category)
                 categoriesByLink[link,default:[]].formUnion(article.feedCategories ?? [])
                 if let publisher=article.publisher {publishersByLink[link,default:[]].insert(publisher)}
                 publishersByLink[link,default:[]].formUnion(article.feedPublishers ?? [])
+                if let stamp=article.publishedAt {timestampsByLink[link]=min(timestampsByLink[link] ?? stamp,stamp)}
             }
         }
         var imageByLink: [String:Article] = [:]
@@ -406,10 +415,11 @@ final class ComoNewsStore: ObservableObject {
             }
             item.feedCategories=tags.sorted()
             item.feedPublishers=publishers.sorted()
+            item.publishedAt=keys.compactMap{timestampsByLink[$0]}.min() ?? original.publishedAt
             seen.formUnion(keys); ids.insert(item.id)
             output.append(item)
         }
-        return output.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
+        return output.sorted(by:NewsRules.newest)
     }
     private struct ResultItem {
         let source: String
@@ -418,7 +428,9 @@ final class ComoNewsStore: ObservableObject {
     nonisolated private static func fetch(_ source: ComoNewsSource) async -> ResultItem {
         guard let url = source.feed else { return ResultItem(source: source.name, articles: nil) }
         do {
-            var request = URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 12)
+            var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:15)
+            request.setValue("no-cache",forHTTPHeaderField:"Cache-Control")
+            request.setValue("no-cache",forHTTPHeaderField:"Pragma")
             request.setValue("application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9", forHTTPHeaderField:"Accept")
             let (bytes,response) = try await URLSession.shared.data(for:request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
@@ -429,12 +441,12 @@ final class ComoNewsStore: ObservableObject {
     }
     func refresh(force: Bool = false) async {
         guard !loading else { return }
-        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 900 { return }
+        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 300 { return }
         lastAttempt = Date(); loading = true
         defer { loading = false }
         async let editorial: Void = refreshEditorial()
         let config = await refreshConfiguration()
-        let centralSources = await refreshCentral(config)
+        async let centralRequest=refreshCentral(config)
         // Central results supplement direct RSS rather than suppressing it.
         let sources = directory.filter { $0.feed != nil }
         let results = await withTaskGroup(of: ResultItem.self, returning: [ResultItem].self) { group in
@@ -443,14 +455,18 @@ final class ComoNewsStore: ObservableObject {
             for await result in group { output.append(result) }
             return output
         }
+        let centralSources=await centralRequest
         await editorial
         guard !Task.isCancelled else { lastAttempt = nil; return }
         let enabled = Set(directory.map { $0.name })
         centralArticles = centralArticles.filter { enabled.contains($0.publisher ?? "") }
         var merged = Dictionary(saved.filter { enabled.contains($0.publisher ?? "") }.map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
         var statuses: [String:String] = Dictionary(uniqueKeysWithValues: centralSources.map { ($0,"API") })
+        for source in centralSources {sourceLastSuccess[source]=Date()}
         for result in results {
             if let articles = result.articles {
+                sourceLastSuccess[result.source]=Date()
+                if let latest=articles.sorted(by:NewsRules.newest).first {sourceNewest[result.source]=latest.date}
                 statuses[result.source] = centralSources.contains(result.source) ? "API + \(articles.count)" : "\(articles.count)"
                 for article in articles {
                     if let previous=merged[article.id] {
@@ -459,16 +475,17 @@ final class ComoNewsStore: ObservableObject {
                         else if previous.imageURL != nil,article.imageURL == nil,previous.category == article.category {chosen=previous}
                         chosen.feedCategories=Array(Set((previous.feedCategories ?? [])+(article.feedCategories ?? [])+[previous.category,article.category])).sorted()
                         chosen.feedPublishers=Array(Set((previous.feedPublishers ?? [])+(article.feedPublishers ?? [])+[previous.publisher,article.publisher].compactMap{$0})).sorted()
+                        chosen.publishedAt=[previous.publishedAt,article.publishedAt].compactMap{$0}.min()
                         merged[article.id]=chosen
                     } else {merged[article.id]=article}
                 }
-            } else if !centralSources.contains(result.source) { statuses[result.source] = "—" }
+            } else if !centralSources.contains(result.source) { statuses[result.source] = "Unavailable" }
         }
         failedCount = results.filter { $0.articles == nil && !centralSources.contains($0.source) }.count
         sourceStatus = statuses
         lastChecked = Date()
         let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
-        saved = Array(merged.values.filter { $0.date >= cutoff }.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }.prefix(250))
+        saved = Array(merged.values.filter { $0.date >= cutoff }.sorted(by:NewsRules.newest).prefix(600))
         if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey:cacheKey) }
     }
 }
