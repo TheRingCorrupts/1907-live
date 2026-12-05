@@ -98,137 +98,178 @@
     {
       "number": 1,
       "name": "Jean Butez",
-      "position": "Goalkeepers"
+      "position": "Goalkeepers",
+      "photoURL": "https://media.api-sports.io/football/players/8574.png"
     },
     {
       "number": 22,
       "name": "Mauro Vigorito",
-      "position": "Goalkeepers"
+      "position": "Goalkeepers",
+      "photoURL": "https://media.api-sports.io/football/players/31719.png"
     },
     {
       "number": 97,
       "name": "Robert Sánchez",
-      "position": "Goalkeepers"
+      "position": "Goalkeepers",
+      "photoURL": "https://media.api-sports.io/football/players/18959.png"
     },
     {
       "number": 53,
       "name": "Willy Kambwala",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/288112.png"
     },
     {
       "number": 99,
       "name": "Trevoh Chalobah",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/19720.png"
     },
     {
       "number": 27,
       "name": "Yan Couto",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/197448.png"
     },
     {
       "number": 16,
       "name": "Kaiki Bruno",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/309792.png"
     },
     {
       "number": 4,
       "name": "Jacobo Ramón",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/386305.png"
     },
     {
       "number": 3,
       "name": "Álex Valle",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/336560.png"
     },
     {
       "number": 28,
       "name": "Ivan Smolčić",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/14266.png"
     },
     {
       "number": 2,
       "name": "Marc Oliver Kempf",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/26301.png"
     },
     {
       "number": 18,
       "name": "Edoardo Goldaniga",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/31073.png"
     },
     {
       "number": 13,
       "name": "Alberto Dossena",
-      "position": "Defenders"
+      "position": "Defenders",
+      "photoURL": "https://media.api-sports.io/football/players/32034.png"
     },
     {
       "number": 21,
       "name": "Samuele Ricci",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/31056.png"
     },
     {
       "number": 30,
       "name": "Mattia Liberali",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/410396.png"
     },
     {
       "number": 6,
       "name": "Luis Milla",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/47085.png"
     },
     {
       "number": 20,
       "name": "Martin Baturina",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/295026.png"
     },
     {
       "number": 7,
       "name": "Lucas Da Cunha",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/162266.png"
     },
     {
       "number": 10,
       "name": "Nicolás Paz",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/350037.png"
     },
     {
       "number": 8,
       "name": "Maxence Caqueret",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/659.png"
     },
     {
       "number": 5,
       "name": "Máximo Perrone",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/288699.png"
     },
     {
       "number": 15,
       "name": "Adrian Lahdo",
-      "position": "Midfielders"
+      "position": "Midfielders",
+      "photoURL": "https://media.api-sports.io/football/players/459029.png"
     },
     {
       "number": 90,
       "name": "Moise Kean",
-      "position": "Forwards"
+      "position": "Forwards",
+      "photoURL": "https://media.api-sports.io/football/players/877.png"
     },
     {
       "number": 42,
       "name": "Jayden Addai",
-      "position": "Forwards"
+      "position": "Forwards",
+      "photoURL": "https://media.api-sports.io/football/players/354533.png"
     },
     {
       "number": 17,
       "name": "Jesús Rodríguez",
-      "position": "Forwards"
+      "position": "Forwards",
+      "photoURL": "https://media.api-sports.io/football/players/443162.png"
     },
     {
       "number": 11,
       "name": "Assane Diao",
-      "position": "Forwards"
+      "position": "Forwards",
+      "photoURL": "https://media.api-sports.io/football/players/400948.png"
     },
     {
       "number": 9,
       "name": "Anastasios Douvikas",
-      "position": "Forwards"
+      "position": "Forwards",
+      "photoURL": "https://media.api-sports.io/football/players/26845.png"
     }
-  ]
+  ],
+  "teamCrests": {
+    "Como": "https://media.api-sports.io/football/teams/895.png",
+    "Cremonese": "https://media.api-sports.io/football/teams/520.png",
+    "Monza": "https://media.api-sports.io/football/teams/1579.png",
+    "Real Betis": "https://media.api-sports.io/football/teams/543.png",
+    "Bologna": "https://media.api-sports.io/football/teams/500.png",
+    "Milan": "https://media.api-sports.io/football/teams/489.png"
+  },
+  "competitionLogos": {
+    "Serie A": "https://media.api-sports.io/football/leagues/135.png",
+    "UEFA Champions League": "https://media.api-sports.io/football/leagues/2.png",
+    "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
+  },
+  "imageSource": "https://www.api-football.com/documentation-v3"
 }
