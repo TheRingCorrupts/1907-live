@@ -24,10 +24,10 @@ enum FootballZone:String,CaseIterable {
 extension FootballZone {
     func color(_ scheme:ColorScheme)->Color {
         switch self {
-        case .champions,.womenChampions,.roundOf16:return scheme == .dark ? Color(red:0.52,green:0.72,blue:0.96) : Color(red:0.09,green:0.32,blue:0.69)
-        case .europa,.playoff:return scheme == .dark ? Color(red:1,green:0.67,blue:0.31) : Color(red:0.65,green:0.31,blue:0.06)
-        case .conference:return scheme == .dark ? Color(red:0.42,green:0.81,blue:0.56) : Color(red:0.08,green:0.45,blue:0.24)
-        case .relegation,.eliminated:return scheme == .dark ? Color(red:1,green:0.43,blue:0.43) : Color(red:0.69,green:0.14,blue:0.15)
+        case .champions,.womenChampions,.roundOf16:return scheme == .dark ? Color(red:0.58,green:0.72,blue:0.85) : Color(red:0.31,green:0.44,blue:0.59)
+        case .europa,.playoff:return scheme == .dark ? Color(red:0.83,green:0.70,blue:0.49) : Color(red:0.56,green:0.42,blue:0.24)
+        case .conference:return scheme == .dark ? Color(red:0.56,green:0.72,blue:0.62) : Color(red:0.32,green:0.48,blue:0.38)
+        case .relegation,.eliminated:return scheme == .dark ? Color(red:0.83,green:0.58,blue:0.58) : Color(red:0.60,green:0.34,blue:0.34)
         }
     }
     func label(_ lang:String)->String {
@@ -51,15 +51,15 @@ struct LeagueZoneLabel:View {
         HStack(alignment:.top,spacing:5) {
             Circle().fill(zone.color(scheme)).frame(width:6,height:6).padding(.top,4)
             Text(zone.label(lang)).fixedSize(horizontal:false,vertical:true)
-        }.font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(zone.color(scheme))
+        }.font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
     }
 }
 enum ResultTone {
     static func color(_ result:String?,_ scheme:ColorScheme)->Color {
         switch result {
-        case "W":return scheme == .dark ? Color(red:0.43,green:0.82,blue:0.57) : Color(red:0.08,green:0.45,blue:0.24)
-        case "D":return scheme == .dark ? Color(red:0.97,green:0.73,blue:0.35) : Color(red:0.57,green:0.36,blue:0.08)
-        case "L":return scheme == .dark ? Color(red:1,green:0.44,blue:0.44) : Color(red:0.69,green:0.14,blue:0.15)
+        case "W":return scheme == .dark ? FootballZone.conference.color(.dark) : FootballZone.conference.color(.light)
+        case "D":return scheme == .dark ? FootballZone.playoff.color(.dark) : FootballZone.playoff.color(.light)
+        case "L":return scheme == .dark ? FootballZone.eliminated.color(.dark) : FootballZone.eliminated.color(.light)
         default:return .primary
         }
     }
@@ -72,6 +72,27 @@ enum ResultTone {
         }
     }
 }
+struct ResultIndicator:View {
+    let result:String
+    let lang:String
+    @Environment(\.colorScheme) private var scheme
+    var body:some View {
+        HStack(spacing:5) {
+            Circle().fill(ResultTone.color(result,scheme)).frame(width:6,height:6)
+            Text(ResultTone.label(result,lang)).foregroundStyle(.secondary)
+        }.font(AppFont.font(.caption2,weight:.medium))
+    }
+}
+struct ResultsLegend:View {
+    let lang:String
+    var body:some View {
+        HStack(spacing:12) {
+            ForEach(["W","D","L"],id:\.self) { result in
+                ResultIndicator(result:result,lang:lang)
+            }
+        }.frame(maxWidth:.infinity,alignment:.leading)
+    }
+}
 struct StatusSurface<Content:View>:View {
     let accent:Color?
     @Environment(\.colorScheme) private var scheme
@@ -80,12 +101,11 @@ struct StatusSurface<Content:View>:View {
         content.padding(14)
             .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
             .background(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:9))
-            .overlay { RoundedRectangle(cornerRadius:9).fill(accent?.opacity(0.045) ?? .clear).allowsHitTesting(false) }
             .overlay(alignment:.topLeading) {
                 if let accent {
-                    RoundedRectangle(cornerRadius:1).fill(accent).frame(width:28,height:2).padding(.leading,14).padding(.top,1)
+                    RoundedRectangle(cornerRadius:1).fill(accent.opacity(0.8)).frame(width:18,height:2).padding(.leading,14).padding(.top,1)
                 }
             }
-            .overlay {RoundedRectangle(cornerRadius:9).strokeBorder(accent?.opacity(0.26) ?? Color.primary.opacity(0.075),lineWidth:1).allowsHitTesting(false)}
+            .overlay {RoundedRectangle(cornerRadius:9).strokeBorder(Color.primary.opacity(0.075),lineWidth:1).allowsHitTesting(false)}
     }
 }

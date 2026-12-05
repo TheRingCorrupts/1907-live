@@ -97,6 +97,7 @@ struct WomenMatchesContent:View {
                     Text(Words.get("All competitions","Tutte le competizioni",lang)).tag("All")
                     ForEach(Array(Set(data.matches.map{$0.competition})).sorted(),id:\.self){Text($0).tag($0)}
                 }.pickerStyle(.menu)
+                if mode==1 {ResultsLegend(lang:lang)}
                 let items=data.matches.filter{ (mode == 1 ? $0.score != nil : $0.score == nil) && (competition == "All" || $0.competition == competition) }.sorted{mode == 1 ? $0.date > $1.date : $0.date < $1.date}
                 SectionHeading(title:mode == 1 ? Words.get("Results","Risultati",lang) : Words.get("Fixtures","Calendario",lang))
                 ForEach(items){match in Surface{MatchRow(match:match)}}

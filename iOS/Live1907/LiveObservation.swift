@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct LiveObservation:Equatable {
+struct LiveObservation:Equatable,Codable {
     let status:String
     let home:Int?
     let away:Int?
@@ -12,6 +12,24 @@ struct LiveObservation:Equatable {
     var clock:String? = nil
     static func key(_ match:Match)->String {match.competition+"|"+match.date+"|"+match.home+"|"+match.away}
     var isPlaying:Bool {["LIVE","IN_PLAY","PAUSED"].contains(status)}
+    var isConfirmedFinal:Bool {status=="FINISHED" && !stale && home.map{$0>=0}==true && away.map{$0>=0}==true}
+    // A verified full-time score must not regress to a delayed in-play report.
+    static func preferred(previous:Self?,incoming:Self)->Self {
+        guard let previous else{return incoming}
+        if previous.isConfirmedFinal {return previous}
+        if incoming.isConfirmedFinal {return incoming}
+        if previous.source=="PitchAPI" && incoming.source != "PitchAPI" {return previous}
+        if let old=previous.updated,let new=incoming.updated,new<old {return previous}
+        return incoming
+    }
+    func awaitingFinal(kickoff:Date?,now:Date)->Bool {
+        guard isPlaying,let kickoff,now.timeIntervalSince(kickoff)>=125*60 else{return false}
+        return source != "PitchAPI" || stale || now.timeIntervalSince(checked)>180 || now.timeIntervalSince(updated ?? .distantPast)>90
+    }
+    func presentation(kickoff:Date?,now:Date=Date())->Self {
+        guard awaitingFinal(kickoff:kickoff,now:now) else{return self}
+        return Self(status:"AWAITING_FINAL",home:home,away:away,minute:nil,checked:checked,updated:updated,source:source,stale:stale,clock:nil)
+    }
     var score:String? {
         guard let home,let away else{return nil}
         return "\(home) – \(away)"
@@ -25,10 +43,33 @@ struct LiveObservation:Equatable {
 }
 @MainActor
 final class LiveMatchUpdates:ObservableObject {
+    private let cacheKey="1907.confirmed-finals.v1"
     @Published private(set) var observations:[String:LiveObservation]=[:]
-    func observation(for match:Match)->LiveObservation? {observations[LiveObservation.key(match)]}
+    init() {
+        if let bytes=UserDefaults.standard.data(forKey:cacheKey),
+           let saved=try? JSONDecoder().decode([String:LiveObservation].self,from:bytes) {
+            observations=saved.filter{$0.value.isConfirmedFinal}
+        }
+    }
+    func resolved(_ match:Match)->Match {
+        guard match.score==nil,let final=observations[LiveObservation.key(match)],final.isConfirmedFinal else{return match}
+        return match.withFinalScore(final)
+    }
+    func observation(for match:Match)->LiveObservation? {
+        guard match.score==nil,let value=observations[LiveObservation.key(match)],!value.isConfirmedFinal else{return nil}
+        return value.presentation(kickoff:match.kickoff)
+    }
     func replace(_ values:[String:LiveObservation]) {
-        if observations != values {observations=values}
+        let oldFinals=observations.filter{$0.value.isConfirmedFinal}
+        var merged=values
+        for (key,value) in oldFinals {merged[key]=value}
+        let finals=merged.filter{$0.value.isConfirmedFinal}.sorted{$0.value.checked>$1.value.checked}
+        for entry in finals.dropFirst(32) {merged.removeValue(forKey:entry.key)}
+        let saved=merged.filter{$0.value.isConfirmedFinal}
+        if oldFinals != saved,let bytes=try? JSONEncoder().encode(saved) {
+            UserDefaults.standard.set(bytes,forKey:cacheKey)
+        }
+        if observations != merged {observations=merged}
     }
 }
 struct LiveMatchLabel:View {
@@ -39,6 +80,7 @@ struct LiveMatchLabel:View {
         switch observation.status {
         case "PAUSED":return Words.get("Break","Intervallo",lang)
         case "FINISHED":return Words.get("Full time","Finale",lang)
+        case "AWAITING_FINAL":return Words.get("Awaiting final result","In attesa del risultato finale",lang)
         case "SUSPENDED":return Words.get("Suspended","Sospesa",lang)
         case "POSTPONED":return Words.get("Postponed","Rinviata",lang)
         case "CANCELLED":return Words.get("Cancelled","Annullata",lang)
@@ -50,9 +92,9 @@ struct LiveMatchLabel:View {
         TimelineView(.periodic(from:.now,by:30)) {context in
             VStack(alignment:.center,spacing:3) {
                 HStack(spacing:5) {
-                    if observation.isPlaying {Circle().fill(.red).frame(width:6,height:6)}
+                    if observation.isPlaying {Circle().fill(ResultTone.color("L",scheme)).frame(width:6,height:6)}
                     Text(label).font(AppFont.font(.caption,weight:.semibold))
-                }.foregroundStyle(observation.isPlaying ? ResultTone.color("L",scheme):.secondary)
+                }.foregroundStyle(.secondary)
                 if showSource {LiveSourceCaption(observation:observation,lang:lang)}
                 if observation.stale || context.date.timeIntervalSince(observation.checked)>180 || (observation.source=="PitchAPI" && observation.isPlaying && context.date.timeIntervalSince(observation.updated ?? .distantPast)>90) {Text(Words.get("Last check may be stale","Ultimo controllo non recente",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
 

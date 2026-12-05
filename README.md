@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.3.5** · iOS 17+
+**0.3.6** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -40,3 +40,6 @@ Bundle and retain the last valid source manifest, preserve more-specific categor
 
 ### 0.3.5 typography and surfaces
 Inter 4.1 (Rasmus Andersson and contributors, SIL Open Font License 1.1) is retrieved from the pinned official release during CI; the archive SHA-256, PostScript names, bundled faces and license are checked before publication. For local builds run the same `Prepare Inter typography` commands from the build workflow before XcodeGen. System-provided controls retain native fonts where UIKit owns rendering. Existing wordmark uses the system serif deliberately. Transparent logo assets keep their original art; some dark crests use a muted contrast background. Raster assets with embedded backgrounds are not modified.
+
+### 0.3.6 calm results and full-time transitions
+Neutral scores, table positions and labels with muted semantic markers shared across men's and women's screens. Match details place the result inside the card and use a compact information section. Confirmed full-time observations move into results immediately, persist locally (bounded to 32), and cannot regress to a delayed in-play report. After 125 minutes, stale or delayed in-play reports are labelled awaiting final result, not assumed finished. Standings remain independently validated; a confirmed result allows the regular refresh loop to retry without fabricating a new table. No Worker deployment changes required.
