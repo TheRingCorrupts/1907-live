@@ -2,12 +2,12 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.3.6** · iOS 17+
+**0.4.0** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
 - Como-inspired blue and white design; system, light and dark appearance.
-- English and Italian interface.
+- English, Italian, French, Spanish, German and Indonesian interface.
 - Dated, manually verified football data and official links.
 - Delayed Serie A and UCL refresh through Cloudflare; independent competition fallback and local cache. Squad remains an editorial snapshot. News combines editorial links with on-device publisher RSS headlines.
 
@@ -16,7 +16,7 @@ Independent, unofficial Como 1907 supporter app for iOS.
 ## News reader
 - Independent news refresh on launch, foreground every 15 minutes, and pull-to-refresh; not a background notification service.
 - Original-language titles and source links only from RSS, no copied article bodies. Feed availability is shown per publisher; some URLs are candidates and may fail until verified on device. Unsupported sources are website links only. Review publisher terms before broader distribution.
-- Filters by category and source, search, URL deduplication and a 30-day local cache. No automated headline translation or claim that transfer reporting is confirmed.
+- Filters by category and source, search, URL deduplication and a 30-day local cache. On-device translation of headlines and available summaries where supported by Apple Translation (iOS 18+); original links remain intact. Transfer reporting is not treated as confirmed.
 
 ## Data policy
 The app is not affiliated with Como 1907, Lega Serie A, UEFA or FIGC. All factual match data and article links are attributed to their original official sources. Bundled data is an editorial snapshot; the app obtains delayed fixture and table data via the Football-Data.org API. No scraping or claim of real-time scores. Remote images are referenced for identification during development, not bundled; rights remain with their owners and public release requires appropriate clearance. Football data provided by the Football-Data.org API; no raw provider data or credentials are committed. Review provider terms and graphic rights before broader distribution. No analytics, advertisements or accounts.
@@ -43,3 +43,6 @@ Inter 4.1 (Rasmus Andersson and contributors, SIL Open Font License 1.1) is retr
 
 ### 0.3.6 calm results and full-time transitions
 Neutral scores, table positions and labels with muted semantic markers shared across men's and women's screens. Match details place the result inside the card and use a compact information section. Confirmed full-time observations move into results immediately, persist locally (bounded to 32), and cannot regress to a delayed in-play report. After 125 minutes, stale or delayed in-play reports are labelled awaiting final result, not assumed finished. Standings remain independently validated; a confirmed result allows the regular refresh loop to retry without fabricating a new table. No Worker deployment changes required.
+
+### 0.4.0 quality and broadcast guide
+Searchable country selection, exact-match confirmation separated from regional listings and competition rights, manual refresh and cached-data indication. The home match card exposes a Where to watch shortcut. Broader official preview parsing accepts known combined-country labels and Italian preview titles without inferring unverified rights. Broadcasts remain a viewing guide, not in-app streaming. Existing rights coverage is not exhaustive; consult the provider's local schedule.

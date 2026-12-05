@@ -222,6 +222,13 @@ enum InterfaceLanguage {
         "Delayed · Football-Data.org": ["Différé · Football-Data.org", "Con retraso · Football-Data.org", "Verzögert · Football-Data.org", "Tertunda · Football-Data.org"],
         "In play": ["En cours", "En juego", "Läuft", "Sedang berlangsung"],
         "Streaming · Subscription may be required": ["Streaming · Abonnement éventuellement requis", "Streaming · Puede requerir suscripción", "Streaming · Abo möglicherweise nötig", "Streaming · Langganan mungkin diperlukan"],
-        "Last check may be stale": ["La dernière vérification peut être ancienne", "La última comprobación puede estar desactualizada", "Letzte Prüfung möglicherweise veraltet", "Pemeriksaan terakhir mungkin sudah lama"]
+        "Last check may be stale": ["La dernière vérification peut être ancienne", "La última comprobación puede estar desactualizada", "Letzte Prüfung möglicherweise veraltet", "Pemeriksaan terakhir mungkin sudah lama"],
+        "Search countries": ["Rechercher un pays", "Buscar países", "Länder suchen", "Cari negara"],
+        "Refresh broadcast listings": ["Actualiser les diffuseurs", "Actualizar emisiones", "Übertragungen aktualisieren", "Perbarui jadwal siaran"],
+        "Confirmed for this match": ["Confirmé pour ce match", "Confirmado para este partido", "Für dieses Spiel bestätigt", "Dikonfirmasi untuk laga ini"],
+        "Regional match listing": ["Diffusion régionale du match", "Emisión regional del partido", "Regionale Spielübertragung", "Siaran regional laga"],
+        "Competition rights": ["Droits de la compétition", "Derechos de la competición", "Wettbewerbsrechte", "Hak siar kompetisi"],
+        "Check the provider’s schedule for this fixture.": ["Vérifiez le programme du diffuseur pour ce match.", "Consulta la programación del proveedor para este partido.", "Prüfe das Programm des Anbieters für dieses Spiel.", "Periksa jadwal penyedia untuk laga ini."],
+        "Showing saved broadcast information": ["Informations de diffusion enregistrées", "Mostrando información de emisión guardada", "Gespeicherte Übertragungsinformationen", "Menampilkan informasi siaran tersimpan"]
     ]
 }

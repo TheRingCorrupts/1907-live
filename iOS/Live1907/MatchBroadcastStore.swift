@@ -31,10 +31,17 @@ struct BroadcastPayload: Codable {
     let revision: Int
     let matches: [MatchBroadcastEntry]
 }
+struct BroadcastLookup {
+    let entry:MatchBroadcastEntry?
+    let checked:Date?
+    let cached:Bool
+}
 actor MatchBroadcastStore {
     static let shared = MatchBroadcastStore()
     private var payload: BroadcastPayload?
     private var lastAttempt: Date?
+    private var lastSuccessfulCheck: Date?
+    private var refreshFailed=false
     private let key = "1907.broadcast.v1"
     private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/broadcasts.json")!
     private func decode(_ bytes:Data) -> BroadcastPayload? {
@@ -42,26 +49,30 @@ actor MatchBroadcastStore {
               value.schema == 1, value.revision >= 1, value.matches.count <= 120, value.matches.allSatisfy(\.valid) else { return nil }
         return value
     }
-    func entry(for match:Match) async -> MatchBroadcastEntry? {
+    func lookup(for match:Match,force:Bool=false) async -> BroadcastLookup {
         if payload == nil {
             let bundled = Bundle.main.url(forResource:"broadcasts",withExtension:"json").flatMap{try? Data(contentsOf:$0)}
             payload = [bundled,UserDefaults.standard.data(forKey:key)].compactMap{$0}.compactMap{decode($0)}.max{$0.revision < $1.revision}
         }
-        if lastAttempt.map({Date().timeIntervalSince($0)>600}) ?? true {
+        if lastAttempt.map({Date().timeIntervalSince($0)>(force ? 10 : 600)}) ?? true {
             lastAttempt = Date()
+            refreshFailed=true
             do {
                 let (bytes,response) = try await URLSession.shared.data(for:URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:6))
                 if let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode),http.url?.host == endpoint.host,
                    let next=decode(bytes),next.revision >= (payload?.revision ?? 0) {
                     payload=next
+                    refreshFailed=false
+                    lastSuccessfulCheck=Date()
                     UserDefaults.standard.set(bytes,forKey:key)
                 }
             } catch { }
         }
-        return payload?.matches.first {
+        let entry=payload?.matches.first {
             $0.date == match.date && BroadcastDirectory.competitionKey($0.competition) == BroadcastDirectory.competitionKey(match.competition) &&
             CrestCatalog.key($0.home) == CrestCatalog.key(match.home) && CrestCatalog.key($0.away) == CrestCatalog.key(match.away)
         }
+        return BroadcastLookup(entry:entry,checked:lastSuccessfulCheck,cached:payload != nil && (lastSuccessfulCheck == nil || refreshFailed))
     }
 }
 enum BroadcastService {

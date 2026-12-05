@@ -196,21 +196,53 @@ enum BroadcastDirectory {
 struct BroadcastCountryPicker: View {
     @AppStorage("broadcastCountry") private var country = "auto"
     @AppStorage("language") private var lang = "en"
+    @Environment(\.colorScheme) private var scheme
+    @State private var showCountries=false
+    @State private var query=""
     private var locale: Locale { InterfaceLanguage.locale(lang) }
     private var codes: [String] {
         Locale.Region.isoRegions.map { $0.identifier }.filter { $0.count == 2 }.sorted {
-            (locale.localizedString(forRegionCode:$0) ?? $0) < (locale.localizedString(forRegionCode:$1) ?? $1)
+            countryName($0).localizedCompare(countryName($1)) == .orderedAscending
         }
     }
+    private var filtered:[String] {
+        codes.filter{query.isEmpty || countryName($0).localizedCaseInsensitiveContains(query) || $0.localizedCaseInsensitiveContains(query)}
+    }
     var body: some View {
-        SettingsMenu(title:Words.get("Broadcast country","Paese TV",lang),value:countryName(country)) {
-            ForEach(["auto"]+codes,id:\.self) { code in
-                Button { country=code } label:{
-                    if country == code { Label(countryName(code),systemImage:"checkmark") }
-                    else { Text(countryName(code)) }
+        Button {query="";showCountries=true} label:{
+            HStack(spacing:8) {
+                Text(Words.get("Broadcast country","Paese TV",lang)).foregroundStyle(Color.primary)
+                Spacer(minLength:8)
+                Text(countryName(country)).lineLimit(1)
+                Image(systemName:"chevron.right").font(.caption.weight(.semibold))
+            }.foregroundStyle(Heritage.controlText(scheme)).frame(maxWidth:.infinity).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .sheet(isPresented:$showCountries) {
+            NavigationStack {
+                List {
+                    Section {
+                        countryRow("auto")
+                    }
+                    Section {
+                        ForEach(filtered,id:\.self) { countryRow($0) }
+                    }
                 }
-            }
+                .searchable(text:$query,prompt:Words.get("Search countries","Cerca paesi",lang))
+                .navigationTitle(Words.get("Broadcast country","Paese TV",lang))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {ToolbarItem(placement:.confirmationAction){Button(Words.get("Done","Fine",lang)){showCountries=false}}}
+            }.tint(Heritage.controlText(scheme)).presentationDetents([.large])
         }
+    }
+    private func countryRow(_ code:String)->some View {
+        Button {country=code;showCountries=false} label:{
+            HStack {
+                Text(countryName(code)).foregroundStyle(.primary)
+                Spacer()
+                if country==code {Image(systemName:"checkmark").foregroundStyle(Heritage.controlText(scheme))}
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .accessibilityAddTraits(country==code ? [.isSelected]:[])
     }
     private func countryName(_ code:String)->String {
         if code == "auto" { return Words.get("Automatic","Automatico",lang) + " · " + (locale.localizedString(forRegionCode:BroadcastDirectory.country) ?? BroadcastDirectory.country) }
@@ -223,6 +255,9 @@ struct BroadcastGuide: View {
     @AppStorage("language") private var lang="en"
     @State private var confirmed:MatchBroadcastEntry?
     @State private var loading=true
+    @State private var checked:Date?
+    @State private var cached=false
+    @Environment(\.colorScheme) private var scheme
     private var code:String {selection == "auto" ? BroadcastDirectory.country : BroadcastDirectory.countryCode(selection)}
     private var rights:[RightsListing] {BroadcastDirectory.listings(competition:match.competition,country:code,date:match.date)}
     private var local:BroadcastListing? {confirmed?.listing(for:code)}
@@ -258,17 +293,29 @@ struct BroadcastGuide: View {
         }
     }
     var body:some View {
-        VStack(alignment:.leading,spacing:9) {
-            Text(Words.get("Where to watch","Dove vederla",lang)).font(AppFont.font(.headline))
+        VStack(alignment:.leading,spacing:12) {
+            HStack {
+                Text(Words.get("Where to watch","Dove vederla",lang)).font(AppFont.font(.headline))
+                Spacer()
+                if loading {ProgressView().controlSize(.small)}
+                Button {Task {await refresh(force:true)}} label:{Image(systemName:"arrow.clockwise").frame(width:36,height:36)}
+                    .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
+                    .accessibilityLabel(Words.get("Refresh broadcast listings","Aggiorna palinsesti",lang))
+            }
             BroadcastCountryPicker()
+            Divider()
             if let local {
+                Label(local.region == nil ? Words.get("Confirmed for this match","Confermato per questa partita",lang) : Words.get("Regional match listing","Palinsesto regionale della partita",lang),systemImage:local.region == nil ? "checkmark.seal":"globe")
+                    .font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
                 ForEach(local.services,id:\.self) { service in
                     serviceRow(service, rights.first{BroadcastService.canonical($0.name) == BroadcastService.canonical(service)}.map{access($0)} ?? BroadcastService.label(service,lang))
                 }
                 Text(local.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; verify local availability.","Indicazione regionale; verifica la disponibilità locale.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             }
             if !additional.isEmpty {
-                if local != nil { Text(Words.get("Additional verified rights","Altri diritti verificati",lang)).font(AppFont.font(.caption,weight:.bold)) }
+                if local != nil { Divider() }
+                Label(Words.get("Competition rights","Diritti della competizione",lang),systemImage:"tv").font(AppFont.font(.subheadline,weight:.semibold))
+                Text(Words.get("Check the provider’s schedule for this fixture.","Verifica la programmazione del fornitore per questa partita.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 ForEach(additional) { item in
                     serviceRow(item.name,scope(item)+" · "+access(item))
                     Link(Words.get("Rights source","Fonte diritti",lang),destination:item.source).font(AppFont.font(.caption2))
@@ -282,11 +329,18 @@ struct BroadcastGuide: View {
             else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(AppFont.font(.caption)) }
             else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(AppFont.font(.caption)) }
             else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(AppFont.font(.caption)) }
+            if let checked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+checked.formatted(date:.abbreviated,time:.shortened)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+            if cached {Text(Words.get("Showing saved broadcast information","Palinsesti salvati",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             Divider()
             Text(Words.get("Check local listings independently","Verifica i palinsesti locali",lang)).font(AppFont.font(.caption,weight:.bold))
             Link("Live Soccer TV",destination:URL(string:"https://www.livesoccertv.com/")!).font(AppFont.font(.caption))
             Link("JustWatch Sports",destination:URL(string:"https://sports.justwatch.com/")!).font(AppFont.font(.caption))
             Text(Words.get("External guides; their availability is not verified by 1907 Live.","Guide esterne; disponibilità non verificata da 1907 Live.",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-        }.task(id:match.id) {loading=true;confirmed=await MatchBroadcastStore.shared.entry(for:match);loading=false}
+        }.task(id:match.id) {await refresh(force:false)}
+    }
+    @MainActor private func refresh(force:Bool) async {
+        loading=true
+        let result=await MatchBroadcastStore.shared.lookup(for:match,force:force)
+        if !Task.isCancelled {confirmed=result.entry;checked=result.checked;cached=result.cached;loading=false}
     }
 }

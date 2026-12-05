@@ -31,6 +31,12 @@ COUNTRIES = {
     "costa d'avorio":"CI","japan":"JP","giappone":"JP","india":"IN","ireland":"IE",
     "irlanda":"IE","brazil":"BR","brasile":"BR","mexico":"MX","messico":"MX",
     "netherlands":"NL","paesi bassi":"NL","belgium":"BE","belgio":"BE",
+    "indonesia":"ID","malaysia":"MY","singapore":"SG",
+    "thailand":"TH","thailandia":"TH","philippines":"PH","filippine":"PH","vietnam":"VN",
+    "denmark":"DK","danimarca":"DK","sweden":"SE","svezia":"SE","norway":"NO","norvegia":"NO",
+    "finland":"FI","finlandia":"FI","poland":"PL","polonia":"PL","greece":"GR","grecia":"GR",
+    "turkey":"TR","turchia":"TR","south africa":"ZA","sudafrica":"ZA","nigeria":"NG",
+    "new zealand":"NZ","nuova zelanda":"NZ","hong kong":"HK","taiwan":"TW","china":"CN","cina":"CN",
 }
 MONTHS = {m.lower():i for i,m in enumerate(["January","February","March","April","May","June","July","August","September","October","November","December"],1)}
 MONTHS.update({m:i for i,m in enumerate("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(),1)})
@@ -69,7 +75,7 @@ class Page(HTMLParser):
         if tag=="a":
             href=urllib.parse.urljoin(self.url,dict(attrs).get("href") or "")
             p=urllib.parse.urlsplit(href)
-            if approved(href) and ("match-preview" in p.path.lower() or "preview" in p.path.lower()):
+            if approved(href) and any(word in p.path.lower() for word in ("preview","anteprima-partita","presentazione-della-partita")):
                 self.links.add(urllib.parse.urlunsplit((p.scheme,p.netloc,p.path,"","")))
     def handle_data(self,data):
         if not self.skip:
@@ -100,22 +106,27 @@ def contains_team(text,team):
 def parse_listing(line):
     if ":" not in line:return None
     label,value=line.split(":",1)
+    raw_label=label
     label=norm(label)
     country=COUNTRIES.get(label)
     region=REGIONS.get(label)
-    if not country and not region:return None
+    combined=[]
+    if not country and not region:
+        parts=[norm(s) for s in re.split(r"\s*(?:/|,|&|\band\b|\be\b)\s*",raw_label,flags=re.I)]
+        if len(parts)<2 or any(p not in COUNTRIES for p in parts):return None
+        combined=list(dict.fromkeys(COUNTRIES[p] for p in parts))
     # Keep provider names factual, and do not infer package/channel access.
     value=re.sub(r"\bDisney\s*\+", "Disney+", value,flags=re.I)
     services=[" ".join(s.split()) for s in re.split(r"\s+(?:&|and|e)\s+|\s*/\s*|\s*,\s*",value) if s.strip()]
     services=[{"dazn":"DAZN","disney+":"Disney+","starzplay":"STARZPLAY","espn":"ESPN","cbs":"CBS","spotv":"SPOTV"}.get(s.casefold(),s) for s in services]
     if not services or len(services)>8 or any(len(s)>100 for s in services):return None
-    result={"countries":[country] if country else region[1].split(),"services":list(dict.fromkeys(services))}
+    result={"countries":[country] if country else region[1].split() if region else combined,"services":list(dict.fromkeys(services))}
     if region:result["region"]=region[0]
     return result
 def extract(html,url,fixtures):
     page=Page(url);page.feed(html);page.flush()
     title=norm(" ".join(page.title))
-    if "match preview" not in title or any(x in title.split() for x in ("women","femminile","primavera","academy","youth","under")):return None
+    if not any(x in title for x in ("match preview","anteprima partita","presentazione della partita")) or any(x in title.split() for x in ("women","femminile","primavera","academy","youth","under")):return None
     dates={d for line in page.lines if (d:=parse_date(line))}
     # Match the exact dated fixture, not merely an opponent or a reusable URL.
     candidates=[f for f in fixtures if f["date"] in dates and contains_team(title,f["home"]) and contains_team(title,f["away"])]
@@ -143,7 +154,7 @@ def main():
     now=dt.date.today()
     fixtures=[f for f in json.loads(SNAPSHOT.read_text())["matches"] if now-dt.timedelta(days=7)<=dt.date.fromisoformat(f["date"])<=now+dt.timedelta(days=21)]
     links=set()
-    for url in (BASE+"/en/",BASE+"/en/latest-news/",BASE+"/"):
+    for url in (BASE+"/en/",BASE+"/en/latest-news/",BASE+"/",BASE+"/ultime-notizie/"):
         try:
             page=Page(url);page.feed(get(url));links.update(page.links)
         except Exception as e:print("Discovery unavailable:",type(e).__name__)

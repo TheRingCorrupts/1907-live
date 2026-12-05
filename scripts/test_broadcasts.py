@@ -19,6 +19,12 @@ class Tests(unittest.TestCase):
         self.assertIsNone(extract(HTML.replace("Monza-Como","Milan-Como"),URL,FIX))
     def test_women(self):
         self.assertIsNone(extract(HTML.replace("Match Preview","Women Match Preview"),URL,FIX))
+    def test_combined_countries(self):
+        self.assertEqual(parse_listing("Germany / Austria / Switzerland: DAZN")["countries"],["DE","AT","CH"])
+        self.assertEqual(parse_listing("Indonesia: beIN")["countries"],["ID"])
+        self.assertIsNone(parse_listing("Germany / Unknown: DAZN"))
+    def test_italian_preview(self):
+        self.assertIsNotNone(extract(HTML.replace("Match Preview","Anteprima partita"),URL,FIX))
     def test_unknown(self):
         self.assertIsNone(parse_listing("Rest of the World: check listings"))
         self.assertEqual(parse_date("Data: 5 Dicembre 2026"),"2026-12-05")

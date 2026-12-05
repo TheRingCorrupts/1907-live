@@ -29,6 +29,7 @@ jobs:
           python3 scripts/test_news_classifier.py
           python3 scripts/test_news_filters.py
           python3 scripts/test_broadcast_rights.py
+          python3 scripts/test_broadcasts.py
           python3 scripts/test_football_zones.py
           python3 scripts/test_interface_navigation.py
           python3 scripts/test_logo_presentation.py

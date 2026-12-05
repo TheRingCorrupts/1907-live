@@ -1190,6 +1190,9 @@ struct MatchCard: View {
             if let result=resolved.result {ResultIndicator(result:result,lang:lang)}
             Text(Words.date(match.localDay(),lang)+(match.venue.isEmpty ? "" : " · "+match.venue)).font(AppFont.font(.caption)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let onOpen {
+                if resolved.score == nil && !match.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
+                    Button(action:onOpen) {Label(Words.get("Where to watch","Dove vederla",lang),systemImage:"tv").font(AppFont.font(.caption,weight:.medium)).foregroundStyle(Heritage.controlText(scheme)).padding(.vertical,4)}.buttonStyle(.plain)
+                }
                 Button(action:onOpen) {
                     HStack(spacing:8) { Text(Words.get("Match centre","Centro partita",lang)); Image(systemName:"arrow.right").font(AppFont.font(.caption)) }
                         .font(AppFont.font(.subheadline,weight:.medium)).padding(.horizontal,18).padding(.vertical,11)
@@ -1290,8 +1293,8 @@ struct MatchDetailsSheet: View {
                             }
                         }.font(AppFont.font(.caption))
                     }
-                    if current.score == nil && !current.awaitingFinal {
-                        BroadcastGuide(match: current)
+                    if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
+                        Surface { BroadcastGuide(match: current) }
                     }
                     if let report = match.details {
                         Text(Words.get("Editorial match report", "Resoconto redazionale", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
