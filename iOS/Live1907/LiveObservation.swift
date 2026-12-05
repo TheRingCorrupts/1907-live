@@ -23,6 +23,14 @@ struct LiveObservation:Equatable {
         return Self(status:status,home:valid ? home:nil,away:valid ? away:nil,minute:minute.flatMap{(0...150).contains($0) ? $0:nil},checked:checked,updated:updated.flatMap{ISO8601DateFormatter().date(from:$0)})
     }
 }
+@MainActor
+final class LiveMatchUpdates:ObservableObject {
+    @Published private(set) var observations:[String:LiveObservation]=[:]
+    func observation(for match:Match)->LiveObservation? {observations[LiveObservation.key(match)]}
+    func replace(_ values:[String:LiveObservation]) {
+        if observations != values {observations=values}
+    }
+}
 struct LiveMatchLabel:View {
     let observation:LiveObservation
     let lang:String
@@ -37,6 +45,7 @@ struct LiveMatchLabel:View {
         default:return Words.get("In play","In corso",lang)+(observation.clock.map{" · "+$0} ?? observation.minute.map{" · \($0)′"} ?? "")
         }
     }
+    var showSource=true
     var body:some View {
         TimelineView(.periodic(from:.now,by:30)) {context in
             VStack(alignment:.center,spacing:3) {
@@ -44,10 +53,19 @@ struct LiveMatchLabel:View {
                     if observation.isPlaying {Circle().fill(.red).frame(width:6,height:6)}
                     Text(label).font(.caption.weight(.semibold))
                 }.foregroundStyle(observation.isPlaying ? ResultTone.color("L",scheme):.secondary)
-                Text(observation.source=="PitchAPI" ? "PitchAPI" : Words.get("Delayed data · Football-Data.org","Dati in differita · Football-Data.org",lang)).font(.caption2).foregroundStyle(.secondary)
+                if showSource {LiveSourceCaption(observation:observation,lang:lang)}
                 if observation.stale || context.date.timeIntervalSince(observation.checked)>180 || (observation.source=="PitchAPI" && observation.isPlaying && context.date.timeIntervalSince(observation.updated ?? .distantPast)>90) {Text(Words.get("Last check may be stale","Ultimo controllo non recente",lang)).font(.caption2).foregroundStyle(.secondary)}
-                Text(Words.get("Checked ","Controllo ",lang)+observation.checked.formatted(date:.omitted,time:.shortened)).font(.caption2).foregroundStyle(.secondary)
+
             }
         }
+    }
+}
+
+struct LiveSourceCaption:View {
+    let observation:LiveObservation
+    let lang:String
+    var body:some View {
+        Text((observation.source=="PitchAPI" ? "PitchAPI" : Words.get("Delayed · Football-Data.org","Differita · Football-Data.org",lang))+" · "+observation.checked.formatted(date:.omitted,time:.shortened))
+            .font(.caption2).foregroundStyle(.secondary)
     }
 }

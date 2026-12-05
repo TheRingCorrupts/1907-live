@@ -226,12 +226,14 @@ final class ComoNewsStore: ObservableObject {
         ComoNewsSource("Gianluca Di Marzio","https://gianlucadimarzio.com/"),
         ComoNewsSource("Fabrizio Romano","https://x.com/FabrizioRomano")
     ]
-    @Published private(set) var directory = fallbackDirectory
+    private struct ArticleMemo {let editorial:[Article];let day:String;let output:[Article]}
+    private var articleMemo:[String:ArticleMemo]=[:]
+    @Published private(set) var directory = fallbackDirectory {didSet {articleMemo.removeAll()}}
     @Published private(set) var backendActive = false
     @Published private(set) var backendConfigured = false
     @Published private(set) var centralSourceCount = 0
     @Published private(set) var configIsCached = false
-    @Published private var centralArticles: [Article] = []
+    @Published private var centralArticles: [Article] = [] {didSet {if oldValue != centralArticles {articleMemo.removeAll()}}}
     private struct RemoteConfiguration: Codable {
         let schema: Int
         let sources: [ComoNewsSource]
@@ -246,8 +248,8 @@ final class ComoNewsStore: ObservableObject {
     private let configKey = "1907.news.config.v1"
     private var acceptedConfig: RemoteConfiguration?
     private let centralKey = "1907.news.central.v1"
-    @Published private var saved: [Article] = []
-    @Published private var editorialNews: [Article] = []
+    @Published private var saved: [Article] = [] {didSet {if oldValue != saved {articleMemo.removeAll()}}}
+    @Published private var editorialNews: [Article] = [] {didSet {if oldValue != editorialNews {articleMemo.removeAll()}}}
     private struct EditorialPayload: Decodable { let revision: Int; let news: [Article] }
     private var editorialRevision = 0
     private let editorialKey = "1907.news.editorial.v1"
@@ -360,6 +362,8 @@ final class ComoNewsStore: ObservableObject {
         } catch { }
     }
     func articles(editorial: [Article], language: String) -> [Article] {
+        let today=NewsRules.day(Date())
+        if let memo=articleMemo[language],memo.day==today,memo.editorial==editorial {return memo.output}
         // Preserve editorial translations and summaries over matching RSS entries.
         var seen = Set<String>()
         var ids = Set<String>()
@@ -419,7 +423,9 @@ final class ComoNewsStore: ObservableObject {
             seen.formUnion(keys); ids.insert(item.id)
             output.append(item)
         }
-        return output.sorted(by:NewsRules.newest)
+        let sorted=output.sorted(by:NewsRules.newest)
+        articleMemo[language]=ArticleMemo(editorial:editorial,day:today,output:sorted)
+        return sorted
     }
     private struct ResultItem {
         let source: String

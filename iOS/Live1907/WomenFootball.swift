@@ -7,7 +7,22 @@ enum WomenMedia {
         "ternana women":URL(string:"https://d251ktlxwvtnkw.cloudfront.net/home-content-storage/fixture-teams/1785844932847_Logo-Ternana-Women.png")!,
         "napoli women":URL(string:"https://d251ktlxwvtnkw.cloudfront.net/home-content-storage/fixture-teams/1786273906737_Gemini_Generated_Image_kojotjkojotjkojo-removebg-preview.png")!
     ]
-    static let competitions:[String:URL] = [:]
+    // FIGC 2025 branding, raster copies from Wikimedia Commons for identification.
+    // Trademark rights remain with the competition organizers.
+    static let competitions:[String:URL] = [
+        "Serie A Women":URL(string:"https://upload.wikimedia.org/wikipedia/commons/c/ce/Serie_A_Women_%282025-Now%29.png")!,
+        "Serie A Women's Cup":URL(string:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Serie_A_Women%27s_Cup_%282025-Now%29.svg/250px-Serie_A_Women%27s_Cup_%282025-Now%29.svg.png")!,
+        "Coppa Italia Women":URL(string:"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Coppa_Italia_Women_%282025-Now%29.svg/330px-Coppa_Italia_Women_%282025-Now%29.svg.png")!
+    ]
+    static func competitionLogo(_ name:String)->URL? {
+        let normalized=name.replacingOccurrences(of:"’",with:"'").lowercased()
+        switch normalized {
+        case "serie a women","serie a women athora","serie a femminile":return competitions["Serie A Women"]
+        case "serie a women's cup","serie a women cup":return competitions["Serie A Women's Cup"]
+        case "coppa italia women","coppa italia femminile":return competitions["Coppa Italia Women"]
+        default:return nil
+        }
+    }
 }
 struct WomenFootballPayload: Codable {
     let schema:Int

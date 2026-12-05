@@ -47,6 +47,7 @@ struct NativeTabTapObserver: UIViewControllerRepresentable {
         var onTap: (Int) -> Void
         weak var controller: UITabBarController?
         private var gesture: UITapGestureRecognizer?
+        private var selectedAtTouch: Int?
         init(_ onTap: @escaping (Int)->Void) { self.onTap = onTap }
         func attach(_ tab: UITabBarController) {
             if controller === tab, gesture != nil { return }
@@ -66,8 +67,13 @@ struct NativeTabTapObserver: UIViewControllerRepresentable {
         @objc private func tapped() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let controller = self.controller else { return }
-                self.onTap(controller.selectedIndex)
+                if self.selectedAtTouch == controller.selectedIndex {self.onTap(controller.selectedIndex)}
+                self.selectedAtTouch=nil
             }
+        }
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            selectedAtTouch=controller?.selectedIndex
+            return true
         }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
     }

@@ -82,7 +82,7 @@ struct Match: Codable, Identifiable {
     }
 }
 
-struct Article: Codable, Identifiable {
+struct Article: Codable, Identifiable, Equatable {
     let id: String
     let category: String
     let title: String
@@ -467,7 +467,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var refreshError: String?
     @Published private(set) var partialRefresh = false
     @Published private(set) var lastSuccessfulRefresh: Date?
-    @Published private(set) var inPlay:[String:LiveObservation]=[:]
+    let liveUpdates=LiveMatchUpdates()
     private var liveLoading=false
     private var liveLastAttempt:Date?
     private var fallbackLastAttempt:Date?
@@ -481,9 +481,6 @@ final class FootballStore: ObservableObject {
         if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
         else { data = bundled.flatMap { $0.isStructurallyValid ? $0 : nil } }
     }
-    func liveObservation(for match:Match)->LiveObservation? {
-        inPlay[LiveObservation.key(match)]
-    }
     func refreshLive(force:Bool=false) async {
         guard !liveLoading,let snapshot=data else{return}
         if !force,let liveLastAttempt,Date().timeIntervalSince(liveLastAttempt)<14{return}
@@ -494,7 +491,8 @@ final class FootballStore: ObservableObject {
             return (-900...14400).contains(delta)
         }
         let keys=Set(candidates.map(LiveObservation.key))
-        inPlay=inPlay.filter{keys.contains($0.key)}
+        var inPlay=liveUpdates.observations.filter{keys.contains($0.key)}
+        defer {if !Task.isCancelled {liveUpdates.replace(inPlay)}}
         guard !candidates.isEmpty else{return}
         liveLoading=true;liveLastAttempt=now
         defer{liveLoading=false}
@@ -648,7 +646,7 @@ struct Live1907App: App {
     @AppStorage("appearance") private var appearance = "system"
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore)
+            Root().environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore)
                 .task { UserDefaults.standard.removeObject(forKey:"mySubscriptions") }
                 .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
         }
@@ -668,8 +666,7 @@ struct Root: View {
     @State private var scrollEvents = [0,0,0,0,0]
     private var tabSelection: Binding<Int> {
         Binding(get: { selected }, set: { value in
-            if selected == value { scrollEvents[value] += 1 }
-            else { selected = value }
+            selected = value
         })
     }
     var body: some View {
@@ -689,17 +686,12 @@ struct Root: View {
         .background(NativeTabTapObserver { index in
             if (0..<scrollEvents.count).contains(index) { scrollEvents[index] += 1 }
         }.frame(width:0,height:0))
-        .onChange(of: selected) { _, value in
-            if (0..<scrollEvents.count).contains(value) { scrollEvents[value] += 1 }
-        }
         .tint(scheme == .dark ? nightAccent : blue)
         .task {
             let urls = store.data?.teamCrests ?? [:]
             let preferred = ["Como", "Inter", "Milan", "Juventus", "Napoli", "Roma"].compactMap { urls[$0] }
             // Warm only the most visible crests; lazy rows load the rest on demand.
-            async let warm: Void = MediaCache.preload(preferred)
-            await store.refresh()
-            await warm
+            await MediaCache.preload(preferred)
         }
         .task(id: phase) {
             guard phase == .active else { return }
@@ -737,12 +729,18 @@ struct Surface<Content: View>: View {
 }
 
 struct Page<Content: View>: View {
+    var masthead:Binding<Bool>? = nil
     var refreshAction: (() async -> Void)? = nil
     @EnvironmentObject private var store: FootballStore
     @Environment(\.colorScheme) private var scheme
     @ViewBuilder let content: Content
     @Environment(\.tabScrollEvent) private var tabScrollEvent
     var body: some View {
+        VStack(spacing:0) {
+        if let masthead {
+            HeritageMasthead(women:masthead).padding(.horizontal,18).padding(.top,8).padding(.bottom,10)
+                .background(scheme == .dark ? nightBackground : dayBackground)
+        }
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 22) {
@@ -754,11 +752,13 @@ struct Page<Content: View>: View {
                 withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("tab-top",anchor:.top) }
             }
         }
-        .background(scheme == .dark ? nightBackground : dayBackground)
+        .clipped()
         .refreshable {
             if let refreshAction { await refreshAction() }
             else { await store.refresh(force: true) }
         }
+        }
+        .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
         .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(scheme, for: .navigationBar)
@@ -767,6 +767,7 @@ struct Page<Content: View>: View {
 }
 
 struct SnapshotNote: View {
+    var compact=false
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
     var body: some View {
@@ -779,7 +780,8 @@ struct SnapshotNote: View {
                 Spacer()
                 if store.loading { ProgressView().controlSize(.small) }
             }
-            if store.loading { Text(Words.get("Updating football data…", "Aggiornamento dati calcio…", lang)) }
+            if compact { EmptyView() }
+            else if store.loading { Text(Words.get("Updating football data…", "Aggiornamento dati calcio…", lang)) }
             else if store.partialRefresh || (!store.failed && store.data?.dataStatus?.mode == "partial") { Text(Words.get("Some data may be older. See More for details.", "Alcuni dati potrebbero non essere aggiornati. Vedi Altro.", lang)) }
             else if store.failed { Text(Words.get("Could not update. Showing last saved data.", "Aggiornamento non riuscito; dati salvati.", lang)) }
             else { Text(Words.get("Not a real-time feed", "Non in diretta", lang)) }
@@ -868,10 +870,11 @@ private enum MediaCache {
     private static func allowed(_ url: URL) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               let host = url.host?.lowercased() else { return false }
-        return ["media.api-sports.io", "d251ktlxwvtnkw.cloudfront.net", "crests.football-data.org"].contains(host)
+        return ["media.api-sports.io", "d251ktlxwvtnkw.cloudfront.net", "crests.football-data.org", "upload.wikimedia.org", "thumb.wikimedia.org", "images.figc.it"].contains(host)
     }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
+        request.setValue("1907Live/0.3.4 (https://github.com/TheRingCorrupts/1907-live)",forHTTPHeaderField:"User-Agent")
         request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -880,17 +883,19 @@ private enum MediaCache {
         }
         guard let finalURL = http.url, allowed(finalURL), finalURL.host == url.host,
               data.count < 8_000_000 else { throw URLError(.cannotDecodeContentData) }
-        let decoded: UIImage?
+        let maxPixels = url.path.contains("/teams/") || url.host == "crests.football-data.org" ? 192 : 480
+        let decoded:UIImage? = await Task.detached(priority:.utility) {
         if let source = CGImageSourceCreateWithData(data as CFData, nil),
            let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                kCGImageSourceCreateThumbnailFromImageAlways: true,
-               kCGImageSourceThumbnailMaxPixelSize: url.path.contains("/teams/") || url.host == "crests.football-data.org" ? 128 : 480,
+               kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+               kCGImageSourceShouldCacheImmediately: true,
                kCGImageSourceCreateThumbnailWithTransform: true
            ] as CFDictionary) {
-            decoded = UIImage(cgImage: thumbnail)
-        } else {
-            decoded = UIImage(data: data)
+            return UIImage(cgImage: thumbnail)
         }
+        return nil
+        }.value
         guard let image = decoded else { throw URLError(.cannotDecodeContentData) }
         memory.setObject(image, forKey: url as NSURL, cost: (image.cgImage?.bytesPerRow ?? 0) * (image.cgImage?.height ?? 0))
         if url.path.contains("/teams/") || url.host == "crests.football-data.org" {
@@ -911,7 +916,7 @@ struct CachedMedia<Placeholder: View>: View {
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
     @State private var loadedIdentity: String?
-    private var candidates: [URL] { Array(NSOrderedSet(array: ([url].compactMap{$0} + alternateURLs)).array.compactMap{$0 as? URL}) }
+    private var candidates: [URL] {var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
     private var identity: String { stableIdentity ?? url?.absoluteString ?? "" }
     var body: some View {
         ZStack {
@@ -925,9 +930,9 @@ struct CachedMedia<Placeholder: View>: View {
         }
         .task(id: identity + candidates.map(\.absoluteString).joined(separator:"|")) {
             let key = identity
-            if loadedIdentity == key, bitmap != nil { return }
+            if loadedIdentity == key, bitmap != nil, let loadedURL,candidates.contains(loadedURL) { return }
             if let cached = candidates.lazy.compactMap({MediaCache.cached($0)}).first {
-                bitmap = cached; loadedIdentity = key
+                bitmap = cached; loadedIdentity = key; loadedURL=candidates.first(where:{MediaCache.cached($0) === cached})
                 return
             }
             for attempt in 0..<2 {
@@ -1009,7 +1014,7 @@ struct CompetitionMark: View {
     @EnvironmentObject private var store: FootballStore
     let competition: String
     var body: some View {
-        CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitions[competition]) {
+        CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition)) {
             Image(systemName: "trophy").font(.caption2).foregroundStyle(blue)
         }.padding(3).frame(width: 23, height: 23)
             .background(.white, in: RoundedRectangle(cornerRadius: 5))
@@ -1116,14 +1121,14 @@ struct PlayerQuickView: View {
 }
 struct MatchCard: View {
     let match: Match
-    @EnvironmentObject private var store:FootballStore
-    private var live:LiveObservation? {store.liveObservation(for:match)}
+    @EnvironmentObject private var liveUpdates:LiveMatchUpdates
+    private var live:LiveObservation? {liveUpdates.observation(for:match)}
     var onOpen: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     var body: some View {
-        VStack(spacing:16) {
-            if let live {LiveMatchLabel(observation:live,lang:lang)}
+        VStack(spacing:12) {
+            if let live {LiveMatchLabel(observation:live,lang:lang,showSource:false)}
             HStack(spacing:6) {
                 CompetitionMark(competition:match.competition)
                 Text(match.competition).font(.caption.weight(.medium))
@@ -1141,13 +1146,14 @@ struct MatchCard: View {
             Text(Words.date(match.localDay(),lang)+(match.venue.isEmpty ? "" : " · "+match.venue)).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let onOpen {
                 Button(action:onOpen) {
-                    HStack(spacing:8) { Text(live?.isPlaying == true ? Words.get("Live match centre","Partita in diretta",lang):Words.get("Match centre","Centro partita",lang)); Image(systemName:"arrow.right").font(.caption) }
+                    HStack(spacing:8) { Text(Words.get("Match centre","Centro partita",lang)); Image(systemName:"arrow.right").font(.caption) }
                         .font(.subheadline.weight(.medium)).padding(.horizontal,18).padding(.vertical,11)
                         .foregroundStyle(scheme == .dark ? Color.black : Color.white)
                         .background(scheme == .dark ? Heritage.lake : Heritage.ink,in:Capsule())
                 }.buttonStyle(.plain)
             }
-        }.padding(18).frame(maxWidth:.infinity)
+            if let live {LiveSourceCaption(observation:live,lang:lang)}
+        }.padding(16).frame(maxWidth:.infinity)
         .foregroundStyle(.primary)
         .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:12))
         .overlay { RoundedRectangle(cornerRadius:12).strokeBorder(Color.primary.opacity(0.08),lineWidth:1) }
@@ -1156,8 +1162,8 @@ struct MatchCard: View {
 struct MatchRow: View {
     @Environment(\.colorScheme) private var scheme
     let match: Match
-    @EnvironmentObject private var store:FootballStore
-    private var live:LiveObservation? {store.liveObservation(for:match)}
+    @EnvironmentObject private var liveUpdates:LiveMatchUpdates
+    private var live:LiveObservation? {liveUpdates.observation(for:match)}
     @AppStorage("language") private var lang = "en"
     @State private var showDetails = false
     var body: some View {
@@ -1520,6 +1526,7 @@ struct NewsReader: View {
 }
 
 struct HomeView: View {
+    @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var womenStore:WomenFootballStore
     @EnvironmentObject private var store:FootballStore
@@ -1537,7 +1544,7 @@ struct HomeView: View {
             m.score == nil && (m.kickoff ?? ISO8601DateFormatter().date(from:m.date+"T23:59:59Z") ?? .distantPast) >= Date()
         }.sorted{$0.date == $1.date ? $0.time < $1.time : $0.date < $1.date}
     }
-    private var liveMatch:Match? {matches.first{store.liveObservation(for:$0) != nil}}
+    private var liveMatch:Match? {matches.first{liveUpdates.observation(for:$0) != nil}}
     private var last:Match? {matches.filter{$0.score != nil}.max{$0.date < $1.date}}
     private var articles:[Article] {
         newsStore.articles(editorial:store.data?.news ?? [],language:lang).filter { HeritageNews.includes($0,women:womenMatches) }
@@ -1546,12 +1553,11 @@ struct HomeView: View {
         tableCompetition=0;matchMode=mode;selection=1
     }
     var body:some View {
-        Page(refreshAction:{
+        Page(masthead:$womenMatches,refreshAction:{
             if womenMatches {await womenStore.refresh(force:true)} else {await store.refresh(force:true)}
             await newsStore.refresh(force:true)
         }) {
-            HeritageMasthead(women:$womenMatches)
-            SectionHeading(title:liveMatch == nil ? Words.get("Next match","Prossima partita",lang):Words.get("Match in progress / latest update","Partita in corso / ultimo aggiornamento",lang))
+            SectionHeading(title:liveMatch == nil ? Words.get("Next match","Prossima partita",lang):Words.get("Matchday","Giornata",lang))
             if let current=liveMatch {MatchCard(match:current,onOpen:{selectedMatch=current})}
             else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}) }
             else { Surface { Text(Words.get("No upcoming fixture available","Nessuna prossima gara disponibile",lang)).foregroundStyle(.secondary); Button(Words.get("View fixtures","Calendario",lang)){openMatches(0)} } }
@@ -1632,6 +1638,7 @@ struct HomeView: View {
     }
 }
 struct MatchesView: View {
+    @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     @EnvironmentObject private var womenStore: WomenFootballStore
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
@@ -1640,12 +1647,11 @@ struct MatchesView: View {
     @Binding var tableCompetition: Int
     @Binding var women: Bool
     var body: some View {
-        Page(refreshAction:{
+        Page(masthead:$women,refreshAction:{
             if women { await womenStore.refresh(force:true) } else { await store.refresh(force:true) }
         }) {
-            HeritageMasthead(women:$women)
             HeritagePageTitle(title:Words.get("Matches","Partite",lang))
-            if !women { SnapshotNote() }
+            if !women { SnapshotNote(compact:true) }
             Picker("", selection: $mode) {
                 Text(Words.get("Fixtures", "Calendario", lang)).tag(0)
                 Text(Words.get("Results", "Risultati", lang)).tag(1)
@@ -1679,12 +1685,12 @@ struct MatchesView: View {
                             Label(Words.get("Loss", "Sconfitta", lang), systemImage: "circle.fill").foregroundStyle(.red)
                         }.font(.caption)
                     }
-                    let active=data.matches.filter{store.liveObservation(for:$0) != nil && (competition=="All" || $0.competition==competition)}
+                    let active=data.matches.filter{liveUpdates.observation(for:$0) != nil && (competition=="All" || $0.competition==competition)}
                     if mode==0 && !active.isEmpty {
-                        SectionHeading(title:Words.get("Match updates","Aggiornamenti partita",lang))
+                        SectionHeading(title:Words.get("Matchday","Giornata",lang))
                         ForEach(active){match in MatchRow(match:match);Divider()}
                     }
-                    let matches = data.matches.filter { (mode == 1 ? $0.score != nil : $0.score == nil && store.liveObservation(for:$0)==nil) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
+                    let matches = data.matches.filter { (mode == 1 ? $0.score != nil : $0.score == nil && liveUpdates.observation(for:$0)==nil) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
                     let months = Array(Set(matches.map { String($0.localDay().prefix(7)) })).sorted(by: mode == 1 ? (>) : (<))
                     ForEach(months, id: \.self) { month in
                         SectionHeading(title: monthTitle(month))
@@ -1734,8 +1740,7 @@ struct NewsView: View {
              article.titleIT.localizedCaseInsensitiveContains(query) ||
              HeritageNews.publisherName(article.publisher).localizedCaseInsensitiveContains(query))
         }
-        Page(refreshAction: { await newsStore.refresh(force: true) }) {
-            HeritageMasthead(women:$women)
+        Page(masthead:$women,refreshAction: { await newsStore.refresh(force: true) }) {
             HeritagePageTitle(title:Words.get("News","Notizie",lang))
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -1868,11 +1873,10 @@ struct SquadView: View {
     @Binding var women:Bool
     @StateObject private var clubRoster = ClubRosterStore()
     var body: some View {
-        Page(refreshAction: {
+        Page(masthead:$women,refreshAction: {
             await clubRoster.refresh(force:true)
             await store.refresh(force:true)
         }) {
-            HeritageMasthead(women:$women)
             HeritagePageTitle(title:Words.get("Squad","Rosa",lang))
             HStack(spacing:9) {
                 Image(systemName:"magnifyingglass").foregroundStyle(.secondary)

@@ -1,7 +1,7 @@
 import pathlib, subprocess, tempfile
 root=pathlib.Path(__file__).resolve().parents[1]
 src=(root/"iOS/Live1907/LiveObservation.swift").read_text()
-logic=src[src.index("struct LiveObservation:"):src.index("struct LiveMatchLabel:")]
+logic=src[src.index("struct LiveObservation:"):src.index("@MainActor\nfinal class LiveMatchUpdates")]
 stub='struct Match { let competition:String; let date:String; let home:String; let away:String }\n'
 cases=r'''
 let now=Date()

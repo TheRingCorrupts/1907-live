@@ -70,7 +70,7 @@ jobs:
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.3: PitchAPI live polling with delayed fallback and freshness labels. Worker route deployment and authenticated verification required." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.4: cleaner match cards, isolated score observations, memoized news lists, off-main media decoding, preserved tab scroll positions, safe-area masthead and women’s competition logos. Device performance testing pending." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'
