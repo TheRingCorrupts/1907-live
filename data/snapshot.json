@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-05",
+  "season": "2026/27",
+  "matches": [
+    {
+      "id": "2026-12-02",
+      "date": "2026-12-02",
+      "time": "21:00",
+      "competition": "Coppa Italia",
+      "home": "Como",
+      "away": "Cremonese",
+      "homeScore": 0,
+      "awayScore": 2,
+      "venue": "Giuseppe Sinigaglia"
+    },
+    {
+      "id": "2026-12-05",
+      "date": "2026-12-05",
+      "time": "15:00",
+      "competition": "Serie A",
+      "home": "Monza",
+      "away": "Como",
+      "venue": "U-Power Stadium"
+    },
+    {
+      "id": "2026-12-09",
+      "date": "2026-12-09",
+      "time": "18:45",
+      "competition": "UEFA Champions League",
+      "home": "Real Betis",
+      "away": "Como",
+      "venue": "Stadio La Cartuja"
+    },
+    {
+      "id": "2026-12-12",
+      "date": "2026-12-12",
+      "time": "20:45",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Bologna",
+      "venue": "Giuseppe Sinigaglia"
+    },
+    {
+      "id": "2026-12-19",
+      "date": "2026-12-19",
+      "time": "18:00",
+      "competition": "Serie A",
+      "home": "Milan",
+      "away": "Como",
+      "venue": "San Siro"
+    }
+  ],
+  "news": [
+    {
+      "id": "cup-report",
+      "category": "Football",
+      "title": "Coppa Italia: Como eliminated by Cremonese",
+      "titleIT": "Coppa Italia: il Como eliminato dalla Cremonese",
+      "date": "2026-12-02",
+      "url": "https://comofootball.com/en/como-1907-cremonese-0-2-match-report-coppa-italia/",
+      "urlIT": "https://www.comofootball.com/como-1907-cremonese-0-2-match-report-coppa-italia/"
+    },
+    {
+      "id": "cup-preview",
+      "category": "Football",
+      "title": "Como–Cremonese: the cup preview",
+      "titleIT": "Como–Cremonese: la presentazione della partita",
+      "date": "2026-12-02",
+      "url": "https://comofootball.com/en/match-preview-coppa-italia-frecciarossa-como-1907-cremonese/",
+      "urlIT": "https://comofootball.com/match-preview-coppa-italia-frecciarossa-como-1907-cremonese/"
+    },
+    {
+      "id": "bologna-ticket",
+      "category": "Tickets",
+      "title": "Bologna home match: ticket information",
+      "titleIT": "Como–Bologna: informazioni sui biglietti",
+      "date": "2026-11-19",
+      "url": "https://www.comofootball.com/como-1907-bologna-info-e-modalita-di-vendita/",
+      "urlIT": "https://www.comofootball.com/como-1907-bologna-info-e-modalita-di-vendita/"
+    }
+  ],
+  "standing": {
+    "position": 5,
+    "played": 13,
+    "points": 29,
+    "won": 9,
+    "drawn": 2,
+    "lost": 2
+  },
+  "sources": {
+    "fixtures": "https://comofootball.com/en/fixtures-and-results/",
+    "standings": "https://en.legaseriea.it/serie-a/standings?lang=en",
+    "news": "https://comofootball.com/en/latest-news/",
+    "squad": "https://comofootball.com/en/players/"
+  }
+}
