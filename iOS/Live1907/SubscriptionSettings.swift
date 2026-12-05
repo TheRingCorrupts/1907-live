@@ -2,7 +2,7 @@ import SwiftUI
 struct SubscriptionSettingsLink:View {
     @AppStorage("mySubscriptions") private var saved=""
     @AppStorage("language") private var lang="en"
-    static let services=["DAZN","Prime Video","Sky","NOW","Paramount+","Disney+","TNT Sports","Canal+","SuperSport","ESPN","STARZPLAY","Stan Sport","Max","Viaplay","beIN","New World TV","SPOTV","Peacock","OneSoccer"]
+    static let services=["DAZN","Prime Video","Sky","NOW","Paramount+","Disney+","TNT Sports","Canal+","SuperSport","ESPN","STARZPLAY","Stan Sport","Max","Viaplay","beIN","New World TV","SPOTV","Peacock","OneSoccer","beIN SPORTS CONNECT","Prime Video (beIN add-on)","Fetch TV","CBS Sports","Rai / RaiPlay"]
     var body:some View {
         NavigationLink(Words.get("My subscriptions","I miei abbonamenti",lang)) {
             List {

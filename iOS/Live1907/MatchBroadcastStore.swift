@@ -64,9 +64,16 @@ actor MatchBroadcastStore {
     }
 }
 enum BroadcastService {
+    static func canonical(_ name:String)->String {
+        let n=name.lowercased().trimmingCharacters(in:.whitespacesAndNewlines)
+        if n == "amazon prime" || n == "amazon prime video" {return "prime video"}
+        if n == "beIN sports connect".lowercased() || n == "bein sports" {return "bein"}
+        if n == "cbs" || n == "cbs sports" {return "cbs sports"}
+        return n
+    }
     static func kind(_ name:String) -> String {
         let n=name.lowercased()
-        if ["dazn","disney+","starzplay","paramount+","prime video","stan sport"].contains(n) { return "stream" }
+        if ["dazn","disney+","starzplay","paramount+","prime video","stan sport","now","max","viaplay","bein sports connect","prime video (bein add-on)","raiplay","peacock","onesoccer"].contains(n) { return "stream" }
         return "tv"
     }
     static func label(_ name:String,_ lang:String) -> String {
