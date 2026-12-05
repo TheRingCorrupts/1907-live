@@ -50,7 +50,7 @@ async function bounded(url,max,timeout=9000,fetcher=fetch){
  const timer=setTimeout(()=>controller.abort(),timeout);
  let reader;
  try{
-   const response=await fetcher(url,{redirect:"error",signal:controller.signal,headers:{Accept:url===CONFIG?"application/json, text/plain;q=0.9":"application/rss+xml, application/atom+xml, application/xml, text/xml"}});
+   const response=await fetcher(url,{redirect:"manual",signal:controller.signal,headers:{Accept:url===CONFIG?"application/json, text/plain;q=0.9":"application/rss+xml, application/atom+xml, application/xml, text/xml"}});
    if(!response.ok)throw Object.assign(new Error("Upstream HTTP"),{code:"upstream_http",status:response.status});
    if(!response.body)throw Object.assign(new Error("Missing body"),{code:"empty_response"});
    reader=response.body.getReader();
@@ -84,9 +84,9 @@ export async function handle(request,ctx={},deps={}){
  const path=url.pathname.replace(/\/+$/,"")||"/";
  const json=(body,status=200,cacheControl="no-store")=>Response.json(body,{status,headers:{"Cache-Control":cacheControl,"X-Content-Type-Options":"nosniff"}});
  if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers:{Allow:"GET","Cache-Control":"no-store"}});
- if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:2});
+ if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:3});
  if(path!=="/news")return json({error:"Not found",path,available:["/health","/news"]},404);
- const fetcher=deps.fetcher??fetch;
+ const fetcher=deps.fetcher??((input,init)=>globalThis.fetch(input,init));
  let cache;
  try{cache=deps.cache??globalThis.caches?.default;}catch{}
  const key=new Request(url.origin+"/news");
@@ -99,7 +99,7 @@ export async function handle(request,ctx={},deps={}){
    // Fail closed on publisher permissions; do not activate any source using stale config.
    // Return a decodable, empty envelope so the iOS app can continue its direct RSS fallback.
    const reason=configError(error);
-   console.warn("1907-live-news config:",reason);
+   console.warn("1907-live-news config:",reason, error?.name??"Error");
    return json({schema:1,activeSources:[],enabledSources:0,failedSources:0,articles:[],checkedAt:new Date().toISOString(),status:"degraded",configStatus:reason});
  }
  const sources=config.sources.filter(s=>s&&s.serverEnabled===true&&s.feed&&valid(s.feed,s)).slice(0,12);
