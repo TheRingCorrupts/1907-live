@@ -271,5 +271,6 @@
     "UEFA Champions League": "https://media.api-sports.io/football/leagues/2.png",
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
-  "imageSource": "https://www.api-football.com/documentation-v3"
+  "imageSource": "https://www.api-football.com/documentation-v3",
+  "revision": 2
 }
