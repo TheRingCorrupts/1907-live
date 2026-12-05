@@ -1240,7 +1240,8 @@ struct MatchDetailsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("language") private var lang = "en"
     var body: some View {
-        let current=liveUpdates.resolved(match)
+        let latest=store.data?.matches.first{LiveObservation.key($0)==LiveObservation.key(match)} ?? match
+        let current=liveUpdates.resolved(latest.score != nil ? latest : match)
         return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
