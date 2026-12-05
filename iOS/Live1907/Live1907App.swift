@@ -927,6 +927,8 @@ struct CachedMedia<Placeholder: View>: View {
     var fill = false
     var alternateURLs: [URL] = []
     var stableIdentity: String? = nil
+    var logoTint: Color? = nil
+    var logoOutline: Color? = nil
     @ViewBuilder let placeholder: Placeholder
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
@@ -936,9 +938,9 @@ struct CachedMedia<Placeholder: View>: View {
     var body: some View {
         ZStack {
             if let bitmap, loadedIdentity == identity {
-                Image(uiImage: bitmap).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
+                renderedImage(bitmap)
             } else if let cached = candidates.lazy.compactMap({MediaCache.cached($0)}).first {
-                Image(uiImage: cached).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
+                renderedImage(cached)
             } else {
                 placeholder
             }
@@ -962,6 +964,24 @@ struct CachedMedia<Placeholder: View>: View {
             }
         }
         .accessibilityHidden(true)
+    }
+    @ViewBuilder private func renderedImage(_ image:UIImage)->some View {
+        if let logoTint {
+            Image(uiImage:image).renderingMode(.template).resizable().interpolation(.high)
+                .aspectRatio(contentMode:.fit).foregroundStyle(logoTint)
+        } else if let logoOutline {
+            ZStack {
+                Image(uiImage:image).renderingMode(.template).resizable().interpolation(.high)
+                    .aspectRatio(contentMode:.fit).foregroundStyle(logoOutline)
+                    .shadow(color:logoOutline,radius:0,x:0.6,y:0)
+                    .shadow(color:logoOutline,radius:0,x:-0.6,y:0)
+                    .shadow(color:logoOutline,radius:0,x:0,y:0.6)
+                    .shadow(color:logoOutline,radius:0,x:0,y:-0.6)
+                Image(uiImage:image).resizable().interpolation(.high).aspectRatio(contentMode:.fit)
+            }
+        } else {
+            Image(uiImage:image).resizable().interpolation(.high).aspectRatio(contentMode:fill ? .fill : .fit)
+        }
     }
 }
 struct ImageConnectionTest: View {
@@ -1015,19 +1035,18 @@ struct Crest: View {
         }
         return [WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
     }
-    // Preserve the supplied crest and its transparency. A small edge glow
-    // helps darker artwork on dark surfaces without painting a background tile.
-    private var edgeContrast: Color {
-        guard scheme == .dark, ["como","inter","atalanta","bologna","udinese","juventus"].contains(CrestCatalog.key(team)) else { return .clear }
-        return Color.white.opacity(0.35)
+    // A crisp silhouette edge only for crests with dark outer artwork.
+    // Keep the original club colours, without a rectangle or blurred glow.
+    private var edgeContrast: Color? {
+        guard scheme == .dark, ["como","inter","atalanta","bologna","udinese","juventus"].contains(CrestCatalog.key(team)) else { return nil }
+        return Color.white.opacity(0.65)
     }
     var body: some View {
-        CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team)) {
+        CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team), logoOutline:edgeContrast) {
             Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
                 .font(AppFont.fixed(size*0.26,weight:.bold))
                 .foregroundStyle(Heritage.controlText(scheme))
         }
-        .shadow(color: edgeContrast, radius: 1)
         .padding(size * 0.045)
         .frame(width: size, height: size)
     }
@@ -1037,10 +1056,11 @@ struct CompetitionMark: View {
     @EnvironmentObject private var store: FootballStore
     let competition: String
     var body: some View {
-        CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition)) {
+        CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition),
+                    logoTint: scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil,
+                    logoOutline: scheme == .dark && competition != "UEFA Champions League" ? Color.white.opacity(0.40) : nil) {
             Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
-        }.padding(2).frame(width:23,height:23)
-            .shadow(color: scheme == .dark ? Color.white.opacity(0.40) : .clear, radius: 1)
+        }.padding(1).frame(width:27,height:27)
     }
 }
 struct TeamMark: View {

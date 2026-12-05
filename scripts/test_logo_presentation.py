@@ -14,5 +14,13 @@ class LogoPresentationTests(unittest.TestCase):
         view = APP.split("struct Crest: View",1)[1].split("struct CompetitionMark: View",1)[0]
         self.assertIn("crestURLs.first", view)
         self.assertNotIn("renderingMode(.template)", view)
+    def test_dark_mode_marks_use_sharp_contrast(self):
+        crest = APP.split("struct Crest: View",1)[1].split("struct CompetitionMark: View",1)[0]
+        mark = APP.split("struct CompetitionMark: View",1)[1].split("struct TeamMark: View",1)[0]
+        self.assertIn("logoOutline:edgeContrast", crest)
+        self.assertNotIn(".shadow(", crest)
+        self.assertIn('competition == "UEFA Champions League" ? Color.white : nil', mark)
+        self.assertIn("width:27,height:27", mark)
+        self.assertNotIn(".shadow(", mark)
 if __name__ == "__main__":
     unittest.main()

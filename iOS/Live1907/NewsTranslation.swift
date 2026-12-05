@@ -9,7 +9,7 @@ final class NewsTranslationStore: ObservableObject {
     @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled,forKey:"translateNews") } }
     private let key = "1907.news.translations.v1"
     init() {
-        values = UserDefaults.standard.dictionary(forKey:key) as? [String:String] ?? [:]
+        values = UserDefaults.standard.dictionary(forKey:"1907.news.translations.v1") as? [String:String] ?? [:]
         enabled = UserDefaults.standard.object(forKey:"translateNews") as? Bool ?? true
     }
     static func cacheKey(_ text:String,_ language:String) -> String { language + "|" + text }

@@ -215,6 +215,13 @@ enum InterfaceLanguage {
         "Build": ["Compilation", "Compilación", "Build", "Build"],
         "Football data provided by the Football-Data.org API": ["Données fournies par l’API Football-Data.org", "Datos proporcionados por la API de Football-Data.org", "Fußballdaten von der Football-Data.org-API", "Data sepak bola dari API Football-Data.org"],
         "Translate news headlines and summaries": ["Traduire les titres et résumés", "Traducir titulares y resúmenes", "Schlagzeilen und Zusammenfassungen übersetzen", "Terjemahkan judul dan ringkasan berita"],
-        "Translation is unavailable on this device for the selected language.": ["La traduction est indisponible sur cet appareil pour la langue sélectionnée.", "La traducción no está disponible en este dispositivo para el idioma elegido.", "Übersetzung für die gewählte Sprache auf diesem Gerät nicht verfügbar.", "Terjemahan untuk bahasa yang dipilih tidak tersedia di perangkat ini."]
+        "Translation is unavailable on this device for the selected language.": ["La traduction est indisponible sur cet appareil pour la langue sélectionnée.", "La traducción no está disponible en este dispositivo para el idioma elegido.", "Übersetzung für die gewählte Sprache auf diesem Gerät nicht verfügbar.", "Terjemahan untuk bahasa yang dipilih tidak tersedia di perangkat ini."],
+        "Break": ["Pause", "Descanso", "Pause", "Jeda"],
+        "TV / streaming · Check local access": ["TV / streaming · Vérifier l’accès local", "TV / streaming · Comprueba el acceso local", "TV / Streaming · Lokalen Zugang prüfen", "TV / streaming · Periksa akses lokal"],
+        "Cancelled": ["Annulé", "Cancelado", "Abgesagt", "Dibatalkan"],
+        "Delayed · Football-Data.org": ["Différé · Football-Data.org", "Con retraso · Football-Data.org", "Verzögert · Football-Data.org", "Tertunda · Football-Data.org"],
+        "In play": ["En cours", "En juego", "Läuft", "Sedang berlangsung"],
+        "Streaming · Subscription may be required": ["Streaming · Abonnement éventuellement requis", "Streaming · Puede requerir suscripción", "Streaming · Abo möglicherweise nötig", "Streaming · Langganan mungkin diperlukan"],
+        "Last check may be stale": ["La dernière vérification peut être ancienne", "La última comprobación puede estar desactualizada", "Letzte Prüfung möglicherweise veraltet", "Pemeriksaan terakhir mungkin sudah lama"]
     ]
 }
