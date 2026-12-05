@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "matches": [
+    {
+      "date": "2026-12-05",
+      "home": "Monza",
+      "away": "Como",
+      "competition": "Serie A",
+      "source": "https://comofootball.com/en/match-preview-monza-como-1907/",
+      "listings": [
+        {
+          "countries": [
+            "IT"
+          ],
+          "services": [
+            "DAZN"
+          ]
+        },
+        {
+          "countries": [
+            "GB"
+          ],
+          "services": [
+            "DAZN"
+          ]
+        },
+        {
+          "countries": [
+            "US"
+          ],
+          "services": [
+            "CBS"
+          ]
+        },
+        {
+          "countries": [
+            "KR"
+          ],
+          "services": [
+            "SPOTV"
+          ]
+        },
+        {
+          "countries": [
+            "AR",
+            "BO",
+            "BR",
+            "CL",
+            "CO",
+            "CR",
+            "DO",
+            "EC",
+            "GT",
+            "HN",
+            "MX",
+            "NI",
+            "PA",
+            "PE",
+            "PY",
+            "SV",
+            "UY",
+            "VE"
+          ],
+          "region": "Latin America",
+          "services": [
+            "ESPN",
+            "Disney+"
+          ]
+        },
+        {
+          "countries": [
+            "AL",
+            "BA",
+            "HR",
+            "ME",
+            "MK",
+            "RS",
+            "SI"
+          ],
+          "region": "Balkans",
+          "services": [
+            "Arena Sport"
+          ]
+        },
+        {
+          "countries": [
+            "AE",
+            "BH",
+            "DZ",
+            "EG",
+            "IQ",
+            "JO",
+            "KW",
+            "LB",
+            "LY",
+            "MA",
+            "OM",
+            "QA",
+            "SA",
+            "TN",
+            "YE"
+          ],
+          "region": "MENA",
+          "services": [
+            "STARZPLAY"
+          ]
+        }
+      ]
+    }
+  ]
+}

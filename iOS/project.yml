@@ -17,6 +17,8 @@ targets:
         buildPhase: resources
       - path: ../data/club-rosters.json
         buildPhase: resources
+      - path: ../data/broadcasts.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.theringcorrupts.live1907

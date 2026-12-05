@@ -583,18 +583,31 @@ struct Root: View {
     @State private var selected = 0
     @State private var matchMode = 0
     @State private var tableCompetition = 0
+    @State private var scrollEvents = [0,0,0,0,0]
+    private var tabSelection: Binding<Int> {
+        Binding(get: { selected }, set: { value in
+            if selected == value { scrollEvents[value] += 1 }
+            else { selected = value }
+        })
+    }
     var body: some View {
-        TabView(selection: $selected) {
-            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition) }
+        TabView(selection: tabSelection) {
+            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition).environment(\.tabScrollEvent, scrollEvents[0]) }
                 .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
-            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition) }
+            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition).environment(\.tabScrollEvent, scrollEvents[1]) }
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
-            NavigationStack { NewsView() }
+            NavigationStack { NewsView().environment(\.tabScrollEvent, scrollEvents[2]) }
                 .tabItem { Label("News", systemImage: "newspaper") }.tag(2)
-            NavigationStack { SquadView() }
+            NavigationStack { SquadView().environment(\.tabScrollEvent, scrollEvents[3]) }
                 .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: "person.2.fill") }.tag(3)
-            NavigationStack { MoreView() }
+            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]) }
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
+        }
+        .background(NativeTabTapObserver { index in
+            if (0..<scrollEvents.count).contains(index) { scrollEvents[index] += 1 }
+        }.frame(width:0,height:0))
+        .onChange(of: selected) { _, value in
+            if (0..<scrollEvents.count).contains(value) { scrollEvents[value] += 1 }
         }
         .tint(scheme == .dark ? nightAccent : blue)
         .task {
@@ -632,10 +645,18 @@ struct Page<Content: View>: View {
     @EnvironmentObject private var store: FootballStore
     @Environment(\.colorScheme) private var scheme
     @ViewBuilder let content: Content
+    @Environment(\.tabScrollEvent) private var tabScrollEvent
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 15) { content }
-                .padding(16)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 15) {
+                    Color.clear.frame(height:0).id("tab-top").accessibilityHidden(true)
+                    content
+                }.padding(16)
+            }
+            .onChange(of:tabScrollEvent) { _,_ in
+                withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("tab-top",anchor:.top) }
+            }
         }
         .background(scheme == .dark ? nightBackground : dayBackground)
         .refreshable {
@@ -710,10 +731,15 @@ struct SectionHeading: View {
 private enum MediaCache {
     static let memory: NSCache<NSURL, UIImage> = {
         let cache = NSCache<NSURL, UIImage>()
-        cache.totalCostLimit = 32 * 1024 * 1024
+        cache.totalCostLimit = 48 * 1024 * 1024
         return cache
     }()
     private static var inFlight: [URL: Task<UIImage, Error>] = [:]
+    // Small decoded crests stay resident independently of the portrait cache.
+    private static var crestMemory: [URL:UIImage] = [:]
+    static func cached(_ url: URL) -> UIImage? {
+        crestMemory[url] ?? memory.object(forKey:url as NSURL)
+    }
     static let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 48 * 1024 * 1024, diskPath: "1907-media-v2")
@@ -723,7 +749,7 @@ private enum MediaCache {
     }()
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
         guard allowed(url) else { throw URLError(.unsupportedURL) }
-        if !fresh, let image = memory.object(forKey: url as NSURL) { return image }
+        if !fresh, let image = cached(url) { return image }
         if !fresh, let task = inFlight[url] { return try await task.value }
         if fresh { return try await download(url, fresh: true) }
         let task = Task { try await download(url, fresh: false) }
@@ -759,11 +785,10 @@ private enum MediaCache {
         guard let finalURL = http.url, allowed(finalURL), finalURL.host == url.host,
               data.count < 8_000_000 else { throw URLError(.cannotDecodeContentData) }
         let decoded: UIImage?
-        if url.host == "d251ktlxwvtnkw.cloudfront.net",
-           let source = CGImageSourceCreateWithData(data as CFData, nil),
+        if let source = CGImageSourceCreateWithData(data as CFData, nil),
            let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                kCGImageSourceCreateThumbnailFromImageAlways: true,
-               kCGImageSourceThumbnailMaxPixelSize: 480,
+               kCGImageSourceThumbnailMaxPixelSize: url.path.contains("/teams/") || url.host == "crests.football-data.org" ? 128 : 480,
                kCGImageSourceCreateThumbnailWithTransform: true
            ] as CFDictionary) {
             decoded = UIImage(cgImage: thumbnail)
@@ -772,6 +797,9 @@ private enum MediaCache {
         }
         guard let image = decoded else { throw URLError(.cannotDecodeContentData) }
         memory.setObject(image, forKey: url as NSURL, cost: (image.cgImage?.bytesPerRow ?? 0) * (image.cgImage?.height ?? 0))
+        if url.path.contains("/teams/") || url.host == "crests.football-data.org" {
+            if crestMemory.count < 150 || crestMemory[url] != nil { crestMemory[url] = image }
+        }
         if !fresh {
             session.configuration.urlCache?.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
         }
@@ -781,31 +809,40 @@ private enum MediaCache {
 struct CachedMedia<Placeholder: View>: View {
     let url: URL?
     var fill = false
+    var alternateURLs: [URL] = []
+    var stableIdentity: String? = nil
     @ViewBuilder let placeholder: Placeholder
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
+    @State private var loadedIdentity: String?
+    private var candidates: [URL] { Array(NSOrderedSet(array: ([url].compactMap{$0} + alternateURLs)).array.compactMap{$0 as? URL}) }
+    private var identity: String { stableIdentity ?? url?.absoluteString ?? "" }
     var body: some View {
         ZStack {
-            if let bitmap, loadedURL == url {
+            if let bitmap, loadedIdentity == identity {
                 Image(uiImage: bitmap).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
-            } else if let url, let cached = MediaCache.memory.object(forKey: url as NSURL) {
+            } else if let cached = candidates.lazy.compactMap({MediaCache.cached($0)}).first {
                 Image(uiImage: cached).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
             } else {
                 placeholder
             }
         }
-        .task(id: url) {
-            guard let url else { bitmap = nil; loadedURL = nil; return }
-            if loadedURL == url, bitmap != nil { return }
-            do {
-                let image = try await MediaCache.load(url)
-                guard !Task.isCancelled else { return }
-                bitmap = image
-                loadedURL = url
-            } catch {
-                if !Task.isCancelled {
-                    print("1907 Live media: \(url.absoluteString) — \(error.localizedDescription)")
+        .task(id: identity + candidates.map(\.absoluteString).joined(separator:"|")) {
+            let key = identity
+            if loadedIdentity == key, bitmap != nil { return }
+            if let cached = candidates.lazy.compactMap({MediaCache.cached($0)}).first {
+                bitmap = cached; loadedIdentity = key
+                return
+            }
+            for attempt in 0..<2 {
+                for candidate in candidates {
+                    if Task.isCancelled { return }
+                    if let image = try? await MediaCache.load(candidate), !Task.isCancelled {
+                        bitmap = image; loadedURL = candidate; loadedIdentity = key
+                        return
+                    }
                 }
+                if attempt == 0 { try? await Task.sleep(for:.seconds(2)) }
             }
         }
         .accessibilityHidden(true)
@@ -851,17 +888,18 @@ struct Crest: View {
     @EnvironmentObject private var store: FootballStore
     let team: String
     var size: CGFloat = 40
-    private var crestURL: URL? {
+    private var crestURLs: [URL] {
         let key = CrestCatalog.key(team)
         let rows = (store.data?.leagueTable ?? []) + (store.data?.championsTable ?? [])
         let provider = rows.first(where: { CrestCatalog.key($0.team) == key })?.crestURL
         let saved = store.data?.teamCrests?.first(where: { CrestCatalog.key($0.key) == key })?.value
-        return saved ?? CrestCatalog.fallback(key) ?? provider.flatMap { url in
+        let raster = provider.flatMap { url in
             ["png","jpg","jpeg","webp"].contains(url.pathExtension.lowercased()) ? url : nil
         }
+        return [saved,CrestCatalog.fallback(key),raster].compactMap{$0}
     }
     var body: some View {
-        CachedMedia(url: crestURL) {
+        CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team)) {
             Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
                 .font(.system(size: size * 0.26, weight: .heavy, design: .rounded))
                 .foregroundStyle(team == "Juventus" ? Color.white : blue)
@@ -1083,7 +1121,9 @@ struct MatchDetailsSheet: View {
                         reportContent(report)
                     } else {
                         Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
-                        Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
+                        if match.score != nil {
+                            Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
+                        }
                     }
                     SnapshotNote()
                 }.padding(16)
@@ -1686,10 +1726,12 @@ struct MoreView: View {
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
     @AppStorage("appearance") private var appearance = "system"
+    @Environment(\.tabScrollEvent) private var tabScrollEvent
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             Section(Words.get("Club", "Club", lang)) {
-                link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/")
+                link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/").id("more-top")
                 link("Como TV", "play.rectangle", "https://tv.comofootball.com/")
                 link(Words.get("Official website", "Sito ufficiale", lang), "globe", lang == "it" ? "https://comofootball.com/" : "https://comofootball.com/en/")
                 link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
@@ -1709,12 +1751,15 @@ struct MoreView: View {
                 DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.6.2")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.6.3")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
+        }.onChange(of:tabScrollEvent) { _,_ in
+            withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("more-top",anchor:.top) }
+        }
         }.scrollContentBackground(.hidden)
             .background(scheme == .dark ? nightBackground : dayBackground)
             .tint(scheme == .dark ? nightAccent : blue)

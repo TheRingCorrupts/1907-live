@@ -30,7 +30,7 @@ enum BroadcastDirectory {
             return ["IT":"Sky / Prime Video","GB":"TNT Sports / Prime Video","DE":"DAZN / Prime Video","FR":"Canal+","US":"Paramount+ / TUDN / DAZN","CA":"DAZN / OneSoccer","GH":"SuperSport / Canal+ / New World TV","CI":"NCI / SuperSport / Canal+ / New World TV","ES":"Movistar Plus+","PT":"Sport TV / DAZN / LiveMode","CH":"blue / SRG","AT":"Sky / Canal+","AU":"Stan Sport"][country]
         }
         if competition == "Serie A" {
-            return ["IT":"DAZN / Sky (selected games)","GB":"DAZN / TNT Sports / BBC","IE":"DAZN","DE":"DAZN","FR":"DAZN","AT":"DAZN","CH":"DAZN","US":"CBS / Paramount+"][country]
+            return ["IT":"DAZN / Sky","GB":"DAZN / TNT Sports / BBC","IE":"DAZN","DE":"DAZN","FR":"DAZN","AT":"DAZN","CH":"DAZN","US":"CBS / Paramount+"][country]
         }
         return nil
     }
@@ -40,13 +40,13 @@ struct BroadcastCountryPicker: View {
     @AppStorage("language") private var lang = "en"
     private var locale: Locale { Locale(identifier:lang == "it" ? "it_IT" : "en_GB") }
     private var codes: [String] {
-        Locale.Region.isoRegions.map { $0.identifier }.sorted {
+        Locale.Region.isoRegions.map { $0.identifier }.filter { $0.count == 2 }.sorted {
             (locale.localizedString(forRegionCode:$0) ?? $0) < (locale.localizedString(forRegionCode:$1) ?? $1)
         }
     }
     var body: some View {
         Picker(Words.get("Broadcast country","Paese TV",lang),selection:$country) {
-            Text(Words.get("Automatic (device region)","Automatico (regione dispositivo)",lang)).tag("auto")
+            Text(Words.get("Automatic","Automatico",lang) + " · " + (locale.localizedString(forRegionCode:BroadcastDirectory.country) ?? BroadcastDirectory.country)).tag("auto")
             ForEach(codes,id:\.self) { code in Text(locale.localizedString(forRegionCode:code) ?? code).tag(code) }
         }
     }
@@ -55,22 +55,41 @@ struct BroadcastGuide: View {
     let match: Match
     @AppStorage("broadcastCountry") private var selection = "auto"
     @AppStorage("language") private var lang = "en"
+    @State private var confirmed: MatchBroadcastEntry?
     private var code: String { selection == "auto" ? BroadcastDirectory.country : selection }
     var body: some View {
         VStack(alignment:.leading,spacing:7) {
             Text(Words.get("Where to watch","Dove vederla",lang)).font(.headline)
             BroadcastCountryPicker()
-            if let partners = BroadcastDirectory.partners(competition:match.competition,country:code) {
+            if let confirmed, let listing = confirmed.listing(for:code) {
+                ForEach(listing.services,id:\.self) { service in
+                    HStack(alignment:.top,spacing:9) {
+                        Image(systemName:BroadcastService.kind(service) == "stream" ? "play.tv" : "tv")
+                            .foregroundStyle(.tint)
+                        VStack(alignment:.leading,spacing:2) {
+                            Text(service).font(.subheadline.weight(.semibold))
+                            Text(BroadcastService.label(service,lang)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Text(listing.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; check availability in your country.","Indicazione regionale; verifica la disponibilità nel tuo paese.",lang)).font(.caption).foregroundStyle(.secondary)
+            } else if confirmed != nil {
+                Text(Words.get("The club asks viewers in other countries to check local listings.","Il club invita gli spettatori negli altri paesi a verificare i palinsesti locali.",lang)).font(.caption).foregroundStyle(.secondary)
+            } else if let partners = BroadcastDirectory.partners(competition:match.competition,country:code) {
                 Text(partners).font(.subheadline.weight(.semibold))
-                Text(Words.get("Season broadcast partners, not a confirmed channel for this match.","Emittenti della stagione, non canale confermato per questa partita.",lang)).font(.caption).foregroundStyle(.secondary)
+                Text(Words.get("Season partners only; individual match and subscription availability may vary.","Emittenti della stagione; disponibilità della partita e abbonamenti da verificare.",lang)).font(.caption).foregroundStyle(.secondary)
             } else {
                 Text(Words.get("No verified listing for this country yet.","Emittenti non ancora verificate per questo paese.",lang)).font(.caption).foregroundStyle(.secondary)
             }
-            if match.competition == "UEFA Champions League" {
+            if let confirmed {
+                Link(Words.get("Source: official match preview","Fonte: presentazione ufficiale",lang),destination:confirmed.source).font(.caption)
+            } else if match.competition == "UEFA Champions League" {
                 Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(.caption)
-            } else if match.competition == "Serie A" {
+            } else {
                 Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(.caption)
             }
+        }.task(id:match.date + match.home + match.away) {
+            confirmed = await MatchBroadcastStore.shared.entry(for:match)
         }
     }
 }
