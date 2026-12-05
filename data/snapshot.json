@@ -263,7 +263,72 @@
       "homeScore": 3,
       "awayScore": 0,
       "venue": "Giuseppe Sinigaglia",
-      "matchday": 13
+      "matchday": 13,
+      "details": {
+        "scorers": [
+          {
+            "minute": 45,
+            "addedTime": 1,
+            "player": "Nico Paz",
+            "team": "Como"
+          },
+          {
+            "minute": 63,
+            "player": "Anastasios Douvikas",
+            "team": "Como"
+          },
+          {
+            "minute": 80,
+            "player": "Anastasios Douvikas",
+            "team": "Como"
+          }
+        ],
+        "comoXI": [
+          1,
+          27,
+          4,
+          99,
+          3,
+          6,
+          5,
+          7,
+          10,
+          20,
+          9
+        ],
+        "substitutions": [
+          {
+            "minute": 35,
+            "out": 6,
+            "in": 21
+          },
+          {
+            "minute": 36,
+            "out": 3,
+            "in": 16
+          },
+          {
+            "minute": 70,
+            "out": 99,
+            "in": 2
+          },
+          {
+            "minute": 70,
+            "out": 7,
+            "in": 30
+          },
+          {
+            "minute": 84,
+            "out": 9,
+            "in": 54
+          }
+        ],
+        "attendance": 12275,
+        "sourceURL": "https://www.juventus.com/it/news/articoli/serie-a-como-juventus-il-tabellino",
+        "playerNames": {
+          "54": "Matteo Papaccioli"
+        }
+      }
     },
     {
       "id": "2026-12-02",
@@ -670,7 +735,8 @@
     "standings": "https://en.legaseriea.it/serie-a/standings?lang=en",
     "news": "https://comofootball.com/en/latest-news/",
     "squad": "https://comofootball.com/en/players/",
-    "championsLeague": "https://www.uefa.com/uefachampionsleague/news/02a8-2176fa83582b-d99f0b27f405-1000--champions-league-league-phase-fixtures-by-team/"
+    "championsLeague": "https://www.uefa.com/uefachampionsleague/news/02a8-2176fa83582b-d99f0b27f405-1000--champions-league-league-phase-fixtures-by-team/",
+    "championsTable": "https://www.uefa.com/uefachampionsleague/news/02a8-2174c9e9019d-f909a77bd77a-1000--2026-27-uefa-champions-league-all-the-league-phase-fix/"
   },
   "players": [
     {
@@ -1131,7 +1197,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 5,
+  "revision": 6,
   "leagueTable": [
     {
       "position": 1,
@@ -1333,5 +1399,476 @@
       "lost": 10,
       "goalDifference": -17
     }
-  ]
+  ],
+  "championsTable": [
+    {
+      "team": "Real Madrid",
+      "points": 15,
+      "played": 5,
+      "won": 5,
+      "drawn": 0,
+      "lost": 0,
+      "goalDifference": 10,
+      "gf": 18,
+      "awayGoals": 7,
+      "awayWins": 2,
+      "position": 1
+    },
+    {
+      "team": "Paris Saint-Germain",
+      "points": 13,
+      "played": 5,
+      "won": 4,
+      "drawn": 1,
+      "lost": 0,
+      "goalDifference": 15,
+      "gf": 22,
+      "awayGoals": 10,
+      "awayWins": 2,
+      "position": 2
+    },
+    {
+      "team": "Como",
+      "points": 12,
+      "played": 5,
+      "won": 4,
+      "drawn": 0,
+      "lost": 1,
+      "goalDifference": 14,
+      "gf": 20,
+      "awayGoals": 11,
+      "awayWins": 1,
+      "position": 3
+    },
+    {
+      "team": "Barcelona",
+      "points": 12,
+      "played": 5,
+      "won": 4,
+      "drawn": 0,
+      "lost": 1,
+      "goalDifference": 11,
+      "gf": 18,
+      "awayGoals": 10,
+      "awayWins": 2,
+      "position": 4
+    },
+    {
+      "team": "Liverpool",
+      "points": 12,
+      "played": 5,
+      "won": 4,
+      "drawn": 0,
+      "lost": 1,
+      "goalDifference": 7,
+      "gf": 17,
+      "awayGoals": 11,
+      "awayWins": 2,
+      "position": 5
+    },
+    {
+      "team": "Real Betis",
+      "points": 12,
+      "played": 5,
+      "won": 4,
+      "drawn": 0,
+      "lost": 1,
+      "goalDifference": 4,
+      "gf": 10,
+      "awayGoals": 6,
+      "awayWins": 2,
+      "position": 6
+    },
+    {
+      "team": "Arsenal",
+      "points": 11,
+      "played": 5,
+      "won": 3,
+      "drawn": 2,
+      "lost": 0,
+      "goalDifference": 5,
+      "gf": 9,
+      "awayGoals": 5,
+      "awayWins": 2,
+      "position": 7
+    },
+    {
+      "team": "Manchester City",
+      "points": 10,
+      "played": 5,
+      "won": 3,
+      "drawn": 1,
+      "lost": 1,
+      "goalDifference": 5,
+      "gf": 14,
+      "awayGoals": 5,
+      "awayWins": 2,
+      "position": 8
+    },
+    {
+      "team": "Sporting CP",
+      "points": 10,
+      "played": 5,
+      "won": 3,
+      "drawn": 1,
+      "lost": 1,
+      "goalDifference": 4,
+      "gf": 10,
+      "awayGoals": 3,
+      "awayWins": 2,
+      "position": 9
+    },
+    {
+      "team": "Borussia Dortmund",
+      "points": 10,
+      "played": 5,
+      "won": 3,
+      "drawn": 1,
+      "lost": 1,
+      "goalDifference": 2,
+      "gf": 8,
+      "awayGoals": 3,
+      "awayWins": 1,
+      "position": 10
+    },
+    {
+      "team": "Aston Villa",
+      "points": 9,
+      "played": 5,
+      "won": 3,
+      "drawn": 0,
+      "lost": 2,
+      "goalDifference": 5,
+      "gf": 12,
+      "awayGoals": 3,
+      "awayWins": 1,
+      "position": 11
+    },
+    {
+      "team": "Inter",
+      "points": 9,
+      "played": 5,
+      "won": 3,
+      "drawn": 0,
+      "lost": 2,
+      "goalDifference": 4,
+      "gf": 10,
+      "awayGoals": 4,
+      "awayWins": 1,
+      "position": 12
+    },
+    {
+      "team": "Club Brugge",
+      "points": 9,
+      "played": 5,
+      "won": 3,
+      "drawn": 0,
+      "lost": 2,
+      "goalDifference": 1,
+      "gf": 11,
+      "awayGoals": 6,
+      "awayWins": 2,
+      "position": 13
+    },
+    {
+      "team": "Galatasaray",
+      "points": 9,
+      "played": 5,
+      "won": 3,
+      "drawn": 0,
+      "lost": 2,
+      "goalDifference": 0,
+      "gf": 9,
+      "awayGoals": 5,
+      "awayWins": 1,
+      "position": 14
+    },
+    {
+      "team": "Bayern Munich",
+      "points": 8,
+      "played": 5,
+      "won": 2,
+      "drawn": 2,
+      "lost": 1,
+      "goalDifference": 6,
+      "gf": 13,
+      "awayGoals": 6,
+      "awayWins": 1,
+      "position": 15
+    },
+    {
+      "team": "Fenerbahçe",
+      "points": 8,
+      "played": 5,
+      "won": 2,
+      "drawn": 2,
+      "lost": 1,
+      "goalDifference": -4,
+      "gf": 7,
+      "awayGoals": 1,
+      "awayWins": 1,
+      "position": 16
+    },
+    {
+      "team": "Stuttgart",
+      "points": 7,
+      "played": 5,
+      "won": 2,
+      "drawn": 1,
+      "lost": 2,
+      "goalDifference": 1,
+      "gf": 7,
+      "awayGoals": 3,
+      "awayWins": 1,
+      "position": 17
+    },
+    {
+      "team": "Atlético Madrid",
+      "points": 7,
+      "played": 5,
+      "won": 2,
+      "drawn": 1,
+      "lost": 2,
+      "goalDifference": 1,
+      "gf": 6,
+      "awayGoals": 2,
+      "awayWins": 0,
+      "position": 18
+    },
+    {
+      "team": "Manchester United",
+      "points": 7,
+      "played": 5,
+      "won": 2,
+      "drawn": 1,
+      "lost": 2,
+      "goalDifference": 0,
+      "gf": 10,
+      "awayGoals": 3,
+      "awayWins": 0,
+      "position": 19
+    },
+    {
+      "team": "Bodø/Glimt",
+      "points": 7,
+      "played": 5,
+      "won": 2,
+      "drawn": 1,
+      "lost": 2,
+      "goalDifference": -4,
+      "gf": 5,
+      "awayGoals": 3,
+      "awayWins": 0,
+      "position": 20
+    },
+    {
+      "team": "LASK",
+      "points": 6,
+      "played": 5,
+      "won": 2,
+      "drawn": 0,
+      "lost": 3,
+      "goalDifference": 0,
+      "gf": 10,
+      "awayGoals": 3,
+      "awayWins": 1,
+      "position": 21
+    },
+    {
+      "team": "Porto",
+      "points": 6,
+      "played": 5,
+      "won": 2,
+      "drawn": 0,
+      "lost": 3,
+      "goalDifference": 0,
+      "gf": 7,
+      "awayGoals": 3,
+      "awayWins": 1,
+      "position": 22
+    },
+    {
+      "team": "RB Leipzig",
+      "points": 6,
+      "played": 5,
+      "won": 2,
+      "drawn": 0,
+      "lost": 3,
+      "goalDifference": -4,
+      "gf": 8,
+      "awayGoals": 2,
+      "awayWins": 0,
+      "position": 23
+    },
+    {
+      "team": "Villarreal",
+      "points": 6,
+      "played": 5,
+      "won": 2,
+      "drawn": 0,
+      "lost": 3,
+      "goalDifference": -5,
+      "gf": 9,
+      "awayGoals": 6,
+      "awayWins": 1,
+      "position": 24
+    },
+    {
+      "team": "Roma",
+      "points": 5,
+      "played": 5,
+      "won": 1,
+      "drawn": 2,
+      "lost": 2,
+      "goalDifference": 2,
+      "gf": 12,
+      "awayGoals": 5,
+      "awayWins": 0,
+      "position": 25
+    },
+    {
+      "team": "Shakhtar Donetsk",
+      "points": 4,
+      "played": 5,
+      "won": 1,
+      "drawn": 1,
+      "lost": 3,
+      "goalDifference": -1,
+      "gf": 4,
+      "awayGoals": 1,
+      "awayWins": 0,
+      "position": 26
+    },
+    {
+      "team": "Viking",
+      "points": 4,
+      "played": 5,
+      "won": 1,
+      "drawn": 1,
+      "lost": 3,
+      "goalDifference": -3,
+      "gf": 9,
+      "awayGoals": 2,
+      "awayWins": 0,
+      "position": 27
+    },
+    {
+      "team": "Napoli",
+      "points": 4,
+      "played": 5,
+      "won": 1,
+      "drawn": 1,
+      "lost": 3,
+      "goalDifference": -5,
+      "gf": 8,
+      "awayGoals": 4,
+      "awayWins": 0,
+      "position": 28
+    },
+    {
+      "team": "Lille",
+      "points": 4,
+      "played": 5,
+      "won": 1,
+      "drawn": 1,
+      "lost": 3,
+      "goalDifference": -5,
+      "gf": 6,
+      "awayGoals": 0,
+      "awayWins": 0,
+      "position": 29
+    },
+    {
+      "team": "PSV Eindhoven",
+      "points": 4,
+      "played": 5,
+      "won": 1,
+      "drawn": 1,
+      "lost": 3,
+      "goalDifference": -5,
+      "gf": 4,
+      "awayGoals": 2,
+      "awayWins": 1,
+      "position": 30
+    },
+    {
+      "team": "AEK Athens",
+      "points": 3,
+      "played": 5,
+      "won": 1,
+      "drawn": 0,
+      "lost": 4,
+      "goalDifference": -7,
+      "gf": 5,
+      "awayGoals": 2,
+      "awayWins": 0,
+      "position": 31
+    },
+    {
+      "team": "Feyenoord",
+      "points": 3,
+      "played": 5,
+      "won": 1,
+      "drawn": 0,
+      "lost": 4,
+      "goalDifference": -8,
+      "gf": 4,
+      "awayGoals": 1,
+      "awayWins": 0,
+      "position": 32
+    },
+    {
+      "team": "Sabah",
+      "points": 3,
+      "played": 5,
+      "won": 1,
+      "drawn": 0,
+      "lost": 4,
+      "goalDifference": -9,
+      "gf": 5,
+      "awayGoals": 1,
+      "awayWins": 0,
+      "position": 33
+    },
+    {
+      "team": "Lens",
+      "points": 3,
+      "played": 5,
+      "won": 1,
+      "drawn": 0,
+      "lost": 4,
+      "goalDifference": -14,
+      "gf": 5,
+      "awayGoals": 4,
+      "awayWins": 1,
+      "position": 34
+    },
+    {
+      "team": "Slavia Prague",
+      "points": 1,
+      "played": 5,
+      "won": 0,
+      "drawn": 1,
+      "lost": 4,
+      "goalDifference": -5,
+      "gf": 5,
+      "awayGoals": 2,
+      "awayWins": 0,
+      "position": 35
+    },
+    {
+      "team": "Slovan Bratislava",
+      "points": 0,
+      "played": 5,
+      "won": 0,
+      "drawn": 0,
+      "lost": 5,
+      "goalDifference": -18,
+      "gf": 1,
+      "awayGoals": 1,
+      "awayWins": 0,
+      "position": 36
+    }
+  ],
+  "championsTableAsOf": "2026-11-25"
 }
