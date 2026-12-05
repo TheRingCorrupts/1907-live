@@ -134,7 +134,7 @@
     {
       "name": "Tutto Calcio Como · Transfers",
       "website": "https://www.tuttocalciocomo.it/mercato/",
-      "feed": "https://www.tuttocalciocomo.it/rss/?section=4",
+      "feed": null,
       "dedicated": true,
       "language": "it",
       "imageHosts": [
@@ -158,12 +158,13 @@
         "calciocomo.it"
       ],
       "serverEnabled": false,
-      "previewMetadata": true
+      "previewMetadata": true,
+      "forcedCategory": "Academy"
     },
     {
       "name": "Tutto Calcio Como · Academy",
       "website": "https://www.tuttocalciocomo.it/giovanili/",
-      "feed": "https://www.tuttocalciocomo.it/rss/?section=12",
+      "feed": null,
       "dedicated": true,
       "language": "it",
       "imageHosts": [
@@ -179,7 +180,7 @@
     {
       "name": "Tutto Calcio Como · Women",
       "website": "https://www.tuttocalciocomo.it/women/",
-      "feed": "https://www.tuttocalciocomo.it/rss/?section=5",
+      "feed": "https://www.tuttocalciocomo.it/rss/?section=12",
       "dedicated": true,
       "language": "it",
       "imageHosts": [
@@ -250,5 +251,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 4
+  "revision": 5
 }
