@@ -1,0 +1,45 @@
+"""Run Swift adapter regression tests on macOS, with synthetic fixtures only."""
+import pathlib
+import subprocess
+import tempfile
+
+root = pathlib.Path(__file__).resolve().parents[1]
+src = (root / "iOS/Live1907/Live1907App.swift").read_text()
+model = src[src.index("struct Match:"):src.index("@MainActor\nfinal class FootballStore")]
+start = model.index("    var resultColor: Color {")
+end = model.index("    var score: String?", start)
+model = model[:start] + model[end:]
+tests = r'''
+func runTests() throws {
+let sampleURL = URL(fileURLWithPath: CommandLine.arguments[1])
+let old = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: sampleURL))
+let fixtureJSON = """
+{"matches":[{"id":999,"season":null,"utcDate":null,"status":null,"stage":"LAST_16","homeTeam":{"id":null,"name":null},"awayTeam":null,"matchday":null,"venue":null,"score":{"fullTime":null}}]}
+"""
+let fixtures = try JSONDecoder().decode(WorkerFootball.Fixtures.self, from: Data(fixtureJSON.utf8))
+precondition(fixtures.matches.count == 1 && fixtures.matches[0].homeTeam?.id == nil)
+let league = WorkerFootball.Competition(rows: old.leagueTable!, matches: old.matches.filter { $0.competition == "Serie A" })
+let europe = WorkerFootball.Competition(rows: old.championsTable!, matches: old.matches.filter { $0.competition == "UEFA Champions League" })
+let goodLeague = WorkerFootball.Outcome(competition: league, error: nil)
+let goodEurope = WorkerFootball.Outcome(competition: europe, error: nil)
+let bad = WorkerFootball.Outcome(competition: nil, error: "Synthetic API failure")
+let (partial, warning) = try WorkerFootball.combine(old, league: goodLeague, europe: bad)
+precondition(partial.isStructurallyValid && partial.dataStatus?.mode == "partial" && warning != nil)
+precondition(partial.championsTableAsOf == old.championsTableAsOf)
+precondition(partial.dataStatus?.leagueCheckedAt != nil && partial.dataStatus?.europeCheckedAt == nil)
+let (europeOnly, secondWarning) = try WorkerFootball.combine(old, league: bad, europe: goodEurope)
+precondition(europeOnly.isStructurallyValid && secondWarning != nil && europeOnly.standing.points == old.standing.points)
+let (full, noWarning) = try WorkerFootball.combine(old, league: goodLeague, europe: goodEurope)
+precondition(full.isStructurallyValid && full.dataStatus?.mode == "provider" && noWarning == nil)
+do {
+    _ = try WorkerFootball.combine(old, league: bad, europe: bad)
+    fatalError("Both failed requests must reject the refresh")
+} catch is WorkerFootball.RefreshError {}
+print("Worker adapter regression tests passed")
+}
+try runTests()
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    path = pathlib.Path(tmp) / "adapter.swift"
+    path.write_text("import Foundation\n" + model + "\n" + tests)
+    subprocess.run(["swift", str(path), str(root / "data/snapshot.json")], check=True)
