@@ -12,6 +12,9 @@ precondition(NewsCategory.classify("Primavera supera il Milan") == "Academy")
 precondition(NewsCategory.classify("Como 1907 Femminile in campo") == "Women")
 precondition(NewsCategory.classify("Progetto Sinigaglia: nuova concessione") == "Club")
 precondition(NewsCategory.classify("Fàbregas presenta il derby") == "Matchday")
+precondition(NewsCategory.classify("Como, nuovi talenti del vivaio") == "Academy")
+precondition(NewsCategory.classify("Varela nel gelo di Monza, alla vigilia del match col Como") == "Matchday")
+precondition(NewsCategory.classify("Como: le probabili formazioni") == "Matchday")
 print("News classifier regression tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
