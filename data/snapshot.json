@@ -4,6 +4,222 @@
   "season": "2026/27",
   "matches": [
     {
+      "id": "SA-1",
+      "date": "2026-08-22",
+      "time": "18:30",
+      "competition": "Serie A",
+      "home": "Udinese",
+      "away": "Como",
+      "homeScore": 1,
+      "awayScore": 1,
+      "venue": "",
+      "matchday": 1
+    },
+    {
+      "id": "SA-2",
+      "date": "2026-08-30",
+      "time": "18:30",
+      "competition": "Serie A",
+      "home": "Napoli",
+      "away": "Como",
+      "homeScore": 1,
+      "awayScore": 2,
+      "venue": "",
+      "matchday": 2
+    },
+    {
+      "id": "SA-3",
+      "date": "2026-09-04",
+      "time": "20:45",
+      "competition": "Serie A",
+      "home": "Genoa",
+      "away": "Como",
+      "homeScore": 1,
+      "awayScore": 4,
+      "venue": "",
+      "matchday": 3
+    },
+    {
+      "id": "UCL-1",
+      "date": "2026-09-10",
+      "time": "TBD",
+      "competition": "UEFA Champions League",
+      "home": "Como",
+      "away": "RB Leipzig",
+      "homeScore": 4,
+      "awayScore": 1,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 1
+    },
+    {
+      "id": "SA-4",
+      "date": "2026-09-14",
+      "time": "18:30",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Parma",
+      "homeScore": 2,
+      "awayScore": 1,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 4
+    },
+    {
+      "id": "SA-5",
+      "date": "2026-09-20",
+      "time": "15:00",
+      "competition": "Serie A",
+      "home": "Frosinone",
+      "away": "Como",
+      "homeScore": 2,
+      "awayScore": 0,
+      "venue": "",
+      "matchday": 5
+    },
+    {
+      "id": "SA-6",
+      "date": "2026-10-11",
+      "time": "12:30",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Roma",
+      "homeScore": 0,
+      "awayScore": 0,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 6
+    },
+    {
+      "id": "UCL-2",
+      "date": "2026-10-14",
+      "time": "TBD",
+      "competition": "UEFA Champions League",
+      "home": "Feyenoord",
+      "away": "Como",
+      "homeScore": 3,
+      "awayScore": 2,
+      "venue": "",
+      "matchday": 2
+    },
+    {
+      "id": "SA-7",
+      "date": "2026-10-18",
+      "time": "15:00",
+      "competition": "Serie A",
+      "home": "Fiorentina",
+      "away": "Como",
+      "homeScore": 1,
+      "awayScore": 3,
+      "venue": "",
+      "matchday": 7
+    },
+    {
+      "id": "UCL-3",
+      "date": "2026-10-21",
+      "time": "TBD",
+      "competition": "UEFA Champions League",
+      "home": "Como",
+      "away": "Manchester United",
+      "homeScore": 4,
+      "awayScore": 1,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 3
+    },
+    {
+      "id": "SA-8",
+      "date": "2026-10-24",
+      "time": "15:00",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Sassuolo",
+      "homeScore": 2,
+      "awayScore": 0,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 8
+    },
+    {
+      "id": "SA-9",
+      "date": "2026-10-27",
+      "time": "20:45",
+      "competition": "Serie A",
+      "home": "Torino",
+      "away": "Como",
+      "homeScore": 1,
+      "awayScore": 3,
+      "venue": "",
+      "matchday": 9
+    },
+    {
+      "id": "SA-10",
+      "date": "2026-11-01",
+      "time": "12:30",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Venezia",
+      "homeScore": 1,
+      "awayScore": 0,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 10
+    },
+    {
+      "id": "UCL-4",
+      "date": "2026-11-04",
+      "time": "TBD",
+      "competition": "UEFA Champions League",
+      "home": "Lens",
+      "away": "Como",
+      "homeScore": 1,
+      "awayScore": 9,
+      "venue": "",
+      "matchday": 4
+    },
+    {
+      "id": "SA-11",
+      "date": "2026-11-08",
+      "time": "18:00",
+      "competition": "Serie A",
+      "home": "Inter",
+      "away": "Como",
+      "homeScore": 2,
+      "awayScore": 0,
+      "venue": "",
+      "matchday": 11
+    },
+    {
+      "id": "SA-12",
+      "date": "2026-11-21",
+      "time": "15:00",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Cagliari",
+      "homeScore": 2,
+      "awayScore": 0,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 12
+    },
+    {
+      "id": "UCL-5",
+      "date": "2026-11-24",
+      "time": "TBD",
+      "competition": "UEFA Champions League",
+      "home": "Como",
+      "away": "AEK Athens",
+      "homeScore": 1,
+      "awayScore": 0,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 5
+    },
+    {
+      "id": "SA-13",
+      "date": "2026-11-29",
+      "time": "20:45",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Juventus",
+      "homeScore": 3,
+      "awayScore": 0,
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 13
+    },
+    {
       "id": "2026-12-02",
       "date": "2026-12-02",
       "time": "21:00",
@@ -15,40 +231,284 @@
       "venue": "Giuseppe Sinigaglia"
     },
     {
-      "id": "2026-12-05",
+      "id": "SA-14",
       "date": "2026-12-05",
       "time": "15:00",
       "competition": "Serie A",
       "home": "Monza",
       "away": "Como",
-      "venue": "U-Power Stadium"
+      "venue": "U-Power Stadium",
+      "matchday": 14
     },
     {
-      "id": "2026-12-09",
+      "id": "UCL-6",
       "date": "2026-12-09",
       "time": "18:45",
       "competition": "UEFA Champions League",
       "home": "Real Betis",
       "away": "Como",
-      "venue": "Stadio La Cartuja"
+      "venue": "Stadio La Cartuja",
+      "matchday": 6
     },
     {
-      "id": "2026-12-12",
+      "id": "SA-15",
       "date": "2026-12-12",
       "time": "20:45",
       "competition": "Serie A",
       "home": "Como",
       "away": "Bologna",
-      "venue": "Giuseppe Sinigaglia"
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 15
     },
     {
-      "id": "2026-12-19",
+      "id": "SA-16",
       "date": "2026-12-19",
       "time": "18:00",
       "competition": "Serie A",
       "home": "Milan",
       "away": "Como",
-      "venue": "San Siro"
+      "venue": "San Siro",
+      "matchday": 16
+    },
+    {
+      "id": "SA-17",
+      "date": "2027-01-03",
+      "time": "15:00",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Lecce",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 17
+    },
+    {
+      "id": "SA-18",
+      "date": "2027-01-06",
+      "time": "18:00",
+      "competition": "Serie A",
+      "home": "Atalanta",
+      "away": "Como",
+      "venue": "",
+      "matchday": 18
+    },
+    {
+      "id": "SA-19",
+      "date": "2027-01-10",
+      "time": "12:30",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Lazio",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 19
+    },
+    {
+      "id": "SA-20",
+      "date": "2027-01-17",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Cagliari",
+      "away": "Como",
+      "venue": "",
+      "matchday": 20
+    },
+    {
+      "id": "UCL-7",
+      "date": "2027-01-20",
+      "time": "21:00",
+      "competition": "UEFA Champions League",
+      "home": "Como",
+      "away": "Paris Saint-Germain",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 7
+    },
+    {
+      "id": "SA-21",
+      "date": "2027-01-24",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Napoli",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 21
+    },
+    {
+      "id": "UCL-8",
+      "date": "2027-01-27",
+      "time": "21:00",
+      "competition": "UEFA Champions League",
+      "home": "Barcelona",
+      "away": "Como",
+      "venue": "",
+      "matchday": 8
+    },
+    {
+      "id": "SA-22",
+      "date": "2027-01-31",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Sassuolo",
+      "away": "Como",
+      "venue": "",
+      "matchday": 22
+    },
+    {
+      "id": "SA-23",
+      "date": "2027-02-07",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Monza",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 23
+    },
+    {
+      "id": "SA-24",
+      "date": "2027-02-14",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Bologna",
+      "away": "Como",
+      "venue": "",
+      "matchday": 24
+    },
+    {
+      "id": "SA-25",
+      "date": "2027-02-21",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Torino",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 25
+    },
+    {
+      "id": "SA-26",
+      "date": "2027-02-28",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Milan",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 26
+    },
+    {
+      "id": "SA-27",
+      "date": "2027-03-07",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Lecce",
+      "away": "Como",
+      "venue": "",
+      "matchday": 27
+    },
+    {
+      "id": "SA-28",
+      "date": "2027-03-14",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Udinese",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 28
+    },
+    {
+      "id": "SA-29",
+      "date": "2027-03-21",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Juventus",
+      "away": "Como",
+      "venue": "",
+      "matchday": 29
+    },
+    {
+      "id": "SA-30",
+      "date": "2027-04-04",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Fiorentina",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 30
+    },
+    {
+      "id": "SA-31",
+      "date": "2027-04-11",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Parma",
+      "away": "Como",
+      "venue": "",
+      "matchday": 31
+    },
+    {
+      "id": "SA-32",
+      "date": "2027-04-18",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Frosinone",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 32
+    },
+    {
+      "id": "SA-33",
+      "date": "2027-04-25",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Lazio",
+      "away": "Como",
+      "venue": "",
+      "matchday": 33
+    },
+    {
+      "id": "SA-34",
+      "date": "2027-05-02",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Inter",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 34
+    },
+    {
+      "id": "SA-35",
+      "date": "2027-05-09",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Venezia",
+      "away": "Como",
+      "venue": "",
+      "matchday": 35
+    },
+    {
+      "id": "SA-36",
+      "date": "2027-05-16",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Atalanta",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 36
+    },
+    {
+      "id": "SA-37",
+      "date": "2027-05-23",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Roma",
+      "away": "Como",
+      "venue": "",
+      "matchday": 37
+    },
+    {
+      "id": "SA-38",
+      "date": "2027-05-30",
+      "time": "TBD",
+      "competition": "Serie A",
+      "home": "Como",
+      "away": "Genoa",
+      "venue": "Giuseppe Sinigaglia",
+      "matchday": 38
     }
   ],
   "news": [
@@ -89,10 +549,11 @@
     "lost": 2
   },
   "sources": {
-    "fixtures": "https://comofootball.com/en/fixtures-and-results/",
+    "fixtures": "https://en.legaseriea.it/team/como/schedule",
     "standings": "https://en.legaseriea.it/serie-a/standings?lang=en",
     "news": "https://comofootball.com/en/latest-news/",
-    "squad": "https://comofootball.com/en/players/"
+    "squad": "https://comofootball.com/en/players/",
+    "championsLeague": "https://www.uefa.com/uefachampionsleague/news/02a8-2176fa83582b-d99f0b27f405-1000--champions-league-league-phase-fixtures-by-team/"
   },
   "players": [
     {
@@ -264,7 +725,30 @@
     "Monza": "https://media.api-sports.io/football/teams/1579.png",
     "Real Betis": "https://media.api-sports.io/football/teams/543.png",
     "Bologna": "https://media.api-sports.io/football/teams/500.png",
-    "Milan": "https://media.api-sports.io/football/teams/489.png"
+    "Milan": "https://media.api-sports.io/football/teams/489.png",
+    "Lazio": "https://media.api-sports.io/football/teams/487.png",
+    "Roma": "https://media.api-sports.io/football/teams/497.png",
+    "Inter": "https://media.api-sports.io/football/teams/505.png",
+    "Frosinone": "https://media.api-sports.io/football/teams/512.png",
+    "Juventus": "https://media.api-sports.io/football/teams/496.png",
+    "Napoli": "https://media.api-sports.io/football/teams/492.png",
+    "Atalanta": "https://media.api-sports.io/football/teams/499.png",
+    "Genoa": "https://media.api-sports.io/football/teams/495.png",
+    "Cagliari": "https://media.api-sports.io/football/teams/490.png",
+    "Torino": "https://media.api-sports.io/football/teams/503.png",
+    "Lecce": "https://media.api-sports.io/football/teams/867.png",
+    "Fiorentina": "https://media.api-sports.io/football/teams/502.png",
+    "Udinese": "https://media.api-sports.io/football/teams/494.png",
+    "Sassuolo": "https://media.api-sports.io/football/teams/488.png",
+    "Parma": "https://media.api-sports.io/football/teams/523.png",
+    "Venezia": "https://media.api-sports.io/football/teams/517.png",
+    "RB Leipzig": "https://media.api-sports.io/football/teams/173.png",
+    "Feyenoord": "https://media.api-sports.io/football/teams/209.png",
+    "Manchester United": "https://media.api-sports.io/football/teams/33.png",
+    "Lens": "https://media.api-sports.io/football/teams/116.png",
+    "AEK Athens": "https://media.api-sports.io/football/teams/575.png",
+    "Paris Saint-Germain": "https://media.api-sports.io/football/teams/85.png",
+    "Barcelona": "https://media.api-sports.io/football/teams/529.png"
   },
   "competitionLogos": {
     "Serie A": "https://media.api-sports.io/football/leagues/135.png",
@@ -272,5 +756,207 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 2
+  "revision": 3,
+  "leagueTable": [
+    {
+      "position": 1,
+      "team": "Lazio",
+      "points": 35,
+      "played": 13,
+      "won": 11,
+      "drawn": 2,
+      "lost": 0,
+      "goalDifference": 20
+    },
+    {
+      "position": 2,
+      "team": "Roma",
+      "points": 33,
+      "played": 14,
+      "won": 10,
+      "drawn": 3,
+      "lost": 1,
+      "goalDifference": 28
+    },
+    {
+      "position": 3,
+      "team": "Inter",
+      "points": 32,
+      "played": 13,
+      "won": 10,
+      "drawn": 2,
+      "lost": 1,
+      "goalDifference": 19
+    },
+    {
+      "position": 4,
+      "team": "Milan",
+      "points": 30,
+      "played": 13,
+      "won": 9,
+      "drawn": 3,
+      "lost": 1,
+      "goalDifference": 15
+    },
+    {
+      "position": 5,
+      "team": "Como",
+      "points": 29,
+      "played": 13,
+      "won": 9,
+      "drawn": 2,
+      "lost": 2,
+      "goalDifference": 13
+    },
+    {
+      "position": 6,
+      "team": "Frosinone",
+      "points": 23,
+      "played": 13,
+      "won": 7,
+      "drawn": 2,
+      "lost": 4,
+      "goalDifference": 8
+    },
+    {
+      "position": 7,
+      "team": "Bologna",
+      "points": 22,
+      "played": 14,
+      "won": 6,
+      "drawn": 4,
+      "lost": 4,
+      "goalDifference": 3
+    },
+    {
+      "position": 8,
+      "team": "Juventus",
+      "points": 21,
+      "played": 13,
+      "won": 6,
+      "drawn": 3,
+      "lost": 4,
+      "goalDifference": 4
+    },
+    {
+      "position": 9,
+      "team": "Napoli",
+      "points": 19,
+      "played": 13,
+      "won": 5,
+      "drawn": 4,
+      "lost": 4,
+      "goalDifference": 5
+    },
+    {
+      "position": 10,
+      "team": "Atalanta",
+      "points": 18,
+      "played": 13,
+      "won": 5,
+      "drawn": 3,
+      "lost": 5,
+      "goalDifference": -2
+    },
+    {
+      "position": 11,
+      "team": "Genoa",
+      "points": 16,
+      "played": 13,
+      "won": 5,
+      "drawn": 1,
+      "lost": 7,
+      "goalDifference": -7
+    },
+    {
+      "position": 12,
+      "team": "Cagliari",
+      "points": 16,
+      "played": 13,
+      "won": 5,
+      "drawn": 1,
+      "lost": 7,
+      "goalDifference": -8
+    },
+    {
+      "position": 13,
+      "team": "Torino",
+      "points": 14,
+      "played": 13,
+      "won": 4,
+      "drawn": 2,
+      "lost": 7,
+      "goalDifference": -4
+    },
+    {
+      "position": 14,
+      "team": "Monza",
+      "points": 10,
+      "played": 13,
+      "won": 3,
+      "drawn": 1,
+      "lost": 9,
+      "goalDifference": -9
+    },
+    {
+      "position": 15,
+      "team": "Lecce",
+      "points": 10,
+      "played": 13,
+      "won": 3,
+      "drawn": 1,
+      "lost": 9,
+      "goalDifference": -14
+    },
+    {
+      "position": 16,
+      "team": "Fiorentina",
+      "points": 9,
+      "played": 13,
+      "won": 2,
+      "drawn": 3,
+      "lost": 8,
+      "goalDifference": -12
+    },
+    {
+      "position": 17,
+      "team": "Udinese",
+      "points": 9,
+      "played": 13,
+      "won": 2,
+      "drawn": 3,
+      "lost": 8,
+      "goalDifference": -12
+    },
+    {
+      "position": 18,
+      "team": "Sassuolo",
+      "points": 9,
+      "played": 13,
+      "won": 2,
+      "drawn": 3,
+      "lost": 8,
+      "goalDifference": -15
+    },
+    {
+      "position": 19,
+      "team": "Parma",
+      "points": 8,
+      "played": 13,
+      "won": 2,
+      "drawn": 2,
+      "lost": 9,
+      "goalDifference": -15
+    },
+    {
+      "position": 20,
+      "team": "Venezia",
+      "points": 7,
+      "played": 13,
+      "won": 2,
+      "drawn": 1,
+      "lost": 10,
+      "goalDifference": -17
+    }
+  ]
 }
