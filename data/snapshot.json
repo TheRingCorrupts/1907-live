@@ -93,5 +93,142 @@
     "standings": "https://en.legaseriea.it/serie-a/standings?lang=en",
     "news": "https://comofootball.com/en/latest-news/",
     "squad": "https://comofootball.com/en/players/"
-  }
+  },
+  "players": [
+    {
+      "number": 1,
+      "name": "Jean Butez",
+      "position": "Goalkeepers"
+    },
+    {
+      "number": 22,
+      "name": "Mauro Vigorito",
+      "position": "Goalkeepers"
+    },
+    {
+      "number": 97,
+      "name": "Robert Sánchez",
+      "position": "Goalkeepers"
+    },
+    {
+      "number": 53,
+      "name": "Willy Kambwala",
+      "position": "Defenders"
+    },
+    {
+      "number": 99,
+      "name": "Trevoh Chalobah",
+      "position": "Defenders"
+    },
+    {
+      "number": 27,
+      "name": "Yan Couto",
+      "position": "Defenders"
+    },
+    {
+      "number": 16,
+      "name": "Kaiki Bruno",
+      "position": "Defenders"
+    },
+    {
+      "number": 4,
+      "name": "Jacobo Ramón",
+      "position": "Defenders"
+    },
+    {
+      "number": 3,
+      "name": "Álex Valle",
+      "position": "Defenders"
+    },
+    {
+      "number": 28,
+      "name": "Ivan Smolčić",
+      "position": "Defenders"
+    },
+    {
+      "number": 2,
+      "name": "Marc Oliver Kempf",
+      "position": "Defenders"
+    },
+    {
+      "number": 18,
+      "name": "Edoardo Goldaniga",
+      "position": "Defenders"
+    },
+    {
+      "number": 13,
+      "name": "Alberto Dossena",
+      "position": "Defenders"
+    },
+    {
+      "number": 21,
+      "name": "Samuele Ricci",
+      "position": "Midfielders"
+    },
+    {
+      "number": 30,
+      "name": "Mattia Liberali",
+      "position": "Midfielders"
+    },
+    {
+      "number": 6,
+      "name": "Luis Milla",
+      "position": "Midfielders"
+    },
+    {
+      "number": 20,
+      "name": "Martin Baturina",
+      "position": "Midfielders"
+    },
+    {
+      "number": 7,
+      "name": "Lucas Da Cunha",
+      "position": "Midfielders"
+    },
+    {
+      "number": 10,
+      "name": "Nicolás Paz",
+      "position": "Midfielders"
+    },
+    {
+      "number": 8,
+      "name": "Maxence Caqueret",
+      "position": "Midfielders"
+    },
+    {
+      "number": 5,
+      "name": "Máximo Perrone",
+      "position": "Midfielders"
+    },
+    {
+      "number": 15,
+      "name": "Adrian Lahdo",
+      "position": "Midfielders"
+    },
+    {
+      "number": 90,
+      "name": "Moise Kean",
+      "position": "Forwards"
+    },
+    {
+      "number": 42,
+      "name": "Jayden Addai",
+      "position": "Forwards"
+    },
+    {
+      "number": 17,
+      "name": "Jesús Rodríguez",
+      "position": "Forwards"
+    },
+    {
+      "number": 11,
+      "name": "Assane Diao",
+      "position": "Forwards"
+    },
+    {
+      "number": 9,
+      "name": "Anastasios Douvikas",
+      "position": "Forwards"
+    }
+  ]
 }
