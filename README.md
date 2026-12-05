@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.1.1-alpha.1** · iOS 17+
+**0.1.2-alpha.1** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
