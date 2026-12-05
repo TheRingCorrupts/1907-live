@@ -3,6 +3,9 @@ import pathlib, subprocess, tempfile, json
 root=pathlib.Path(__file__).resolve().parents[1]
 src=(root/"iOS/Live1907/ComoNewsStore.swift").read_text()
 classifier=src[src.index("enum NewsCategory {"):src.index("struct ComoNewsSource:")]
+localization=(root/"iOS/Live1907/InterfaceLanguage.swift").read_text()
+app=(root/"iOS/Live1907/Live1907App.swift").read_text()
+words=app[app.index("struct Words {"):app.index("enum Official {")]
 heritage=(root/"iOS/Live1907/HeritageDesign.swift").read_text()
 helper=heritage[heritage.index("enum HeritageNews {"):]
 stub=r'''
@@ -65,5 +68,5 @@ print("Bundled news category tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)/"test.swift"
-    path.write_text("import Foundation\n"+stub+classifier+helper+cases)
+    path.write_text("import Foundation\n"+localization+words+stub+classifier+helper+cases)
     subprocess.run(["swift",str(path)],check=True)
