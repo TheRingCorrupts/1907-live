@@ -1,0 +1,36 @@
+name: Women's football sync
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 */3 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/sync_women_football.py'
+      - 'scripts/test_women_football.py'
+      - '.github/workflows/sync-women-football.yml'
+permissions:
+  contents: read
+concurrency:
+  group: women-football-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate women's seed data and sync rules
+        run: python3 scripts/test_women_football.py
+      - name: Check FIGC reports and official club table
+        run: python3 scripts/sync_women_football.py
+      - name: Publish only internally consistent data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/women-football.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Sync validated women's football data"
+          git push origin HEAD:main
