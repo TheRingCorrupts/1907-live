@@ -29,3 +29,7 @@ Native reader shows original 1907 Live summaries of club facts with publisher at
 ## Champions League table and match details
 
 36-team table calculated from all 90 official UEFA league phase results through 25 November 2026: https://www.uefa.com/uefachampionsleague/news/02a8-2174c9e9019d-f909a77bd77a-1000--2026-27-uefa-champions-league-all-the-league-phase-fix/. Sorted by points, GD, goals, away goals, wins, away wins (provisional ordering). No live integration. Unmapped crest IDs use text fallback. Juventus match details use the official Juventus report for minute discrepancies with Como's report; substitutions and scorers are independently checked against Sky. Ratings fields are optional, not populated until an authorized rating data source is connected.
+
+## Data accuracy milestone
+
+Unverified player season metrics and ages withheld until independently reconciled. Editorial snapshot is not a verified live feed. Provider sync is opt-in. See backend/README.md.
