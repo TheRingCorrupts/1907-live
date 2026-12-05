@@ -746,11 +746,6 @@
       "photoURL": "https://media.api-sports.io/football/players/8574.png",
       "profile": {
         "nationality": "France",
-        "age": 31,
-        "appearances": 8,
-        "minutes": 720,
-        "starts": 8,
-        "goals": null,
         "sourceURL": "https://comofootball.com/en/player/jean-butez/",
         "sourceAge": "2 weeks"
       }
@@ -762,11 +757,6 @@
       "photoURL": "https://media.api-sports.io/football/players/31719.png",
       "profile": {
         "nationality": "Italy",
-        "age": 36,
-        "appearances": 0,
-        "minutes": 0,
-        "starts": 0,
-        "goals": null,
         "sourceURL": "https://comofootball.com/en/player/mauro-vigorito/",
         "sourceAge": "1 month"
       }
@@ -788,11 +778,6 @@
       "photoURL": "https://media.api-sports.io/football/players/288112.png",
       "profile": {
         "nationality": "France / DR Congo",
-        "age": 22,
-        "appearances": 2,
-        "minutes": 52,
-        "starts": 1,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/willy-kambwala/",
         "sourceAge": "2 weeks"
       }
@@ -804,11 +789,6 @@
       "photoURL": "https://media.api-sports.io/football/players/19720.png",
       "profile": {
         "nationality": "England",
-        "age": 27,
-        "appearances": 6,
-        "minutes": 464,
-        "starts": 6,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/trevoh-chalobah/",
         "sourceAge": "2 weeks"
       }
@@ -820,11 +800,6 @@
       "photoURL": "https://media.api-sports.io/football/players/197448.png",
       "profile": {
         "nationality": "Brazil",
-        "age": 24,
-        "appearances": 10,
-        "minutes": 818,
-        "starts": 10,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/yan-couto/",
         "sourceAge": "2 weeks"
       }
@@ -836,11 +811,6 @@
       "photoURL": "https://media.api-sports.io/football/players/309792.png",
       "profile": {
         "nationality": "Brazil",
-        "age": 23,
-        "appearances": 9,
-        "minutes": 467,
-        "starts": 4,
-        "goals": 1,
         "sourceURL": "https://comofootball.com/en/player/kaiki-bruno/",
         "sourceAge": "2 weeks"
       }
@@ -852,11 +822,6 @@
       "photoURL": "https://media.api-sports.io/football/players/386305.png",
       "profile": {
         "nationality": "Spain",
-        "age": 21,
-        "appearances": 11,
-        "minutes": 931,
-        "starts": 9,
-        "goals": 2,
         "sourceURL": "https://comofootball.com/en/player/jacobo-ramon/",
         "sourceAge": "2 weeks"
       }
@@ -868,11 +833,6 @@
       "photoURL": "https://media.api-sports.io/football/players/336560.png",
       "profile": {
         "nationality": "Spain",
-        "age": 22,
-        "appearances": 8,
-        "minutes": 538,
-        "starts": 7,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/alex-valle/",
         "sourceAge": "2 weeks"
       }
@@ -884,11 +844,6 @@
       "photoURL": "https://media.api-sports.io/football/players/14266.png",
       "profile": {
         "nationality": "Croatia",
-        "age": 26,
-        "appearances": 5,
-        "minutes": 158,
-        "starts": 1,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/ivan-smolcic/",
         "sourceAge": "1 month"
       }
@@ -900,11 +855,6 @@
       "photoURL": "https://media.api-sports.io/football/players/26301.png",
       "profile": {
         "nationality": "Germany",
-        "age": 31,
-        "appearances": null,
-        "minutes": null,
-        "starts": null,
-        "goals": null,
         "sourceURL": "https://comofootball.com/en/player/marc-oliver-kempf/",
         "sourceAge": "3 months"
       }
@@ -916,11 +866,6 @@
       "photoURL": "https://media.api-sports.io/football/players/31073.png",
       "profile": {
         "nationality": "Italy",
-        "age": 33,
-        "appearances": 0,
-        "minutes": 0,
-        "starts": 0,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/edoardo-goldaniga/",
         "sourceAge": "3 weeks"
       }
@@ -932,11 +877,6 @@
       "photoURL": "https://media.api-sports.io/football/players/32034.png",
       "profile": {
         "nationality": "Italy",
-        "age": 28,
-        "appearances": 0,
-        "minutes": 0,
-        "starts": 0,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/alberto-dossena/",
         "sourceAge": "1 month"
       }
@@ -948,11 +888,6 @@
       "photoURL": "https://media.api-sports.io/football/players/31056.png",
       "profile": {
         "nationality": "Italy",
-        "age": 25,
-        "appearances": 8,
-        "minutes": 249,
-        "starts": 2,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/samuele-ricci/",
         "sourceAge": "2 weeks"
       }
@@ -964,11 +899,6 @@
       "photoURL": "https://media.api-sports.io/football/players/410396.png",
       "profile": {
         "nationality": "Italy",
-        "age": 19,
-        "appearances": 5,
-        "minutes": 141,
-        "starts": 1,
-        "goals": 1,
         "sourceURL": "https://comofootball.com/en/player/mattia-liberali/",
         "sourceAge": "2 weeks"
       }
@@ -980,11 +910,6 @@
       "photoURL": "https://media.api-sports.io/football/players/47085.png",
       "profile": {
         "nationality": "Spain",
-        "age": 32,
-        "appearances": 13,
-        "minutes": 760,
-        "starts": 9,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/luis-milla/",
         "sourceAge": "1 day"
       }
@@ -996,11 +921,6 @@
       "photoURL": "https://media.api-sports.io/football/players/295026.png",
       "profile": {
         "nationality": "Croatia",
-        "age": 23,
-        "appearances": 9,
-        "minutes": 442,
-        "starts": 7,
-        "goals": 3,
         "sourceURL": "https://comofootball.com/en/player/martin-baturina/",
         "sourceAge": "3 weeks"
       }
@@ -1012,11 +932,6 @@
       "photoURL": "https://media.api-sports.io/football/players/162266.png",
       "profile": {
         "nationality": "France",
-        "age": 25,
-        "appearances": 12,
-        "minutes": 875,
-        "starts": 11,
-        "goals": 2,
         "sourceURL": "https://comofootball.com/en/player/lucas-da-cunha/",
         "sourceAge": "1 week"
       }
@@ -1028,11 +943,6 @@
       "photoURL": "https://media.api-sports.io/football/players/350037.png",
       "profile": {
         "nationality": "Argentina",
-        "age": 22,
-        "appearances": 12,
-        "minutes": 947,
-        "starts": 11,
-        "goals": 4,
         "sourceURL": "https://comofootball.com/en/player/nico-paz/",
         "sourceAge": "1 day"
       }
@@ -1044,11 +954,6 @@
       "photoURL": "https://media.api-sports.io/football/players/659.png",
       "profile": {
         "nationality": "France",
-        "age": 26,
-        "appearances": 10,
-        "minutes": 429,
-        "starts": 4,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/maxence-caqueret/",
         "sourceAge": "2 weeks"
       }
@@ -1060,11 +965,6 @@
       "photoURL": "https://media.api-sports.io/football/players/288699.png",
       "profile": {
         "nationality": "Argentina",
-        "age": 23,
-        "appearances": 11,
-        "minutes": 592,
-        "starts": 7,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/maximo-perrone/",
         "sourceAge": "2 weeks"
       }
@@ -1076,11 +976,6 @@
       "photoURL": "https://media.api-sports.io/football/players/459029.png",
       "profile": {
         "nationality": "Sweden",
-        "age": 18,
-        "appearances": 2,
-        "minutes": 18,
-        "starts": 0,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/adrian-lahdo/",
         "sourceAge": "1 week"
       }
@@ -1102,11 +997,6 @@
       "photoURL": "https://media.api-sports.io/football/players/354533.png",
       "profile": {
         "nationality": "Netherlands",
-        "age": 21,
-        "appearances": 3,
-        "minutes": 67,
-        "starts": 0,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/jayden-addai/",
         "sourceAge": "1 month"
       }
@@ -1118,11 +1008,6 @@
       "photoURL": "https://media.api-sports.io/football/players/443162.png",
       "profile": {
         "nationality": "Spain",
-        "age": 21,
-        "appearances": 4,
-        "minutes": 175,
-        "starts": 1,
-        "goals": 0,
         "sourceURL": "https://comofootball.com/en/player/jesus-rodriguez/",
         "sourceAge": "today"
       }
@@ -1134,11 +1019,6 @@
       "photoURL": "https://media.api-sports.io/football/players/400948.png",
       "profile": {
         "nationality": "Senegal",
-        "age": 21,
-        "appearances": 6,
-        "minutes": 427,
-        "starts": 5,
-        "goals": 2,
         "sourceURL": "https://comofootball.com/en/player/assane-diao/",
         "sourceAge": "3 weeks"
       }
@@ -1150,11 +1030,6 @@
       "photoURL": "https://media.api-sports.io/football/players/26845.png",
       "profile": {
         "nationality": "Greece",
-        "age": 27,
-        "appearances": 10,
-        "minutes": 767,
-        "starts": 9,
-        "goals": 5,
         "sourceURL": "https://comofootball.com/en/player/tasos-douvikas/",
         "sourceAge": "3 weeks"
       }
@@ -1197,7 +1072,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 6,
+  "revision": 7,
   "leagueTable": [
     {
       "position": 1,
@@ -1870,5 +1745,12 @@
       "position": 36
     }
   ],
-  "championsTableAsOf": "2026-11-25"
+  "championsTableAsOf": "2026-11-25",
+  "dataStatus": {
+    "mode": "editorial",
+    "provider": null,
+    "footballUpdatedAt": null,
+    "playerStatsStatus": "unverified",
+    "newsStatus": "editorial"
+  }
 }
