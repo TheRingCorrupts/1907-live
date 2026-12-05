@@ -134,7 +134,7 @@
     {
       "name": "Tutto Calcio Como · Transfers",
       "website": "https://www.tuttocalciocomo.it/mercato/",
-      "feed": null,
+      "feed": "https://www.tuttocalciocomo.it/rss/?section=6",
       "dedicated": true,
       "language": "it",
       "imageHosts": [
@@ -164,7 +164,7 @@
     {
       "name": "Tutto Calcio Como · Academy",
       "website": "https://www.tuttocalciocomo.it/giovanili/",
-      "feed": null,
+      "feed": "https://www.tuttocalciocomo.it/rss/?section=11",
       "dedicated": true,
       "language": "it",
       "imageHosts": [
@@ -251,5 +251,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 5
+  "revision": 6
 }
