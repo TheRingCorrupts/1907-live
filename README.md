@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.4.0** · iOS 17+
+**0.4.1** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -46,3 +46,6 @@ Neutral scores, table positions and labels with muted semantic markers shared ac
 
 ### 0.4.0 quality and broadcast guide
 Searchable country selection, exact-match confirmation separated from regional listings and competition rights, manual refresh and cached-data indication. The home match card exposes a Where to watch shortcut. Broader official preview parsing accepts known combined-country labels and Italian preview titles without inferring unverified rights. Broadcasts remain a viewing guide, not in-app streaming. Existing rights coverage is not exhaustive; consult the provider's local schedule.
+
+### 0.4.1 squad quality
+Player birth dates and nationalities are cross-checked against the men's Serie A Torino–Como pre-match pointers and the women's Opta Como–Sassuolo pack (25 October 2026). Ages and upcoming birthdays use Europe/Rome calendar dates; missing birth dates are not guessed. Roster sources remain credited. The Venezia 2026 crest override uses a remote transparent image (trademark belongs to Venezia FC). PitchAPI season totals require a separately deployed and verified Worker endpoint; no unsupported stats are displayed.

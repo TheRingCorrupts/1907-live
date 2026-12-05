@@ -229,6 +229,18 @@ enum InterfaceLanguage {
         "Regional match listing": ["Diffusion régionale du match", "Emisión regional del partido", "Regionale Spielübertragung", "Siaran regional laga"],
         "Competition rights": ["Droits de la compétition", "Derechos de la competición", "Wettbewerbsrechte", "Hak siar kompetisi"],
         "Check the provider’s schedule for this fixture.": ["Vérifiez le programme du diffuseur pour ce match.", "Consulta la programación del proveedor para este partido.", "Prüfe das Programm des Anbieters für dieses Spiel.", "Periksa jadwal penyedia untuk laga ini."],
-        "Showing saved broadcast information": ["Informations de diffusion enregistrées", "Mostrando información de emisión guardada", "Gespeicherte Übertragungsinformationen", "Menampilkan informasi siaran tersimpan"]
+        "Showing saved broadcast information": ["Informations de diffusion enregistrées", "Mostrando información de emisión guardada", "Gespeicherte Übertragungsinformationen", "Menampilkan informasi siaran tersimpan"],
+        "Happy birthday!": ["Joyeux anniversaire !", "¡Feliz cumpleaños!", "Alles Gute zum Geburtstag!", "Selamat ulang tahun!"],
+        "Players": ["Joueurs", "Jugadores", "Spieler", "Pemain"],
+        "Average age": ["Âge moyen", "Edad media", "Durchschnittsalter", "Usia rata-rata"],
+        "Upcoming birthdays": ["Prochains anniversaires", "Próximos cumpleaños", "Nächste Geburtstage", "Ulang tahun mendatang"],
+        "Sort by": ["Trier par", "Ordenar por", "Sortieren nach", "Urutkan berdasarkan"],
+        "Position": ["Poste", "Posición", "Position", "Posisi"],
+        "Name": ["Nom", "Nombre", "Name", "Nama"],
+        "Shirt number": ["Numéro de maillot", "Número de camiseta", "Trikotnummer", "Nomor punggung"],
+        "No matching players": ["Aucun joueur trouvé", "No se encontraron jugadores", "Keine Spieler gefunden", "Tidak ada pemain yang cocok"],
+        "Date of birth": ["Date de naissance", "Fecha de nacimiento", "Geburtsdatum", "Tanggal lahir"],
+        "Birth date source": ["Source de la date de naissance", "Fuente de la fecha de nacimiento", "Quelle des Geburtsdatums", "Sumber tanggal lahir"],
+        "Player data source": ["Source des données du joueur", "Fuente de datos del jugador", "Quelle der Spielerdaten", "Sumber data pemain"]
     ]
 }

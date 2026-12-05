@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "menChecked": "2026-12-05",
   "womenChecked": "2026-12-05",
   "men": [
@@ -12,7 +12,10 @@
       "profile": {
         "nationality": "France",
         "sourceURL": "https://comofootball.com/en/player/jean-butez/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "1995-06-08",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "FR"
       }
     },
     {
@@ -23,7 +26,10 @@
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/mauro-vigorito/",
-        "sourceAge": "1 month"
+        "sourceAge": "1 month",
+        "birthDate": "1990-05-22",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "IT"
       }
     },
     {
@@ -33,7 +39,10 @@
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790250540733_1790250429443-sanchez.jpg",
       "profile": {
         "nationality": "Spain",
-        "sourceURL": "https://comofootball.com/en/player/robert-sanchez/"
+        "sourceURL": "https://comofootball.com/en/player/robert-sanchez/",
+        "birthDate": "1997-11-18",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "ES"
       }
     },
     {
@@ -44,7 +53,10 @@
       "profile": {
         "nationality": "France / DR Congo",
         "sourceURL": "https://comofootball.com/en/player/willy-kambwala/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2004-08-25",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "FR"
       }
     },
     {
@@ -55,7 +67,10 @@
       "profile": {
         "nationality": "England",
         "sourceURL": "https://comofootball.com/en/player/trevoh-chalobah/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "1999-07-05",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "GB"
       }
     },
     {
@@ -66,7 +81,10 @@
       "profile": {
         "nationality": "Brazil",
         "sourceURL": "https://comofootball.com/en/player/yan-couto/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2002-06-03",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "BR"
       }
     },
     {
@@ -77,7 +95,10 @@
       "profile": {
         "nationality": "Brazil",
         "sourceURL": "https://comofootball.com/en/player/kaiki-bruno/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2003-03-08",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "BR"
       }
     },
     {
@@ -88,7 +109,10 @@
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/jacobo-ramon/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2005-01-06",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "ES"
       }
     },
     {
@@ -99,7 +123,10 @@
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/alex-valle/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2004-04-25",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "ES"
       }
     },
     {
@@ -110,7 +137,10 @@
       "profile": {
         "nationality": "Croatia",
         "sourceURL": "https://comofootball.com/en/player/ivan-smolcic/",
-        "sourceAge": "1 month"
+        "sourceAge": "1 month",
+        "birthDate": "2000-08-17",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "HR"
       }
     },
     {
@@ -121,7 +151,10 @@
       "profile": {
         "nationality": "Germany",
         "sourceURL": "https://comofootball.com/en/player/marc-oliver-kempf/",
-        "sourceAge": "3 months"
+        "sourceAge": "3 months",
+        "birthDate": "1995-01-28",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "DE"
       }
     },
     {
@@ -132,7 +165,10 @@
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/edoardo-goldaniga/",
-        "sourceAge": "3 weeks"
+        "sourceAge": "3 weeks",
+        "birthDate": "1993-11-02",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "IT"
       }
     },
     {
@@ -143,7 +179,10 @@
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/alberto-dossena/",
-        "sourceAge": "1 month"
+        "sourceAge": "1 month",
+        "birthDate": "1998-10-13",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "IT"
       }
     },
     {
@@ -154,7 +193,10 @@
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/samuele-ricci/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2001-08-21",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "IT"
       }
     },
     {
@@ -165,7 +207,10 @@
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/mattia-liberali/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2007-04-06",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "IT"
       }
     },
     {
@@ -176,7 +221,10 @@
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/luis-milla/",
-        "sourceAge": "1 day"
+        "sourceAge": "1 day",
+        "birthDate": "1994-10-07",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "ES"
       }
     },
     {
@@ -187,7 +235,10 @@
       "profile": {
         "nationality": "Croatia",
         "sourceURL": "https://comofootball.com/en/player/martin-baturina/",
-        "sourceAge": "3 weeks"
+        "sourceAge": "3 weeks",
+        "birthDate": "2003-02-16",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "HR"
       }
     },
     {
@@ -198,7 +249,10 @@
       "profile": {
         "nationality": "France",
         "sourceURL": "https://comofootball.com/en/player/lucas-da-cunha/",
-        "sourceAge": "1 week"
+        "sourceAge": "1 week",
+        "birthDate": "2001-06-09",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "FR"
       }
     },
     {
@@ -209,7 +263,15 @@
       "profile": {
         "nationality": "Argentina",
         "sourceURL": "https://comofootball.com/en/player/nico-paz/",
-        "sourceAge": "1 day"
+        "sourceAge": "1 day",
+        "birthDate": "2004-09-08",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "AR",
+        "appearances": 12,
+        "minutes": 947,
+        "starts": 11,
+        "goals": 4,
+        "statsChecked": "2026-12-05"
       }
     },
     {
@@ -220,7 +282,10 @@
       "profile": {
         "nationality": "France",
         "sourceURL": "https://comofootball.com/en/player/maxence-caqueret/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2000-02-15",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "FR"
       }
     },
     {
@@ -231,7 +296,10 @@
       "profile": {
         "nationality": "Argentina",
         "sourceURL": "https://comofootball.com/en/player/maximo-perrone/",
-        "sourceAge": "2 weeks"
+        "sourceAge": "2 weeks",
+        "birthDate": "2003-01-07",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "AR"
       }
     },
     {
@@ -242,7 +310,10 @@
       "profile": {
         "nationality": "Sweden",
         "sourceURL": "https://comofootball.com/en/player/adrian-lahdo/",
-        "sourceAge": "1 week"
+        "sourceAge": "1 week",
+        "birthDate": "2007-12-26",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "SE"
       }
     },
     {
@@ -252,7 +323,10 @@
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790250557858_1790250456581-kean.jpg",
       "profile": {
         "nationality": "Italy",
-        "sourceURL": "https://comofootball.com/en/player/moise-kean/"
+        "sourceURL": "https://comofootball.com/en/player/moise-kean/",
+        "birthDate": "2000-02-28",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "IT"
       }
     },
     {
@@ -263,7 +337,10 @@
       "profile": {
         "nationality": "Netherlands",
         "sourceURL": "https://comofootball.com/en/player/jayden-addai/",
-        "sourceAge": "1 month"
+        "sourceAge": "1 month",
+        "birthDate": "2005-08-26",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "NL"
       }
     },
     {
@@ -274,7 +351,10 @@
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/jesus-rodriguez/",
-        "sourceAge": "today"
+        "sourceAge": "today",
+        "birthDate": "2005-11-21",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "ES"
       }
     },
     {
@@ -285,7 +365,10 @@
       "profile": {
         "nationality": "Senegal",
         "sourceURL": "https://comofootball.com/en/player/assane-diao/",
-        "sourceAge": "3 weeks"
+        "sourceAge": "3 weeks",
+        "birthDate": "2005-09-07",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "SN"
       }
     },
     {
@@ -296,7 +379,10 @@
       "profile": {
         "nationality": "Greece",
         "sourceURL": "https://comofootball.com/en/player/tasos-douvikas/",
-        "sourceAge": "3 weeks"
+        "sourceAge": "3 weeks",
+        "birthDate": "1999-08-02",
+        "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
+        "countryCode": "GR"
       }
     }
   ],
@@ -306,182 +392,338 @@
       "name": "Francesca Durante",
       "position": "Goalkeepers",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101670392_1786099387371-Progetto_senza_titolo_1.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1997-02-12",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 22,
       "name": "Emma Guidi",
       "position": "Goalkeepers",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/02/Emma-Guidi-2no-logo-min.png",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1996-10-04",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 30,
       "name": "Margot Shore",
       "position": "Goalkeepers",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101680423_1786099414892-Progetto_senza_titolo_2.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1997-03-15",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 16,
       "name": "Eseosa Aigbogun",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101689425_1786099659152-Progetto_senza_titolo_3.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Switzerland",
+        "birthDate": "1993-05-23",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "CH"
+      }
     },
     {
       "number": 20,
       "name": "Aurora De Rita",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101699617_1786099830400-Progetto_senza_titolo_4.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1999-10-22",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 14,
       "name": "Carmen Menayo",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101709144_1786100019006-Progetto_senza_titolo_5.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Spain",
+        "birthDate": "1998-04-14",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "ES"
+      }
     },
     {
       "number": 13,
       "name": "Osinachi Ohale",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1791800646941_1791800516537-Progetto_senza_titolo_1.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Nigeria",
+        "birthDate": "1991-12-21",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "NG"
+      }
     },
     {
       "number": 23,
       "name": "Elena Pisani",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Elena-Pisani.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1997-11-12",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 24,
       "name": "Francesca Pittaccio",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Francesca-Pittaccio.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1996-11-10",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 5,
       "name": "Sofie Svava",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101720382_1786100180547-Progetto_senza_titolo_6.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Denmark",
+        "birthDate": "2000-08-11",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "DK"
+      }
     },
     {
       "number": 3,
       "name": "Federica Veritti",
       "position": "Defenders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Federica-Veritti.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1999-07-06",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 21,
       "name": "Sofia Colombo",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Sofia-Colombo.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "2001-04-21",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 17,
       "name": "Dominika Conc",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Dominika-Conc.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Slovenia",
+        "birthDate": "1993-01-01",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "SI"
+      }
     },
     {
       "number": 6,
       "name": "Louise Eriksen",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Louise-Eriksen.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Denmark",
+        "birthDate": "1995-09-11",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "DK"
+      }
     },
     {
       "number": 28,
       "name": "Silvana Flores",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1791800767980_1791800635692-Progetto_senza_titolo_2.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Mexico",
+        "birthDate": "2002-04-18",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "MX"
+      }
     },
     {
       "number": 8,
       "name": "Freja Siri",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101734014_1786100454490-Progetto_senza_titolo_7.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Sweden",
+        "birthDate": "1998-05-24",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "SE"
+      }
     },
     {
       "number": 26,
       "name": "Martyna Wiankowska",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101745083_1786100657223-Progetto_senza_titolo_8.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Poland",
+        "birthDate": "1996-12-24",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "PL"
+      }
     },
     {
       "number": 10,
       "name": "Riola Xhemaili",
       "position": "Midfielders",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101757314_1786100908544-Progetto_senza_titolo_9.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Switzerland",
+        "birthDate": "2003-03-05",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "CH"
+      }
     },
     {
       "number": 4,
       "name": "Agnese Bonfantini",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101771302_1786101124088-Progetto_senza_titolo_10.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1999-07-04",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 87,
       "name": "Veronica Boquete",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Veronica-Boquete.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Spain",
+        "birthDate": "1987-04-09",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "ES"
+      }
     },
     {
       "number": 9,
       "name": "Elisa Del Estal",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Elisa-De-Lestal.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Spain",
+        "birthDate": "1993-03-23",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "ES"
+      }
     },
     {
       "number": 19,
       "name": "Valentina Giacinti",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2026/01/web-23-1-1.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1994-01-02",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 7,
       "name": "Emilie Haavi",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101780558_1786101365169-Progetto_senza_titolo_11.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Norway",
+        "birthDate": "1992-06-16",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "NO"
+      }
     },
     {
       "number": 11,
       "name": "Giuseppina Moraca",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Giuseppina-Moraca.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1994-11-13",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 18,
       "name": "Roberta Picchi",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/08/Roberta-Picchi.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Italy",
+        "birthDate": "1992-04-21",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "IT"
+      }
     },
     {
       "number": 33,
       "name": "Tessa Wullaert",
       "position": "Forwards",
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101793975_1786101465656-Progetto_senza_titolo_12.jpg",
-      "profile": null
+      "profile": {
+        "sourceURL": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "nationality": "Belgium",
+        "birthDate": "1993-03-19",
+        "birthSource": "https://www.sassuolocalcio.it/wp-content/uploads/statistiche/F-26-27/Opta-Pack-4-Como-1907-Sassuolo.pdf#page=25",
+        "countryCode": "BE"
+      }
     }
   ],
   "coaches": {

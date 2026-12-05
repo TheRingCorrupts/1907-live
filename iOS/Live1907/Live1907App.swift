@@ -132,6 +132,10 @@ struct PlayerProfile: Codable {
     let goals: Int?
     let sourceURL: URL
     let sourceAge: String?
+    var birthDate: String? = nil
+    var birthSource: URL? = nil
+    var countryCode: String? = nil
+    var statsChecked: String? = nil
 }
 struct Player: Codable, Identifiable {
     let number: Int
@@ -140,6 +144,7 @@ struct Player: Codable, Identifiable {
     let photoURL: URL?
     let profile: PlayerProfile?
     var id: Int { number }
+    var ageToday: Int? { PlayerBirthday.age(profile?.birthDate) }
 }
 struct Standing: Codable {
     let position: Int
@@ -1033,7 +1038,7 @@ struct Crest: View {
         let raster = provider.flatMap { url in
             ["png","jpg","jpeg","webp"].contains(url.pathExtension.lowercased()) ? url : nil
         }
-        return [WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
+        return [key == "venezia" ? URL(string:"https://gamingtubebd.net/dls-kits/img/venezia/logo-main.png") : nil,WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
     }
     // A crisp silhouette edge only for crests with dark outer artwork.
     // Keep the original club colours, without a rectangle or blurred glow.
@@ -1113,18 +1118,20 @@ struct PlayerQuickView: View {
                         if let nationality = profile.nationality {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(Words.get("Nationality", "Nazionalità", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                                Text(nationality).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(scheme == .dark ? pale : blue)
+                                Text(PlayerBirthday.nationality(profile,language:lang) ?? nationality).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(scheme == .dark ? pale : blue)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        if let age = profile.age {
+                        if let age = player.ageToday {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(Words.get("Age", "Età", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                                 Text(String(age)).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(scheme == .dark ? pale : blue)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    if let date=profile.birthDate {Surface { VStack(alignment:.leading,spacing:6){Text(Words.get("Date of birth","Data di nascita",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary);Text(Words.date(date,lang)).font(AppFont.font(.headline));if let source=profile.birthSource {Link(Words.get("Birth date source","Fonte data di nascita",lang),destination:source).font(AppFont.font(.caption2))}} } }
                     if profile.appearances != nil || profile.minutes != nil || profile.starts != nil || profile.goals != nil {
                     Text("Serie A · 2026/27").font(AppFont.font(.headline))
+                    if let checked=profile.statsChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+Words.date(checked,lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                         metric(Words.get("Appearances", "Presenze", lang), profile.appearances)
                         metric(Words.get("Minutes", "Minuti", lang), profile.minutes)
@@ -1135,7 +1142,7 @@ struct PlayerQuickView: View {
                     } else {
                         Text(Words.get("Season statistics pending verification.", "Statistiche stagionali in attesa di verifica.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
                     }
-                    Link(Words.get("Source: Como 1907", "Fonte: Como 1907", lang), destination: profile.sourceURL).font(AppFont.font(.caption))
+                    Link(women ? Words.get("Player data source","Fonte dati giocatore",lang) : Words.get("Source: Como 1907", "Fonte: Como 1907", lang), destination: profile.sourceURL).font(AppFont.font(.caption))
                 } else {
                     Text(Words.get("Statistics unavailable", "Statistiche non disponibili", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
                 }
@@ -1602,6 +1609,10 @@ struct HomeView: View {
     @Binding var womenMatches:Bool
     @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
+    @StateObject private var birthdayRoster=ClubRosterStore()
+    @Environment(\.scenePhase) private var birthdayPhase
+    @State private var birthdayDay=Date()
+    private var birthdayPlayers:[Player] {womenMatches ? (birthdayRoster.data?.women ?? WomenRoster.players) : (birthdayRoster.data?.men ?? store.data?.players ?? [])}
     private var matches:[Match] {womenMatches ? (womenStore.data?.matches ?? []) : (store.data?.matches ?? []).map{liveUpdates.resolved($0)}}
     private var rows:[LeagueRow] {womenMatches ? (womenStore.data?.table ?? []) : (store.data?.leagueTable ?? [])}
     private var upcoming:[Match] {
@@ -1621,7 +1632,22 @@ struct HomeView: View {
         Page(masthead:$womenMatches,refreshAction:{
             if womenMatches {await womenStore.refresh(force:true)} else {await store.refreshLive(force:true);await store.refresh(force:true)}
             await newsStore.refresh(force:true)
+            await birthdayRoster.refresh(force:true)
+            birthdayDay=Date()
         }) {
+            ForEach(birthdayPlayers.filter{PlayerBirthday.daysUntil($0.profile?.birthDate,now:birthdayDay)==0}) { player in
+                Surface {
+                    HStack(spacing:12) {
+                        PlayerPortrait(player:player)
+                        VStack(alignment:.leading,spacing:4) {
+                            Label(Words.get("Happy birthday!","Buon compleanno!",lang),systemImage:"birthday.cake").font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
+                            Text(player.name).font(AppFont.font(.headline))
+                        }
+                        Spacer()
+                        if let age=player.ageToday {Text(String(age)).font(AppFont.font(.title2,weight:.semibold)).monospacedDigit()}
+                    }
+                }
+            }
             SectionHeading(title:liveMatch == nil ? Words.get("Next match","Prossima partita",lang):Words.get("Matchday","Giornata",lang))
             if let current=liveMatch {MatchCard(match:current,onOpen:{selectedMatch=current})}
             else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}) }
@@ -1678,6 +1704,8 @@ struct HomeView: View {
                 if womenStore.failed {Text(Words.get("Showing last saved data","Dati salvati",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             } else {SnapshotNote()}
         }.toolbar(.hidden,for:.navigationBar)
+        .task {await birthdayRoster.refresh()}
+        .onChange(of:birthdayPhase){_,phase in if phase == .active {birthdayDay=Date();Task{await birthdayRoster.refresh()}}}
         .sheet(item:$selectedMatch){match in MatchDetailsSheet(match:match)}
         .task(id:womenMatches){if womenMatches {await womenStore.refresh()}}
     }
@@ -1927,8 +1955,20 @@ struct SquadView: View {
     @AppStorage("language") private var lang = "en"
     @State private var query = ""
     @State private var selectedPlayer: Player?
+    @State private var sort="position"
     @Binding var women:Bool
     @StateObject private var clubRoster = ClubRosterStore()
+    private var squad:[Player] {women ? (clubRoster.data?.women ?? WomenRoster.players) : (clubRoster.data?.men ?? store.data?.players ?? [])}
+    private var ages:[Int] {squad.compactMap(\.ageToday)}
+    private var upcomingBirthdays:[Player] {squad.filter{(PlayerBirthday.daysUntil($0.profile?.birthDate) ?? 999)<=30}.sorted{(PlayerBirthday.daysUntil($0.profile?.birthDate) ?? 999)<(PlayerBirthday.daysUntil($1.profile?.birthDate) ?? 999)}}
+    private var filtered:[Player] {squad.filter{query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || String($0.number)==query}}
+    private func sortedPlayers(_ list:[Player])->[Player] {
+        switch sort {
+        case "age":return list.sorted{($0.ageToday ?? 999,$0.number)<($1.ageToday ?? 999,$1.number)}
+        case "name":return list.sorted{$0.name.localizedCompare($1.name) == .orderedAscending}
+        default:return list.sorted{$0.number<$1.number}
+        }
+    }
     var body: some View {
         Page(masthead:$women,refreshAction: {
             await clubRoster.refresh(force:true)
@@ -1939,6 +1979,48 @@ struct SquadView: View {
                 Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
                 TextField(Words.get("Find player","Cerca giocatore",lang),text:$query).autocorrectionDisabled()
             }.padding(10).background(Color.primary.opacity(0.055),in:RoundedRectangle(cornerRadius:8))
+            if query.isEmpty {
+                Surface {
+                    HStack {
+                        VStack(alignment:.leading,spacing:4) {
+                            Text(Words.get("Players","Giocatori",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                            Text(String(squad.count)).font(AppFont.font(.title2,weight:.semibold))
+                        }
+                        Spacer()
+                        VStack(alignment:.trailing,spacing:4) {
+                            Text(Words.get("Average age","Età media",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                            Text(ages.count == squad.count && !ages.isEmpty ? (Double(ages.reduce(0,+))/Double(ages.count)).formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang))) : "—").font(AppFont.font(.title2,weight:.semibold))
+                        }
+                    }
+                }
+                if !upcomingBirthdays.isEmpty {
+                    SectionHeading(title:Words.get("Upcoming birthdays","Prossimi compleanni",lang))
+                    Surface {
+                        VStack(alignment:.leading,spacing:10) {
+                            ForEach(upcomingBirthdays) {player in
+                                Button {selectedPlayer=player} label:{
+                                    HStack {
+                                        Image(systemName:"birthday.cake").foregroundStyle(Heritage.controlText(scheme))
+                                        Text(player.name).foregroundStyle(.primary)
+                                        Spacer()
+                                        Text(PlayerBirthday.nextLabel(player.profile?.birthDate,language:lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                                    }
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+            }
+            HStack {
+                Text(Words.get("Sort by","Ordina per",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                Spacer()
+                Picker(Words.get("Sort by","Ordina per",lang),selection:$sort) {
+                    Text(Words.get("Position","Ruolo",lang)).tag("position")
+                    Text(Words.get("Age","Età",lang)).tag("age")
+                    Text(Words.get("Name","Nome",lang)).tag("name")
+                    Text(Words.get("Shirt number","Numero di maglia",lang)).tag("number")
+                }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
+            }
             if women {
                 Text("Como 1907 Femminile · " + Words.get("Roster","Rosa",lang) + " · " + Words.date(clubRoster.data?.womenChecked ?? "2026-12-05",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             } else {
@@ -1965,10 +2047,10 @@ struct SquadView: View {
                     }.buttonStyle(.plain)
                 }
             }
-            ForEach(["Goalkeepers", "Defenders", "Midfielders", "Forwards"], id: \.self) { position in
-                let players = (women ? (clubRoster.data?.women ?? WomenRoster.players) : (clubRoster.data?.men ?? store.data?.players ?? [])).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+            ForEach(sort == "position" ? ["Goalkeepers", "Defenders", "Midfielders", "Forwards"] : ["all"], id: \.self) { position in
+                let players = sortedPlayers(filtered.filter { position == "all" || $0.position == position })
                 if !players.isEmpty {
-                    SectionHeading(title: title(position))
+                    SectionHeading(title: position == "all" ? Words.get("Players","Giocatori",lang) : title(position))
                     Surface {
                         VStack(spacing: 10) {
                             ForEach(players) { player in
@@ -1978,7 +2060,11 @@ struct SquadView: View {
                                     HStack(spacing: 12) {
                                         PlayerPortrait(player: player)
                                         Text("\(player.number)").font(AppFont.font(.title3,weight:.semibold)).monospacedDigit().foregroundStyle(.secondary).frame(width:30)
-                                        VStack(alignment:.leading,spacing:3){Text(player.name).font(AppFont.font(.subheadline,weight:.semibold));Text(title(player.position)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+                                        VStack(alignment:.leading,spacing:3) {
+                                            Text(player.name).font(AppFont.font(.subheadline,weight:.semibold))
+                                            Text(playerSubtitle(player)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                                        }
+                                        if PlayerBirthday.daysUntil(player.profile?.birthDate)==0 {Image(systemName:"birthday.cake").foregroundStyle(Heritage.controlText(scheme))}
                                         Spacer(minLength: 8)
                                         Image(systemName: "chevron.right").font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(.tint).frame(width: 44, height: 44)
                                     }.foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -1989,6 +2075,7 @@ struct SquadView: View {
                     }
                 }
             }
+            if filtered.isEmpty {Text(Words.get("No matching players","Nessun giocatore trovato",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             Link(Words.get("Official player profiles", "Profili ufficiali", lang), destination: women ? WomenRoster.source : Official.squad(lang)).font(AppFont.font(.subheadline))
         }.toolbar(.hidden,for:.navigationBar)
             .onChange(of:women){_,_ in query="";selectedPlayer=nil}
@@ -1998,6 +2085,12 @@ struct SquadView: View {
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
             }
+    }
+    private func playerSubtitle(_ player:Player)->String {
+        var parts=[title(player.position)]
+        if let nationality=PlayerBirthday.nationality(player.profile,language:lang) {parts.append(nationality)}
+        if let age=player.ageToday {parts.append(String(age))}
+        return parts.joined(separator:" · ")
     }
     private var currentCoach:ClubCoach? {clubRoster.data?.coaches?[women ? "women" : "men"]}
     private var coachName: String { currentCoach?.name ?? (women ? "Selena Mazzantini" : "Cesc Fàbregas") }
