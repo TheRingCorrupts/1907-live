@@ -32,6 +32,7 @@ jobs:
           python3 scripts/test_football_zones.py
           python3 scripts/test_interface_navigation.py
           python3 scripts/test_logo_presentation.py
+          python3 scripts/test_language_coverage.py
           python3 scripts/test_live_observation.py
           node --test backend/football/pitch.test.mjs
           python3 scripts/test_preview_markup.py

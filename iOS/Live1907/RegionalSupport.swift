@@ -203,10 +203,18 @@ struct BroadcastCountryPicker: View {
         }
     }
     var body: some View {
-        Picker(Words.get("Broadcast country","Paese TV",lang),selection:$country) {
-            Text(Words.get("Automatic","Automatico",lang) + " · " + (locale.localizedString(forRegionCode:BroadcastDirectory.country) ?? BroadcastDirectory.country)).tag("auto")
-            ForEach(codes,id:\.self) { code in Text(locale.localizedString(forRegionCode:code) ?? code).tag(code) }
+        SettingsMenu(title:Words.get("Broadcast country","Paese TV",lang),value:countryName(country)) {
+            ForEach(["auto"]+codes,id:\.self) { code in
+                Button { country=code } label:{
+                    if country == code { Label(countryName(code),systemImage:"checkmark") }
+                    else { Text(countryName(code)) }
+                }
+            }
         }
+    }
+    private func countryName(_ code:String)->String {
+        if code == "auto" { return Words.get("Automatic","Automatico",lang) + " · " + (locale.localizedString(forRegionCode:BroadcastDirectory.country) ?? BroadcastDirectory.country) }
+        return locale.localizedString(forRegionCode:code) ?? code
     }
 }
 struct BroadcastGuide: View {

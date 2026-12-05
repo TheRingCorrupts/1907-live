@@ -654,10 +654,12 @@ struct Live1907App: App {
     @StateObject private var translations = NewsTranslationStore()
     @StateObject private var womenStore = WomenFootballStore()
     @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("language") private var language = "en"
     var body: some Scene {
         WindowGroup {
             Root().environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore)
-                .font(AppFont.font(.body))
+                 .font(AppFont.font(.body))
+                .environment(\.locale, InterfaceLanguage.locale(language))
                 .task { UserDefaults.standard.removeObject(forKey:"mySubscriptions") }
                 .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
         }
@@ -812,7 +814,7 @@ struct DataStatusView: View {
             if let checked = status?.europeCheckedAt { Text("UCL · " + checked).font(AppFont.font(.caption)).foregroundStyle(.secondary) }
             if let time = status?.footballUpdatedAt { Text(time).font(AppFont.font(.caption)).foregroundStyle(.secondary) }
             LabeledContent(Words.get("Player statistics", "Statistiche giocatori", lang), value: Words.get("Pending verification", "Da verificare", lang))
-            LabeledContent("News", value: Words.get("Independent publisher feeds", "Feed delle fonti", lang))
+            LabeledContent(Words.get("News","News",lang), value: Words.get("Independent publisher feeds", "Feed delle fonti", lang))
             LabeledContent(Words.get("Ratings", "Voti", lang), value: Words.get("Unavailable", "Non disponibili", lang))
             if let detail = store.refreshError {
                 Text(detail).font(.caption.monospaced()).textSelection(.enabled).foregroundStyle(.secondary)
@@ -820,7 +822,7 @@ struct DataStatusView: View {
             if let last = store.lastSuccessfulRefresh {
                 Text(Words.get("Last device refresh: ", "Ultimo aggiornamento: ", lang) + last.formatted()).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             }
-            Text("Football data provided by the Football-Data.org API").font(AppFont.font(.caption)).foregroundStyle(.secondary)
+            Text(Words.get("Football data provided by the Football-Data.org API","Dati calcio forniti dall’API Football-Data.org",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         }
     }
 }
@@ -1512,7 +1514,7 @@ struct NewsReader: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @State private var showOriginal = false
-    private var title: String { originalText ? article.title : translations.headline(article,language:lang) }
+    private var title: String { originalText ? NewsTranslationStore.baseHeadline(article,language:lang) : translations.headline(article,language:lang) }
     private var original: URL { lang == "it" ? article.urlIT : article.url }
     var body: some View {
         NavigationStack {
@@ -1539,7 +1541,7 @@ struct NewsReader: View {
                         }
                     } else {
                         Text(Words.get("1907 Live summary", "Sintesi di 1907 Live", lang)).font(AppFont.font(.caption,weight:.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
-                        if let summary = originalText ? (article.summary ?? article.summaryIT) : translations.summary(article,language:lang) {
+                        if let summary = originalText ? NewsTranslationStore.baseSummary(article,language:lang) : translations.summary(article,language:lang) {
                             Text(summary).font(AppFont.font(.body)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
                         } else {
                             Text(Words.get("No summary available yet.", "Sintesi non ancora disponibile.", lang)).foregroundStyle(.secondary)
@@ -1552,7 +1554,7 @@ struct NewsReader: View {
                     Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Live.", "Notizia originale attribuita alla fonte. Grafica di 1907 Live.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
-                .navigationTitle("News").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(Words.get("News","Notizie",lang)).navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(scheme, for: .navigationBar)
@@ -2010,11 +2012,14 @@ struct MoreView: View {
                 link("FIGC", "sportscourt", "https://www.figc.it/")
             }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
             Section(Words.get("Settings", "Impostazioni", lang)) {
-                Picker(Words.get("Language", "Lingua", lang), selection: $lang) { ForEach(InterfaceLanguage.codes,id:\.self) { code in Text(InterfaceLanguage.names[code] ?? code).tag(code) } }
-                Picker(Words.get("Appearance", "Tema", lang), selection: $appearance) {
-                    Text(Words.get("System", "Sistema", lang)).tag("system")
-                    Text(Words.get("Light", "Chiaro", lang)).tag("light")
-                    Text(Words.get("Dark", "Scuro", lang)).tag("dark")
+                SettingsMenu(title:Words.get("Language", "Lingua", lang), value:InterfaceLanguage.names[lang] ?? lang) { ForEach(InterfaceLanguage.codes,id:\.self) { code in Button { lang=code } label: { if lang == code { Label(InterfaceLanguage.names[code] ?? code,systemImage:"checkmark") } else { Text(InterfaceLanguage.names[code] ?? code) } } } }
+                SettingsMenu(title:Words.get("Appearance", "Tema", lang),value:appearanceName(appearance)) {
+                    ForEach(["system","light","dark"],id:\.self) { option in
+                        Button { appearance=option } label: {
+                            if appearance == option { Label(appearanceName(option),systemImage:"checkmark") }
+                            else { Text(appearanceName(option)) }
+                        }
+                    }
                 }
                 BroadcastCountryPicker()
                 NewsTranslationSettings()
@@ -2025,7 +2030,7 @@ struct MoreView: View {
             }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
             Section(Words.get("About", "Informazioni", lang)) {
                 LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
-                LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
+                LabeledContent(Words.get("Build","Build",lang), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
@@ -2042,7 +2047,35 @@ struct MoreView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(scheme, for: .navigationBar)
     }
+    private func appearanceName(_ value:String)->String {
+        switch value {
+        case "light":return Words.get("Light","Chiaro",lang)
+        case "dark":return Words.get("Dark","Scuro",lang)
+        default:return Words.get("System","Sistema",lang)
+        }
+    }
     private func link(_ title: String, _ icon: String, _ url: String) -> some View {
         Link(destination: URL(string: url)!) { Label(title, systemImage: icon) }
+    }
+}
+
+struct SettingsMenu<Options:View>:View {
+    @Environment(\.colorScheme) private var scheme
+    let title:String
+    let value:String
+    @ViewBuilder let options:Options
+    var body:some View {
+        Menu {
+            options
+        } label:{
+            HStack(spacing:8) {
+                Text(title).foregroundStyle(Color.primary)
+                Spacer(minLength:12)
+                Text(value).lineLimit(1)
+                Image(systemName:"chevron.up.chevron.down").font(.caption.weight(.semibold))
+            }.foregroundStyle(scheme == .dark ? nightAccent : blue)
+            .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .accessibilityLabel(title).accessibilityValue(value)
     }
 }
