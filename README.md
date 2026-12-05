@@ -2,16 +2,21 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.2.1-alpha.1** · iOS 17+
+**0.2.2-alpha.1** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
 - Como-inspired blue and white design; system, light and dark appearance.
 - English and Italian interface.
 - Dated, manually verified football data and official links.
-- Delayed Serie A and UCL refresh through Cloudflare; independent competition fallback and local cache. News and squad remain editorial snapshots.
+- Delayed Serie A and UCL refresh through Cloudflare; independent competition fallback and local cache. Squad remains an editorial snapshot. News combines editorial links with on-device publisher RSS headlines.
 
 - Remote crests, competition logos and Como player portraits, with native player profiles and image cache.
+
+## News reader
+- Independent news refresh on launch, foreground every 15 minutes, and pull-to-refresh; not a background notification service.
+- Original-language titles and source links only from RSS, no copied article bodies. Feed availability is shown per publisher; some URLs are candidates and may fail until verified on device. Unsupported sources are website links only. Review publisher terms before broader distribution.
+- Filters by category and source, search, URL deduplication and a 30-day local cache. No automated headline translation or claim that transfer reporting is confirmed.
 
 ## Data policy
 The app is not affiliated with Como 1907, Lega Serie A, UEFA or FIGC. All factual match data and article links are attributed to their original official sources. Bundled data is an editorial snapshot; the app obtains delayed fixture and table data via the Football-Data.org API. No scraping or claim of real-time scores. Remote images are referenced for identification during development, not bundled; rights remain with their owners and public release requires appropriate clearance. Football data provided by the Football-Data.org API; no raw provider data or credentials are committed. Review provider terms and graphic rights before broader distribution. No analytics, advertisements or accounts.

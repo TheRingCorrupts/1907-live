@@ -530,10 +530,11 @@ enum Official {
 @main
 struct Live1907App: App {
     @StateObject private var store = FootballStore()
+    @StateObject private var newsStore = ComoNewsStore()
     @AppStorage("appearance") private var appearance = "system"
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store)
+            Root().environmentObject(store).environmentObject(newsStore)
                 .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
         }
     }
@@ -541,6 +542,7 @@ struct Live1907App: App {
 
 struct Root: View {
     @EnvironmentObject private var store: FootballStore
+    @EnvironmentObject private var newsStore: ComoNewsStore
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var phase
     @AppStorage("language") private var language = "en"
@@ -568,6 +570,13 @@ struct Root: View {
             await store.refresh()
             await warm
         }
+        .task(id: phase) {
+            guard phase == .active else { return }
+            while !Task.isCancelled {
+                await newsStore.refresh()
+                do { try await Task.sleep(for: .seconds(900)) } catch { return }
+            }
+        }
         .onChange(of: phase) { _, value in if value == .active { Task { await store.refresh() } } }
     }
 }
@@ -584,6 +593,7 @@ struct Surface<Content: View>: View {
 }
 
 struct Page<Content: View>: View {
+    var refreshAction: (() async -> Void)? = nil
     @EnvironmentObject private var store: FootballStore
     @Environment(\.colorScheme) private var scheme
     @ViewBuilder let content: Content
@@ -593,7 +603,10 @@ struct Page<Content: View>: View {
                 .padding(16)
         }
         .background(scheme == .dark ? nightBackground : dayBackground)
-        .refreshable { await store.refresh(force: true) }
+        .refreshable {
+            if let refreshAction { await refreshAction() }
+            else { await store.refresh(force: true) }
+        }
         .toolbarBackground(blue, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
@@ -632,7 +645,7 @@ struct DataStatusView: View {
             if let checked = status?.europeCheckedAt { Text("UCL · " + checked).font(.caption).foregroundStyle(.secondary) }
             if let time = status?.footballUpdatedAt { Text(time).font(.caption).foregroundStyle(.secondary) }
             LabeledContent(Words.get("Player statistics", "Statistiche giocatori", lang), value: Words.get("Pending verification", "Da verificare", lang))
-            LabeledContent("News", value: Words.get("Editorial", "Redazionale", lang))
+            LabeledContent("News", value: Words.get("Independent publisher feeds", "Feed delle fonti", lang))
             LabeledContent(Words.get("Ratings", "Voti", lang), value: Words.get("Unavailable", "Non disponibili", lang))
             if let detail = store.refreshError {
                 Text(detail).font(.caption.monospaced()).textSelection(.enabled).foregroundStyle(.secondary)
@@ -1199,7 +1212,7 @@ struct ArticleRow: View {
             HStack(spacing: 12) {
                 NewsThumbnail(article: article)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(article.category == "Tickets" ? Words.get("Tickets", "Biglietti", lang).uppercased() : Words.get("Football", "Calcio", lang).uppercased())
+                    Text(NewsCategory.label(article.category, language: lang).uppercased())
                         .font(.caption2.weight(.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
                     Text(lang == "it" ? article.titleIT : article.title)
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
@@ -1241,11 +1254,18 @@ struct NewsReader: View {
                         }
                     }
                     Divider()
-                    Text(Words.get("1907 Live summary", "Sintesi di 1907 Live", lang)).font(.caption.bold()).foregroundStyle(scheme == .dark ? nightAccent : blue)
-                    if let summary = lang == "it" ? (article.summaryIT ?? article.summary) : article.summary {
-                        Text(summary).font(.body).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
+                    if article.credit == "RSS" {
+                        Text(Words.get("Original publisher headline. Open the source for the full article in its original language.", "Titolo originale della fonte. Apri la fonte per leggere l’articolo completo nella lingua originale.", lang)).foregroundStyle(.secondary)
+                        if article.category == "Transfers" && article.publisher != "Como 1907" {
+                            Text(Words.get("Transfer reporting is not an official confirmation.", "Le indiscrezioni di mercato non sono conferme ufficiali.", lang)).font(.caption).foregroundStyle(.secondary)
+                        }
                     } else {
-                        Text(Words.get("No summary available yet.", "Sintesi non ancora disponibile.", lang)).foregroundStyle(.secondary)
+                        Text(Words.get("1907 Live summary", "Sintesi di 1907 Live", lang)).font(.caption.bold()).foregroundStyle(scheme == .dark ? nightAccent : blue)
+                        if let summary = lang == "it" ? (article.summaryIT ?? article.summary) : article.summary {
+                            Text(summary).font(.body).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Text(Words.get("No summary available yet.", "Sintesi non ancora disponibile.", lang)).foregroundStyle(.secondary)
+                        }
                     }
                     Button { showOriginal = true } label: {
                         Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
@@ -1268,6 +1288,7 @@ struct NewsReader: View {
 
 struct HomeView: View {
     @EnvironmentObject private var store: FootballStore
+    @EnvironmentObject private var newsStore: ComoNewsStore
     @AppStorage("language") private var lang = "en"
     @Binding var selection: Int
     @Binding var matchMode: Int
@@ -1306,7 +1327,7 @@ struct HomeView: View {
                     }
                 }
                 SectionHeading(title: Words.get("Latest news", "Ultime notizie", lang), action: Words.get("View all", "Tutte", lang)) { selection = 2 }
-                ForEach(data.news.prefix(3)) { article in Surface { ArticleRow(article: article) } }
+                ForEach(newsStore.articles(editorial: data.news, language: lang).prefix(3)) { article in Surface { ArticleRow(article: article) } }
                 SectionHeading(title: Words.get("Upcoming fixtures", "Calendario", lang), action: Words.get("View all", "Tutte", lang)) { matchMode = 0; selection = 1 }
                 ForEach(upcoming.prefix(3)) { match in Surface { MatchRow(match: match) } }
             } else {
@@ -1387,19 +1408,84 @@ struct MatchesView: View {
 
 struct NewsView: View {
     @EnvironmentObject private var store: FootballStore
+    @EnvironmentObject private var newsStore: ComoNewsStore
     @AppStorage("language") private var lang = "en"
     @State private var filter = "All"
+    @State private var publisher = "All"
+    @State private var query = ""
     var body: some View {
-        Page {
-            SnapshotNote()
-            Picker("", selection: $filter) {
-                Text(Words.get("All", "Tutte", lang)).tag("All")
-                Text(Words.get("Football", "Calcio", lang)).tag("Football")
-                Text(Words.get("Tickets", "Biglietti", lang)).tag("Tickets")
-            }.pickerStyle(.segmented)
-            ForEach((store.data?.news ?? []).filter { filter == "All" || $0.category == filter }) { article in Surface { ArticleRow(article: article) } }
-            Surface { Link(Words.get("All official news", "Tutte le notizie ufficiali", lang), destination: Official.news(lang)) }
-        }.navigationTitle("News")
+        let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang)
+        let publishers = Array(Set(articles.compactMap { $0.publisher })).sorted()
+        let visible = articles.filter { article in
+            (filter == "All" || article.category == filter) &&
+            (publisher == "All" || article.publisher == publisher) &&
+            (query.isEmpty || article.title.localizedCaseInsensitiveContains(query) ||
+             article.titleIT.localizedCaseInsensitiveContains(query) ||
+             (article.publisher ?? "").localizedCaseInsensitiveContains(query))
+        }
+        Page(refreshAction: { await newsStore.refresh(force: true) }) {
+            Surface {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(Words.get("News feed", "Notizie", lang)).font(.headline)
+                        Spacer()
+                        if newsStore.loading { ProgressView().controlSize(.small) }
+                        else {
+                            Button { Task { await newsStore.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise") }
+                                .accessibilityLabel(Words.get("Refresh news", "Aggiorna notizie", lang))
+                        }
+                    }
+                    if let last = newsStore.lastChecked {
+                        Text(Words.get("Last checked: ", "Ultimo controllo: ", lang) + last.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if newsStore.failedCount > 0 {
+                        Text(Words.get("Some feeds unavailable; saved news retained.", "Alcune fonti non disponibili; notizie salvate conservate.", lang)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(Words.get("Publisher headlines in their original language. Transfer reports may be unconfirmed.", "Titoli nella lingua originale. Le notizie di mercato potrebbero non essere confermate.", lang)).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(NewsCategory.all, id: \.self) { category in
+                        Button { filter = category } label: {
+                            Text(NewsCategory.label(category, language: lang)).font(.caption.weight(.semibold))
+                                .padding(.horizontal, 12).padding(.vertical, 9)
+                                .background(filter == category ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            HStack {
+                Text(Words.get("Source", "Fonte", lang)).font(.subheadline.weight(.semibold))
+                Spacer()
+                Picker(Words.get("Source", "Fonte", lang), selection: $publisher) {
+                    Text(Words.get("All sources", "Tutte le fonti", lang)).tag("All")
+                    ForEach(publishers, id: \.self) { Text($0).tag($0) }
+                }.pickerStyle(.menu)
+            }
+            if visible.isEmpty {
+                Surface { Text(Words.get("No matching articles.", "Nessun articolo corrispondente.", lang)).foregroundStyle(.secondary) }
+            }
+            ForEach(visible) { article in Surface { ArticleRow(article: article) } }
+            Surface {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(Words.get("Sources", "Fonti", lang)).font(.headline)
+                    ForEach(ComoNewsStore.directory) { source in
+                        HStack {
+                            Link(source.name, destination: source.website)
+                            Spacer()
+                            if let status = newsStore.sourceStatus[source.name] {
+                                Text(status).font(.caption2).foregroundStyle(.secondary)
+                            } else if source.feed == nil {
+                                Text(Words.get("Website", "Sito", lang)).font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }.navigationTitle("News").searchable(text: $query, prompt: Words.get("Search news", "Cerca notizie", lang))
+            .task { await newsStore.refresh() }
+            .onChange(of: publishers) { _, values in if publisher != "All" && !values.contains(publisher) { publisher = "All" } }
     }
 }
 

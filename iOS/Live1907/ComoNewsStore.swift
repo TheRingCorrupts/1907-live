@@ -1,0 +1,248 @@
+import Foundation
+import SwiftUI
+import CryptoKit
+
+enum NewsCategory {
+    static let all = ["All", "Football", "Matchday", "Transfers", "Stadium", "Academy", "Club", "Tickets"]
+    static func label(_ category: String, language: String) -> String {
+        if language != "it" { return category }
+        return ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Stadio", "Academy":"Giovanili", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
+    }
+    static func classify(_ text: String) -> String {
+        let s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        func has(_ terms: [String]) -> Bool { terms.contains { s.contains($0) } }
+        if has(["bigliett","ticket","abbonament"]) { return "Tickets" }
+        if has(["sinigaglia","stadium","stadio","concession"]) { return "Stadium" }
+        if has(["primavera","academy","giovanil","under 17","under 18","under 19","youth"]) { return "Academy" }
+        if has(["mercato","transfer","trattativa","prestito","cessione","signing","rumour","rumor"]) { return "Transfers" }
+        if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday"]) { return "Matchday" }
+        if has(["hall of fame","sponsor","partnership","societa","club launches","women","femminile"]) { return "Club" }
+        return "Football"
+    }
+}
+
+struct ComoNewsSource: Identifiable {
+    var id: String { name }
+    let name: String
+    let website: URL
+    let feed: URL?
+    let dedicated: Bool
+    let language: String
+    init(_ name: String, _ website: String, _ feed: String? = nil, dedicated: Bool = false, language: String = "it") {
+        self.name = name
+        self.website = URL(string: website)!
+        self.feed = feed.flatMap { URL(string: $0) }
+        self.dedicated = dedicated
+        self.language = language
+    }
+}
+
+private struct FeedItem {
+    var title = ""
+    var link = ""
+    var published = ""
+    var category = ""
+}
+private final class RSSReader: NSObject, XMLParserDelegate {
+    private var item: FeedItem?
+    private var field = ""
+    private var buffer = ""
+    private var depth = 0
+    private var itemDepth = 0
+    private var fieldDepth = 0
+    private(set) var items: [FeedItem] = []
+    private(set) var recognized = false
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String:String] = [:]) {
+        depth += 1
+        let name = elementName.lowercased()
+        if depth == 1 { recognized = ["rss","feed","rdf:rdf"].contains(name) }
+        if name == "item" || name == "entry" { item = FeedItem(); itemDepth = depth; return }
+        guard item != nil, depth == itemDepth + 1 else { return }
+        field = name
+        fieldDepth = depth
+        buffer = ""
+        if name == "link", let href = attributeDict["href"], (attributeDict["rel"] ?? "alternate") == "alternate" { item?.link = href }
+        if name == "category", let term = attributeDict["term"] { item?.category += " " + term }
+    }
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        if item != nil && !field.isEmpty && buffer.count < 8192 { buffer += string }
+    }
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        if let text = String(data: CDATABlock, encoding: .utf8) { self.parser(parser, foundCharacters: text) }
+    }
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+        defer { depth -= 1 }
+        let name = elementName.lowercased()
+        if depth == itemDepth, name == "item" || name == "entry" {
+            if let item, items.count < 300 { items.append(item) }
+            item = nil; field = ""; return
+        }
+        guard item != nil, depth == fieldDepth else { return }
+        let text = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch field {
+        case "title": item?.title = text
+        case "link": if !text.isEmpty { item?.link = text }
+        case "pubdate", "published", "dc:date": item?.published = text
+        case "updated": if item?.published.isEmpty == true { item?.published = text }
+        case "category": item?.category += " " + text
+        default: break
+        }
+        field = ""; buffer = ""
+    }
+}
+
+enum NewsRules {
+    static func relevant(_ title: String, category: String, dedicated: Bool) -> Bool {
+        if dedicated { return true }
+        let text = (title + " " + category).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
+        if text.contains("como 1907") || text.contains("sinigaglia") || text.contains("fabregas") || text.contains("larian") || text.contains("nico paz") || text.contains("calcio como") { return true }
+        // Avoid mistaking every item about the city or lake for club news.
+        return text.range(of: #"\bcomo\b"#, options: .regularExpression) != nil &&
+            ["calcio","serie a","champions","mercato","partita","football","gol","derby","squadra","allenatore","monza","juventus","milan","inter","napoli","roma","bologna","udinese"].contains { text.contains($0) }
+    }
+    static func canonical(_ url: URL) -> String {
+        guard var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.absoluteString }
+        c.scheme = "https"
+        if let host = c.host?.lowercased() { c.host = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host }
+        c.fragment = nil
+        c.queryItems = c.queryItems?.filter { !$0.name.lowercased().hasPrefix("utm_") && !["fbclid","gclid","ref"].contains($0.name.lowercased()) }
+        if c.queryItems?.isEmpty == true { c.queryItems = nil }
+        if c.path.hasSuffix("/") && c.path.count > 1 { c.path.removeLast() }
+        return c.string ?? url.absoluteString
+    }
+    static func allowed(_ link: URL, source: ComoNewsSource) -> Bool {
+        guard link.scheme?.lowercased() == "https", link.user == nil, link.password == nil,
+              let host = link.host?.lowercased(), let original = source.website.host?.lowercased() else { return false }
+        let base = original.hasPrefix("www.") ? String(original.dropFirst(4)) : original
+        return host == base || host.hasSuffix("." + base)
+    }
+    static func date(_ value: String) -> Date? {
+        let iso = ISO8601DateFormatter()
+        if let date = iso.date(from: value) { return date }
+        iso.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
+        if let date = iso.date(from: value) { return date }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
+        for format in ["EEE, dd MMM yyyy HH:mm:ss Z","EEE, d MMM yyyy HH:mm:ss zzz","dd MMM yyyy HH:mm:ss Z","yyyy-MM-dd"] {
+            f.dateFormat = format
+            if let d = f.date(from: value) { return d }
+        }
+        return nil
+    }
+    static func day(_ date: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "Europe/Rome"); f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: date)
+    }
+    static func digest(_ key: String) -> String { SHA256.hash(data: Data(key.utf8)).map { String(format:"%02x",$0) }.joined() }
+    static func read(_ data: Data, source: ComoNewsSource, now: Date = Date()) throws -> [Article] {
+        let reader = RSSReader()
+        let parser = XMLParser(data: data)
+        parser.shouldResolveExternalEntities = false
+        parser.delegate = reader
+        guard parser.parse(), reader.recognized else { throw URLError(.cannotParseResponse) }
+        var seen = Set<String>()
+        return reader.items.compactMap { item in
+            let title = item.title.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty, title.count <= 350, relevant(title, category: item.category, dedicated: source.dedicated),
+                  let url = URL(string: item.link), allowed(url, source: source),
+                  let date = date(item.published), date <= now.addingTimeInterval(3600),
+                  date >= now.addingTimeInterval(-30 * 86400) else { return nil }
+            let key = canonical(url)
+            guard seen.insert(key).inserted else { return nil }
+            return Article(id: "rss-" + digest(key), category: NewsCategory.classify(title + " " + item.category),
+                title: title, titleIT: title, date: day(date), url: url, urlIT: url,
+                summary: nil, summaryIT: nil, publisher: source.name, credit: "RSS", opponent: nil)
+        }
+    }
+}
+
+@MainActor
+final class ComoNewsStore: ObservableObject {
+    static let directory = [
+        ComoNewsSource("Como 1907","https://www.comofootball.com/en/latest-news/","https://www.comofootball.com/en/feed/",dedicated:true,language:"en"),
+        ComoNewsSource("Como 1907 (IT)","https://www.comofootball.com/ultime-notizie/","https://www.comofootball.com/feed/",dedicated:true),
+        ComoNewsSource("Tutto Calcio Como","https://www.tuttocalciocomo.it/","https://www.tuttocalciocomo.it/rss/",dedicated:true),
+        ComoNewsSource("TUTTOmercatoWEB","https://www.tuttomercatoweb.com/como/","https://www.tuttomercatoweb.com/rss/?s=1"),
+        ComoNewsSource("La Provincia di Como","https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/","https://www.laprovinciadicomo.it/feed/"),
+        ComoNewsSource("Espansione TV","https://www.espansionetv.it/","https://www.espansionetv.it/feed/"),
+        ComoNewsSource("Sky Sport","https://sport.sky.it/calcio/serie-a","https://sport.sky.it/rss/sport_calcio.xml"),
+        ComoNewsSource("Corriere dello Sport","https://www.corrieredellosport.it/","https://www.corrieredellosport.it/rss/calcio/serie-a"),
+        ComoNewsSource("Lariosport","https://www.lariosport.it/"),
+        ComoNewsSource("Gianluca Di Marzio","https://gianlucadimarzio.com/"),
+        ComoNewsSource("Fabrizio Romano","https://x.com/FabrizioRomano")
+    ]
+    @Published private var saved: [Article] = []
+    @Published private(set) var loading = false
+    @Published private(set) var lastChecked: Date?
+    @Published private(set) var failedCount = 0
+    @Published private(set) var sourceStatus: [String:String] = [:]
+    private let cacheKey = "1907.news.rss.v1"
+    private var lastAttempt: Date?
+    init() {
+        if let data = UserDefaults.standard.data(forKey: cacheKey),
+           let articles = try? JSONDecoder().decode([Article].self, from: data) { saved = articles }
+    }
+    func articles(editorial: [Article], language: String) -> [Article] {
+        // Preserve editorial translations and summaries over matching RSS entries.
+        var seen = Set<String>()
+        var ids = Set<String>()
+        var output: [Article] = []
+        let preferred = saved.sorted { a,b in
+            let first = language == "it" ? a.publisher == "Como 1907 (IT)" : a.publisher == "Como 1907"
+            let second = language == "it" ? b.publisher == "Como 1907 (IT)" : b.publisher == "Como 1907"
+            if first != second { return first }
+            return a.date > b.date
+        }
+        for item in editorial + preferred {
+            let keys = [NewsRules.canonical(item.url),NewsRules.canonical(item.urlIT)]
+            if keys.contains(where: { seen.contains($0) }) || ids.contains(item.id) { continue }
+            seen.formUnion(keys); ids.insert(item.id)
+            output.append(item)
+        }
+        return output.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
+    }
+    private struct ResultItem {
+        let source: String
+        let articles: [Article]?
+    }
+    nonisolated private static func fetch(_ source: ComoNewsSource) async -> ResultItem {
+        guard let url = source.feed else { return ResultItem(source: source.name, articles: nil) }
+        do {
+            var request = URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 12)
+            request.setValue("application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9", forHTTPHeaderField:"Accept")
+            let (bytes,response) = try await URLSession.shared.data(for:request)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  bytes.count <= 2_000_000, let finalURL = http.url,
+                  NewsRules.allowed(finalURL, source: source) else { throw URLError(.badServerResponse) }
+            return ResultItem(source: source.name, articles: try NewsRules.read(bytes, source:source))
+        } catch { return ResultItem(source: source.name, articles:nil) }
+    }
+    func refresh(force: Bool = false) async {
+        guard !loading else { return }
+        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 900 { return }
+        lastAttempt = Date(); loading = true
+        defer { loading = false }
+        let sources = Self.directory.filter { $0.feed != nil }
+        let results = await withTaskGroup(of: ResultItem.self, returning: [ResultItem].self) { group in
+            for source in sources { group.addTask { await Self.fetch(source) } }
+            var output: [ResultItem] = []
+            for await result in group { output.append(result) }
+            return output
+        }
+        guard !Task.isCancelled else { lastAttempt = nil; return }
+        var merged = Dictionary(saved.map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
+        var statuses: [String:String] = [:]
+        for result in results {
+            if let articles = result.articles {
+                statuses[result.source] = "\(articles.count)"
+                for article in articles { merged[article.id] = article }
+            } else { statuses[result.source] = "—" }
+        }
+        failedCount = results.filter { $0.articles == nil }.count
+        sourceStatus = statuses
+        lastChecked = Date()
+        let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
+        saved = Array(merged.values.filter { $0.date >= cutoff }.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }.prefix(250))
+        if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey:cacheKey) }
+    }
+}
