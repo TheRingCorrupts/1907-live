@@ -37,10 +37,11 @@ export function normalize(xml,source,now=Date.now()){
    if(source.requiredSection==="women"&&!/como 1907|1907 women|como femminil|lariane/.test(text))continue;
    if(!source.dedicated&&!/\bcomo 1907\b|\bcalcio como\b|sinigaglia|fabregas|nico paz|larian/.test(text)&&!(/\bcomo\b/.test(text)&&/calcio|serie a|champions|mercato|partita|football|gol|derby|squadra|monza/.test(text)))continue;
    const media=[...arr(item["media:thumbnail"]),...arr(item["media:content"]).filter(x=>x["@_medium"]==="image"||String(x["@_type"]).startsWith("image/")),...arr(item.enclosure).filter(x=>String(x["@_type"]).startsWith("image/"))];
-   const imageURL=media.map(x=>x["@_url"]).find(x=>valid(x,source,true));
+   const imageURL=source.serverImages===false?undefined:media.map(x=>x["@_url"]).find(x=>valid(x,source,true));
+   const author=str(item["dc:creator"]??item.author?.name??item.author).trim().slice(0,200);
    const u=new URL(link);u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);
    const id="server-"+u.href;
-   out.push({id,category:classify(title,cat,source.forcedCategory),title,titleIT:title,date:new Date(date).toISOString().slice(0,10),url:link,urlIT:link,publisher:source.name,credit:"RSS",...(imageURL?{imageURL,imageCredit:source.name}:{})});
+   out.push({id,category:classify(title,cat,source.forcedCategory),title,titleIT:title,date:new Date(date).toISOString().slice(0,10),url:link,urlIT:link,publisher:source.name,credit:author?"RSS · "+author:"RSS",...(author?{author}:{}),...(imageURL?{imageURL,imageCredit:source.name}:{})});
  }
  return out;
 }
@@ -84,7 +85,7 @@ export async function handle(request,ctx={},deps={}){
  const path=url.pathname.replace(/\/+$/,"")||"/";
  const json=(body,status=200,cacheControl="no-store")=>Response.json(body,{status,headers:{"Cache-Control":cacheControl,"X-Content-Type-Options":"nosniff"}});
  if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers:{Allow:"GET","Cache-Control":"no-store"}});
- if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:3});
+ if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:4});
  if(path!=="/news")return json({error:"Not found",path,available:["/health","/news"]},404);
  const fetcher=deps.fetcher??((input,init)=>globalThis.fetch(input,init));
  let cache;
