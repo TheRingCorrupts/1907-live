@@ -223,17 +223,29 @@ private enum WorkerFootball {
         let rows: [LeagueRow]
         let matches: [Match]
     }
-    static func require(_ condition: Bool) throws {
-        if !condition { throw URLError(.cannotParseResponse) }
+    struct RefreshError: LocalizedError {
+        let detail: String
+        var errorDescription: String? { detail }
+    }
+    static func require(_ condition: Bool, _ reason: String = "Unexpected football data", line: Int = #line) throws {
+        if !condition { throw RefreshError(detail: "\(reason) (check \(line))") }
     }
     static func fetch<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
-        let url = base.appendingPathComponent(path)
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        let (bytes, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-              http.url?.scheme == "https", http.url?.host == base.host,
-              bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
-        return try JSONDecoder().decode(type, from: bytes)
+        let url = path.split(separator: "/").reduce(base) { $0.appendingPathComponent(String($1)) }
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        do {
+            let (bytes, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.url?.scheme == "https",
+                  http.url?.host == base.host else { throw URLError(.badServerResponse) }
+            guard (200..<300).contains(http.statusCode) else {
+                throw RefreshError(detail: "HTTP \(http.statusCode)")
+            }
+            guard bytes.count < 2_000_000 else { throw RefreshError(detail: "Response too large") }
+            return try JSONDecoder().decode(type, from: bytes)
+        } catch {
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+            throw RefreshError(detail: "\(path): \(error.localizedDescription)")
+        }
     }
     static func label(_ team: Team, known: Set<String>) -> String {
         let names = [team.shortName, Optional(team.name)].compactMap { $0 }
@@ -253,11 +265,12 @@ private enum WorkerFootball {
     }
     static func competition(_ route: String, name: String, size: Int, expectedMatches: Int,
                             year: String, old: Snapshot) async throws -> Competition {
-        let standings = try await fetch(route + "/standings", as: Tables.self)
-        let fixtures = try await fetch(route + "/matches", as: Fixtures.self)
+        async let standingsRequest = fetch(route + "/standings", as: Tables.self)
+        async let fixturesRequest = fetch(route + "/matches", as: Fixtures.self)
+        let (standings, fixtures) = try await (standingsRequest, fixturesRequest)
         try require(standings.season.startDate.hasPrefix(year + "-"))
         let totals = standings.standings.filter { $0.type == "TOTAL" && $0.table.count == size }
-        try require(totals.count == 1)
+        try require(totals.count == 1, "\(name): incomplete league table")
         let table = totals[0].table
         let known = Set(old.teamCrests?.keys.map { $0 } ?? [])
             .union((old.leagueTable ?? []).map { $0.team })
@@ -276,7 +289,7 @@ private enum WorkerFootball {
         }
         try require(Set(labels.values).count == size && Set(rows.map { $0.position }) == Set(1...size))
         let comoIDs = labels.filter { $0.value == "Como" }.map { $0.key }
-        try require(comoIDs.count == 1)
+        try require(comoIDs.count == 1, "\(name): Como missing or duplicated")
         let como = comoIDs[0]
         let iso = ISO8601DateFormatter()
         let dateFormat = DateFormatter()
@@ -315,19 +328,20 @@ private enum WorkerFootball {
                                  details: same ? previous?.details : nil, status: fixture.status,
                                  providerMatchID: fixture.id))
         }
-        try require(matches.count == expectedMatches && Set(matches.map { $0.id }).count == expectedMatches)
+        try require(matches.count == expectedMatches && Set(matches.map { $0.id }).count == expectedMatches, "\(name): expected \(expectedMatches) Como fixtures, received \(matches.count)")
         return Competition(rows: rows.sorted { $0.position < $1.position }, matches: matches)
     }
     static func refreshed(_ old: Snapshot) async throws -> Snapshot {
         guard let year = old.season.split(separator: "/").first else { throw URLError(.cannotParseResponse) }
-        let league = try await competition("serie-a", name: "Serie A", size: 20, expectedMatches: 38, year: String(year), old: old)
-        let europe = try await competition("champions-league", name: "UEFA Champions League", size: 36, expectedMatches: 8, year: String(year), old: old)
+        async let leagueRequest = competition("serie-a", name: "Serie A", size: 20, expectedMatches: 38, year: String(year), old: old)
+        async let europeRequest = competition("champions-league", name: "UEFA Champions League", size: 36, expectedMatches: 8, year: String(year), old: old)
+        let (league, europe) = try await (leagueRequest, europeRequest)
         guard let como = league.rows.first(where: { $0.team == "Como" }) else { throw URLError(.cannotParseResponse) }
         let completed = league.matches.filter { $0.score != nil }
         try require(completed.count == como.played &&
                     completed.filter { $0.result == "W" }.count == como.won &&
                     completed.filter { $0.result == "D" }.count == como.drawn &&
-                    completed.filter { $0.result == "L" }.count == como.lost)
+                    completed.filter { $0.result == "L" }.count == como.lost, "Serie A: fixtures and standings are temporarily inconsistent")
         let remaining = old.matches.filter { $0.competition != "Serie A" && $0.competition != "UEFA Champions League" }
         let matches = (remaining + league.matches + europe.matches).sorted {
             if $0.date == $1.date { return $0.id < $1.id }
@@ -359,6 +373,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var data: Snapshot?
     @Published private(set) var loading = false
     @Published private(set) var failed = false
+    @Published private(set) var refreshError: String?
     @Published private(set) var lastSuccessfulRefresh: Date?
     private let cacheKey = "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
@@ -372,10 +387,11 @@ final class FootballStore: ObservableObject {
     }
     func refresh(force: Bool = false) async {
         guard !loading else { return }
-        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 300 { return }
+        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < (failed ? 30 : 300) { return }
         lastAttempt = Date()
         loading = true
         failed = false
+        refreshError = nil
         defer { loading = false }
         do {
             // The editorial snapshot supplies news, squad and cup data; a temporary
@@ -384,7 +400,7 @@ final class FootballStore: ObservableObject {
             do {
                 var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
                 components.queryItems = [URLQueryItem(name: "revision", value: "7")]
-                let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+                let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
                 let (bytes, response) = try await URLSession.shared.data(for: request)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                       http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
@@ -400,7 +416,14 @@ final class FootballStore: ObservableObject {
             data = next
             lastSuccessfulRefresh = Date()
             UserDefaults.standard.set(bytes, forKey: cacheKey)
-        } catch { failed = true }
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                lastAttempt = nil
+                return
+            }
+            failed = true
+            refreshError = error.localizedDescription
+        }
     }
 }
 
@@ -513,7 +536,8 @@ struct SnapshotNote: View {
                 Spacer()
                 if store.loading { ProgressView().controlSize(.small) }
             }
-            if store.failed { Text(Words.get("Refresh failed; showing saved data.", "Aggiornamento non riuscito; dati salvati.", lang)) }
+            if store.loading { Text(Words.get("Updating football data…", "Aggiornamento dati calcio…", lang)) }
+            else if store.failed { Text(Words.get("Could not update. Showing last saved data.", "Aggiornamento non riuscito; dati salvati.", lang)) }
             else { Text(Words.get("Not a real-time feed", "Non in diretta", lang)) }
         }.font(.caption2).foregroundStyle(.secondary)
     }
@@ -529,6 +553,9 @@ struct DataStatusView: View {
             LabeledContent(Words.get("Player statistics", "Statistiche giocatori", lang), value: Words.get("Pending verification", "Da verificare", lang))
             LabeledContent("News", value: Words.get("Editorial", "Redazionale", lang))
             LabeledContent(Words.get("Ratings", "Voti", lang), value: Words.get("Unavailable", "Non disponibili", lang))
+            if let detail = store.refreshError {
+                Text(detail).font(.caption.monospaced()).textSelection(.enabled).foregroundStyle(.secondary)
+            }
             if let last = store.lastSuccessfulRefresh {
                 Text(Words.get("Last device refresh: ", "Ultimo aggiornamento: ", lang) + last.formatted()).font(.caption).foregroundStyle(.secondary)
             }
@@ -552,7 +579,12 @@ struct SectionHeading: View {
 // Media requests use the provider's public HTTPS CDN; no API key in the app.
 @MainActor
 private enum MediaCache {
-    static let memory = NSCache<NSURL, UIImage>()
+    static let memory: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.totalCostLimit = 32 * 1024 * 1024
+        return cache
+    }()
+    private static var inFlight: [URL: Task<UIImage, Error>] = [:]
     static let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 48 * 1024 * 1024, diskPath: "1907-media-v2")
@@ -563,7 +595,15 @@ private enum MediaCache {
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
         guard url.scheme == "https", url.host == "media.api-sports.io" else { throw URLError(.unsupportedURL) }
         if !fresh, let image = memory.object(forKey: url as NSURL) { return image }
-        var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .useProtocolCachePolicy, timeoutInterval: 20)
+        if !fresh, let task = inFlight[url] { return try await task.value }
+        if fresh { return try await download(url, fresh: true) }
+        let task = Task { try await download(url, fresh: false) }
+        inFlight[url] = task
+        defer { inFlight[url] = nil }
+        return try await task.value
+    }
+    private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
+        var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
         request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -573,7 +613,10 @@ private enum MediaCache {
         guard http.url?.scheme == "https", data.count < 4_000_000, let image = UIImage(data: data) else {
             throw NSError(domain: "Image decode", code: 1, userInfo: [NSLocalizedDescriptionKey: "Response is not a supported image"])
         }
-        memory.setObject(image, forKey: url as NSURL)
+        memory.setObject(image, forKey: url as NSURL, cost: (image.cgImage?.bytesPerRow ?? 0) * (image.cgImage?.height ?? 0))
+        if !fresh {
+            session.configuration.urlCache?.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
+        }
         return image
     }
 }
@@ -586,6 +629,8 @@ struct CachedMedia<Placeholder: View>: View {
         ZStack {
             if let bitmap, loadedURL == url {
                 Image(uiImage: bitmap).resizable().scaledToFit()
+            } else if let url, let cached = MediaCache.memory.object(forKey: url as NSURL) {
+                Image(uiImage: cached).resizable().scaledToFit()
             } else {
                 placeholder
             }
