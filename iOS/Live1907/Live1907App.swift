@@ -1,0 +1,491 @@
+import SwiftUI
+import Foundation
+import UIKit
+
+private let blue = Color(red: 11/255, green: 61/255, blue: 145/255)
+private let navy = Color(red: 10/255, green: 37/255, blue: 64/255)
+private let pale = Color(red: 207/255, green: 227/255, blue: 1)
+
+struct Match: Codable, Identifiable {
+    let id: String
+    let date: String
+    let time: String
+    let competition: String
+    let home: String
+    let away: String
+    let homeScore: Int?
+    let awayScore: Int?
+    let venue: String
+    var score: String? {
+        guard let homeScore, let awayScore else { return nil }
+        return "\(homeScore) – \(awayScore)"
+    }
+    var kickoff: Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "Europe/Rome")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.date(from: date + " " + time)
+    }
+}
+
+struct Article: Codable, Identifiable {
+    let id: String
+    let category: String
+    let title: String
+    let titleIT: String
+    let date: String
+    let url: URL
+    let urlIT: URL
+}
+struct Player: Codable, Identifiable {
+    let number: Int
+    let name: String
+    let position: String
+    var id: Int { number }
+}
+struct Standing: Codable {
+    let position: Int
+    let played: Int
+    let points: Int
+    let won: Int
+    let drawn: Int
+    let lost: Int
+}
+struct Snapshot: Codable {
+    let schema: Int
+    let asOf: String
+    let season: String
+    let matches: [Match]
+    let news: [Article]
+    let standing: Standing
+    let players: [Player]
+    let sources: [String: URL]
+}
+
+@MainActor
+final class FootballStore: ObservableObject {
+    @Published private(set) var data: Snapshot?
+    @Published private(set) var loading = false
+    @Published private(set) var failed = false
+    private let cacheKey = "1907.snapshot.v1"
+    private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
+    private var lastAttempt: Date?
+    init() {
+        let decoder = JSONDecoder()
+        let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
+        let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
+        if let cached, cached.schema == 1, cached.asOf >= (bundled?.asOf ?? "") { data = cached }
+        else { data = bundled }
+    }
+    func refresh(force: Bool = false) async {
+        guard !loading else { return }
+        if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 300 { return }
+        lastAttempt = Date()
+        loading = true
+        failed = false
+        defer { loading = false }
+        do {
+            let request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            let (bytes, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
+            let next = try JSONDecoder().decode(Snapshot.self, from: bytes)
+            guard next.schema == 1, next.asOf >= (data?.asOf ?? "") else { throw URLError(.cannotParseResponse) }
+            data = next
+            UserDefaults.standard.set(bytes, forKey: cacheKey)
+        } catch { failed = true }
+    }
+}
+
+struct Words {
+    static func get(_ english: String, _ italian: String, _ language: String) -> String {
+        language == "it" ? italian : english
+    }
+    static func date(_ raw: String, _ language: String) -> String {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = TimeZone(identifier: "Europe/Rome")
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: raw) else { return raw }
+        parser.locale = Locale(identifier: language == "it" ? "it_IT" : "en_GB")
+        parser.dateFormat = "EEE d MMM"
+        return parser.string(from: date)
+    }
+}
+enum Official {
+    static func url(_ english: String, _ italian: String, _ language: String) -> URL {
+        URL(string: language == "it" ? italian : english)!
+    }
+    static func fixtures(_ lang: String) -> URL { url("https://comofootball.com/en/fixtures-and-results/", "https://comofootball.com/partite/", lang) }
+    static func standings(_ lang: String) -> URL { url("https://en.legaseriea.it/serie-a/standings?lang=en", "https://www.legaseriea.it/serie-a/classifica", lang) }
+    static func news(_ lang: String) -> URL { url("https://comofootball.com/en/latest-news/", "https://comofootball.com/ultime-notizie/", lang) }
+    static func squad(_ lang: String) -> URL { url("https://comofootball.com/en/players/", "https://comofootball.com/squadra/", lang) }
+}
+
+@main
+struct Live1907App: App {
+    @StateObject private var store = FootballStore()
+    @AppStorage("appearance") private var appearance = "system"
+    var body: some Scene {
+        WindowGroup {
+            Root().environmentObject(store)
+                .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
+        }
+    }
+}
+
+struct Root: View {
+    @EnvironmentObject private var store: FootballStore
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("language") private var language = "en"
+    @State private var selected = 0
+    var body: some View {
+        TabView(selection: $selected) {
+            NavigationStack { HomeView(selection: $selected) }
+                .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
+            NavigationStack { MatchesView() }
+                .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
+            NavigationStack { NewsView() }
+                .tabItem { Label("News", systemImage: "newspaper") }.tag(2)
+            NavigationStack { SquadView() }
+                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: "person.2.fill") }.tag(3)
+            NavigationStack { MoreView() }
+                .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
+        }
+        .tint(scheme == .dark ? pale : blue)
+        .task { await store.refresh() }
+        .onChange(of: phase) { _, value in if value == .active { Task { await store.refresh() } } }
+    }
+}
+
+struct Surface<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
+    @ViewBuilder let content: Content
+    var body: some View {
+        content.padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(scheme == .dark ? navy.opacity(0.65) : Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(scheme == .dark ? Color.white.opacity(0.08) : blue.opacity(0.08), lineWidth: 1) }
+    }
+}
+
+struct Page<Content: View>: View {
+    @EnvironmentObject private var store: FootballStore
+    @Environment(\.colorScheme) private var scheme
+    @ViewBuilder let content: Content
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 15) { content }
+                .padding(16)
+        }
+        .background(scheme == .dark ? Color(red: 0.025, green: 0.065, blue: 0.12) : Color(red: 0.949, green: 0.961, blue: 0.976))
+        .refreshable { await store.refresh(force: true) }
+        .toolbarBackground(blue, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct SnapshotNote: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: store.failed ? "wifi.slash" : "clock")
+            Text(store.data.map { Words.get("Verified", "Verificato", lang) + " " + $0.asOf } ?? Words.get("Data unavailable", "Dati non disponibili", lang))
+            Text("·")
+            Text(Words.get("Not live", "Non in diretta", lang))
+            Spacer()
+            if store.loading { ProgressView().controlSize(.small) }
+        }.font(.caption2).foregroundStyle(.secondary)
+    }
+}
+
+struct SectionHeading: View {
+    let title: String
+    var action: String? = nil
+    var onTap: (() -> Void)? = nil
+    var body: some View {
+        HStack {
+            Text(title).font(.title3.bold())
+            Spacer()
+            if let action, let onTap { Button(action, action: onTap).font(.caption.weight(.semibold)) }
+        }
+    }
+}
+
+struct TeamMark: View {
+    let team: String
+    var body: some View {
+        VStack(spacing: 7) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13).fill(team == "Como" ? Color.white : Color.white.opacity(0.14))
+                Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
+                    .font(.system(size: team == "Como" ? 17 : 18, weight: .black, design: .rounded))
+                    .foregroundStyle(team == "Como" ? blue : Color.white)
+            }.frame(width: 57, height: 57)
+            Text(team).font(.subheadline.weight(.semibold)).lineLimit(1)
+        }.frame(maxWidth: .infinity)
+    }
+}
+struct MatchCard: View {
+    let match: Match
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        VStack(spacing: 13) {
+            Text(match.competition.uppercased()).font(.caption2.weight(.bold)).tracking(1.3).foregroundStyle(pale)
+            HStack(alignment: .center, spacing: 8) {
+                TeamMark(team: match.home)
+                VStack(spacing: 4) {
+                    Text(match.score ?? match.time).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(match.score == nil ? "CET/CEST" : "FT").font(.caption2).foregroundStyle(pale)
+                }.frame(minWidth: 90)
+                TeamMark(team: match.away)
+            }
+            Text(Words.date(match.date, lang) + " · " + match.venue).font(.caption).foregroundStyle(pale).multilineTextAlignment(.center)
+            Link(destination: Official.fixtures(lang)) {
+                HStack { Spacer(); Text(Words.get("Match centre", "Centro partita", lang)).font(.subheadline.weight(.semibold)); Image(systemName: "arrow.up.right").font(.caption); Spacer() }
+                    .padding(11).background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
+            }.foregroundStyle(.white)
+        }.padding(17).foregroundStyle(.white)
+            .background(LinearGradient(colors: [blue, navy], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17))
+    }
+}
+struct MatchRow: View {
+    let match: Match
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        Link(destination: Official.fixtures(lang)) {
+            HStack(spacing: 12) {
+                VStack(spacing: 4) {
+                    Text(Words.date(match.date, lang)).font(.caption.bold())
+                    Text(match.score == nil ? match.time : "FT").font(.caption2).foregroundStyle(.secondary)
+                }.frame(width: 73)
+                Divider()
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(match.competition).font(.caption2).foregroundStyle(.secondary)
+                    Text(match.home + " – " + match.away).font(.subheadline.weight(.semibold))
+                }
+                Spacer()
+                if let score = match.score { Text(score).font(.headline).monospacedDigit() }
+                else { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
+            }.foregroundStyle(.primary)
+        }
+    }
+}
+
+struct ArticleRow: View {
+    let article: Article
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        Link(destination: lang == "it" ? article.urlIT : article.url) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10).fill(blue.opacity(0.11))
+                    Image(systemName: article.category == "Tickets" ? "ticket" : "newspaper").font(.title2).foregroundStyle(blue)
+                }.frame(width: 62, height: 58)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(article.category == "Tickets" ? Words.get("Tickets", "Biglietti", lang).uppercased() : Words.get("Football", "Calcio", lang).uppercased())
+                        .font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    Text(lang == "it" ? article.titleIT : article.title).font(.subheadline.weight(.semibold)).lineLimit(3)
+                    Text("Como 1907 · " + Words.date(article.date, lang)).font(.caption2).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.secondary)
+            }.foregroundStyle(.primary)
+        }
+    }
+}
+
+struct HomeView: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    @Binding var selection: Int
+    var body: some View {
+        Page {
+            SnapshotNote()
+            if let data = store.data {
+                let upcoming = data.matches.filter { $0.score == nil && ($0.kickoff ?? .distantPast) >= Date() }.sorted { $0.date < $1.date }
+                if let next = upcoming.first {
+                    SectionHeading(title: Words.get("Next match", "Prossima partita", lang))
+                    MatchCard(match: next)
+                } else {
+                    Surface { Link(Words.get("Current fixtures", "Calendario aggiornato", lang), destination: Official.fixtures(lang)) }
+                }
+                HStack(spacing: 10) {
+                    Link(destination: Official.standings(lang)) {
+                        Surface {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("SERIE A").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                                Text("#\(data.standing.position)").font(.title.bold())
+                                Text("\(data.standing.points) " + Words.get("pts", "punti", lang)).font(.caption)
+                            }.foregroundStyle(.primary)
+                        }
+                    }
+                    if let last = data.matches.filter({ $0.score != nil }).max(by: { $0.date < $1.date }) {
+                        Link(destination: Official.fixtures(lang)) {
+                            Surface {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(Words.get("LAST MATCH", "ULTIMA PARTITA", lang)).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                                    Text(last.score ?? "—").font(.title.bold())
+                                    Text(last.home == "Como" ? last.away : last.home).font(.caption)
+                                }.foregroundStyle(.primary)
+                            }
+                        }
+                    }
+                }
+                SectionHeading(title: Words.get("Latest news", "Ultime notizie", lang), action: Words.get("View all", "Tutte", lang)) { selection = 2 }
+                ForEach(data.news.prefix(3)) { article in Surface { ArticleRow(article: article) } }
+                SectionHeading(title: Words.get("Upcoming fixtures", "Calendario", lang), action: Words.get("View all", "Tutte", lang)) { selection = 1 }
+                ForEach(upcoming.prefix(3)) { match in Surface { MatchRow(match: match) } }
+            } else {
+                Surface { Text(Words.get("No snapshot available. Pull to refresh.", "Dati non disponibili. Scorri per aggiornare.", lang)) }
+            }
+        }
+        .navigationTitle("1907 Live")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { Task { await store.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise") }.foregroundStyle(.white).accessibilityLabel(Words.get("Refresh", "Aggiorna", lang)) } }
+    }
+}
+
+struct MatchesView: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    @State private var mode = 0
+    var body: some View {
+        Page {
+            SnapshotNote()
+            Picker("", selection: $mode) {
+                Text(Words.get("Fixtures", "Calendario", lang)).tag(0)
+                Text(Words.get("Results", "Risultati", lang)).tag(1)
+                Text(Words.get("Table", "Classifica", lang)).tag(2)
+            }.pickerStyle(.segmented)
+            if let data = store.data {
+                if mode == 2 {
+                    Surface {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text("Serie A · " + data.season).font(.headline)
+                            HStack {
+                                Text("#\(data.standing.position)").font(.largeTitle.bold())
+                                Text("Como 1907").font(.title3.bold())
+                                Spacer()
+                                Text("\(data.standing.points) " + Words.get("pts", "pt", lang)).font(.title3.bold())
+                            }
+                            Divider()
+                            HStack {
+                                stat(Words.get("Played", "Giocate", lang), data.standing.played)
+                                stat(Words.get("Won", "Vinte", lang), data.standing.won)
+                                stat(Words.get("Drawn", "Pareggi", lang), data.standing.drawn)
+                                stat(Words.get("Lost", "Perse", lang), data.standing.lost)
+                            }
+                            Link(Words.get("Full official table", "Classifica ufficiale", lang), destination: Official.standings(lang)).font(.subheadline.bold())
+                        }
+                    }
+                } else {
+                    let matches = data.matches.filter { mode == 1 ? $0.score != nil : $0.score == nil }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
+                    ForEach(matches) { match in Surface { MatchRow(match: match) } }
+                    if matches.isEmpty { Text(Words.get("No matches in snapshot", "Nessuna partita nei dati", lang)).foregroundStyle(.secondary) }
+                    Link(Words.get("Official fixtures and results", "Calendario e risultati ufficiali", lang), destination: Official.fixtures(lang)).font(.subheadline)
+                }
+            }
+        }.navigationTitle(Words.get("Matches", "Partite", lang))
+    }
+    private func stat(_ label: String, _ value: Int) -> some View {
+        VStack(spacing: 4) { Text("\(value)").font(.title3.bold()); Text(label).font(.caption2).foregroundStyle(.secondary) }.frame(maxWidth: .infinity)
+    }
+}
+
+struct NewsView: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    @State private var filter = "All"
+    var body: some View {
+        Page {
+            SnapshotNote()
+            Picker("", selection: $filter) {
+                Text(Words.get("All", "Tutte", lang)).tag("All")
+                Text(Words.get("Football", "Calcio", lang)).tag("Football")
+                Text(Words.get("Tickets", "Biglietti", lang)).tag("Tickets")
+            }.pickerStyle(.segmented)
+            ForEach((store.data?.news ?? []).filter { filter == "All" || $0.category == filter }) { article in Surface { ArticleRow(article: article) } }
+            Surface { Link(Words.get("All official news", "Tutte le notizie ufficiali", lang), destination: Official.news(lang)) }
+        }.navigationTitle("News")
+    }
+}
+
+struct SquadView: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    @State private var query = ""
+    var body: some View {
+        Page {
+            SnapshotNote()
+            ForEach(["Goalkeepers", "Defenders", "Midfielders", "Forwards"], id: \.self) { position in
+                let players = (store.data?.players ?? []).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+                if !players.isEmpty {
+                    SectionHeading(title: title(position))
+                    Surface {
+                        VStack(spacing: 10) {
+                            ForEach(players) { player in
+                                HStack(spacing: 12) {
+                                    Text("\(player.number)").font(.system(.title3, design: .rounded).bold()).monospacedDigit()
+                                        .foregroundStyle(.white).frame(width: 46, height: 46)
+                                        .background(blue, in: RoundedRectangle(cornerRadius: 10))
+                                    Text(player.name).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                }
+                                if player.id != players.last?.id { Divider() }
+                            }
+                        }
+                    }
+                }
+            }
+            Link(Words.get("Official player profiles", "Profili ufficiali", lang), destination: Official.squad(lang)).font(.subheadline)
+        }.navigationTitle(Words.get("Squad", "Rosa", lang)).searchable(text: $query, prompt: Words.get("Find player", "Cerca giocatore", lang))
+    }
+    private func title(_ position: String) -> String {
+        guard lang == "it" else { return position }
+        return ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"][position] ?? position
+    }
+}
+
+struct MoreView: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    @AppStorage("appearance") private var appearance = "system"
+    var body: some View {
+        List {
+            Section(Words.get("Club", "Club", lang)) {
+                link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/")
+                link("Como TV", "play.rectangle", "https://tv.comofootball.com/")
+                link(Words.get("Official website", "Sito ufficiale", lang), "globe", lang == "it" ? "https://comofootball.com/" : "https://comofootball.com/en/")
+                link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
+                link("FIGC", "sportscourt", "https://www.figc.it/")
+            }
+            Section(Words.get("Settings", "Impostazioni", lang)) {
+                Picker(Words.get("Language", "Lingua", lang), selection: $lang) { Text("English").tag("en"); Text("Italiano").tag("it") }
+                Picker(Words.get("Appearance", "Tema", lang), selection: $appearance) {
+                    Text(Words.get("System", "Sistema", lang)).tag("system")
+                    Text(Words.get("Light", "Chiaro", lang)).tag("light")
+                    Text(Words.get("Dark", "Scuro", lang)).tag("dark")
+                }
+                Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
+                SnapshotNote()
+            }
+            Section(Words.get("About", "Informazioni", lang)) {
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.0-alpha.1")
+                LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
+                Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
+                link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
+            }
+        }.navigationTitle(Words.get("More", "Altro", lang))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(blue, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+    private func link(_ title: String, _ icon: String, _ url: String) -> some View {
+        Link(destination: URL(string: url)!) { Label(title, systemImage: icon) }
+    }
+}
