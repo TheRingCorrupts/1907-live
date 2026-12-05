@@ -2,7 +2,7 @@ name: Build 1907 Live
 on:
   workflow_dispatch:
   push:
-    branches: [main, cloudflare-api-integration]
+    branches: [main]
     paths:
       - 'iOS/**'
       - '.github/workflows/build.yml'
@@ -23,6 +23,7 @@ jobs:
           python3 -m json.tool data/snapshot.json >/dev/null
           python3 scripts/validate_snapshot.py data/snapshot.json
           python3 scripts/test_validation.py
+          python3 scripts/test_worker_adapter.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Prepare app icon
@@ -55,13 +56,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION="0.2.0"
-          LABEL="0.2.0-alpha.1"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
+          LABEL="$VERSION-alpha.1"
           TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Match detail compiler fix, UCL table, substitution events, localized team names, data validation and sync status. Unverified player totals withheld. API sync requires configuration; no live feed." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Football refresh improvements, nullable fixture support, independent competition updates, crest cache and offline fallback. Scores may be delayed." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'
@@ -75,7 +76,7 @@ jobs:
           app = {
             "name": "1907 Live", "bundleIdentifier": "com.theringcorrupts.live1907",
             "developerName": "1907 Live", "subtitle": "Independent Como 1907 fan app",
-            "localizedDescription": "Browse official-source match snapshots, news links and the first-team squad. Not a real-time feed.",
+            "localizedDescription": "Browse delayed football data, fixtures, standings, official news links and the first-team squad. Not a real-time feed.",
             "iconURL": base + "AppIcon.png", "tintColor": "0B3D91",
             "version": version, "versionDate": date, "versionDescription": os.environ["LABEL"],
             "downloadURL": base + "1907-Live.ipa", "size": size,

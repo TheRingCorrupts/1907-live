@@ -143,6 +143,8 @@ struct DataStatus: Codable {
     let footballUpdatedAt: String?
     let playerStatsStatus: String?
     let newsStatus: String?
+    var leagueCheckedAt: String? = nil
+    var europeCheckedAt: String? = nil
 }
 struct LeagueRow: Codable, Identifiable {
     let position: Int
@@ -205,18 +207,19 @@ private enum WorkerFootball {
     struct Table: Decodable { let type: String; let table: [Row] }
     struct Tables: Decodable { let season: Season; let standings: [Table] }
     struct Goals: Decodable { let home: Int?; let away: Int? }
-    struct Score: Decodable { let fullTime: Goals }
+    struct Score: Decodable { let fullTime: Goals? }
+    struct FixtureTeam: Decodable { let id: Int? }
     struct Fixture: Decodable {
         let id: Int
-        let season: Season
-        let utcDate: String
-        let status: String
+        let season: Season?
+        let utcDate: String?
+        let status: String?
         let stage: String?
-        let homeTeam: Team
-        let awayTeam: Team
+        let homeTeam: FixtureTeam?
+        let awayTeam: FixtureTeam?
         let matchday: Int?
         let venue: String?
-        let score: Score
+        let score: Score?
     }
     struct Fixtures: Decodable { let matches: [Fixture] }
     struct Competition {
@@ -242,6 +245,13 @@ private enum WorkerFootball {
             }
             guard bytes.count < 2_000_000 else { throw RefreshError(detail: "Response too large") }
             return try JSONDecoder().decode(type, from: bytes)
+        } catch let error as DecodingError {
+            let context: DecodingError.Context
+            switch error {
+            case .dataCorrupted(let c), .keyNotFound(_, let c), .typeMismatch(_, let c), .valueNotFound(_, let c): context = c
+            @unknown default: throw RefreshError(detail: "\(path): invalid response")
+            }
+            throw RefreshError(detail: "\(path): invalid field " + context.codingPath.map { $0.stringValue }.joined(separator: "."))
         } catch {
             if Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
             throw RefreshError(detail: "\(path): \(error.localizedDescription)")
@@ -268,7 +278,12 @@ private enum WorkerFootball {
         async let standingsRequest = fetch(route + "/standings", as: Tables.self)
         async let fixturesRequest = fetch(route + "/matches", as: Fixtures.self)
         let (standings, fixtures) = try await (standingsRequest, fixturesRequest)
-        try require(standings.season.startDate.hasPrefix(year + "-"))
+        return try parseCompetition(route, name: name, size: size, expectedMatches: expectedMatches,
+                                    year: year, old: old, standings: standings, fixtures: fixtures)
+    }
+    static func parseCompetition(_ route: String, name: String, size: Int, expectedMatches: Int,
+                                 year: String, old: Snapshot, standings: Tables, fixtures: Fixtures) throws -> Competition {
+        try require(standings.season.startDate.hasPrefix(year + "-"), "\(name): unexpected season")
         let totals = standings.standings.filter { $0.type == "TOTAL" && $0.table.count == size }
         try require(totals.count == 1, "\(name): incomplete league table")
         let table = totals[0].table
@@ -303,68 +318,105 @@ private enum WorkerFootball {
         let oldMatches = old.matches.filter { $0.competition == name }
         var matches: [Match] = []
         for fixture in fixtures.matches {
-            try require(fixture.season.startDate.hasPrefix(year + "-"))
-            let h = fixture.homeTeam.id, a = fixture.awayTeam.id
-            if h != como && a != como { continue }
+            let homeID = fixture.homeTeam?.id, awayID = fixture.awayTeam?.id
+            if homeID != como && awayID != como { continue }
             if route == "champions-league" {
-                try require(fixture.stage == "LEAGUE_STAGE" || fixture.stage == "GROUP_STAGE")
+                // Unconfirmed knockout slots are not part of the current league-phase schema.
+                if fixture.stage != "LEAGUE_STAGE" && fixture.stage != "GROUP_STAGE" { continue }
             }
-            guard let home = labels[h], let away = labels[a], let date = iso.date(from: fixture.utcDate),
-                  ["SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED"].contains(fixture.status)
-            else { throw URLError(.cannotParseResponse) }
+            try require(fixture.season?.startDate.hasPrefix(year + "-") == true, "\(name): fixture season mismatch")
+            guard let h = homeID, let a = awayID, let home = labels[h], let away = labels[a],
+                  let utc = fixture.utcDate, let date = iso.date(from: utc), let status = fixture.status,
+                  ["SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED","CANCELLED"].contains(status)
+            else { throw RefreshError(detail: "\(name): incomplete Como fixture \(fixture.id)") }
             let localDay = dateFormat.string(from: date)
-            let finished = fixture.status == "FINISHED"
-            let hs = finished ? fixture.score.fullTime.home : nil
-            let ascore = finished ? fixture.score.fullTime.away : nil
+            let finished = status == "FINISHED"
+            let hs = finished ? fixture.score?.fullTime?.home : nil
+            let ascore = finished ? fixture.score?.fullTime?.away : nil
             if finished { try require(hs != nil && ascore != nil && (hs ?? -1) >= 0 && (ascore ?? -1) >= 0) }
             let previous = oldMatches.first { $0.providerMatchID == fixture.id } ??
                 oldMatches.first { $0.home == home && $0.away == away && $0.matchday == fixture.matchday }
             let same = finished && previous?.home == home && previous?.away == away &&
                 previous?.date == localDay && previous?.homeScore == hs && previous?.awayScore == ascore
             matches.append(Match(id: "fd-" + String(fixture.id), date: localDay,
-                                 time: fixture.status == "SCHEDULED" ? "TBD" : timeFormat.string(from: date),
+                                 time: status == "SCHEDULED" ? "TBD" : timeFormat.string(from: date),
                                  competition: name, home: home, away: away, homeScore: hs, awayScore: ascore,
                                  venue: fixture.venue ?? "", matchday: fixture.matchday,
-                                 details: same ? previous?.details : nil, status: fixture.status,
+                                 details: same ? previous?.details : nil, status: status,
                                  providerMatchID: fixture.id))
         }
         try require(matches.count == expectedMatches && Set(matches.map { $0.id }).count == expectedMatches, "\(name): expected \(expectedMatches) Como fixtures, received \(matches.count)")
+        if route == "serie-a" {
+            guard let row = rows.first(where: { $0.team == "Como" }) else { throw URLError(.cannotParseResponse) }
+            let completed = matches.filter { $0.score != nil }
+            try require(completed.count == row.played &&
+                        completed.filter { $0.result == "W" }.count == row.won &&
+                        completed.filter { $0.result == "D" }.count == row.drawn &&
+                        completed.filter { $0.result == "L" }.count == row.lost, "Serie A: fixtures and standings temporarily disagree")
+        }
         return Competition(rows: rows.sorted { $0.position < $1.position }, matches: matches)
     }
-    static func refreshed(_ old: Snapshot) async throws -> Snapshot {
-        guard let year = old.season.split(separator: "/").first else { throw URLError(.cannotParseResponse) }
-        async let leagueRequest = competition("serie-a", name: "Serie A", size: 20, expectedMatches: 38, year: String(year), old: old)
-        async let europeRequest = competition("champions-league", name: "UEFA Champions League", size: 36, expectedMatches: 8, year: String(year), old: old)
-        let (league, europe) = try await (leagueRequest, europeRequest)
-        guard let como = league.rows.first(where: { $0.team == "Como" }) else { throw URLError(.cannotParseResponse) }
-        let completed = league.matches.filter { $0.score != nil }
-        try require(completed.count == como.played &&
-                    completed.filter { $0.result == "W" }.count == como.won &&
-                    completed.filter { $0.result == "D" }.count == como.drawn &&
-                    completed.filter { $0.result == "L" }.count == como.lost, "Serie A: fixtures and standings are temporarily inconsistent")
-        let remaining = old.matches.filter { $0.competition != "Serie A" && $0.competition != "UEFA Champions League" }
-        let matches = (remaining + league.matches + europe.matches).sorted {
-            if $0.date == $1.date { return $0.id < $1.id }
-            return $0.date < $1.date
+    struct Outcome {
+        let competition: Competition?
+        let error: String?
+    }
+    static func attempt(_ route: String, name: String, size: Int, expectedMatches: Int,
+                        year: String, old: Snapshot) async -> Outcome {
+        do {
+            return Outcome(competition: try await competition(route, name: name, size: size,
+                               expectedMatches: expectedMatches, year: year, old: old), error: nil)
+        } catch {
+            return Outcome(competition: nil, error: name + ": " + error.localizedDescription)
         }
+    }
+    static func refreshed(_ old: Snapshot) async throws -> (Snapshot, String?) {
+        guard let year = old.season.split(separator: "/").first else { throw URLError(.cannotParseResponse) }
+        async let leagueRequest = attempt("serie-a", name: "Serie A", size: 20, expectedMatches: 38, year: String(year), old: old)
+        async let europeRequest = attempt("champions-league", name: "UEFA Champions League", size: 36, expectedMatches: 8, year: String(year), old: old)
+        let (league, europe) = await (leagueRequest, europeRequest)
+        try Task.checkCancellation()
+        return try combine(old, league: league, europe: europe)
+    }
+    static func combine(_ old: Snapshot, league: Outcome, europe: Outcome) throws -> (Snapshot, String?) {
+        let errors = [league.error, europe.error].compactMap { $0 }.joined(separator: "\n")
+        guard league.competition != nil || europe.competition != nil else {
+            throw RefreshError(detail: errors.isEmpty ? "Football data unavailable" : errors)
+        }
+        var matches = old.matches
+        var standing = old.standing
+        if let updated = league.competition, let como = updated.rows.first(where: { $0.team == "Como" }) {
+            matches.removeAll { $0.competition == "Serie A" }
+            matches += updated.matches
+            standing = Standing(position: como.position, played: como.played, points: como.points,
+                                won: como.won, drawn: como.drawn, lost: como.lost)
+        }
+        if let updated = europe.competition {
+            matches.removeAll { $0.competition == "UEFA Champions League" }
+            matches += updated.matches
+        }
+        matches.sort { $0.date == $1.date ? $0.id < $1.id : $0.date < $1.date }
         let dayFormat = DateFormatter()
         dayFormat.locale = Locale(identifier: "en_US_POSIX")
         dayFormat.timeZone = TimeZone(identifier: "Europe/Rome")
         dayFormat.dateFormat = "yyyy-MM-dd"
         let now = Date()
         let day = dayFormat.string(from: now)
+        let checked = ISO8601DateFormatter().string(from: now)
+        var status = DataStatus(mode: errors.isEmpty ? "provider" : "partial", provider: "Football-Data.org",
+                                footballUpdatedAt: nil, playerStatsStatus: "unverified",
+                                newsStatus: old.dataStatus?.newsStatus ?? "editorial")
+        status.leagueCheckedAt = league.competition != nil ? checked : old.dataStatus?.leagueCheckedAt
+        status.europeCheckedAt = europe.competition != nil ? checked : old.dataStatus?.europeCheckedAt
         let next = Snapshot(schema: old.schema, revision: old.revision, asOf: day, season: old.season,
-                            matches: matches, news: old.news,
-                            standing: Standing(position: como.position, played: como.played, points: como.points,
-                                               won: como.won, drawn: como.drawn, lost: como.lost),
+                            matches: matches, news: old.news, standing: standing,
                             players: old.players, sources: old.sources, teamCrests: old.teamCrests,
                             competitionLogos: old.competitionLogos, imageSource: old.imageSource,
-                            leagueTable: league.rows, championsTable: europe.rows, championsTableAsOf: day,
-                            dataStatus: DataStatus(mode: "provider", provider: "Football-Data.org",
-                                                   footballUpdatedAt: nil, playerStatsStatus: "unverified",
-                                                   newsStatus: old.dataStatus?.newsStatus ?? "editorial"))
-        try require(next.isStructurallyValid)
-        return next
+                            leagueTable: league.competition?.rows ?? old.leagueTable,
+                            championsTable: europe.competition?.rows ?? old.championsTable,
+                            championsTableAsOf: europe.competition != nil ? day : old.championsTableAsOf,
+                            dataStatus: status)
+        try require(next.isStructurallyValid, "Combined snapshot failed validation")
+        return (next, errors.isEmpty ? nil : errors)
     }
 }
 
@@ -374,6 +426,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var failed = false
     @Published private(set) var refreshError: String?
+    @Published private(set) var partialRefresh = false
     @Published private(set) var lastSuccessfulRefresh: Date?
     private let cacheKey = "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
@@ -392,6 +445,7 @@ final class FootballStore: ObservableObject {
         loading = true
         failed = false
         refreshError = nil
+        partialRefresh = false
         defer { loading = false }
         do {
             // The editorial snapshot supplies news, squad and cup data; a temporary
@@ -406,15 +460,32 @@ final class FootballStore: ObservableObject {
                       http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
                 let editorial = try JSONDecoder().decode(Snapshot.self, from: bytes)
                 if editorial.schema == 1, (editorial.revision ?? 0) >= (baseline?.revision ?? 0),
-                   editorial.isStructurallyValid { baseline = editorial }
+                   editorial.isStructurallyValid,
+                   baseline == nil || (editorial.revision ?? 0) > (baseline?.revision ?? 0) ||
+                   (baseline?.dataStatus?.provider == nil && editorial.asOf >= (baseline?.asOf ?? "")) {
+                    // New editorial revisions update news and squad without replacing newer football results.
+                    if let existing = baseline, existing.season == editorial.season, existing.dataStatus?.provider != nil {
+                        baseline = Snapshot(schema: existing.schema, revision: editorial.revision, asOf: existing.asOf,
+                            season: existing.season, matches: existing.matches.filter { $0.competition != "Coppa Italia" } +
+                                editorial.matches.filter { $0.competition == "Coppa Italia" },
+                            news: editorial.news, standing: existing.standing, players: editorial.players,
+                            sources: editorial.sources, teamCrests: editorial.teamCrests,
+                            competitionLogos: editorial.competitionLogos, imageSource: editorial.imageSource,
+                            leagueTable: existing.leagueTable, championsTable: existing.championsTable,
+                            championsTableAsOf: existing.championsTableAsOf, dataStatus: existing.dataStatus)
+                    } else { baseline = editorial }
+                }
             } catch {
                 // Keep the last accepted snapshot as a baseline.
             }
             guard let baseline else { throw URLError(.cannotParseResponse) }
-            let next = try await WorkerFootball.refreshed(baseline)
+            let (next, warning) = try await WorkerFootball.refreshed(baseline)
             let bytes = try JSONEncoder().encode(next)
             data = next
             lastSuccessfulRefresh = Date()
+            partialRefresh = warning != nil
+            refreshError = warning
+            failed = warning != nil
             UserDefaults.standard.set(bytes, forKey: cacheKey)
         } catch {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
@@ -489,7 +560,14 @@ struct Root: View {
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
         .tint(scheme == .dark ? nightAccent : blue)
-        .task { await store.refresh() }
+        .task {
+            let urls = store.data?.teamCrests ?? [:]
+            let preferred = ["Como", "Inter", "Milan", "Juventus", "Napoli", "Roma"].compactMap { urls[$0] }
+            let remaining = urls.sorted { $0.key < $1.key }.map { $0.value }.filter { !preferred.contains($0) }
+            async let warm: Void = MediaCache.preload(preferred + remaining)
+            await store.refresh()
+            await warm
+        }
         .onChange(of: phase) { _, value in if value == .active { Task { await store.refresh() } } }
     }
 }
@@ -531,12 +609,13 @@ struct SnapshotNote: View {
             HStack(spacing: 6) {
                 Image(systemName: store.failed ? "wifi.slash" : "clock")
                 if let data = store.data {
-                    Text((data.dataStatus?.mode == "provider" ? Words.get("SA / UCL sync", "Sync Serie A / UCL", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + data.asOf)
+                    Text((data.dataStatus?.mode == "partial" ? Words.get("Partial football update", "Aggiornamento parziale", lang) : data.dataStatus?.mode == "provider" ? Words.get("SA / UCL sync", "Sync Serie A / UCL", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + data.asOf)
                 } else { Text(Words.get("Data unavailable", "Dati non disponibili", lang)) }
                 Spacer()
                 if store.loading { ProgressView().controlSize(.small) }
             }
             if store.loading { Text(Words.get("Updating football data…", "Aggiornamento dati calcio…", lang)) }
+            else if store.partialRefresh || (!store.failed && store.data?.dataStatus?.mode == "partial") { Text(Words.get("Some data may be older. See More for details.", "Alcuni dati potrebbero non essere aggiornati. Vedi Altro.", lang)) }
             else if store.failed { Text(Words.get("Could not update. Showing last saved data.", "Aggiornamento non riuscito; dati salvati.", lang)) }
             else { Text(Words.get("Not a real-time feed", "Non in diretta", lang)) }
         }.font(.caption2).foregroundStyle(.secondary)
@@ -548,7 +627,9 @@ struct DataStatusView: View {
     var body: some View {
         let status = store.data?.dataStatus
         VStack(alignment: .leading, spacing: 8) {
-            LabeledContent(Words.get("Football data", "Dati calcio", lang), value: status?.mode == "provider" ? "Football-Data.org" : Words.get("Editorial", "Redazionale", lang))
+            LabeledContent(Words.get("Football data", "Dati calcio", lang), value: status?.provider != nil ? "Football-Data.org" : Words.get("Editorial", "Redazionale", lang))
+            if let checked = status?.leagueCheckedAt { Text("Serie A · " + checked).font(.caption).foregroundStyle(.secondary) }
+            if let checked = status?.europeCheckedAt { Text("UCL · " + checked).font(.caption).foregroundStyle(.secondary) }
             if let time = status?.footballUpdatedAt { Text(time).font(.caption).foregroundStyle(.secondary) }
             LabeledContent(Words.get("Player statistics", "Statistiche giocatori", lang), value: Words.get("Pending verification", "Da verificare", lang))
             LabeledContent("News", value: Words.get("Editorial", "Redazionale", lang))
@@ -559,7 +640,7 @@ struct DataStatusView: View {
             if let last = store.lastSuccessfulRefresh {
                 Text(Words.get("Last device refresh: ", "Ultimo aggiornamento: ", lang) + last.formatted()).font(.caption).foregroundStyle(.secondary)
             }
-            if status?.mode == "provider" { Text("Football data provided by the Football-Data.org API").font(.caption).foregroundStyle(.secondary) }
+            Text("Football data provided by the Football-Data.org API").font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -601,6 +682,18 @@ private enum MediaCache {
         inFlight[url] = task
         defer { inFlight[url] = nil }
         return try await task.value
+    }
+    static func preload(_ urls: [URL]) async {
+        // Limit speculative downloads so visible rows and the football API remain responsive.
+        for start in stride(from: 0, to: urls.count, by: 4) {
+            if Task.isCancelled { return }
+            let end = min(start + 4, urls.count)
+            await withTaskGroup(of: Void.self) { group in
+                for url in urls[start..<end] {
+                    group.addTask { _ = try? await load(url) }
+                }
+            }
+        }
     }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
@@ -1383,7 +1476,7 @@ struct MoreView: View {
                 DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.0-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1") + "-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
