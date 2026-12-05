@@ -47,11 +47,32 @@ struct HeritagePageTitle:View {
     var body:some View {Text(title).font(.system(.largeTitle,design:.serif).italic()).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)}
 }
 enum HeritageNews {
+    static func isWomen(_ article:Article)->Bool {
+        let text=(article.title+" "+article.titleIT+" "+(article.publisher ?? "")+" "+article.url.path+" "+article.urlIT.path).lowercased()
+        return article.category=="Women" || text.range(of:#"\b(women(?:['’]s)?|femminil\w*|lariane)\b"#,options:.regularExpression) != nil
+    }
     static func includes(_ article:Article,women:Bool)->Bool {
-        let text=(article.title+" "+article.titleIT).lowercased()
-        let female=article.category=="Women" || text.contains("femminile") || text.contains("como 1907 women") || text.contains("serie a women")
-        if female{return women}
+        if isWomen(article){return women}
         if ["Club","Academy","Tickets"].contains(article.category){return true}
         return !women
+    }
+    static func publisherName(_ name:String?)->String {
+        let source=name ?? "Como 1907"
+        if source=="Como 1907 (IT)" {return "Como 1907"}
+        return source.components(separatedBy:" · ").first ?? source
+    }
+    static func topic(_ article:Article)->String {
+        guard article.category=="Women" else{return article.category}
+        let text=article.title+" "+article.titleIT
+        let inferred=NewsCategory.classify(text,url:article.url,ignoreWomen:true)
+        if inferred != "Football" {return inferred}
+        let lower=text.lowercased()
+        if lower.range(of:#"\b(friendly|friendlies|amichevol\w*|match|partit\w*|gara|gare|fixture\w*|kick.off|calendario|risultat\w*|victory|vittori\w*|draw|pareggi\w*|sconfitt\w*|highlights|full.time|preview|report|convocat\w*)\b"#,options:.regularExpression) != nil {return "Matchday"}
+        return "Football"
+    }
+    static func matches(_ article:Article,category:String)->Bool {
+        if category=="All" {return true}
+        if category=="Women" {return isWomen(article)}
+        return topic(article)==category
     }
 }

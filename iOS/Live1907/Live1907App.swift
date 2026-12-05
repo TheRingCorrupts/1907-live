@@ -1299,63 +1299,52 @@ struct LeagueTableView: View {
     }
 }
 // Original editorial graphics, not third-party article photography.
-struct NewsThumbnail: View {
-    @EnvironmentObject private var newsStore: ComoNewsStore
-    @Environment(\.colorScheme) private var scheme
+struct NewsThumbnail:View {
+    @EnvironmentObject private var newsStore:ComoNewsStore
     let article:Article
     var hero=false
     var body:some View {
-        ZStack {
-            (scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface)
-            HStack(spacing:hero ? 16 : 4) {
-                Crest(team:"Como",size:hero ? 72 : 30)
-                if let opponent=article.opponent { Crest(team:opponent,size:hero ? 72 : 30) }
-            }.padding(6)
-            if hero {
-                VStack { Spacer(); HStack { Text("1907 Live").font(.system(.caption,design:.serif).italic()); Spacer() }.foregroundStyle(.secondary).padding(12) }
-            }
-        }.overlay {
-            NewsPhoto(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article))
-        }.frame(width:hero ? nil : 104,height:hero ? 208 : 82)
-            .frame(maxWidth:hero ? .infinity : nil)
-            .clipShape(RoundedRectangle(cornerRadius:8))
-            .accessibilityHidden(true)
+        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article)) {bitmap in
+            if let bitmap {NewsImageView(bitmap:bitmap,hero:hero)}
+        }
     }
 }
 struct ArticleRow: View {
     let article:Article
     var featured=false
     @EnvironmentObject private var translations:NewsTranslationStore
-    @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var newsStore:ComoNewsStore
     @AppStorage("language") private var lang="en"
     @State private var show=false
     private var metadata: some View {
         VStack(alignment:.leading,spacing:5) {
-            Text(NewsCategory.label(article.category,language:lang)).font(.caption2.weight(.semibold)).foregroundStyle(.tint)
+            Text(NewsCategory.label(HeritageNews.topic(article),language:lang)).font(.caption2.weight(.semibold)).foregroundStyle(.tint)
             Text(translations.headline(article,language:lang))
                 .font(.system(featured ? .title2 : .body,design:.serif).weight(.semibold))
-                .foregroundStyle(.primary).multilineTextAlignment(.leading).lineLimit(featured ? 4 : 3)
+                .foregroundStyle(.primary).multilineTextAlignment(.leading)
+                .fixedSize(horizontal:false,vertical:true)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            Text((article.publisher ?? "Como 1907")+" · "+Words.date(article.date,lang)).font(.caption2).foregroundStyle(.secondary)
+            Text(HeritageNews.publisherName(article.publisher)+" · "+Words.date(article.date,lang)).font(.caption2).foregroundStyle(.secondary)
             if translations.isTranslated(article,language:lang) {Text(Words.get("Auto-translated","Traduzione automatica",lang)).font(.caption2).foregroundStyle(.secondary)}
         }
     }
     var body:some View {
-        Button {show=true} label:{
-            if featured {
-                VStack(alignment:.leading,spacing:10) {
-                    NewsThumbnail(article:article,hero:true)
-                    metadata
+        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article)) {bitmap in
+            Button {show=true} label:{
+                if featured,let bitmap {
+                    VStack(alignment:.leading,spacing:10) {
+                        NewsImageView(bitmap:bitmap,hero:true)
+                        metadata
+                    }
+                } else {
+                    HStack(alignment:.top,spacing:12) {
+                        if let bitmap {NewsImageView(bitmap:bitmap)}
+                        metadata
+                        Image(systemName:"chevron.right").font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
-            } else {
-                HStack(alignment:.top,spacing:12) {
-                    NewsThumbnail(article:article)
-                    metadata
-                    Image(systemName:"chevron.right").font(.caption2).foregroundStyle(.secondary)
-                }
-            }
-        }.buttonStyle(.plain).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
-        .sheet(isPresented:$show) {NewsReader(article:article)}
+            }.buttonStyle(.plain).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+        }.sheet(isPresented:$show) {NewsReader(article:article)}
     }
 }
 struct OriginalArticleBrowser: UIViewControllerRepresentable {
@@ -1603,13 +1592,16 @@ struct NewsView: View {
     @State private var query = ""
     var body: some View {
         let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang).filter { HeritageNews.includes($0,women:women) }
-        let publishers = Array(Set(articles.compactMap { $0.publisher })).sorted()
-        let visible = articles.filter { article in
-            (filter == "All" || article.category == filter || (filter == "Women" && article.category == "Tickets" && (article.title + " " + article.titleIT).localizedCaseInsensitiveContains("femminile"))) &&
-            (publisher == "All" || article.publisher == publisher) &&
+        let categories=NewsCategory.all.filter{$0 != "Women" || women}
+        let tagged=articles.filter{HeritageNews.matches($0,category:filter)}
+        let sourceCounts=Dictionary(grouping:tagged,by:{HeritageNews.publisherName($0.publisher)}).mapValues{$0.count}
+        let publishers=sourceCounts.keys.sorted()
+        let effectivePublisher=publishers.contains(publisher) ? publisher : "All"
+        let visible=tagged.filter {article in
+            (effectivePublisher=="All" || HeritageNews.publisherName(article.publisher)==effectivePublisher) &&
             (query.isEmpty || translations.headline(article,language:lang).localizedCaseInsensitiveContains(query) || article.title.localizedCaseInsensitiveContains(query) ||
              article.titleIT.localizedCaseInsensitiveContains(query) ||
-             (article.publisher ?? "").localizedCaseInsensitiveContains(query))
+             HeritageNews.publisherName(article.publisher).localizedCaseInsensitiveContains(query))
         }
         Page(refreshAction: { await newsStore.refresh(force: true) }) {
             HeritageMasthead(women:$women)
@@ -1658,9 +1650,9 @@ struct NewsView: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
-                    ForEach(NewsCategory.all, id: \.self) { category in
-                        Button { filter = category } label: {
-                            Text(NewsCategory.label(category, language: lang)).font(.caption.weight(.semibold))
+                    ForEach(categories, id: \.self) { category in
+                        Button { filter = category; publisher = "All" } label: {
+                            Text(NewsCategory.label(category, language: lang)+" · "+String(articles.filter{HeritageNews.matches($0,category:category)}.count)).font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 9)
                                 .background(filter == category ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1), in: Capsule())
                         }.buttonStyle(.plain)
@@ -1670,9 +1662,9 @@ struct NewsView: View {
             HStack {
                 Text(Words.get("Source", "Fonte", lang)).font(.subheadline.weight(.semibold))
                 Spacer()
-                Picker(Words.get("Source", "Fonte", lang), selection: $publisher) {
+                Picker(Words.get("Source", "Fonte", lang), selection: Binding(get:{effectivePublisher},set:{publisher=$0})) {
                     Text(Words.get("All sources", "Tutte le fonti", lang)).tag("All")
-                    ForEach(publishers, id: \.self) { Text($0).tag($0) }
+                    ForEach(publishers, id: \.self) { name in Text(name+" ("+String(sourceCounts[name] ?? 0)+")").tag(name) }
                 }.pickerStyle(.menu)
             }
             if filter == "Tickets" {
@@ -1684,13 +1676,20 @@ struct NewsView: View {
                 }
             }
             if visible.isEmpty {
-                Surface { Text(Words.get("No matching articles.", "Nessun articolo corrispondente.", lang)).foregroundStyle(.secondary) }
+                Surface {
+                    VStack(alignment:.leading,spacing:9) {
+                        Text(Words.get("No matching articles.", "Nessun articolo corrispondente.", lang)).foregroundStyle(.secondary)
+                        if filter != "All" || effectivePublisher != "All" || !query.isEmpty {
+                            Button(Words.get("Clear filters","Azzera filtri",lang)){filter="All";publisher="All";query=""}.font(.subheadline)
+                        }
+                    }
+                }
             }
             if let first=visible.first {ArticleRow(article:first,featured:true)}
             ForEach(Array(visible.dropFirst())) { article in Divider();ArticleRow(article:article) }
-            Surface {
+            DisclosureGroup(Words.get("Source directory","Elenco delle fonti",lang)) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(Words.get("Sources", "Fonti", lang)).font(.headline)
+                    Text(Words.get("Feed totals across all categories","Totali delle fonti per tutte le categorie",lang)).font(.caption2).foregroundStyle(.secondary)
                     ForEach(newsStore.directory) { source in
                         HStack {
                             Link(source.name, destination: source.website)

@@ -106,30 +106,39 @@ private final class SameHostRedirect: NSObject, URLSessionTaskDelegate {
         completionHandler(request.url?.scheme == "https" && request.url?.port == nil && request.url?.user == nil && request.url?.password == nil && same ? request : nil)
     }
 }
-struct NewsPhoto: View {
-    let url: URL?
-    let articleURL: URL
-    let allowedHosts: [String]
-    @State private var bitmap: UIImage?
-    @State private var loadedKey: String?
-    private var key: String { (url?.absoluteString ?? articleURL.absoluteString) + "|" + allowedHosts.joined(separator:",") }
-    var body: some View {
-        GeometryReader { geo in
-            if let bitmap, loadedKey == key {
-                Image(uiImage:bitmap).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped()
+struct NewsImageContent<Content:View>:View {
+    let url:URL?
+    let articleURL:URL
+    let allowedHosts:[String]
+    @ViewBuilder let content:(UIImage?)->Content
+    @State private var bitmap:UIImage?
+    @State private var loadedKey:String?
+    private var key:String {articleURL.absoluteString+"|"+(url?.absoluteString ?? "")+"|"+allowedHosts.joined(separator:",")}
+    var body:some View {
+        content(loadedKey == key ? bitmap : nil)
+            .task(id:key) {
+                let current=key
+                var result:UIImage?
+                if let url {result=await NewsPhotoCache.shared.image(url)}
+                if result == nil,!Task.isCancelled,
+                   let preview=await NewsPhotoCache.shared.preview(articleURL,hosts:allowedHosts) {
+                    result=await NewsPhotoCache.shared.image(preview)
+                }
+                guard !Task.isCancelled else{return}
+                loadedKey=current
+                bitmap=result
             }
-        }.task(id:key) {
-            let current = key
-            var result: UIImage?
-            if let url { result = await NewsPhotoCache.shared.image(url) }
-            if result == nil, !Task.isCancelled,
-               let preview = await NewsPhotoCache.shared.preview(articleURL,hosts:allowedHosts) {
-                result = await NewsPhotoCache.shared.image(preview)
-            }
-            guard !Task.isCancelled else { return }
-            loadedKey = current
-            withAnimation(.easeOut(duration: 0.18)) { bitmap = result }
-        }
-        .allowsHitTesting(false)
+    }
+}
+struct NewsImageView:View {
+    let bitmap:UIImage
+    var hero=false
+    var body:some View {
+        GeometryReader {geo in
+            Image(uiImage:bitmap).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped()
+        }.frame(width:hero ? nil : 104,height:hero ? 208 : 82)
+            .frame(maxWidth:hero ? .infinity : nil)
+            .clipShape(RoundedRectangle(cornerRadius:8))
+            .accessibilityHidden(true)
     }
 }

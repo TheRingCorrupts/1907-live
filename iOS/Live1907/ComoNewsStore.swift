@@ -8,7 +8,7 @@ enum NewsCategory {
         if language != "it" { return category == "Football" ? "First team" : (category == "Stadium" ? "Club" : category) }
         return ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Società", "Academy":"Giovanili", "Women":"Femminile", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
     }
-    static func classify(_ text: String, publisherCategory: String = "", url: URL? = nil) -> String {
+    static func classify(_ text: String, publisherCategory: String = "", url: URL? = nil, ignoreWomen: Bool = false) -> String {
         let s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
         let metadata = publisherCategory.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
         let section = url?.path.lowercased().split(separator: "/").first.map(String.init) ?? ""
@@ -18,7 +18,7 @@ enum NewsCategory {
         if marketSection { return "Transfers" }
         if has(["mercato","transfer","trattativ","prestito","cessione di","cessione del","cessione al","ceduto","ceduta","signing","rumour","rumor","nel mirino","occhi su","in pole","sondat","smentit","rinnovo","rinnova","recompr","buyback","buy-back","clausola resciss","scadenza di contratto","nuovo contratto","obiettivo per gennaio","rinforzare l'attacco","rinforzare l’attacco","rinforzo offensivo","caccia al centravanti","caccia dell'attaccante","caccia all'attaccante","nuovo centravanti","possibile arrivo","interesse per","interessato a","si allontana","firma con","visite mediche","in uscita","free agent","contract renewal","transfer target","loan deal","linked with","release clause","new signing","signs for"]) { return "Transfers" }
         if has(["primavera","academy","giovanil","vivaio","settore giovanile","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
-        if has(["women","femminil","lariane","serie a femminile"]) { return "Women" }
+        if !ignoreWomen && has(["women","femminil","lariane","serie a femminile"]) { return "Women" }
         if has(["redevelopment","riqualific","concession","progetto stadio","progetto sinigaglia","new stadium","curva ovest"]) { return "Club" }
         if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday","vigilia del match","vigilia della partita","probabili formazioni","starting xi","line-up"]) { return "Matchday" }
         if has(["hall of fame","sponsor","partnership","societa","club launches","community","comunita"]) { return "Club" }

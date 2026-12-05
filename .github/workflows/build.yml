@@ -25,6 +25,7 @@ jobs:
           python3 scripts/test_validation.py
           python3 scripts/test_worker_adapter.py
           python3 scripts/test_news_classifier.py
+          python3 scripts/test_news_filters.py
           python3 scripts/test_preview_markup.py
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -59,13 +60,13 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          LABEL="$VERSION-alpha.1"
+          LABEL="$VERSION-alpha.2"
           TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.0 Alpha 1: heritage editorial interface, neutral themes and unified team selection." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.0 Alpha 2: team-aware news categories, unified publishers, category-specific source counts and text-only articles without images." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'
