@@ -29,6 +29,7 @@ jobs:
           python3 scripts/test_broadcast_rights.py
           python3 scripts/test_football_zones.py
           python3 scripts/test_live_observation.py
+          node --test backend/football/pitch.test.mjs
           python3 scripts/test_preview_markup.py
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -69,7 +70,7 @@ jobs:
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.2: news freshness across configured feeds, publication-time ordering and provider-confirmed match updates. Delayed data on free plan." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.3: PitchAPI live polling with delayed fallback and freshness labels. Worker route deployment and authenticated verification required." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

@@ -470,6 +470,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var inPlay:[String:LiveObservation]=[:]
     private var liveLoading=false
     private var liveLastAttempt:Date?
+    private var fallbackLastAttempt:Date?
     private let cacheKey = "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
@@ -485,7 +486,7 @@ final class FootballStore: ObservableObject {
     }
     func refreshLive(force:Bool=false) async {
         guard !liveLoading,let snapshot=data else{return}
-        if !force,let liveLastAttempt,Date().timeIntervalSince(liveLastAttempt)<55{return}
+        if !force,let liveLastAttempt,Date().timeIntervalSince(liveLastAttempt)<14{return}
         let now=Date()
         let candidates=snapshot.matches.filter{match in
             guard match.score==nil,["Serie A","UEFA Champions League"].contains(match.competition),let kickoff=match.kickoff else{return false}
@@ -497,6 +498,23 @@ final class FootballStore: ObservableObject {
         guard !candidates.isEmpty else{return}
         liveLoading=true;liveLastAttempt=now
         defer{liveLoading=false}
+        var pitchKeys=Set<String>()
+        do {
+            let payload=try await WorkerFootball.fetch("pitch/live",as:PitchClient.Payload.self)
+            if payload.provider=="PitchAPI" {
+                for match in candidates {
+                    let entries=payload.matches.filter{$0.matches(match)}
+                    if entries.count==1,let entry=entries.first,let observation=entry.observation(),!observation.stale {
+                        let key=LiveObservation.key(match)
+                        if let previous=inPlay[key],previous.source=="PitchAPI",let old=previous.updated,let new=observation.updated,new<old {pitchKeys.insert(key);continue}
+                        inPlay[key]=observation;pitchKeys.insert(key)
+                    }
+                }
+            }
+        }catch{if Task.isCancelled{return}}
+        guard pitchKeys.count<candidates.count else{return}
+        if !force,let fallbackLastAttempt,now.timeIntervalSince(fallbackLastAttempt)<55{return}
+        fallbackLastAttempt=now
         let year=String(snapshot.season.split(separator:"/").first ?? "")
         let known=Set(snapshot.matches.flatMap{[$0.home,$0.away]})
         for competition in Set(candidates.map{$0.competition}).sorted() {
@@ -504,7 +522,7 @@ final class FootballStore: ObservableObject {
             do {
                 let payload=try await WorkerFootball.fetch(route+"/matches",as:WorkerFootball.Fixtures.self)
                 try Task.checkCancellation()
-                for match in candidates where match.competition==competition {
+                for match in candidates where match.competition==competition && !pitchKeys.contains(LiveObservation.key(match)) {
                     let rows=competition=="Serie A" ? snapshot.leagueTable : snapshot.championsTable
                     let homeID=rows?.first{$0.team==match.home}?.providerTeamID
                     let awayID=rows?.first{$0.team==match.away}?.providerTeamID
@@ -522,7 +540,10 @@ final class FootballStore: ObservableObject {
                     guard matched.count==1,let fixture=matched.first,let status=fixture.status else{continue}
                     let key=LiveObservation.key(match)
                     if let observation=LiveObservation.make(status:status,home:fixture.score?.fullTime?.home,away:fixture.score?.fullTime?.away,minute:fixture.minute,checked:Date(),updated:fixture.lastUpdated) {
-                        if let previous=inPlay[key],let old=previous.updated,let new=observation.updated,new<old {continue}
+                        if let previous=inPlay[key] {
+                            if previous.source=="PitchAPI" && (observation.status != "FINISHED" || previous.status=="FINISHED") {continue}
+                            if let old=previous.updated,let new=observation.updated,new<old {continue}
+                        }
                         inPlay[key]=observation
                     } else if inPlay[key]==nil {continue}
                 }
@@ -690,9 +711,15 @@ struct Root: View {
         .task(id:phase) {
             guard phase == .active else{return}
             while !Task.isCancelled {
-                await store.refreshLive()
                 await store.refresh()
                 do {try await Task.sleep(for:.seconds(60))} catch{return}
+            }
+        }
+        .task(id:phase) {
+            guard phase == .active else{return}
+            while !Task.isCancelled {
+                await store.refreshLive()
+                do {try await Task.sleep(for:.seconds(15))} catch{return}
             }
         }
     }

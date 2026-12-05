@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const code=fs.readFileSync(new URL("./pitch-append.js",import.meta.url),"utf8").split("// Rename the old")[0];
+const context=vm.createContext({Response,Request,URL,AbortSignal,Date,Map,console});
+vm.runInContext(code,context);
+const now=Date.parse("2026-12-05T14:00:00Z");
+const match={id:"m_abc",league:{name:"Serie A"},home_team:{name:"Monza"},away_team:{name:"Como"},time_utc:"2026-12-05T13:00:00Z"};
+const live={match_id:"m_abc",home_team:match.home_team,away_team:match.away_team,status:"started",live:true,score_home:1,score_away:0,clock:{minute:67,display:"67'",period:"2H"},fetched_at:"2026-12-05T13:59:55Z",age_seconds:5,stale:false};
+test("correct score, freshness and match identity",()=>{const result=context.pitchNormalize(match,live,now);assert.equal(result.homeScore,1);assert.equal(result.minute,67);assert.equal(result.stale,false);assert.equal(context.pitchNormalize(match,{...live,match_id:"m_wrong"},now),null);assert.equal(context.pitchNormalize(match,{...live,age_seconds:100},now).stale,true);});
+test("unknown score not invented, half-time and finish",()=>{assert.equal(context.pitchNormalize(match,{...live,score_home:null},now).homeScore,null);assert.equal(context.pitchNormalize(match,{...live,clock:{period:"HT"}},now).status,"PAUSED");assert.equal(context.pitchNormalize(match,{...live,status:"finished",live:false},now).status,"FINISHED");});
+test("missing secret fails closed",async()=>{const result=await context.pitchLive(new Request("https://example.com/pitch/live"),{});assert.equal(result.status,503);});
