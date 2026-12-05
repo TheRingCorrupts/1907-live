@@ -1,10 +1,15 @@
 import SwiftUI
 import Foundation
 import UIKit
+import SafariServices
 
 private let blue = Color(red: 11/255, green: 61/255, blue: 145/255)
 private let navy = Color(red: 10/255, green: 37/255, blue: 64/255)
 private let pale = Color(red: 207/255, green: 227/255, blue: 1)
+private let nightBackground = Color(red: 0.025, green: 0.065, blue: 0.12)
+private let nightCard = Color(red: 0.05, green: 0.13, blue: 0.22)
+private let dayBackground = Color(red: 0.949, green: 0.961, blue: 0.976)
+private let nightAccent = Color(red: 0.58, green: 0.76, blue: 1)
 
 struct Match: Codable, Identifiable {
     let id: String
@@ -52,6 +57,11 @@ struct Article: Codable, Identifiable {
     let date: String
     let url: URL
     let urlIT: URL
+    let summary: String?
+    let summaryIT: String?
+    let publisher: String?
+    let credit: String?
+    let opponent: String?
 }
 struct MatchReport: Codable {
     let scorers: [GoalEvent]
@@ -128,7 +138,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var data: Snapshot?
     @Published private(set) var loading = false
     @Published private(set) var failed = false
-    private let cacheKey = "1907.snapshot.v4"
+    private let cacheKey = "1907.snapshot.v5"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
     init() {
@@ -147,7 +157,7 @@ final class FootballStore: ObservableObject {
         defer { loading = false }
         do {
             var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
-            components.queryItems = [URLQueryItem(name: "revision", value: "4")]
+            components.queryItems = [URLQueryItem(name: "revision", value: "5")]
             let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             let (bytes, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
@@ -216,7 +226,7 @@ struct Root: View {
             NavigationStack { MoreView() }
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
-        .tint(scheme == .dark ? pale : blue)
+        .tint(scheme == .dark ? nightAccent : blue)
         .task { await store.refresh() }
         .onChange(of: phase) { _, value in if value == .active { Task { await store.refresh() } } }
     }
@@ -228,7 +238,7 @@ struct Surface<Content: View>: View {
     var body: some View {
         content.padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(scheme == .dark ? navy.opacity(0.65) : Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
+            .background(scheme == .dark ? nightCard : Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
             .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(scheme == .dark ? Color.white.opacity(0.08) : blue.opacity(0.08), lineWidth: 1) }
     }
 }
@@ -242,7 +252,7 @@ struct Page<Content: View>: View {
             LazyVStack(alignment: .leading, spacing: 15) { content }
                 .padding(16)
         }
-        .background(scheme == .dark ? Color(red: 0.025, green: 0.065, blue: 0.12) : Color(red: 0.949, green: 0.961, blue: 0.976))
+        .background(scheme == .dark ? nightBackground : dayBackground)
         .refreshable { await store.refresh(force: true) }
         .toolbarBackground(blue, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -675,26 +685,103 @@ struct LeagueTableView: View {
         Text(Words.get("League position colours: top four / bottom three. Qualification rules may vary.", "Colori: prime quattro / ultime tre. Le regole di qualificazione possono variare.", lang)).font(.caption2).foregroundStyle(.secondary)
     }
 }
+// Original editorial graphics, not third-party article photography.
+struct NewsThumbnail: View {
+    let article: Article
+    var hero = false
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [blue, navy], startPoint: .topLeading, endPoint: .bottomTrailing)
+            HStack(spacing: hero ? 16 : 4) {
+                Crest(team: "Como", size: hero ? 76 : 28)
+                if let opponent = article.opponent {
+                    if hero { Text("–").font(.title2.bold()).foregroundStyle(pale) }
+                    Crest(team: opponent, size: hero ? 76 : 28)
+                }
+            }.padding(4)
+            if hero {
+                VStack { Spacer(); HStack { Text("1907 LIVE").font(.caption2.weight(.heavy)).tracking(2); Spacer(); Image(systemName: article.category == "Tickets" ? "ticket" : "newspaper") }.foregroundStyle(pale).padding(14) }
+            }
+        }.frame(width: hero ? nil : 80, height: hero ? 190 : 64)
+            .frame(maxWidth: hero ? .infinity : nil)
+            .clipShape(RoundedRectangle(cornerRadius: hero ? 16 : 10))
+            .accessibilityHidden(true)
+    }
+}
 struct ArticleRow: View {
     let article: Article
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
+    @State private var show = false
     var body: some View {
-        Link(destination: lang == "it" ? article.urlIT : article.url) {
+        Button { show = true } label: {
             HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10).fill(blue.opacity(0.11))
-                    Image(systemName: article.category == "Tickets" ? "ticket" : "newspaper").font(.title2).foregroundStyle(blue)
-                }.frame(width: 62, height: 58)
+                NewsThumbnail(article: article)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(article.category == "Tickets" ? Words.get("Tickets", "Biglietti", lang).uppercased() : Words.get("Football", "Calcio", lang).uppercased())
-                        .font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-                    Text(lang == "it" ? article.titleIT : article.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Como 1907 · " + Words.date(article.date, lang)).font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2.weight(.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
+                    Text(lang == "it" ? article.titleIT : article.title)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
+                    Text((article.publisher ?? "Como 1907") + " · " + Words.date(article.date, lang)).font(.caption2).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.secondary)
-            }.foregroundStyle(.primary)
-        }
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(scheme == .dark ? nightAccent : blue)
+            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .sheet(isPresented: $show) { NewsReader(article: article) }
+    }
+}
+struct OriginalArticleBrowser: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+struct NewsReader: View {
+    let article: Article
+    @AppStorage("language") private var lang = "en"
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dismiss) private var dismiss
+    @State private var showOriginal = false
+    private var title: String { lang == "it" ? article.titleIT : article.title }
+    private var original: URL { lang == "it" ? article.urlIT : article.url }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    NewsThumbnail(article: article, hero: true)
+                    Text(title).font(.title.bold()).foregroundStyle(.primary)
+                    HStack(spacing: 8) {
+                        Crest(team: "Como", size: 33)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(article.publisher ?? "Como 1907").font(.subheadline.bold()).foregroundStyle(scheme == .dark ? nightAccent : blue)
+                            Text(Words.date(article.date, lang)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Divider()
+                    Text(Words.get("1907 Live summary", "Sintesi di 1907 Live", lang)).font(.caption.bold()).foregroundStyle(scheme == .dark ? nightAccent : blue)
+                    if let summary = lang == "it" ? (article.summaryIT ?? article.summary) : article.summary {
+                        Text(summary).font(.body).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(Words.get("No summary available yet.", "Sintesi non ancora disponibile.", lang)).foregroundStyle(.secondary)
+                    }
+                    Button { showOriginal = true } label: {
+                        Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
+                            .font(.subheadline.bold()).frame(maxWidth: .infinity).padding(10)
+                    }.buttonStyle(.borderedProminent).tint(blue).foregroundStyle(.white)
+                    Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Live.", "Notizia originale attribuita alla fonte. Grafica di 1907 Live.", lang)).font(.caption2).foregroundStyle(.secondary)
+                }.padding(16)
+            }.background(scheme == .dark ? nightBackground : dayBackground)
+                .navigationTitle("News").navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(blue, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() }.foregroundStyle(.white) }
+                    ToolbarItem(placement: .primaryAction) { ShareLink(item: original).foregroundStyle(.white) }
+                }
+        }.sheet(isPresented: $showOriginal) { OriginalArticleBrowser(url: original).ignoresSafeArea() }
     }
 }
 
@@ -873,6 +960,7 @@ struct SquadView: View {
 }
 
 struct MoreView: View {
+    @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
     @AppStorage("appearance") private var appearance = "system"
@@ -884,7 +972,7 @@ struct MoreView: View {
                 link(Words.get("Official website", "Sito ufficiale", lang), "globe", lang == "it" ? "https://comofootball.com/" : "https://comofootball.com/en/")
                 link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
                 link("FIGC", "sportscourt", "https://www.figc.it/")
-            }
+            }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("Settings", "Impostazioni", lang)) {
                 Picker(Words.get("Language", "Lingua", lang), selection: $lang) { Text("English").tag("en"); Text("Italiano").tag("it") }
                 Picker(Words.get("Appearance", "Tema", lang), selection: $appearance) {
@@ -895,15 +983,18 @@ struct MoreView: View {
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()
                 ImageConnectionTest()
-            }
+            }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.5-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.6-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
-            }
-        }.navigationTitle(Words.get("More", "Altro", lang))
+            }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
+        }.scrollContentBackground(.hidden)
+            .background(scheme == .dark ? nightBackground : dayBackground)
+            .tint(scheme == .dark ? nightAccent : blue)
+            .navigationTitle(Words.get("More", "Altro", lang))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(blue, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
