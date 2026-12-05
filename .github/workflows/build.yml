@@ -62,7 +62,7 @@ jobs:
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Independent news reader, publisher RSS refresh, categories, source filters, search and offline headline cache. Football scores may be delayed." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Expanded academy, women and ticket coverage, women's squad, independent editorial refresh, improved categorization. Stadium stories are under Club." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

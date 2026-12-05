@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.2.2-alpha.1** · iOS 17+
+**0.2.3-alpha.1** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -25,3 +25,6 @@ The app is not affiliated with Como 1907, Lega Serie A, UEFA or FIGC. All factua
 Install XcodeGen, run `cd iOS && xcodegen generate`, then open `Live1907.xcodeproj` in Xcode. GitHub Actions packages an unsigned IPA for development testing. Signing is the user's responsibility.
 
 See [data/README.md](data/README.md) for snapshot maintenance.
+
+### 0.2.3
+News prioritizes academy, women and ticket coverage; stadium reporting belongs to Club. Editorial headlines refresh independently of football data. Women's roster is a dated official-source snapshot, with no invented player statistics or portraits. Calcio Como feed URLs are candidates pending on-device verification; source directory includes links to specialist sections.

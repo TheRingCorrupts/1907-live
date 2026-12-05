@@ -680,8 +680,21 @@
   ],
   "news": [
     {
+      "id": "women-moncalieri-20261205",
+      "date": "2026-12-05",
+      "category": "Women",
+      "title": "Women: free admission to Moncalieri friendly on 5 December",
+      "titleIT": "Femminile: ingresso libero per l'amichevole con il Moncalieri del 5 dicembre",
+      "url": "https://comofootball.com/en/como-1907-women-will-face-moncalieri-women-in-a-friendly-match/",
+      "urlIT": "https://www.comofootball.com/il-como-1907-femminile-affrontera-in-amichevole-il-moncalieri-women/",
+      "publisher": "Como 1907",
+      "summary": "Event date: 5 December, noon, SNEF Lambrone in Erba. The club announced free admission.",
+      "summaryIT": "Data dell'evento: 5 dicembre, ore 12, SNEF Lambrone a Erba. Il club ha annunciato l'ingresso libero.",
+      "credit": "1907 Live"
+    },
+    {
       "id": "fabregas-hof-2026",
-      "category": "Football",
+      "category": "Club",
       "title": "Fàbregas enters Premier League Hall of Fame",
       "titleIT": "Fàbregas nella Hall of Fame della Premier League",
       "date": "2026-12-04",
@@ -694,7 +707,7 @@
     },
     {
       "id": "monza-press-20261204",
-      "category": "Football",
+      "category": "Matchday",
       "title": "Fàbregas previews the Monza derby",
       "titleIT": "Fàbregas presenta il derby contro il Monza",
       "date": "2026-12-04",
@@ -708,7 +721,7 @@
     },
     {
       "id": "monza-squad-20261204",
-      "category": "Football",
+      "category": "Matchday",
       "title": "Squad update: Diao and Addai return",
       "titleIT": "Convocati: tornano Diao e Addai",
       "date": "2026-12-04",
@@ -721,8 +734,34 @@
       "opponent": "Monza"
     },
     {
+      "id": "primavera-cup-milan-20261203",
+      "date": "2026-12-03",
+      "category": "Academy",
+      "title": "Primavera advance past Milan on penalties",
+      "titleIT": "Primavera agli ottavi dopo i rigori contro il Milan",
+      "url": "https://www.comofootball.com/en/coppa-italia-primavera-milan-como-1907-4-5-dcr-match-report/",
+      "urlIT": "https://www.comofootball.com/en/coppa-italia-primavera-milan-como-1907-4-5-dcr-match-report/",
+      "publisher": "Como 1907",
+      "summary": "The youth side qualified for the last 16 of the cup after winning the shootout 5–4.",
+      "summaryIT": "La Primavera si è qualificata agli ottavi di Coppa Italia vincendo 5–4 ai rigori.",
+      "credit": "1907 Live"
+    },
+    {
+      "id": "primavera-falsini-20261202",
+      "date": "2026-12-02",
+      "category": "Academy",
+      "title": "Falsini discusses Primavera development",
+      "titleIT": "Falsini parla della crescita della Primavera",
+      "url": "https://www.calciocomo.it/falsini-il-como-ha-dimostrato-carattere-contro-il-milan-vogliamo-continuare-a-crescere/",
+      "urlIT": "https://www.calciocomo.it/falsini-il-como-ha-dimostrato-carattere-contro-il-milan-vogliamo-continuare-a-crescere/",
+      "publisher": "Calcio Como",
+      "summary": "The youth coach discussed the team's progress ahead of the Milan cup tie.",
+      "summaryIT": "Il tecnico ha parlato della crescita della squadra prima della sfida di coppa con il Milan.",
+      "credit": "1907 Live"
+    },
+    {
       "id": "cup-report",
-      "category": "Football",
+      "category": "Matchday",
       "title": "Coppa Italia: Como eliminated by Cremonese",
       "titleIT": "Coppa Italia: il Como eliminato dalla Cremonese",
       "date": "2026-12-02",
@@ -736,7 +775,7 @@
     },
     {
       "id": "cup-preview",
-      "category": "Football",
+      "category": "Tickets",
       "title": "Como–Cremonese: cup match information",
       "titleIT": "Como–Cremonese: informazioni sulla partita",
       "date": "2026-12-02",
@@ -750,7 +789,7 @@
     },
     {
       "id": "sinigaglia-concession-20261130",
-      "category": "Football",
+      "category": "Club",
       "title": "Sinigaglia: proposed 80-year concession",
       "titleIT": "Sinigaglia: ipotesi di concessione per 80 anni",
       "date": "2026-11-30",
@@ -762,8 +801,21 @@
       "credit": "1907 Live"
     },
     {
+      "id": "primavera-parma-20261128",
+      "date": "2026-11-28",
+      "category": "Academy",
+      "title": "Primavera earn a draw at Parma",
+      "titleIT": "Primavera, pareggio a Parma",
+      "url": "https://www.comofootball.com/en/primavera-1-parma-como-1907-2-2-match-report/",
+      "urlIT": "https://www.comofootball.com/primavera-1-parma-como-1907-2-2-match-report/",
+      "publisher": "Como 1907",
+      "summary": "Como drew 2–2, with a late equaliser from Broggian.",
+      "summaryIT": "Il Como ha pareggiato 2–2 grazie al gol nel finale di Broggian.",
+      "credit": "1907 Live"
+    },
+    {
       "id": "sinigaglia-revision-20261127",
-      "category": "Football",
+      "category": "Club",
       "title": "Revised Sinigaglia proposal removes hotel",
       "titleIT": "Nuovo progetto Sinigaglia: eliminato l'hotel",
       "date": "2026-11-27",
@@ -772,6 +824,19 @@
       "publisher": "Espansione TV",
       "summary": "The reported revision reduces commercial space and removes the hotel, with projected investment more than 40% lower.",
       "summaryIT": "La revisione riportata riduce gli spazi commerciali ed elimina l'hotel, con un investimento previsto inferiore di oltre il 40%.",
+      "credit": "1907 Live"
+    },
+    {
+      "id": "women-parma-tickets-20261126",
+      "date": "2026-11-26",
+      "category": "Tickets",
+      "title": "Como 1907 Women–Parma ticket information",
+      "titleIT": "Como 1907 Femminile–Parma: informazioni sui biglietti",
+      "url": "https://www.comofootball.com/en/como-1907-femminile-vs-parma-ticket-info-sales/",
+      "urlIT": "https://comofootball.com/como-1907-femminile-parma-info-e-modalita-di-vendita/",
+      "publisher": "Como 1907",
+      "summary": "Sale start: 26 November at 15:00. Match: 13 December at 15:00 in Erba. Check the official shop for current availability.",
+      "summaryIT": "Apertura vendite: 26 novembre alle 15. Partita: 13 dicembre alle 15 a Erba. Verificare la disponibilità sul sito ufficiale.",
       "credit": "1907 Live"
     },
     {
@@ -786,6 +851,19 @@
       "summaryIT": "La vendita libera dei settori di casa è iniziata il 19 novembre alle 15:00. Como–Bologna è in programma al Sinigaglia il 12 dicembre alle 20:45. Il comunicato del club indica anche le restrizioni territoriali e le modalità di acquisto per i tifosi con disabilità.",
       "opponent": "Bologna",
       "publisher": "Como 1907",
+      "credit": "1907 Live"
+    },
+    {
+      "id": "betis-away-tickets-20261118",
+      "date": "2026-11-18",
+      "category": "Tickets",
+      "title": "Real Betis away ticket sales procedure",
+      "titleIT": "Real Betis–Como: modalità vendita settore ospiti",
+      "url": "https://comofootball.com/en/real-betis-vs-como-1907-ucl-league-phase-away-sector-ticket-info-sales-procedure/",
+      "urlIT": "https://comofootball.com/en/real-betis-vs-como-1907-ucl-league-phase-away-sector-ticket-info-sales-procedure/",
+      "publisher": "Como 1907",
+      "summary": "Initial sales phase began 18 November for the match on 9 December. The official announcement lists prices, identification and entry rules; availability is not guaranteed.",
+      "summaryIT": "La prima fase di vendita è iniziata il 18 novembre per la partita del 9 dicembre. Il comunicato indica prezzi e regole d'accesso; disponibilità non garantita.",
       "credit": "1907 Live"
     }
   ],
@@ -1139,7 +1217,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 8,
+  "revision": 9,
   "leagueTable": [
     {
       "position": 1,

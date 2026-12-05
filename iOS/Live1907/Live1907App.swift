@@ -845,6 +845,7 @@ struct PlayerPortrait: View {
 struct PlayerQuickView: View {
     @Environment(\.colorScheme) private var scheme
     let player: Player
+    var women = false
     @AppStorage("language") private var lang = "en"
     @Environment(\.dismiss) private var dismiss
     var body: some View {
@@ -857,7 +858,7 @@ struct PlayerQuickView: View {
                         Text(position + " · #" + String(player.number)).font(.subheadline).foregroundStyle(pale)
                         HStack(spacing: 5) {
                             Crest(team: "Como", size: 24)
-                            Text("Como 1907").font(.caption.weight(.semibold))
+                            Text(women ? "Como 1907 Femminile" : "Como 1907").font(.caption.weight(.semibold))
                         }
                     }
                     Spacer(minLength: 0)
@@ -1417,7 +1418,7 @@ struct NewsView: View {
         let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang)
         let publishers = Array(Set(articles.compactMap { $0.publisher })).sorted()
         let visible = articles.filter { article in
-            (filter == "All" || article.category == filter) &&
+            (filter == "All" || article.category == filter || (filter == "Women" && article.category == "Tickets" && (article.title + " " + article.titleIT).localizedCaseInsensitiveContains("femminile"))) &&
             (publisher == "All" || article.publisher == publisher) &&
             (query.isEmpty || article.title.localizedCaseInsensitiveContains(query) ||
              article.titleIT.localizedCaseInsensitiveContains(query) ||
@@ -1463,6 +1464,14 @@ struct NewsView: View {
                     ForEach(publishers, id: \.self) { Text($0).tag($0) }
                 }.pickerStyle(.menu)
             }
+            if filter == "Tickets" {
+                Surface {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Link(Words.get("Official ticket shop", "Biglietteria ufficiale", lang), destination: URL(string:"https://tickets.comofootball.com/")!)
+                        Link(Words.get("Accessible tickets", "Biglietti accessibili", lang), destination: URL(string:lang == "it" ? "https://comofootball.com/accrediti-persone-con-disabilita/" : "https://comofootball.com/en/disabled-fans/")!)
+                    }
+                }
+            }
             if visible.isEmpty {
                 Surface { Text(Words.get("No matching articles.", "Nessun articolo corrispondente.", lang)).foregroundStyle(.secondary) }
             }
@@ -1494,11 +1503,18 @@ struct SquadView: View {
     @AppStorage("language") private var lang = "en"
     @State private var query = ""
     @State private var selectedPlayer: Player?
+    @State private var women = false
     var body: some View {
         Page {
-            SnapshotNote()
+            Picker(Words.get("Team", "Squadra", lang), selection: $women) {
+                Text(Words.get("Men", "Maschile", lang)).tag(false)
+                Text(Words.get("Women", "Femminile", lang)).tag(true)
+            }.pickerStyle(.segmented)
+            if women {
+                Text(Words.get("Como 1907 Femminile · 2026/27 roster checked 5 Dec 2026", "Como 1907 Femminile · Rosa 2026/27 verificata il 5 dic 2026", lang)).font(.caption).foregroundStyle(.secondary)
+            } else { SnapshotNote() }
             ForEach(["Goalkeepers", "Defenders", "Midfielders", "Forwards"], id: \.self) { position in
-                let players = (store.data?.players ?? []).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+                let players = (women ? WomenRoster.players : (store.data?.players ?? [])).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
                 if !players.isEmpty {
                     SectionHeading(title: title(position))
                     Surface {
@@ -1521,10 +1537,10 @@ struct SquadView: View {
                     }
                 }
             }
-            Link(Words.get("Official player profiles", "Profili ufficiali", lang), destination: Official.squad(lang)).font(.subheadline)
+            Link(Words.get("Official player profiles", "Profili ufficiali", lang), destination: women ? WomenRoster.source : Official.squad(lang)).font(.subheadline)
         }.navigationTitle(Words.get("Squad", "Rosa", lang)).searchable(text: $query, prompt: Words.get("Find player", "Cerca giocatore", lang))
             .sheet(item: $selectedPlayer) { player in
-                PlayerQuickView(player: player)
+                PlayerQuickView(player: player, women: women)
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
             }

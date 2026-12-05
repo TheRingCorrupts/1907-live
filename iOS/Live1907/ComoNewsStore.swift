@@ -3,20 +3,21 @@ import SwiftUI
 import CryptoKit
 
 enum NewsCategory {
-    static let all = ["All", "Football", "Matchday", "Transfers", "Stadium", "Academy", "Club", "Tickets"]
+    static let all = ["All", "Football", "Matchday", "Transfers", "Academy", "Women", "Club", "Tickets"]
     static func label(_ category: String, language: String) -> String {
-        if language != "it" { return category }
-        return ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Stadio", "Academy":"Giovanili", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
+        if language != "it" { return category == "Football" ? "First team" : (category == "Stadium" ? "Club" : category) }
+        return ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Società", "Academy":"Giovanili", "Women":"Femminile", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
     }
     static func classify(_ text: String) -> String {
         let s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
         func has(_ terms: [String]) -> Bool { terms.contains { s.contains($0) } }
         if has(["bigliett","ticket","abbonament"]) { return "Tickets" }
-        if has(["sinigaglia","stadium","stadio","concession"]) { return "Stadium" }
-        if has(["primavera","academy","giovanil","under 17","under 18","under 19","youth"]) { return "Academy" }
+        if has(["primavera","academy","giovanil","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
+        if has(["women","femminil","lariane","serie a femminile"]) { return "Women" }
+        if has(["redevelopment","riqualific","concession","progetto stadio","progetto sinigaglia","new stadium","curva ovest"]) { return "Club" }
         if has(["mercato","transfer","trattativa","prestito","cessione","signing","rumour","rumor"]) { return "Transfers" }
         if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday"]) { return "Matchday" }
-        if has(["hall of fame","sponsor","partnership","societa","club launches","women","femminile"]) { return "Club" }
+        if has(["hall of fame","sponsor","partnership","societa","club launches","community","comunita"]) { return "Club" }
         return "Football"
     }
 }
@@ -93,8 +94,11 @@ private final class RSSReader: NSObject, XMLParserDelegate {
 
 enum NewsRules {
     static func relevant(_ title: String, category: String, dedicated: Bool) -> Bool {
-        if dedicated { return true }
         let text = (title + " " + category).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
+        // FC Como Women is a different club. Ambiguous women's reports are kept out
+        // unless the headline or category identifies Como 1907.
+        if text.contains("como women") && !text.contains("como 1907") && !text.contains("1907 women") { return false }
+        if dedicated { return true }
         if text.contains("como 1907") || text.contains("sinigaglia") || text.contains("fabregas") || text.contains("larian") || text.contains("nico paz") || text.contains("calcio como") { return true }
         // Avoid mistaking every item about the city or lake for club news.
         return text.range(of: #"\bcomo\b"#, options: .regularExpression) != nil &&
@@ -167,11 +171,21 @@ final class ComoNewsStore: ObservableObject {
         ComoNewsSource("Espansione TV","https://www.espansionetv.it/","https://www.espansionetv.it/feed/"),
         ComoNewsSource("Sky Sport","https://sport.sky.it/calcio/serie-a","https://sport.sky.it/rss/sport_calcio.xml"),
         ComoNewsSource("Corriere dello Sport","https://www.corrieredellosport.it/","https://www.corrieredellosport.it/rss/calcio/serie-a"),
+        ComoNewsSource("Calcio Como","https://www.calciocomo.it/","https://www.calciocomo.it/feed/",dedicated:true),
+        ComoNewsSource("Calcio Como · Academy","https://www.calciocomo.it/news/settore-giovanile/","https://www.calciocomo.it/news/settore-giovanile/feed/",dedicated:true),
+        ComoNewsSource("Tutto Calcio Como · Academy","https://www.tuttocalciocomo.it/giovanili/"),
+        ComoNewsSource("Tutto Calcio Como · Women","https://www.tuttocalciocomo.it/women/"),
+        ComoNewsSource("Official tickets","https://tickets.comofootball.com/"),
+        ComoNewsSource("UEFA Youth League","https://www.uefa.com/uefayouthleague/"),
         ComoNewsSource("Lariosport","https://www.lariosport.it/"),
         ComoNewsSource("Gianluca Di Marzio","https://gianlucadimarzio.com/"),
         ComoNewsSource("Fabrizio Romano","https://x.com/FabrizioRomano")
     ]
     @Published private var saved: [Article] = []
+    @Published private var editorialNews: [Article] = []
+    private struct EditorialPayload: Decodable { let revision: Int; let news: [Article] }
+    private var editorialRevision = 0
+    private let editorialKey = "1907.news.editorial.v1"
     @Published private(set) var loading = false
     @Published private(set) var lastChecked: Date?
     @Published private(set) var failedCount = 0
@@ -181,6 +195,24 @@ final class ComoNewsStore: ObservableObject {
     init() {
         if let data = UserDefaults.standard.data(forKey: cacheKey),
            let articles = try? JSONDecoder().decode([Article].self, from: data) { saved = articles }
+        if let data = UserDefaults.standard.data(forKey: editorialKey),
+           let payload = try? JSONDecoder().decode(EditorialPayload.self, from: data) {
+            editorialRevision = payload.revision
+            editorialNews = payload.news
+        }
+    }
+    private func refreshEditorial() async {
+        guard let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json") else { return }
+        do {
+            let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:10))
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  bytes.count < 2_000_000, http.url?.host == url.host else { return }
+            let payload = try JSONDecoder().decode(EditorialPayload.self, from: bytes)
+            guard !Task.isCancelled, payload.revision >= editorialRevision else { return }
+            editorialRevision = payload.revision
+            editorialNews = payload.news.filter { $0.url.scheme == "https" && $0.urlIT.scheme == "https" }
+            UserDefaults.standard.set(bytes, forKey: editorialKey)
+        } catch { }
     }
     func articles(editorial: [Article], language: String) -> [Article] {
         // Preserve editorial translations and summaries over matching RSS entries.
@@ -193,7 +225,9 @@ final class ComoNewsStore: ObservableObject {
             if first != second { return first }
             return a.date > b.date
         }
-        for item in editorial + preferred {
+        for original in editorialNews + editorial + preferred {
+            let category = original.category == "Stadium" ? "Club" : (original.credit == "RSS" ? NewsCategory.classify(original.title + " " + original.titleIT) : original.category)
+            let item = Article(id:original.id,category:category,title:original.title,titleIT:original.titleIT,date:original.date,url:original.url,urlIT:original.urlIT,summary:original.summary,summaryIT:original.summaryIT,publisher:original.publisher,credit:original.credit,opponent:original.opponent)
             let keys = [NewsRules.canonical(item.url),NewsRules.canonical(item.urlIT)]
             if keys.contains(where: { seen.contains($0) }) || ids.contains(item.id) { continue }
             seen.formUnion(keys); ids.insert(item.id)
@@ -222,6 +256,7 @@ final class ComoNewsStore: ObservableObject {
         if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 900 { return }
         lastAttempt = Date(); loading = true
         defer { loading = false }
+        async let editorial: Void = refreshEditorial()
         let sources = Self.directory.filter { $0.feed != nil }
         let results = await withTaskGroup(of: ResultItem.self, returning: [ResultItem].self) { group in
             for source in sources { group.addTask { await Self.fetch(source) } }
@@ -229,6 +264,7 @@ final class ComoNewsStore: ObservableObject {
             for await result in group { output.append(result) }
             return output
         }
+        await editorial
         guard !Task.isCancelled else { lastAttempt = nil; return }
         var merged = Dictionary(saved.map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
         var statuses: [String:String] = [:]
