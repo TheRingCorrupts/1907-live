@@ -6,9 +6,8 @@ import tempfile
 root = pathlib.Path(__file__).resolve().parents[1]
 src = (root / "iOS/Live1907/Live1907App.swift").read_text()
 model = src[src.index("struct Match:"):src.index("@MainActor\nfinal class FootballStore")]
-start = model.index("    var resultColor: Color {")
-end = model.index("    var score: String?", start)
-model = model[:start] + model[end:]
+live_src = (root / "iOS/Live1907/LiveObservation.swift").read_text()
+model += "\n" + live_src[live_src.index("struct LiveObservation:"):live_src.index("@MainActor\nfinal class LiveMatchUpdates")]
 tests = r'''
 func runTests() throws {
 let sampleURL = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -40,6 +39,13 @@ let ny = TimeZone(identifier:"America/New_York")!
 let sample = Match(id:"test",date:"2026-12-05",time:"20:45",competition:"Serie A",home:"Como",away:"Monza",homeScore:nil,awayScore:nil,venue:"",matchday:nil,details:nil,status:"TIMED",providerMatchID:nil,utcKickoff:"2026-12-05T19:45:00Z")
 precondition(sample.localTime(in:rome) == "20:45" && sample.zoneLabel(in:rome) == "CET")
 precondition(sample.localTime(in:ny) == "14:45")
+let final = LiveObservation.make(status:"FINISHED",home:2,away:1,minute:90,checked:Date(),updated:nil)!
+let completed = sample.withFinalScore(final)
+precondition(completed.score == "2 – 1" && completed.result == "W" && completed.status == "FINISHED")
+precondition(completed.id == sample.id && completed.utcKickoff == sample.utcKickoff)
+let delayed = LiveObservation.make(status:"IN_PLAY",home:0,away:0,minute:20,checked:Date(),updated:nil)!
+precondition(sample.withFinalScore(delayed).score == nil)
+precondition(completed.withFinalScore(delayed).score == "2 – 1")
 let summer = Match(id:"summer",date:"2027-08-21",time:"20:45",competition:"Serie A",home:"Como",away:"Monza",homeScore:nil,awayScore:nil,venue:"",matchday:nil,details:nil,status:"TIMED",providerMatchID:nil)
 precondition(summer.zoneLabel(in:rome) == "CEST")
 precondition(summer.localDay(in:TimeZone(identifier:"Asia/Tokyo")!) == "2027-08-22")
