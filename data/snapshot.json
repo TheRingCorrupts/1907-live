@@ -680,6 +680,47 @@
   ],
   "news": [
     {
+      "id": "fabregas-hof-2026",
+      "category": "Football",
+      "title": "Fàbregas enters Premier League Hall of Fame",
+      "titleIT": "Fàbregas nella Hall of Fame della Premier League",
+      "date": "2026-12-04",
+      "url": "https://comofootball.com/en/cesc-fabregas-joins-the-premier-league-hall-of-fame/",
+      "urlIT": "https://comofootball.com/cesc-fabregas-entra-nella-premier-league-hall-of-fame/",
+      "publisher": "Como 1907",
+      "summary": "The club confirmed its head coach's inclusion in the Premier League's 2026 Hall of Fame class.",
+      "summaryIT": "Il club ha confermato l'ingresso del suo allenatore nella Hall of Fame 2026 della Premier League.",
+      "credit": "1907 Live"
+    },
+    {
+      "id": "monza-press-20261204",
+      "category": "Football",
+      "title": "Fàbregas previews the Monza derby",
+      "titleIT": "Fàbregas presenta il derby contro il Monza",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=-Pwqth9xiH0",
+      "urlIT": "https://www.youtube.com/watch?v=-Pwqth9xiH0",
+      "publisher": "Lariosport",
+      "summary": "Watch the coach's pre-match press conference, covering the derby, the cup defeat and his Hall of Fame recognition.",
+      "summaryIT": "La conferenza stampa della vigilia: il derby, l'eliminazione in Coppa Italia e il riconoscimento della Hall of Fame.",
+      "credit": "1907 Live",
+      "opponent": "Monza"
+    },
+    {
+      "id": "monza-squad-20261204",
+      "category": "Football",
+      "title": "Squad update: Diao and Addai return",
+      "titleIT": "Convocati: tornano Diao e Addai",
+      "date": "2026-12-04",
+      "url": "https://www.fantacalcio.it/news/calcio-italia/04_12_2026/como-i-convocati-per-il-monza-doppio-rientro-per-fabregas-501588",
+      "urlIT": "https://www.fantacalcio.it/news/calcio-italia/04_12_2026/como-i-convocati-per-il-monza-doppio-rientro-per-fabregas-501588",
+      "publisher": "Fantacalcio",
+      "summary": "The squad for Monza includes returning players; Luis Milla remains unavailable.",
+      "summaryIT": "Tra i convocati per Monza figurano i giocatori rientrati; Luis Milla resta indisponibile.",
+      "credit": "1907 Live",
+      "opponent": "Monza"
+    },
+    {
       "id": "cup-report",
       "category": "Football",
       "title": "Coppa Italia: Como eliminated by Cremonese",
@@ -705,6 +746,32 @@
       "summaryIT": "Il Como ha ospitato la Cremonese al Sinigaglia il 2 dicembre per gli ottavi di Coppa Italia. Il calcio d’inizio era previsto alle 21:00.",
       "opponent": "Cremonese",
       "publisher": "Como 1907",
+      "credit": "1907 Live"
+    },
+    {
+      "id": "sinigaglia-concession-20261130",
+      "category": "Football",
+      "title": "Sinigaglia: proposed 80-year concession",
+      "titleIT": "Sinigaglia: ipotesi di concessione per 80 anni",
+      "date": "2026-11-30",
+      "url": "https://www.espansionetv.it/2026/11/30/stadio-sinigaglia-nuovi-dettagli-sul-progetto-nel-piano-del-como-prevista-una-concessione-di-80-anni/",
+      "urlIT": "https://www.espansionetv.it/2026/11/30/stadio-sinigaglia-nuovi-dettagli-sul-progetto-nel-piano-del-como-prevista-una-concessione-di-80-anni/",
+      "publisher": "Espansione TV",
+      "summary": "Local reporting describes an 80-year concession in the proposed stadium plan. These are reported proposal details, not a final approval.",
+      "summaryIT": "Secondo la stampa locale il piano dello stadio prevede una concessione di 80 anni. Si tratta di dettagli riferiti della proposta, non di un'approvazione definitiva.",
+      "credit": "1907 Live"
+    },
+    {
+      "id": "sinigaglia-revision-20261127",
+      "category": "Football",
+      "title": "Revised Sinigaglia proposal removes hotel",
+      "titleIT": "Nuovo progetto Sinigaglia: eliminato l'hotel",
+      "date": "2026-11-27",
+      "url": "https://www.espansionetv.it/2026/11/27/stadio-sinigaglia-ecco-il-nuovo-progetto-meno-spazi-commerciali-via-lhotel-e-investimento-ridotto-del-40/",
+      "urlIT": "https://www.espansionetv.it/2026/11/27/stadio-sinigaglia-ecco-il-nuovo-progetto-meno-spazi-commerciali-via-lhotel-e-investimento-ridotto-del-40/",
+      "publisher": "Espansione TV",
+      "summary": "The reported revision reduces commercial space and removes the hotel, with projected investment more than 40% lower.",
+      "summaryIT": "La revisione riportata riduce gli spazi commerciali ed elimina l'hotel, con un investimento previsto inferiore di oltre il 40%.",
       "credit": "1907 Live"
     },
     {
@@ -1072,7 +1139,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 7,
+  "revision": 8,
   "leagueTable": [
     {
       "position": 1,
