@@ -173,11 +173,12 @@ struct Root: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("language") private var language = "en"
     @State private var selected = 0
+    @State private var matchMode = 0
     var body: some View {
         TabView(selection: $selected) {
-            NavigationStack { HomeView(selection: $selected) }
+            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode) }
                 .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
-            NavigationStack { MatchesView() }
+            NavigationStack { MatchesView(mode: $matchMode) }
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
             NavigationStack { NewsView() }
                 .tabItem { Label("News", systemImage: "newspaper") }.tag(2)
@@ -429,6 +430,7 @@ struct PlayerQuickView: View {
 }
 struct MatchCard: View {
     let match: Match
+    var onOpen: (() -> Void)? = nil
     @AppStorage("language") private var lang = "en"
     var body: some View {
         VStack(spacing: 13) {
@@ -445,10 +447,12 @@ struct MatchCard: View {
                 TeamMark(team: match.away)
             }
             Text(Words.date(match.date, lang) + (match.venue.isEmpty ? "" : " · " + match.venue)).font(.caption).foregroundStyle(pale).multilineTextAlignment(.center)
-            Link(destination: Official.fixtures(lang)) {
-                HStack { Spacer(); Text(Words.get("Match centre", "Centro partita", lang)).font(.subheadline.weight(.semibold)); Image(systemName: "arrow.up.right").font(.caption); Spacer() }
-                    .padding(11).background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
-            }.foregroundStyle(.white)
+            if let onOpen {
+                Button(action: onOpen) {
+                    HStack { Spacer(); Text(Words.get("Match centre", "Centro partita", lang)).font(.subheadline.weight(.semibold)); Image(systemName: "chevron.right").font(.caption); Spacer() }
+                        .padding(11).background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
+                }.buttonStyle(.plain).foregroundStyle(.white)
+            }
         }.padding(17).foregroundStyle(.white)
             .background(LinearGradient(colors: [blue, navy], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17))
     }
@@ -487,26 +491,7 @@ struct MatchRow: View {
                 }
             }.foregroundStyle(.primary).multilineTextAlignment(.leading).contentShape(Rectangle())
         }.buttonStyle(.plain)
-        .sheet(isPresented: $showDetails) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        MatchCard(match: match)
-                        if let result = match.result {
-                            Text(result == "W" ? Words.get("Como win", "Vittoria del Como", lang) : result == "L" ? Words.get("Como defeat", "Sconfitta del Como", lang) : Words.get("Draw", "Pareggio", lang))
-                                .font(.headline).foregroundStyle(match.resultColor)
-                        }
-                        if let round = match.matchday {
-                            Text(Words.get("Matchday", "Giornata", lang) + " " + String(round)).font(.subheadline)
-                        }
-                        Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
-                        SnapshotNote()
-                    }.padding(16)
-                }.navigationTitle(Words.get("Match details", "Dettagli partita", lang))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { showDetails = false } } }
-            }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
-        }
+        .sheet(isPresented: $showDetails) { MatchDetailsSheet(match: match) }
     }
     private func team(_ name: String) -> some View {
         HStack(spacing: 7) {
@@ -514,6 +499,32 @@ struct MatchRow: View {
             Text(name).font(.subheadline.weight(name == "Como" ? .bold : .medium))
                 .lineLimit(1).minimumScaleFactor(0.75)
         }
+    }
+}
+struct MatchDetailsSheet: View {
+    let match: Match
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    MatchCard(match: match)
+                    if let result = match.result {
+                        Label(result == "W" ? Words.get("Como win", "Vittoria del Como", lang) : result == "L" ? Words.get("Como defeat", "Sconfitta del Como", lang) : Words.get("Draw", "Pareggio", lang), systemImage: result == "W" ? "checkmark.circle.fill" : result == "L" ? "xmark.circle.fill" : "equal.circle.fill")
+                            .font(.headline).foregroundStyle(match.resultColor)
+                    }
+                    if let round = match.matchday {
+                        Text(Words.get("Matchday", "Giornata", lang) + " " + String(round)).font(.subheadline)
+                    }
+                    Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
+                    SnapshotNote()
+                    Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
+                }.padding(16)
+            }.navigationTitle(Words.get("Match details", "Dettagli partita", lang))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() } } }
+        }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
 }
 struct LeagueTableView: View {
@@ -576,6 +587,8 @@ struct HomeView: View {
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
     @Binding var selection: Int
+    @Binding var matchMode: Int
+    @State private var selectedMatch: Match?
     var body: some View {
         Page {
             SnapshotNote()
@@ -583,40 +596,41 @@ struct HomeView: View {
                 let upcoming = data.matches.filter { $0.score == nil && ($0.kickoff ?? Calendar.current.date(byAdding: .day, value: 1, to: ISO8601DateFormatter().date(from: $0.date + "T00:00:00Z") ?? .distantPast) ?? .distantPast) >= Date() }.sorted { $0.date < $1.date }
                 if let next = upcoming.first {
                     SectionHeading(title: Words.get("Next match", "Prossima partita", lang))
-                    MatchCard(match: next)
+                    MatchCard(match: next, onOpen: { selectedMatch = next })
                 } else {
-                    Surface { Link(Words.get("Current fixtures", "Calendario aggiornato", lang), destination: Official.fixtures(lang)) }
+                    Surface { Button(Words.get("Current fixtures", "Calendario aggiornato", lang)) { matchMode = 0; selection = 1 } }
                 }
                 HStack(spacing: 10) {
-                    Link(destination: Official.standings(lang)) {
+                    Button { matchMode = 2; selection = 1 } label: {
                         Surface {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("SERIE A").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                                HStack { Text("SERIE A").font(.caption2.weight(.bold)); Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption2) }.foregroundStyle(.secondary)
                                 Text("#\(data.standing.position)").font(.title.bold())
                                 Text("\(data.standing.points) " + Words.get("pts", "punti", lang)).font(.caption)
                             }.foregroundStyle(.primary)
                         }
-                    }
+                    }.buttonStyle(.plain)
                     if let last = data.matches.filter({ $0.score != nil }).max(by: { $0.date < $1.date }) {
-                        Link(destination: Official.fixtures(lang)) {
+                        Button { selectedMatch = last } label: {
                             Surface {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(Words.get("LAST MATCH", "ULTIMA PARTITA", lang)).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-                                    Text(last.score ?? "—").font(.title.bold()).foregroundStyle(last.resultColor)
+                                    HStack { Text(Words.get("LAST MATCH", "ULTIMA PARTITA", lang)).font(.caption2.weight(.bold)); Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption2) }.foregroundStyle(.secondary)
+                                    HStack(spacing: 6) { Text(last.score ?? "—").font(.title.bold()).foregroundStyle(last.resultColor); if let result = last.result { Text(lang == "it" ? (result == "W" ? "V" : result == "D" ? "P" : "S") : result).font(.caption.bold()).foregroundStyle(last.resultColor).padding(5).background(last.resultColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 5)) } }
                                     Text(last.home == "Como" ? last.away : last.home).font(.caption)
                                 }.foregroundStyle(.primary)
                             }
-                        }
+                        }.buttonStyle(.plain)
                     }
                 }
                 SectionHeading(title: Words.get("Latest news", "Ultime notizie", lang), action: Words.get("View all", "Tutte", lang)) { selection = 2 }
                 ForEach(data.news.prefix(3)) { article in Surface { ArticleRow(article: article) } }
-                SectionHeading(title: Words.get("Upcoming fixtures", "Calendario", lang), action: Words.get("View all", "Tutte", lang)) { selection = 1 }
+                SectionHeading(title: Words.get("Upcoming fixtures", "Calendario", lang), action: Words.get("View all", "Tutte", lang)) { matchMode = 0; selection = 1 }
                 ForEach(upcoming.prefix(3)) { match in Surface { MatchRow(match: match) } }
             } else {
                 Surface { Text(Words.get("No snapshot available. Pull to refresh.", "Dati non disponibili. Scorri per aggiornare.", lang)) }
             }
         }
+        .sheet(item: $selectedMatch) { match in MatchDetailsSheet(match: match) }
         .navigationTitle("1907 Live")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { Task { await store.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise") }.foregroundStyle(.white).accessibilityLabel(Words.get("Refresh", "Aggiorna", lang)) } }
     }
@@ -625,7 +639,7 @@ struct HomeView: View {
 struct MatchesView: View {
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
-    @State private var mode = 0
+    @Binding var mode: Int
     @State private var competition = "All"
     var body: some View {
         Page {
@@ -768,7 +782,7 @@ struct MoreView: View {
                 ImageConnectionTest()
             }
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.3-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.4-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
