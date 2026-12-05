@@ -17,10 +17,10 @@ enum NewsCategory {
         if has(["bigliett","ticket","abbonament","settore ospiti","divieto di vendita","away sector","away stand","away trip ban"]) { return "Tickets" }
         if marketSection { return "Transfers" }
         if has(["mercato","transfer","trattativ","prestito","cessione di","cessione del","cessione al","ceduto","ceduta","signing","rumour","rumor","nel mirino","occhi su","in pole","sondat","smentit","rinnovo","rinnova","recompr","buyback","buy-back","clausola resciss","scadenza di contratto","nuovo contratto","obiettivo per gennaio","rinforzare l'attacco","rinforzare l’attacco","rinforzo offensivo","caccia al centravanti","caccia dell'attaccante","caccia all'attaccante","nuovo centravanti","possibile arrivo","interesse per","interessato a","si allontana","firma con","visite mediche","in uscita","free agent","contract renewal","transfer target","loan deal","linked with","release clause","new signing","signs for"]) { return "Transfers" }
-        if has(["primavera","academy","giovanil","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
+        if has(["primavera","academy","giovanil","vivaio","settore giovanile","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
         if has(["women","femminil","lariane","serie a femminile"]) { return "Women" }
         if has(["redevelopment","riqualific","concession","progetto stadio","progetto sinigaglia","new stadium","curva ovest"]) { return "Club" }
-        if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday"]) { return "Matchday" }
+        if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday","vigilia del match","vigilia della partita","probabili formazioni","starting xi","line-up"]) { return "Matchday" }
         if has(["hall of fame","sponsor","partnership","societa","club launches","community","comunita"]) { return "Club" }
         return "Football"
     }
@@ -377,7 +377,7 @@ final class ComoNewsStore: ObservableObject {
         for original in editorialNews + editorial + preferred {
             let category: String
             if original.category == "Stadium" { category = "Club" }
-            else if original.credit == "RSS" && original.category == "Football" {
+            else if (original.credit ?? "").hasPrefix("RSS") && original.category == "Football" {
                 category = NewsCategory.classify(original.title + " " + original.titleIT, url: original.url)
             } else { category = original.category }
             let matching = imageByLink[NewsRules.canonical(original.url)] ?? imageByLink[NewsRules.canonical(original.urlIT)]
@@ -416,7 +416,8 @@ final class ComoNewsStore: ObservableObject {
         async let editorial: Void = refreshEditorial()
         let config = await refreshConfiguration()
         let centralSources = await refreshCentral(config)
-        let sources = directory.filter { $0.feed != nil && !centralSources.contains($0.name) }
+        // Central results supplement direct RSS rather than suppressing it.
+        let sources = directory.filter { $0.feed != nil }
         let results = await withTaskGroup(of: ResultItem.self, returning: [ResultItem].self) { group in
             for source in sources { group.addTask { await Self.fetch(source) } }
             var output: [ResultItem] = []
@@ -431,7 +432,7 @@ final class ComoNewsStore: ObservableObject {
         var statuses: [String:String] = Dictionary(uniqueKeysWithValues: centralSources.map { ($0,"API") })
         for result in results {
             if let articles = result.articles {
-                statuses[result.source] = "\(articles.count)"
+                statuses[result.source] = centralSources.contains(result.source) ? "API + \(articles.count)" : "\(articles.count)"
                 for article in articles {
                     if let previous = merged[article.id], previous.category != "Football", article.category == "Football" {
                         // A general feed cannot overwrite a more specific feed category.
@@ -440,9 +441,9 @@ final class ComoNewsStore: ObservableObject {
                     if let previous = merged[article.id], previous.imageURL != nil, article.imageURL == nil, previous.category == article.category { continue }
                     merged[article.id] = article
                 }
-            } else { statuses[result.source] = "—" }
+            } else if !centralSources.contains(result.source) { statuses[result.source] = "—" }
         }
-        failedCount = results.filter { $0.articles == nil }.count
+        failedCount = results.filter { $0.articles == nil && !centralSources.contains($0.source) }.count
         sourceStatus = statuses
         lastChecked = Date()
         let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
