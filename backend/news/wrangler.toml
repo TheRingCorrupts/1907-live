@@ -1,0 +1,3 @@
+name = "1907-live-news"
+main = "worker.mjs"
+compatibility_date = "2026-12-05"

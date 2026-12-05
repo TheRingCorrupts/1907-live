@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.2.4-alpha.1** · iOS 17+
+**0.2.5-alpha.1** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -31,3 +31,6 @@ News prioritizes academy, women and ticket coverage; stadium reporting belongs t
 
 ### 0.2.4
 Preserve publisher categories and recognize transfer section URLs; expand market-related headlines and ticket restriction classification. Add dated editorial reporting with rumours clearly attributed. Calcio Como transfer RSS is a candidate endpoint, and the Tutto Calcio Como market page is a direct source link until the XML endpoint is verified.
+
+### 0.2.5
+News sources are loaded from `data/news-sources.json` at runtime. Personal RSS reading continues directly on-device. Thumbnail URLs come only from explicit image RSS fields on configured hosts; no copied photos or article bodies. A separate Cloudflare news Worker is ready for deployment; its endpoint is disabled in the manifest until verified. Public server collection requires explicit `serverEnabled` permission per source. See `backend/news/README.md`.

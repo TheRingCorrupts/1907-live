@@ -1,0 +1,232 @@
+{
+  "schema": 1,
+  "newsEndpoint": null,
+  "sources": [
+    {
+      "name": "Como 1907",
+      "website": "https://www.comofootball.com/en/latest-news/",
+      "feed": "https://www.comofootball.com/en/feed/",
+      "dedicated": true,
+      "language": "en",
+      "imageHosts": [
+        "www.comofootball.com",
+        "comofootball.com"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Como 1907 (IT)",
+      "website": "https://www.comofootball.com/ultime-notizie/",
+      "feed": "https://www.comofootball.com/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.comofootball.com",
+        "comofootball.com"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Tutto Calcio Como",
+      "website": "https://www.tuttocalciocomo.it/",
+      "feed": "https://www.tuttocalciocomo.it/rss/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.tuttocalciocomo.it",
+        "tuttocalciocomo.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "TUTTOmercatoWEB",
+      "website": "https://www.tuttomercatoweb.com/como/",
+      "feed": "https://www.tuttomercatoweb.com/rss/?s=1",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.tuttomercatoweb.com",
+        "tuttomercatoweb.com"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "La Provincia di Como",
+      "website": "https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/",
+      "feed": "https://www.laprovinciadicomo.it/feed/",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.laprovinciadicomo.it",
+        "laprovinciadicomo.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Espansione TV",
+      "website": "https://www.espansionetv.it/",
+      "feed": "https://www.espansionetv.it/feed/",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.espansionetv.it",
+        "espansionetv.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Sky Sport",
+      "website": "https://sport.sky.it/calcio/serie-a",
+      "feed": "https://sport.sky.it/rss/sport_calcio.xml",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "sport.sky.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Corriere dello Sport",
+      "website": "https://www.corrieredellosport.it/",
+      "feed": "https://www.corrieredellosport.it/rss/calcio/serie-a",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.corrieredellosport.it",
+        "corrieredellosport.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Calcio Como",
+      "website": "https://www.calciocomo.it/",
+      "feed": "https://www.calciocomo.it/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.calciocomo.it",
+        "calciocomo.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Calcio Como · Transfers",
+      "website": "https://www.calciocomo.it/news/calciomercato/",
+      "feed": "https://www.calciocomo.it/news/calciomercato/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.calciocomo.it",
+        "calciocomo.it"
+      ],
+      "serverEnabled": false,
+      "forcedCategory": "Transfers"
+    },
+    {
+      "name": "Tutto Calcio Como · Transfers",
+      "website": "https://www.tuttocalciocomo.it/mercato/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.tuttocalciocomo.it",
+        "tuttocalciocomo.it"
+      ],
+      "serverEnabled": false,
+      "forcedCategory": "Transfers"
+    },
+    {
+      "name": "Calcio Como · Academy",
+      "website": "https://www.calciocomo.it/news/settore-giovanile/",
+      "feed": "https://www.calciocomo.it/news/settore-giovanile/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.calciocomo.it",
+        "calciocomo.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Tutto Calcio Como · Academy",
+      "website": "https://www.tuttocalciocomo.it/giovanili/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.tuttocalciocomo.it",
+        "tuttocalciocomo.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Tutto Calcio Como · Women",
+      "website": "https://www.tuttocalciocomo.it/women/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.tuttocalciocomo.it",
+        "tuttocalciocomo.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Official tickets",
+      "website": "https://tickets.comofootball.com/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "tickets.comofootball.com"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "UEFA Youth League",
+      "website": "https://www.uefa.com/uefayouthleague/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.uefa.com",
+        "uefa.com"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Lariosport",
+      "website": "https://www.lariosport.it/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.lariosport.it",
+        "lariosport.it"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Gianluca Di Marzio",
+      "website": "https://gianlucadimarzio.com/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "gianlucadimarzio.com"
+      ],
+      "serverEnabled": false
+    },
+    {
+      "name": "Fabrizio Romano",
+      "website": "https://x.com/FabrizioRomano",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "x.com"
+      ],
+      "serverEnabled": false
+    }
+  ]
+}

@@ -71,6 +71,8 @@ struct Article: Codable, Identifiable {
     let publisher: String?
     let credit: String?
     let opponent: String?
+    var imageURL: URL? = nil
+    var imageCredit: String? = nil
 }
 struct MatchReport: Codable {
     let scorers: [GoalEvent]
@@ -1197,7 +1199,11 @@ struct NewsThumbnail: View {
             if hero {
                 VStack { Spacer(); HStack { Text("1907 LIVE").font(.caption2.weight(.heavy)).tracking(2); Spacer(); Image(systemName: article.category == "Tickets" ? "ticket" : "newspaper") }.foregroundStyle(pale).padding(14) }
             }
-        }.frame(width: hero ? nil : 80, height: hero ? 190 : 64)
+        }.overlay {
+            if let imageURL = article.imageURL {
+                NewsPhoto(url:imageURL)
+            }
+        }.frame(width: hero ? nil : 96, height: hero ? 210 : 72)
             .frame(maxWidth: hero ? .infinity : nil)
             .clipShape(RoundedRectangle(cornerRadius: hero ? 16 : 10))
             .accessibilityHidden(true)
@@ -1246,6 +1252,9 @@ struct NewsReader: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
                     NewsThumbnail(article: article, hero: true)
+                    if article.imageURL != nil, let credit = article.imageCredit {
+                        Text(Words.get("Image source: ", "Fonte immagine: ", lang) + credit).font(.caption2).foregroundStyle(.secondary)
+                    }
                     Text(title).font(.title.bold()).foregroundStyle(.primary)
                     HStack(spacing: 8) {
                         Crest(team: "Como", size: 33)
@@ -1439,6 +1448,9 @@ struct NewsView: View {
                     if let last = newsStore.lastChecked {
                         Text(Words.get("Last checked: ", "Ultimo controllo: ", lang) + last.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                     }
+                    if newsStore.backendActive {
+                        Text(Words.get("Central news service connected", "Servizio notizie centrale connesso", lang)).font(.caption2).foregroundStyle(.secondary)
+                    }
                     if newsStore.failedCount > 0 {
                         Text(Words.get("Some feeds unavailable; saved news retained.", "Alcune fonti non disponibili; notizie salvate conservate.", lang)).font(.caption).foregroundStyle(.secondary)
                     }
@@ -1479,7 +1491,7 @@ struct NewsView: View {
             Surface {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(Words.get("Sources", "Fonti", lang)).font(.headline)
-                    ForEach(ComoNewsStore.directory) { source in
+                    ForEach(newsStore.directory) { source in
                         HStack {
                             Link(source.name, destination: source.website)
                             Spacer()

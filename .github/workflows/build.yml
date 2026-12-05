@@ -63,7 +63,7 @@ jobs:
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Transfer category preservation, expanded Italian and English classification, Monza ticket restrictions and six additional sourced market reports." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "News service configuration, RSS photo support, safer photo loading, backend fallback and classifier bug fix." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

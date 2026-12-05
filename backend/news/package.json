@@ -1,0 +1,11 @@
+{
+  "name": "1907-live-news",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1"
+  }
+}
