@@ -8,14 +8,18 @@ enum NewsCategory {
         if language != "it" { return category == "Football" ? "First team" : (category == "Stadium" ? "Club" : category) }
         return ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Società", "Academy":"Giovanili", "Women":"Femminile", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
     }
-    static func classify(_ text: String) -> String {
-        let s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+    static func classify(_ text: String, publisherCategory: String = "", url: URL? = nil) -> String {
+        let s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
+        let metadata = publisherCategory.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
+        let section = url?.path.lowercased().split(separator: "/").first.map(String.init) ?? ""
+        let marketSection = metadata.range(of: #"\b(calciomercato|mercato|transfers?)\b"#, options: .regularExpression) != nil || ["mercato","calciomercato","transfers"].contains(section)
         func has(_ terms: [String]) -> Bool { terms.contains { s.contains($0) } }
-        if has(["bigliett","ticket","abbonament"]) { return "Tickets" }
+        if has(["bigliett","ticket","abbonament","settore ospiti","divieto di vendita","away sector","away stand","away trip ban"]) { return "Tickets" }
+        if marketSection { return "Transfers" }
+        if has(["mercato","transfer","trattativ","prestito","cession","signing","rumour","rumor","nel mirino","occhi su","in pole","sondat","smentit","rinnovo","rinnova","recompr","buyback","buy-back","clausola resciss","scadenza di contratto","nuovo contratto","obiettivo per gennaio","rinforzare l'attacco","rinforzare l’attacco","rinforzo offensivo","caccia al centravanti","caccia dell'attaccante","caccia all'attaccante","nuovo centravanti","possibile arrivo","interesse per","interessato a","si allontana","firma con","visite mediche","in uscita","free agent","contract renewal","transfer target","loan deal","linked with","release clause","new signing","signs for"]) { return "Transfers" }
         if has(["primavera","academy","giovanil","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
         if has(["women","femminil","lariane","serie a femminile"]) { return "Women" }
         if has(["redevelopment","riqualific","concession","progetto stadio","progetto sinigaglia","new stadium","curva ovest"]) { return "Club" }
-        if has(["mercato","transfer","trattativa","prestito","cessione","signing","rumour","rumor"]) { return "Transfers" }
         if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday"]) { return "Matchday" }
         if has(["hall of fame","sponsor","partnership","societa","club launches","community","comunita"]) { return "Club" }
         return "Football"
@@ -153,7 +157,7 @@ enum NewsRules {
                   date >= now.addingTimeInterval(-30 * 86400) else { return nil }
             let key = canonical(url)
             guard seen.insert(key).inserted else { return nil }
-            return Article(id: "rss-" + digest(key), category: NewsCategory.classify(title + " " + item.category),
+            return Article(id: "rss-" + digest(key), category: NewsCategory.classify(title, publisherCategory: item.category + (source.name.hasSuffix(" · Transfers") ? " mercato" : ""), url: url),
                 title: title, titleIT: title, date: day(date), url: url, urlIT: url,
                 summary: nil, summaryIT: nil, publisher: source.name, credit: "RSS", opponent: nil)
         }
@@ -172,6 +176,8 @@ final class ComoNewsStore: ObservableObject {
         ComoNewsSource("Sky Sport","https://sport.sky.it/calcio/serie-a","https://sport.sky.it/rss/sport_calcio.xml"),
         ComoNewsSource("Corriere dello Sport","https://www.corrieredellosport.it/","https://www.corrieredellosport.it/rss/calcio/serie-a"),
         ComoNewsSource("Calcio Como","https://www.calciocomo.it/","https://www.calciocomo.it/feed/",dedicated:true),
+        ComoNewsSource("Calcio Como · Transfers","https://www.calciocomo.it/news/calciomercato/","https://www.calciocomo.it/news/calciomercato/feed/",dedicated:true),
+        ComoNewsSource("Tutto Calcio Como · Transfers","https://www.tuttocalciocomo.it/mercato/"),
         ComoNewsSource("Calcio Como · Academy","https://www.calciocomo.it/news/settore-giovanile/","https://www.calciocomo.it/news/settore-giovanile/feed/",dedicated:true),
         ComoNewsSource("Tutto Calcio Como · Academy","https://www.tuttocalciocomo.it/giovanili/"),
         ComoNewsSource("Tutto Calcio Como · Women","https://www.tuttocalciocomo.it/women/"),
@@ -226,7 +232,11 @@ final class ComoNewsStore: ObservableObject {
             return a.date > b.date
         }
         for original in editorialNews + editorial + preferred {
-            let category = original.category == "Stadium" ? "Club" : (original.credit == "RSS" ? NewsCategory.classify(original.title + " " + original.titleIT) : original.category)
+            let category: String
+            if original.category == "Stadium" { category = "Club" }
+            else if original.credit == "RSS" && original.category == "Football" {
+                category = NewsCategory.classify(original.title + " " + original.titleIT, url: original.url)
+            } else { category = original.category }
             let item = Article(id:original.id,category:category,title:original.title,titleIT:original.titleIT,date:original.date,url:original.url,urlIT:original.urlIT,summary:original.summary,summaryIT:original.summaryIT,publisher:original.publisher,credit:original.credit,opponent:original.opponent)
             let keys = [NewsRules.canonical(item.url),NewsRules.canonical(item.urlIT)]
             if keys.contains(where: { seen.contains($0) }) || ids.contains(item.id) { continue }

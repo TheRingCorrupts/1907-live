@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.2.3-alpha.1** · iOS 17+
+**0.2.4-alpha.1** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -28,3 +28,6 @@ See [data/README.md](data/README.md) for snapshot maintenance.
 
 ### 0.2.3
 News prioritizes academy, women and ticket coverage; stadium reporting belongs to Club. Editorial headlines refresh independently of football data. Women's roster is a dated official-source snapshot, with no invented player statistics or portraits. Calcio Como feed URLs are candidates pending on-device verification; source directory includes links to specialist sections.
+
+### 0.2.4
+Preserve publisher categories and recognize transfer section URLs; expand market-related headlines and ticket restriction classification. Add dated editorial reporting with rumours clearly attributed. Calcio Como transfer RSS is a candidate endpoint, and the Tutto Calcio Como market page is a direct source link until the XML endpoint is verified.

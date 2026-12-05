@@ -24,6 +24,7 @@ jobs:
           python3 scripts/validate_snapshot.py data/snapshot.json
           python3 scripts/test_validation.py
           python3 scripts/test_worker_adapter.py
+          python3 scripts/test_news_classifier.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Prepare app icon
@@ -62,7 +63,7 @@ jobs:
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Expanded academy, women and ticket coverage, women's squad, independent editorial refresh, improved categorization. Stadium stories are under Club." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "Transfer category preservation, expanded Italian and English classification, Monza ticket restrictions and six additional sourced market reports." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

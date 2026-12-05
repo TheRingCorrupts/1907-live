@@ -1,0 +1,20 @@
+"""Regression test for the production Swift headline classifier."""
+import pathlib, subprocess, tempfile
+root = pathlib.Path(__file__).resolve().parents[1]
+src = (root / "iOS/Live1907/ComoNewsStore.swift").read_text()
+classifier = src[src.index("enum NewsCategory {"):src.index("struct ComoNewsSource:")]
+cases = r'''
+precondition(NewsCategory.classify("Ludi parla del futuro", publisherCategory:"Calciomercato") == "Transfers")
+precondition(NewsCategory.classify("Varela nel mirino del Como") == "Transfers")
+precondition(NewsCategory.classify("Il Como cerca una punta", url:URL(string:"https://www.tuttocalciocomo.it/mercato/articolo")) == "Transfers")
+precondition(NewsCategory.classify("Monza: divieto di vendita nel settore ospiti") == "Tickets")
+precondition(NewsCategory.classify("Primavera supera il Milan") == "Academy")
+precondition(NewsCategory.classify("Como 1907 Femminile in campo") == "Women")
+precondition(NewsCategory.classify("Progetto Sinigaglia: nuova concessione") == "Club")
+precondition(NewsCategory.classify("Fàbregas presenta il derby") == "Matchday")
+print("News classifier regression tests passed")
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    p = pathlib.Path(tmp) / "classifier.swift"
+    p.write_text("import Foundation\n" + classifier + cases)
+    subprocess.run(["swift",str(p)],check=True)
