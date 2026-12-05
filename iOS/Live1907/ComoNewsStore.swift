@@ -369,6 +369,18 @@ final class ComoNewsStore: ObservableObject {
             if (a.imageURL != nil) != (b.imageURL != nil) { return a.imageURL != nil }
             return a.id < b.id
         }
+        // A URL can be present in several feeds. Keep the specific feed tags and
+        // publishers even when the displayed headline is the editorial version.
+        var categoriesByLink:[String:Set<String>]=[:]
+        var publishersByLink:[String:Set<String>]=[:]
+        for article in editorialNews + editorial + preferred {
+            for link in Set([NewsRules.canonical(article.url),NewsRules.canonical(article.urlIT)]) {
+                categoriesByLink[link,default:[]].insert(article.category)
+                categoriesByLink[link,default:[]].formUnion(article.feedCategories ?? [])
+                if let publisher=article.publisher {publishersByLink[link,default:[]].insert(publisher)}
+                publishersByLink[link,default:[]].formUnion(article.feedPublishers ?? [])
+            }
+        }
         var imageByLink: [String:Article] = [:]
         for article in preferred where article.imageURL != nil {
             let key = NewsRules.canonical(article.url)
@@ -384,9 +396,16 @@ final class ComoNewsStore: ObservableObject {
             let image = original.imageURL ?? matching?.imageURL
             let imageCredit = original.imageCredit ?? matching?.imageCredit
             let verifiedImage = image.flatMap { url in directory.contains(where: { NewsRules.imageAllowed(url,source:$0) && $0.name == imageCredit }) ? url : nil }
-            let item = Article(id:original.id,category:category,title:original.title,titleIT:original.titleIT,date:original.date,url:original.url,urlIT:original.urlIT,summary:original.summary,summaryIT:original.summaryIT,publisher:original.publisher,credit:original.credit,opponent:original.opponent,imageURL:verifiedImage,imageCredit:verifiedImage == nil ? nil : imageCredit)
+            var item = Article(id:original.id,category:category,title:original.title,titleIT:original.titleIT,date:original.date,url:original.url,urlIT:original.urlIT,summary:original.summary,summaryIT:original.summaryIT,publisher:original.publisher,credit:original.credit,opponent:original.opponent,imageURL:verifiedImage,imageCredit:verifiedImage == nil ? nil : imageCredit)
             let keys = [NewsRules.canonical(item.url),NewsRules.canonical(item.urlIT)]
             if keys.contains(where: { seen.contains($0) }) || ids.contains(item.id) { continue }
+            var tags=Set<String>();var publishers=Set<String>()
+            for key in keys {
+                tags.formUnion(categoriesByLink[key] ?? [])
+                publishers.formUnion(publishersByLink[key] ?? [])
+            }
+            item.feedCategories=tags.sorted()
+            item.feedPublishers=publishers.sorted()
             seen.formUnion(keys); ids.insert(item.id)
             output.append(item)
         }
@@ -434,12 +453,14 @@ final class ComoNewsStore: ObservableObject {
             if let articles = result.articles {
                 statuses[result.source] = centralSources.contains(result.source) ? "API + \(articles.count)" : "\(articles.count)"
                 for article in articles {
-                    if let previous = merged[article.id], previous.category != "Football", article.category == "Football" {
-                        // A general feed cannot overwrite a more specific feed category.
-                        continue
-                    }
-                    if let previous = merged[article.id], previous.imageURL != nil, article.imageURL == nil, previous.category == article.category { continue }
-                    merged[article.id] = article
+                    if let previous=merged[article.id] {
+                        var chosen=article
+                        if previous.category != "Football",article.category == "Football" {chosen=previous}
+                        else if previous.imageURL != nil,article.imageURL == nil,previous.category == article.category {chosen=previous}
+                        chosen.feedCategories=Array(Set((previous.feedCategories ?? [])+(article.feedCategories ?? [])+[previous.category,article.category])).sorted()
+                        chosen.feedPublishers=Array(Set((previous.feedPublishers ?? [])+(article.feedPublishers ?? [])+[previous.publisher,article.publisher].compactMap{$0})).sorted()
+                        merged[article.id]=chosen
+                    } else {merged[article.id]=article}
                 }
             } else if !centralSources.contains(result.source) { statuses[result.source] = "—" }
         }

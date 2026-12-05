@@ -97,6 +97,8 @@ struct Article: Codable, Identifiable {
     let opponent: String?
     var imageURL: URL? = nil
     var imageCredit: String? = nil
+    var feedCategories: [String]? = nil
+    var feedPublishers: [String]? = nil
 }
 struct MatchReport: Codable {
     let scorers: [GoalEvent]
@@ -571,6 +573,7 @@ struct Live1907App: App {
     var body: some Scene {
         WindowGroup {
             Root().environmentObject(store).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore)
+                .task { UserDefaults.standard.removeObject(forKey:"mySubscriptions") }
                 .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
         }
     }
@@ -1594,11 +1597,13 @@ struct NewsView: View {
         let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang).filter { HeritageNews.includes($0,women:women) }
         let categories=NewsCategory.all.filter{$0 != "Women" || women}
         let tagged=articles.filter{HeritageNews.matches($0,category:filter)}
-        let sourceCounts=Dictionary(grouping:tagged,by:{HeritageNews.publisherName($0.publisher)}).mapValues{$0.count}
+        let sourceCounts=tagged.reduce(into:[String:Int]()) {counts,article in
+            for source in HeritageNews.sourceNames(article) {counts[source,default:0]+=1}
+        }
         let publishers=sourceCounts.keys.sorted()
         let effectivePublisher=publishers.contains(publisher) ? publisher : "All"
         let visible=tagged.filter {article in
-            (effectivePublisher=="All" || HeritageNews.publisherName(article.publisher)==effectivePublisher) &&
+            (effectivePublisher=="All" || HeritageNews.sourceNames(article).contains(effectivePublisher)) &&
             (query.isEmpty || translations.headline(article,language:lang).localizedCaseInsensitiveContains(query) || article.title.localizedCaseInsensitiveContains(query) ||
              article.titleIT.localizedCaseInsensitiveContains(query) ||
              HeritageNews.publisherName(article.publisher).localizedCaseInsensitiveContains(query))
@@ -1831,7 +1836,6 @@ struct MoreView: View {
                     Text(Words.get("Dark", "Scuro", lang)).tag("dark")
                 }
                 BroadcastCountryPicker()
-                SubscriptionSettingsLink()
                 NewsTranslationSettings()
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()

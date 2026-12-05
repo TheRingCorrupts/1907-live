@@ -1,5 +1,5 @@
 """Regression tests for the actual team/topic and source filtering helpers."""
-import pathlib, subprocess, tempfile
+import pathlib, subprocess, tempfile, json
 root=pathlib.Path(__file__).resolve().parents[1]
 src=(root/"iOS/Live1907/ComoNewsStore.swift").read_text()
 classifier=src[src.index("enum NewsCategory {"):src.index("struct ComoNewsSource:")]
@@ -12,6 +12,8 @@ struct Article {
     let titleIT:String
     let publisher:String?
     let url:URL
+    var feedCategories:[String]?=nil
+    var feedPublishers:[String]?=nil
     var urlIT:URL {url}
     init(_ category:String,_ title:String,_ publisher:String="Como 1907",_ path:String="/news/") {
         self.category=category; self.title=title; self.titleIT=title; self.publisher=publisher
@@ -41,7 +43,25 @@ let official=Article("Tickets","Como 1907 Women–Parma ticket information")
 precondition(HeritageNews.includes(official,women:true))
 precondition(!HeritageNews.includes(official,women:false))
 precondition(HeritageNews.matches(official,category:"Tickets"))
+var merged=Article("Football","Como news","Calcio Como")
+merged.feedCategories=["Football","Transfers"]
+merged.feedPublishers=["Calcio Como · Transfers"]
+precondition(HeritageNews.matches(merged,category:"Transfers"))
+precondition(!HeritageNews.matches(merged,category:"Football"))
+precondition(HeritageNews.sourceNames(merged)==Set(["Calcio Como"]))
 print("Team, topic and publisher regression tests passed")
+'''
+# Verify the real bundled dataset still surfaces transfer, match, youth and ticket stories.
+snapshot=json.loads((root/"data/snapshot.json").read_text())
+for article in snapshot["news"]:
+    values=[article["category"], article["title"]+" "+article["titleIT"], article.get("publisher") or "Como 1907"]
+    cases+="\nlet fixture"+str(snapshot["news"].index(article))+"=Article("+",".join(json.dumps(v,ensure_ascii=False) for v in values)+")"
+cases+="\nlet bundled=["+",".join("fixture"+str(i) for i in range(len(snapshot["news"])))+"]"
+cases+=r'''
+for category in ["Transfers","Matchday","Academy","Tickets","Club"] {
+    precondition(bundled.contains{HeritageNews.includes($0,women:false) && HeritageNews.matches($0,category:category)},"Missing bundled category: "+category)
+}
+print("Bundled news category tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)/"test.swift"

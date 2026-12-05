@@ -29,7 +29,27 @@ struct RightsListing: Identifiable {
     var id:String { name }
 }
 enum BroadcastDirectory {
-    static var country: String { Locale.autoupdatingCurrent.region?.identifier ?? "" }
+    static var country:String { countryCode(Locale.autoupdatingCurrent.region?.identifier ?? "") }
+    static func countryCode(_ raw:String)->String {
+        let value=raw.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()
+        return ["UK":"GB","DEU":"DE","GER":"DE","AUT":"AT","CHE":"CH","USA":"US","ITA":"IT","FRA":"FR","ESP":"ES","NLD":"NL"][value] ?? value
+    }
+    static func competitionKey(_ raw:String)->String {
+        let name=raw.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:Locale(identifier:"en_US_POSIX")).lowercased()
+        if name.contains("women") || name.contains("femminil") {
+            if name.contains("coppa") || name.contains("cup") {return "women-cup"}
+            if name.contains("serie a") {return "women-league"}
+        }
+        if name.contains("champions league") && !name.contains("women") {return "ucl"}
+        if name.contains("coppa italia") {return "cup"}
+        if name.contains("serie a") {return "league"}
+        return name.trimmingCharacters(in:.whitespacesAndNewlines)
+    }
+    static let dach=URL(string:"https://dazngroup.com/press-room/dazn-verlaengert-serie-a-rechte-dach-bis-2029/")!
+    static let france=URL(string:"https://dazngroup.com/press-room/dazn-renews-exclusive-serie-a-rights-through-2029-in-france-and-reaffirms-its-long-term-commitment-to-football/")!
+    static let spain=URL(string:"https://dazngroup.com/press-room/dazn-acquires-exclusive-serie-a-rights-for-spain-until-2027/")!
+    static let netherlands=URL(string:"https://www.ziggo.nl/entertainment/sport/voetbal/serie-a")!
+    static let africa=URL(string:"https://www.fourfourtwo.com/competition/watch-serie-a-2026-27")!
     static let uefa = URL(string:"https://www.uefa.com/uefachampionsleague/news/0253-0d82037aaedd-f371c464f919-1000--where-to-watch-the-uefa-champions-league-tv-channels-live-streams/")!
     static let serieA = URL(string:"https://dazngroup.com/press-room/dazn-renews-serie-a-rights-in-the-uk-ireland-for-the-2026-27-season/")!
     static let women = URL(string:"https://www.figc.it/it/serie-a-women/news/dove-vedere-la-serie-a-women-tutte-le-partite-su-dazn-una-a-weekend-su-raisport-e-ogni-martedi-ecco-la-rosa-del-calcio-ltu5839v")!
@@ -129,17 +149,27 @@ enum BroadcastDirectory {
         "VN": ["VTVCab","Viettel","MyTV"]
     ]
     static func listings(competition:String,country:String,date:String)->[RightsListing] {
-        // Rights statements apply to this season only; never silently roll into another.
+        let country=countryCode(country)
+        let competition=competitionKey(competition)
+        // These three-year agreements also cover the cup; use their actual expiry.
+        if ["league","cup"].contains(competition),date >= "2026-08-01",date <= "2029-06-30" {
+            if ["DE","AT","CH"].contains(country) {return [RightsListing(name:"DAZN",scope:"all",access:"paid",source:dach)]}
+            if country=="FR" {return [RightsListing(name:"DAZN",scope:"all",access:"paid",source:france)]}
+        }
         guard date >= "2026-08-01",date <= "2027-06-30" else {return []}
-        if competition == "Serie A" {
+        if ["league","cup"].contains(competition),country=="ES" {return [RightsListing(name:"DAZN",scope:"all",access:"paid",source:spain)]}
+        if competition == "league" {
             if country == "IT" {
                 return [RightsListing(name:"DAZN",scope:"all",access:"paid",source:italian),
                         RightsListing(name:"Sky",scope:"selected",access:"paid",source:sky),
                         RightsListing(name:"NOW",scope:"selected",access:"paid",source:sky)]
             }
-            if ["GB","IE","FR","DE","AT","CH"].contains(country) {
+            if ["GB","IE"].contains(country) {
                 return [RightsListing(name:"DAZN",scope:"all",access:"paid",source:serieA)]
             }
+            if country=="NL" {return [RightsListing(name:"Ziggo Sport",scope:"selected",access:"paid",source:netherlands)]}
+            if ["GH","CI","NG","ZA","KE","UG","TZ","ZM","ZW","BW","NA","MW","MZ","RW","CM","SN"].contains(country) {return [RightsListing(name:"SuperSport",scope:"regional",access:"paid",source:africa)]}
+            if ["AE","BH","DZ","EG","IQ","JO","KW","LB","LY","MA","OM","QA","SA","TN","YE"].contains(country) {return [RightsListing(name:"STARZPLAY",scope:"regional",access:"paid",source:africa)]}
             if country == "US" {
                 return [RightsListing(name:"Paramount+",scope:"all",access:"paid",source:paramount),
                         RightsListing(name:"CBS Sports",scope:"selected",access:"varies",source:paramount)]
@@ -150,11 +180,11 @@ enum BroadcastDirectory {
                     RightsListing(name:"Fetch TV",scope:"season",access:"paid",source:bein)] : [])
             }
         }
-        if competition == "Serie A Women",country == "IT" {
+        if competition == "women-league",country == "IT" {
             return [RightsListing(name:"DAZN",scope:"all",access:"freeRegistration",source:women),
                     RightsListing(name:"Rai / RaiPlay",scope:"selected",access:"freeTV",source:women)]
         }
-        if competition == "UEFA Champions League" {
+        if competition == "ucl" {
             let paid=Set(["DAZN","Prime Video","Sky","Paramount+","Canal+","TNT Sports","Stan Sport","Max","Viaplay","beIN","SuperSport","SPOTV","Movistar Plus+"])
             if let names=european[country] {
                 return names.map{RightsListing(name:$0,scope:"season",access:paid.contains($0) ? "paid":"varies",source:uefa)}
@@ -183,9 +213,9 @@ struct BroadcastGuide: View {
     let match:Match
     @AppStorage("broadcastCountry") private var selection="auto"
     @AppStorage("language") private var lang="en"
-    @AppStorage("mySubscriptions") private var subscriptions=""
     @State private var confirmed:MatchBroadcastEntry?
-    private var code:String {selection == "auto" ? BroadcastDirectory.country : selection}
+    @State private var loading=true
+    private var code:String {selection == "auto" ? BroadcastDirectory.country : BroadcastDirectory.countryCode(selection)}
     private var rights:[RightsListing] {BroadcastDirectory.listings(competition:match.competition,country:code,date:match.date)}
     private var local:BroadcastListing? {confirmed?.listing(for:code)}
     private var additional:[RightsListing] {
@@ -194,22 +224,19 @@ struct BroadcastGuide: View {
         // selected-match partner carries a fixture which the club did not list.
         return rights.filter{!known.contains(BroadcastService.canonical($0.name)) && (local == nil || $0.scope == "all")}
     }
-    private func saved(_ name:String)->Bool {
-        subscriptions.split(separator:"|").map{BroadcastService.canonical(String($0))}.contains(BroadcastService.canonical(name))
-    }
     private func serviceRow(_ name:String,_ label:String)->some View {
         HStack(alignment:.top,spacing:9) {
             Image(systemName:BroadcastService.kind(name) == "stream" ? "play.tv" : "tv").foregroundStyle(.tint)
             VStack(alignment:.leading,spacing:2) {
                 Text(name).font(.subheadline.weight(.semibold))
                 Text(label).font(.caption).foregroundStyle(.secondary)
-                if saved(name) {Label(Words.get("Your saved service · check package","Servizio salvato · verifica pacchetto",lang),systemImage:"checkmark.circle").font(.caption).foregroundStyle(.secondary)}
             }
         }
     }
     private func scope(_ item:RightsListing)->String {
         switch item.scope {
-        case "all":return Words.get("All league matches under current rights","Tutte le gare di campionato secondo i diritti",lang)
+        case "all":return Words.get("All matches under current competition rights","Tutte le gare secondo i diritti della competizione",lang)
+        case "regional":return Words.get("Regional rights · check this match","Diritti regionali · verifica la gara",lang)
         case "selected":return Words.get("Selected matches only","Solo alcune partite",lang)
         default:return Words.get("Season partner · match not confirmed","Partner stagionale · partita non confermata",lang)
         }
@@ -240,10 +267,11 @@ struct BroadcastGuide: View {
                 }
             }
             if local == nil && additional.isEmpty {
-                Text(Words.get("No verified listing for this country yet.","Emittenti non ancora verificate per questo paese.",lang)).font(.caption).foregroundStyle(.secondary)
+                if loading {ProgressView().controlSize(.small)}
+                else {Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(.caption).foregroundStyle(.secondary)}
             }
             if let confirmed { Link(Words.get("Official match preview","Presentazione ufficiale",lang),destination:confirmed.source).font(.caption) }
-            else if match.competition == "UEFA Champions League" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(.caption) }
+            else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(.caption) }
             else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(.caption) }
             else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(.caption) }
             Divider()
@@ -251,6 +279,6 @@ struct BroadcastGuide: View {
             Link("Live Soccer TV",destination:URL(string:"https://www.livesoccertv.com/")!).font(.caption)
             Link("JustWatch Sports",destination:URL(string:"https://sports.justwatch.com/")!).font(.caption)
             Text(Words.get("External guides; their availability is not verified by 1907 Live.","Guide esterne; disponibilità non verificata da 1907 Live.",lang)).font(.caption2).foregroundStyle(.secondary)
-        }.task(id:match.date+match.home+match.away) {confirmed=await MatchBroadcastStore.shared.entry(for:match)}
+        }.task(id:match.id) {loading=true;confirmed=await MatchBroadcastStore.shared.entry(for:match);loading=false}
     }
 }

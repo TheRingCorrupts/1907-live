@@ -14,8 +14,9 @@ struct MatchBroadcastEntry: Codable {
     let source: URL
     let listings: [BroadcastListing]
     func listing(for country:String) -> BroadcastListing? {
-        listings.first { $0.region == nil && $0.countries.contains(country) } ??
-        listings.first { $0.countries.contains(country) }
+        let country=BroadcastDirectory.countryCode(country)
+        return listings.first { $0.region == nil && $0.countries.map(BroadcastDirectory.countryCode).contains(country) } ??
+        listings.first { $0.countries.map(BroadcastDirectory.countryCode).contains(country) }
     }
     var valid: Bool {
         source.scheme == "https" && ["comofootball.com","www.comofootball.com"].contains(source.host ?? "") &&
@@ -58,7 +59,7 @@ actor MatchBroadcastStore {
             } catch { }
         }
         return payload?.matches.first {
-            $0.date == match.date && $0.competition == match.competition &&
+            $0.date == match.date && BroadcastDirectory.competitionKey($0.competition) == BroadcastDirectory.competitionKey(match.competition) &&
             CrestCatalog.key($0.home) == CrestCatalog.key(match.home) && CrestCatalog.key($0.away) == CrestCatalog.key(match.away)
         }
     }

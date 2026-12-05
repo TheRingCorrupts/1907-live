@@ -49,7 +49,7 @@ struct HeritagePageTitle:View {
 enum HeritageNews {
     static func isWomen(_ article:Article)->Bool {
         let text=(article.title+" "+article.titleIT+" "+(article.publisher ?? "")+" "+article.url.path+" "+article.urlIT.path).lowercased()
-        return article.category=="Women" || text.range(of:#"\b(women(?:['’]s)?|femminil\w*|lariane)\b"#,options:.regularExpression) != nil
+        return article.category=="Women" || (article.feedCategories ?? []).contains("Women") || (article.feedPublishers ?? []).contains(where:{$0.hasSuffix(" · Women")}) || text.range(of:#"\b(women(?:['’]s)?|femminil\w*|lariane)\b"#,options:.regularExpression) != nil
     }
     static func includes(_ article:Article,women:Bool)->Bool {
         if isWomen(article){return women}
@@ -60,6 +60,9 @@ enum HeritageNews {
         let source=name ?? "Como 1907"
         if source=="Como 1907 (IT)" {return "Como 1907"}
         return source.components(separatedBy:" · ").first ?? source
+    }
+    static func sourceNames(_ article:Article)->Set<String> {
+        Set(([article.publisher].compactMap{$0}+(article.feedPublishers ?? [])).map{publisherName($0)}+[publisherName(article.publisher)])
     }
     static func topic(_ article:Article)->String {
         guard article.category=="Women" else{return article.category}
@@ -73,6 +76,9 @@ enum HeritageNews {
     static func matches(_ article:Article,category:String)->Bool {
         if category=="All" {return true}
         if category=="Women" {return isWomen(article)}
-        return topic(article)==category
+        let primary=topic(article)
+        let tags=Set((article.feedCategories ?? [])+[primary]).subtracting(["Women","All"])
+        if category=="Football" {return tags.subtracting(["Football"]).isEmpty}
+        return tags.contains(category)
     }
 }
