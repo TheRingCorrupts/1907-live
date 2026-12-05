@@ -51,7 +51,7 @@ struct LeagueZoneLabel:View {
         HStack(alignment:.top,spacing:5) {
             Circle().fill(zone.color(scheme)).frame(width:6,height:6).padding(.top,4)
             Text(zone.label(lang)).fixedSize(horizontal:false,vertical:true)
-        }.font(.caption2.weight(.semibold)).foregroundStyle(zone.color(scheme))
+        }.font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(zone.color(scheme))
     }
 }
 enum ResultTone {

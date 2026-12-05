@@ -228,8 +228,8 @@ struct BroadcastGuide: View {
         HStack(alignment:.top,spacing:9) {
             Image(systemName:BroadcastService.kind(name) == "stream" ? "play.tv" : "tv").foregroundStyle(.tint)
             VStack(alignment:.leading,spacing:2) {
-                Text(name).font(.subheadline.weight(.semibold))
-                Text(label).font(.caption).foregroundStyle(.secondary)
+                Text(name).font(AppFont.font(.subheadline,weight:.semibold))
+                Text(label).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             }
         }
     }
@@ -251,34 +251,34 @@ struct BroadcastGuide: View {
     }
     var body:some View {
         VStack(alignment:.leading,spacing:9) {
-            Text(Words.get("Where to watch","Dove vederla",lang)).font(.headline)
+            Text(Words.get("Where to watch","Dove vederla",lang)).font(AppFont.font(.headline))
             BroadcastCountryPicker()
             if let local {
                 ForEach(local.services,id:\.self) { service in
                     serviceRow(service, rights.first{BroadcastService.canonical($0.name) == BroadcastService.canonical(service)}.map{access($0)} ?? BroadcastService.label(service,lang))
                 }
-                Text(local.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; verify local availability.","Indicazione regionale; verifica la disponibilità locale.",lang)).font(.caption).foregroundStyle(.secondary)
+                Text(local.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; verify local availability.","Indicazione regionale; verifica la disponibilità locale.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             }
             if !additional.isEmpty {
-                if local != nil { Text(Words.get("Additional verified rights","Altri diritti verificati",lang)).font(.caption.bold()) }
+                if local != nil { Text(Words.get("Additional verified rights","Altri diritti verificati",lang)).font(AppFont.font(.caption,weight:.bold)) }
                 ForEach(additional) { item in
                     serviceRow(item.name,scope(item)+" · "+access(item))
-                    Link(Words.get("Rights source","Fonte diritti",lang),destination:item.source).font(.caption2)
+                    Link(Words.get("Rights source","Fonte diritti",lang),destination:item.source).font(AppFont.font(.caption2))
                 }
             }
             if local == nil && additional.isEmpty {
                 if loading {ProgressView().controlSize(.small)}
-                else {Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(.caption).foregroundStyle(.secondary)}
+                else {Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             }
-            if let confirmed { Link(Words.get("Official match preview","Presentazione ufficiale",lang),destination:confirmed.source).font(.caption) }
-            else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(.caption) }
-            else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(.caption) }
-            else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(.caption) }
+            if let confirmed { Link(Words.get("Official match preview","Presentazione ufficiale",lang),destination:confirmed.source).font(AppFont.font(.caption)) }
+            else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(AppFont.font(.caption)) }
+            else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(AppFont.font(.caption)) }
+            else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(AppFont.font(.caption)) }
             Divider()
-            Text(Words.get("Check local listings independently","Verifica i palinsesti locali",lang)).font(.caption.bold())
-            Link("Live Soccer TV",destination:URL(string:"https://www.livesoccertv.com/")!).font(.caption)
-            Link("JustWatch Sports",destination:URL(string:"https://sports.justwatch.com/")!).font(.caption)
-            Text(Words.get("External guides; their availability is not verified by 1907 Live.","Guide esterne; disponibilità non verificata da 1907 Live.",lang)).font(.caption2).foregroundStyle(.secondary)
+            Text(Words.get("Check local listings independently","Verifica i palinsesti locali",lang)).font(AppFont.font(.caption,weight:.bold))
+            Link("Live Soccer TV",destination:URL(string:"https://www.livesoccertv.com/")!).font(AppFont.font(.caption))
+            Link("JustWatch Sports",destination:URL(string:"https://sports.justwatch.com/")!).font(AppFont.font(.caption))
+            Text(Words.get("External guides; their availability is not verified by 1907 Live.","Guide esterne; disponibilità non verificata da 1907 Live.",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
         }.task(id:match.id) {loading=true;confirmed=await MatchBroadcastStore.shared.entry(for:match);loading=false}
     }
 }

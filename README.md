@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.2.5-alpha.1** · iOS 17+
+**0.3.5** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -37,3 +37,6 @@ News sources are loaded from `data/news-sources.json` at runtime. Personal RSS r
 
 ### 0.2.6.1 maintenance (iOS version 0.2.6, incremented build)
 Bundle and retain the last valid source manifest, preserve more-specific categories and image metadata, show direct vs central service status. Publisher-advertised Tutto Calcio Como section URLs are candidates: items must match the configured article section, and women's stories must identify Como 1907. The public backend remains disabled until verified and authorized. The source advertises buildVersion for compatible sideloaders.
+
+### 0.3.5 typography and surfaces
+Inter 4.1 (Rasmus Andersson and contributors, SIL Open Font License 1.1) is retrieved from the pinned official release during CI; the archive SHA-256, PostScript names, bundled faces and license are checked before publication. For local builds run the same `Prepare Inter typography` commands from the build workflow before XcodeGen. System-provided controls retain native fonts where UIKit owns rendering. Existing wordmark uses the system serif deliberately. Transparent logo assets keep their original art; some dark crests use a muted contrast background. Raster assets with embedded backgrounds are not modified.

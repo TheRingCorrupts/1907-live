@@ -37,6 +37,11 @@ jobs:
         run: |
           swift iOS/prepare-icon.swift
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Prepare Inter typography
+        run: |
+          curl --fail --location --retry 3 --proto "=https" https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip -o "$RUNNER_TEMP/Inter-4.1.zip"
+          python3 iOS/prepare-inter.py "$RUNNER_TEMP/Inter-4.1.zip"
+          swift iOS/verify-inter.swift iOS/Live1907/Fonts
       - name: Generate project
         working-directory: iOS
         run: xcodegen generate
@@ -49,6 +54,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/live1907-build/Build/Products/Release-iphoneos/Live1907.app" "$RUNNER_TEMP/ipa/Payload/"
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/snapshot.json"
+          for face in Regular Medium SemiBold Bold; do
+            test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/Inter-$face.ttf"
+          done
+          test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/LICENSE-Inter.txt"
           cd "$RUNNER_TEMP/ipa"
           zip -qry 1907-Live.ipa Payload
           unzip -t 1907-Live.ipa
@@ -70,7 +79,7 @@ jobs:
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.4: cleaner match cards, isolated score observations, memoized news lists, off-main media decoding, preserved tab scroll positions, safe-area masthead and women’s competition logos. Device performance testing pending." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.5: Inter typography, harmonious ivory and charcoal controls, adaptive crest and competition logo backgrounds. Retains the 1907 Live wordmark and existing football and news functionality." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

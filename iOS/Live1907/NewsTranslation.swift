@@ -49,9 +49,9 @@ struct NewsTranslationSettings: View {
     var body: some View {
         if #available(iOS 18.0,*) {
             Toggle(Words.get("Translate news headlines","Traduci titoli delle notizie",lang),isOn:$store.enabled)
-            Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(.caption).foregroundStyle(.secondary)
+            Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         } else {
-            Text(Words.get("Automatic translation requires iOS 18 or later.","La traduzione automatica richiede iOS 18 o successivo.",lang)).font(.caption).foregroundStyle(.secondary)
+            Text(Words.get("Automatic translation requires iOS 18 or later.","La traduzione automatica richiede iOS 18 o successivo.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         }
     }
 }

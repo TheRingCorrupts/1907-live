@@ -51,10 +51,10 @@ struct LiveMatchLabel:View {
             VStack(alignment:.center,spacing:3) {
                 HStack(spacing:5) {
                     if observation.isPlaying {Circle().fill(.red).frame(width:6,height:6)}
-                    Text(label).font(.caption.weight(.semibold))
+                    Text(label).font(AppFont.font(.caption,weight:.semibold))
                 }.foregroundStyle(observation.isPlaying ? ResultTone.color("L",scheme):.secondary)
                 if showSource {LiveSourceCaption(observation:observation,lang:lang)}
-                if observation.stale || context.date.timeIntervalSince(observation.checked)>180 || (observation.source=="PitchAPI" && observation.isPlaying && context.date.timeIntervalSince(observation.updated ?? .distantPast)>90) {Text(Words.get("Last check may be stale","Ultimo controllo non recente",lang)).font(.caption2).foregroundStyle(.secondary)}
+                if observation.stale || context.date.timeIntervalSince(observation.checked)>180 || (observation.source=="PitchAPI" && observation.isPlaying && context.date.timeIntervalSince(observation.updated ?? .distantPast)>90) {Text(Words.get("Last check may be stale","Ultimo controllo non recente",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
 
             }
         }
@@ -66,6 +66,6 @@ struct LiveSourceCaption:View {
     let lang:String
     var body:some View {
         Text((observation.source=="PitchAPI" ? "PitchAPI" : Words.get("Delayed · Football-Data.org","Differita · Football-Data.org",lang))+" · "+observation.checked.formatted(date:.omitted,time:.shortened))
-            .font(.caption2).foregroundStyle(.secondary)
+            .font(AppFont.font(.caption2)).foregroundStyle(.secondary)
     }
 }
