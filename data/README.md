@@ -21,3 +21,7 @@ Serie A kickoff times converted from UTC to Europe/Rome. TBD denotes unavailable
 ## Player and match details
 
 Individual Como official profiles supply age, nationality and selected Serie A 2026/27 figures. Retrieved December 5, 2026; cached source ages vary and exact update dates are not known. These are not up-to-date matchday totals. Null values mean unavailable; no inferred zeros. Omit suspect keeper clean-sheet counts. Match report fields are transcribed factual lineups, goals and attendance from official club reports; only matches with available details display them. URLs are stored with each record.
+
+## News content
+
+Native reader shows original 1907 Live summaries of club facts with publisher attribution, original match graphics using existing crest references, and a link to the publisher displayed in SFSafariViewController. Do not copy full publisher articles or photographs without permission. RSS is a future source: confirm feed endpoint, usage terms, and syndication rights before activation. Optional article metadata allows future author attribution and publisher integrations.
