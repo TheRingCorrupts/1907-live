@@ -183,6 +183,177 @@ extension Snapshot {
         return true
     }
 }
+
+private enum WorkerFootball {
+    static let base = URL(string: "https://1907-live-api.ekowasamoa.workers.dev")!
+    struct Team: Decodable {
+        let id: Int
+        let name: String
+        let shortName: String?
+    }
+    struct Season: Decodable { let startDate: String }
+    struct Row: Decodable {
+        let position: Int
+        let team: Team
+        let points: Int
+        let playedGames: Int
+        let won: Int
+        let draw: Int
+        let lost: Int
+        let goalDifference: Int
+    }
+    struct Table: Decodable { let type: String; let table: [Row] }
+    struct Tables: Decodable { let season: Season; let standings: [Table] }
+    struct Goals: Decodable { let home: Int?; let away: Int? }
+    struct Score: Decodable { let fullTime: Goals }
+    struct Fixture: Decodable {
+        let id: Int
+        let season: Season
+        let utcDate: String
+        let status: String
+        let stage: String?
+        let homeTeam: Team
+        let awayTeam: Team
+        let matchday: Int?
+        let venue: String?
+        let score: Score
+    }
+    struct Fixtures: Decodable { let matches: [Fixture] }
+    struct Competition {
+        let rows: [LeagueRow]
+        let matches: [Match]
+    }
+    static func require(_ condition: Bool) throws {
+        if !condition { throw URLError(.cannotParseResponse) }
+    }
+    static func fetch<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
+        let url = base.appendingPathComponent(path)
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        let (bytes, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+              http.url?.scheme == "https", http.url?.host == base.host,
+              bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
+        return try JSONDecoder().decode(type, from: bytes)
+    }
+    static func label(_ team: Team, known: Set<String>) -> String {
+        let names = [team.shortName, Optional(team.name)].compactMap { $0 }
+        let aliases = ["internazionale":"Inter", "inter milano":"Inter", "inter milan":"Inter",
+                       "ac milan":"Milan", "as roma":"Roma", "ssc napoli":"Napoli",
+                       "paris sg":"Paris Saint-Germain", "psg":"Paris Saint-Germain",
+                       "bayern munchen":"Bayern Munich", "bayern münchen":"Bayern Munich",
+                       "leipzig":"RB Leipzig", "aek":"AEK Athens", "lens":"Lens",
+                       "betis":"Real Betis", "sporting":"Sporting CP", "man city":"Manchester City",
+                       "man united":"Manchester United", "man utd":"Manchester United"]
+        for name in names {
+            if name.lowercased().split(whereSeparator: { !$0.isLetter }).contains("como") { return "Como" }
+            if let alias = aliases[name.lowercased()] { return alias }
+            if let old = known.first(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) { return old }
+        }
+        return names.first ?? team.name
+    }
+    static func competition(_ route: String, name: String, size: Int, expectedMatches: Int,
+                            year: String, old: Snapshot) async throws -> Competition {
+        let standings = try await fetch(route + "/standings", as: Tables.self)
+        let fixtures = try await fetch(route + "/matches", as: Fixtures.self)
+        try require(standings.season.startDate.hasPrefix(year + "-"))
+        let totals = standings.standings.filter { $0.type == "TOTAL" && $0.table.count == size }
+        try require(totals.count == 1)
+        let table = totals[0].table
+        let known = Set(old.teamCrests?.keys.map { $0 } ?? [])
+            .union((old.leagueTable ?? []).map { $0.team })
+            .union((old.championsTable ?? []).map { $0.team })
+        var labels: [Int: String] = [:]
+        var rows: [LeagueRow] = []
+        for r in table {
+            try require(labels[r.team.id] == nil)
+            let team = label(r.team, known: known)
+            labels[r.team.id] = team
+            try require(r.playedGames >= 0 && r.won >= 0 && r.draw >= 0 && r.lost >= 0 &&
+                        r.playedGames == r.won + r.draw + r.lost)
+            rows.append(LeagueRow(position: r.position, team: team, points: r.points,
+                                  played: r.playedGames, won: r.won, drawn: r.draw,
+                                  lost: r.lost, goalDifference: r.goalDifference))
+        }
+        try require(Set(labels.values).count == size && Set(rows.map { $0.position }) == Set(1...size))
+        let comoIDs = labels.filter { $0.value == "Como" }.map { $0.key }
+        try require(comoIDs.count == 1)
+        let como = comoIDs[0]
+        let iso = ISO8601DateFormatter()
+        let dateFormat = DateFormatter()
+        dateFormat.locale = Locale(identifier: "en_US_POSIX")
+        dateFormat.timeZone = TimeZone(identifier: "Europe/Rome")
+        dateFormat.dateFormat = "yyyy-MM-dd"
+        let timeFormat = DateFormatter()
+        timeFormat.locale = Locale(identifier: "en_US_POSIX")
+        timeFormat.timeZone = TimeZone(identifier: "Europe/Rome")
+        timeFormat.dateFormat = "HH:mm"
+        let oldMatches = old.matches.filter { $0.competition == name }
+        var matches: [Match] = []
+        for fixture in fixtures.matches {
+            try require(fixture.season.startDate.hasPrefix(year + "-"))
+            let h = fixture.homeTeam.id, a = fixture.awayTeam.id
+            if h != como && a != como { continue }
+            if route == "champions-league" {
+                try require(fixture.stage == "LEAGUE_STAGE" || fixture.stage == "GROUP_STAGE")
+            }
+            guard let home = labels[h], let away = labels[a], let date = iso.date(from: fixture.utcDate),
+                  ["SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED"].contains(fixture.status)
+            else { throw URLError(.cannotParseResponse) }
+            let localDay = dateFormat.string(from: date)
+            let finished = fixture.status == "FINISHED"
+            let hs = finished ? fixture.score.fullTime.home : nil
+            let ascore = finished ? fixture.score.fullTime.away : nil
+            if finished { try require(hs != nil && ascore != nil && (hs ?? -1) >= 0 && (ascore ?? -1) >= 0) }
+            let previous = oldMatches.first { $0.providerMatchID == fixture.id } ??
+                oldMatches.first { $0.home == home && $0.away == away && $0.matchday == fixture.matchday }
+            let same = finished && previous?.home == home && previous?.away == away &&
+                previous?.date == localDay && previous?.homeScore == hs && previous?.awayScore == ascore
+            matches.append(Match(id: "fd-" + String(fixture.id), date: localDay,
+                                 time: fixture.status == "SCHEDULED" ? "TBD" : timeFormat.string(from: date),
+                                 competition: name, home: home, away: away, homeScore: hs, awayScore: ascore,
+                                 venue: fixture.venue ?? "", matchday: fixture.matchday,
+                                 details: same ? previous?.details : nil, status: fixture.status,
+                                 providerMatchID: fixture.id))
+        }
+        try require(matches.count == expectedMatches && Set(matches.map { $0.id }).count == expectedMatches)
+        return Competition(rows: rows.sorted { $0.position < $1.position }, matches: matches)
+    }
+    static func refreshed(_ old: Snapshot) async throws -> Snapshot {
+        guard let year = old.season.split(separator: "/").first else { throw URLError(.cannotParseResponse) }
+        let league = try await competition("serie-a", name: "Serie A", size: 20, expectedMatches: 38, year: String(year), old: old)
+        let europe = try await competition("champions-league", name: "UEFA Champions League", size: 36, expectedMatches: 8, year: String(year), old: old)
+        guard let como = league.rows.first(where: { $0.team == "Como" }) else { throw URLError(.cannotParseResponse) }
+        let completed = league.matches.filter { $0.score != nil }
+        try require(completed.count == como.played &&
+                    completed.filter { $0.result == "W" }.count == como.won &&
+                    completed.filter { $0.result == "D" }.count == como.drawn &&
+                    completed.filter { $0.result == "L" }.count == como.lost)
+        let remaining = old.matches.filter { $0.competition != "Serie A" && $0.competition != "UEFA Champions League" }
+        let matches = (remaining + league.matches + europe.matches).sorted {
+            if $0.date == $1.date { return $0.id < $1.id }
+            return $0.date < $1.date
+        }
+        let dayFormat = DateFormatter()
+        dayFormat.locale = Locale(identifier: "en_US_POSIX")
+        dayFormat.timeZone = TimeZone(identifier: "Europe/Rome")
+        dayFormat.dateFormat = "yyyy-MM-dd"
+        let now = Date()
+        let day = dayFormat.string(from: now)
+        let next = Snapshot(schema: old.schema, revision: old.revision, asOf: day, season: old.season,
+                            matches: matches, news: old.news,
+                            standing: Standing(position: como.position, played: como.played, points: como.points,
+                                               won: como.won, drawn: como.drawn, lost: como.lost),
+                            players: old.players, sources: old.sources, teamCrests: old.teamCrests,
+                            competitionLogos: old.competitionLogos, imageSource: old.imageSource,
+                            leagueTable: league.rows, championsTable: europe.rows, championsTableAsOf: day,
+                            dataStatus: DataStatus(mode: "provider", provider: "Football-Data.org",
+                                                   footballUpdatedAt: nil, playerStatsStatus: "unverified",
+                                                   newsStatus: old.dataStatus?.newsStatus ?? "editorial"))
+        try require(next.isStructurallyValid)
+        return next
+    }
+}
+
 @MainActor
 final class FootballStore: ObservableObject {
     @Published private(set) var data: Snapshot?
@@ -207,13 +378,25 @@ final class FootballStore: ObservableObject {
         failed = false
         defer { loading = false }
         do {
-            var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
-            components.queryItems = [URLQueryItem(name: "revision", value: "7")]
-            let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-            let (bytes, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
-            let next = try JSONDecoder().decode(Snapshot.self, from: bytes)
-            guard next.schema == 1, next.asOf >= (data?.asOf ?? ""), (next.revision ?? 0) >= (data?.revision ?? 0), next.isStructurallyValid else { throw URLError(.cannotParseResponse) }
+            // The editorial snapshot supplies news, squad and cup data; a temporary
+            // GitHub failure must not prevent a refresh from the football Worker.
+            var baseline = data
+            do {
+                var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
+                components.queryItems = [URLQueryItem(name: "revision", value: "7")]
+                let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+                let (bytes, response) = try await URLSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                      http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
+                let editorial = try JSONDecoder().decode(Snapshot.self, from: bytes)
+                if editorial.schema == 1, (editorial.revision ?? 0) >= (baseline?.revision ?? 0),
+                   editorial.isStructurallyValid { baseline = editorial }
+            } catch {
+                // Keep the last accepted snapshot as a baseline.
+            }
+            guard let baseline else { throw URLError(.cannotParseResponse) }
+            let next = try await WorkerFootball.refreshed(baseline)
+            let bytes = try JSONEncoder().encode(next)
             data = next
             lastSuccessfulRefresh = Date()
             UserDefaults.standard.set(bytes, forKey: cacheKey)
