@@ -42,6 +42,7 @@ struct Player: Codable, Identifiable {
     let number: Int
     let name: String
     let position: String
+    let photoURL: URL?
     var id: Int { number }
 }
 struct Standing: Codable {
@@ -61,6 +62,9 @@ struct Snapshot: Codable {
     let standing: Standing
     let players: [Player]
     let sources: [String: URL]
+    let teamCrests: [String: URL]?
+    let competitionLogos: [String: URL]?
+    let imageSource: URL?
 }
 
 @MainActor
@@ -75,7 +79,7 @@ final class FootballStore: ObservableObject {
         let decoder = JSONDecoder()
         let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
-        if let cached, cached.schema == 1, cached.asOf >= (bundled?.asOf ?? "") { data = cached }
+        if let cached, cached.schema == 1, cached.asOf > (bundled?.asOf ?? "") { data = cached }
         else { data = bundled }
     }
     func refresh(force: Bool = false) async {
@@ -216,18 +220,136 @@ struct SectionHeading: View {
     }
 }
 
+// Media requests use the provider's public HTTPS CDN; no API key in the app.
+private enum MediaCache {
+    static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 48 * 1024 * 1024, diskPath: "1907-media")
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        config.timeoutIntervalForRequest = 15
+        return URLSession(configuration: config)
+    }()
+}
+struct CachedMedia<Placeholder: View>: View {
+    let url: URL?
+    @ViewBuilder let placeholder: Placeholder
+    @State private var bitmap: UIImage?
+    var body: some View {
+        Group {
+            if let bitmap { Image(uiImage: bitmap).resizable().scaledToFit() }
+            else { placeholder }
+        }
+        .task(id: url) {
+            bitmap = nil
+            guard let url, url.scheme == "https", url.host == "media.api-sports.io" else { return }
+            let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 15)
+            do {
+                let (data, response) = try await MediaCache.session.data(for: request)
+                guard !Task.isCancelled,
+                      let http = response as? HTTPURLResponse,
+                      (200..<300).contains(http.statusCode),
+                      http.url?.host == "media.api-sports.io",
+                      data.count < 4_000_000,
+                      let image = UIImage(data: data) else { return }
+                if let cache = MediaCache.session.configuration.urlCache {
+                    cache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
+                }
+                bitmap = image
+            } catch { }
+        }
+        .accessibilityHidden(true)
+    }
+}
+struct Crest: View {
+    @EnvironmentObject private var store: FootballStore
+    let team: String
+    var size: CGFloat = 40
+    var body: some View {
+        CachedMedia(url: store.data?.teamCrests?[team]) {
+            Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
+                .font(.system(size: size * 0.26, weight: .heavy, design: .rounded))
+                .foregroundStyle(blue)
+        }
+        .padding(size * 0.10)
+        .frame(width: size, height: size)
+        .background(.white, in: RoundedRectangle(cornerRadius: size * 0.18))
+    }
+}
+struct CompetitionMark: View {
+    @EnvironmentObject private var store: FootballStore
+    let competition: String
+    var body: some View {
+        CachedMedia(url: store.data?.competitionLogos?[competition]) {
+            Image(systemName: "trophy").font(.caption2).foregroundStyle(blue)
+        }.padding(3).frame(width: 23, height: 23)
+            .background(.white, in: RoundedRectangle(cornerRadius: 5))
+    }
+}
 struct TeamMark: View {
     let team: String
     var body: some View {
         VStack(spacing: 7) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 13).fill(team == "Como" ? Color.white : Color.white.opacity(0.14))
-                Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
-                    .font(.system(size: team == "Como" ? 17 : 18, weight: .black, design: .rounded))
-                    .foregroundStyle(team == "Como" ? blue : Color.white)
-            }.frame(width: 57, height: 57)
+            Crest(team: team, size: 64)
             Text(team).font(.subheadline.weight(.semibold)).lineLimit(1)
         }.frame(maxWidth: .infinity)
+    }
+}
+struct PlayerPortrait: View {
+    let player: Player
+    var size: CGFloat = 52
+    var body: some View {
+        CachedMedia(url: player.photoURL) {
+            Image(systemName: "person.crop.circle.fill")
+                .resizable().scaledToFit().padding(size * 0.17)
+                .foregroundStyle(blue.opacity(0.65))
+        }.frame(width: size, height: size)
+            .background(Color(red: 0.87, green: 0.92, blue: 0.98), in: RoundedRectangle(cornerRadius: size * 0.18))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.18))
+    }
+}
+struct PlayerDetail: View {
+    let player: Player
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        Page {
+            VStack(spacing: 12) {
+                HStack {
+                    Text("#\(player.number)").font(.system(size: 48, weight: .black, design: .rounded))
+                    Spacer()
+                    PlayerPortrait(player: player, size: 144)
+                }
+                HStack {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(player.name).font(.title2.bold())
+                        Text(position).font(.subheadline).foregroundStyle(pale)
+                    }
+                    Spacer()
+                    Crest(team: "Como", size: 46)
+                }
+            }.padding(20).foregroundStyle(.white)
+                .background(LinearGradient(colors: [blue, navy], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+            Surface {
+                VStack(alignment: .leading, spacing: 12) {
+                    LabeledContent(Words.get("Club", "Club", lang), value: "Como 1907")
+                    Divider()
+                    LabeledContent(Words.get("Shirt number", "Numero di maglia", lang), value: String(player.number))
+                    Divider()
+                    LabeledContent(Words.get("Position", "Ruolo", lang), value: position)
+                }
+            }
+            SnapshotNote()
+            Text(Words.get("Player statistics are not yet integrated.", "Statistiche del giocatore non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
+            Link(Words.get("Official squad", "Rosa ufficiale", lang), destination: Official.squad(lang)).font(.subheadline)
+        }.navigationTitle(player.name)
+    }
+    private var position: String {
+        switch player.position {
+        case "Goalkeepers": return Words.get("Goalkeeper", "Portiere", lang)
+        case "Defenders": return Words.get("Defender", "Difensore", lang)
+        case "Midfielders": return Words.get("Midfielder", "Centrocampista", lang)
+        case "Forwards": return Words.get("Forward", "Attaccante", lang)
+        default: return player.position
+        }
     }
 }
 struct MatchCard: View {
@@ -235,7 +357,10 @@ struct MatchCard: View {
     @AppStorage("language") private var lang = "en"
     var body: some View {
         VStack(spacing: 13) {
-            Text(match.competition.uppercased()).font(.caption2.weight(.bold)).tracking(1.3).foregroundStyle(pale)
+            HStack(spacing: 7) {
+                CompetitionMark(competition: match.competition)
+                Text(match.competition.uppercased()).font(.caption2.weight(.bold)).tracking(1.3).foregroundStyle(pale)
+            }
             HStack(alignment: .center, spacing: 8) {
                 TeamMark(team: match.home)
                 VStack(spacing: 4) {
@@ -266,7 +391,13 @@ struct MatchRow: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 5) {
                     Text(match.competition).font(.caption2).foregroundStyle(.secondary)
-                    Text(match.home + " – " + match.away).font(.subheadline.weight(.semibold))
+                    HStack(spacing: 5) {
+                        Crest(team: match.home, size: 25)
+                        Text(match.home).font(.subheadline.weight(.semibold))
+                        Text("–").foregroundStyle(.secondary)
+                        Crest(team: match.away, size: 25)
+                        Text(match.away).font(.subheadline.weight(.semibold))
+                    }
                 }
                 Spacer()
                 if let score = match.score { Text(score).font(.headline).monospacedDigit() }
@@ -368,6 +499,7 @@ struct MatchesView: View {
                             Text("Serie A · " + data.season).font(.headline)
                             HStack {
                                 Text("#\(data.standing.position)").font(.largeTitle.bold())
+                                Crest(team: "Como", size: 37)
                                 Text("Como 1907").font(.title3.bold())
                                 Spacer()
                                 Text("\(data.standing.points) " + Words.get("pts", "pt", lang)).font(.title3.bold())
@@ -428,13 +560,17 @@ struct SquadView: View {
                     Surface {
                         VStack(spacing: 10) {
                             ForEach(players) { player in
-                                HStack(spacing: 12) {
-                                    Text("\(player.number)").font(.system(.title3, design: .rounded).bold()).monospacedDigit()
-                                        .foregroundStyle(.white).frame(width: 46, height: 46)
-                                        .background(blue, in: RoundedRectangle(cornerRadius: 10))
-                                    Text(player.name).font(.subheadline.weight(.semibold))
-                                    Spacer()
-                                }
+                                NavigationLink {
+                                    PlayerDetail(player: player)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        PlayerPortrait(player: player)
+                                        Text("\(player.number)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(.secondary).frame(width: 25)
+                                        Text(player.name).font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                                    }.foregroundStyle(.primary)
+                                }.buttonStyle(.plain)
                                 if player.id != players.last?.id { Divider() }
                             }
                         }
@@ -474,9 +610,10 @@ struct MoreView: View {
                 SnapshotNote()
             }
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.0-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.1-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
+                link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }
         }.navigationTitle(Words.get("More", "Altro", lang))
