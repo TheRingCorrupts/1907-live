@@ -54,3 +54,12 @@ test("approved source yields real normalized articles; disabled sources are not 
  const body=await response.json();
  assert.equal(body.status,"ok");assert.deepEqual(body.activeSources,["Example"]);assert.equal(body.articles.length,1);assert.equal(calls.length,2);
 });
+
+test("headline-only sources retain author credit but omit images",()=>{
+ const now=Date.parse("2026-12-05T10:00:00Z");
+ const xml='<rss><channel><item><title>Como Primavera</title><link>https://example.com/article</link><pubDate>Sat, 05 Dec 2026 09:00:00 GMT</pubDate><dc:creator>Example Reporter</dc:creator><media:thumbnail url="https://images.example.com/photo.jpg"/></item></channel></rss>';
+ const [article]=normalize(xml,{...source,serverImages:false},now);
+ assert.equal(article.author,"Example Reporter");
+ assert.equal(article.credit,"RSS · Example Reporter");
+ assert.equal(article.imageURL,undefined);
+});
