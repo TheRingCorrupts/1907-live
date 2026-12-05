@@ -36,6 +36,7 @@ struct ComoNewsSource: Identifiable, Codable {
     var imageHosts: [String]? = nil
     var forcedCategory: String? = nil
     var serverEnabled: Bool? = nil
+    var previewMetadata: Bool? = nil
     init(_ name: String, _ website: String, _ feed: String? = nil, dedicated: Bool = false, language: String = "it") {
         self.name = name
         self.website = URL(string: website)!
@@ -102,6 +103,8 @@ private final class RSSReader: NSObject, XMLParserDelegate {
         case "pubdate", "published", "dc:date": item?.published = text
         case "updated": if item?.published.isEmpty == true { item?.published = text }
         case "category": item?.category += " " + text
+        case "description", "content:encoded", "summary":
+            if item?.image.isEmpty == true, let image = PreviewMarkup.rssImage(text) { item?.image = image }
         default: break
         }
         field = ""; buffer = ""
@@ -114,6 +117,9 @@ enum NewsRules {
         // FC Como Women is a different club. Ambiguous women's reports are kept out
         // unless the headline or category identifies Como 1907.
         if text.contains("como women") && !text.contains("como 1907") && !text.contains("1907 women") { return false }
+        if text.hasPrefix("la rassegna") || text.hasPrefix("rassegna stampa") {
+            return text.contains("como") && (text.contains("larian") || text.contains("como 1907") || title.lowercased().contains("como"))
+        }
         if dedicated { return true }
         if text.contains("como 1907") || text.contains("sinigaglia") || text.contains("fabregas") || text.contains("larian") || text.contains("nico paz") || text.contains("calcio como") { return true }
         // Avoid mistaking every item about the city or lake for club news.
@@ -295,6 +301,12 @@ final class ComoNewsStore: ObservableObject {
             backendActive = true
             return Set(payload.activeSources).intersection(allowed)
         } catch { return [] }
+    }
+    func previewHosts(for article: Article) -> [String] {
+        let sources = directory.filter { source in
+            source.previewMetadata == true && NewsRules.allowed(article.url,source:source)
+        }
+        return Array(Set(sources.flatMap { $0.imageHosts ?? [] })).sorted()
     }
     private func refreshEditorial() async {
         guard let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json") else { return }

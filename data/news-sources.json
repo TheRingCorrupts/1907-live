@@ -5,26 +5,28 @@
     {
       "name": "Como 1907",
       "website": "https://www.comofootball.com/en/latest-news/",
-      "feed": "https://www.comofootball.com/en/feed/",
+      "feed": null,
       "dedicated": true,
       "language": "en",
       "imageHosts": [
         "www.comofootball.com",
         "comofootball.com"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Como 1907 (IT)",
       "website": "https://www.comofootball.com/ultime-notizie/",
-      "feed": "https://www.comofootball.com/feed/",
+      "feed": null,
       "dedicated": true,
       "language": "it",
       "imageHosts": [
         "www.comofootball.com",
         "comofootball.com"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Tutto Calcio Como",
@@ -36,7 +38,8 @@
         "www.tuttocalciocomo.it",
         "tuttocalciocomo.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "TUTTOmercatoWEB",
@@ -48,12 +51,13 @@
         "www.tuttomercatoweb.com",
         "tuttomercatoweb.com"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "La Provincia di Como",
       "website": "https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/",
-      "feed": "https://www.laprovinciadicomo.it/feed/",
+      "feed": null,
       "dedicated": false,
       "language": "it",
       "imageHosts": [
@@ -65,14 +69,15 @@
     {
       "name": "Espansione TV",
       "website": "https://www.espansionetv.it/",
-      "feed": "https://www.espansionetv.it/feed/",
+      "feed": null,
       "dedicated": false,
       "language": "it",
       "imageHosts": [
         "www.espansionetv.it",
         "espansionetv.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Sky Sport",
@@ -107,7 +112,8 @@
         "www.calciocomo.it",
         "calciocomo.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Calcio Como · Transfers",
@@ -120,7 +126,8 @@
         "calciocomo.it"
       ],
       "serverEnabled": false,
-      "forcedCategory": "Transfers"
+      "forcedCategory": "Transfers",
+      "previewMetadata": true
     },
     {
       "name": "Tutto Calcio Como · Transfers",
@@ -133,7 +140,8 @@
         "tuttocalciocomo.it"
       ],
       "serverEnabled": false,
-      "forcedCategory": "Transfers"
+      "forcedCategory": "Transfers",
+      "previewMetadata": true
     },
     {
       "name": "Calcio Como · Academy",
@@ -145,7 +153,8 @@
         "www.calciocomo.it",
         "calciocomo.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Tutto Calcio Como · Academy",
@@ -157,7 +166,8 @@
         "www.tuttocalciocomo.it",
         "tuttocalciocomo.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Tutto Calcio Como · Women",
@@ -169,7 +179,8 @@
         "www.tuttocalciocomo.it",
         "tuttocalciocomo.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": true
     },
     {
       "name": "Official tickets",

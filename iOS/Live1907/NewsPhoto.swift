@@ -8,6 +8,9 @@ private actor NewsPhotoCache {
         let c = NSCache<NSURL, UIImage>(); c.totalCostLimit = 24 * 1024 * 1024; return c
     }()
     private var inFlight: [URL:Task<UIImage?,Never>] = [:]
+    private var previews: [URL:URL] = [:]
+    private var attempts: [URL:Date] = [:]
+    private var previewTasks: [URL:Task<URL?,Never>] = [:]
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.urlCache = URLCache(memoryCapacity: 8 * 1024 * 1024, diskCapacity: 0)
@@ -16,6 +19,45 @@ private actor NewsPhotoCache {
         c.timeoutIntervalForRequest = 10
         return URLSession(configuration:c,delegate:SameHostRedirect(),delegateQueue:nil)
     }()
+    func preview(_ article: URL, hosts: [String]) async -> URL? {
+        guard article.scheme == "https", article.user == nil, article.password == nil, article.port == nil,
+              !hosts.isEmpty else { return nil }
+        if let cached = previews[article], let host = cached.host, hosts.contains(host) { return cached }
+        if let active = previewTasks[article] { return await active.value }
+        if let last = attempts[article], Date().timeIntervalSince(last) < 900 { return nil }
+        attempts[article] = Date()
+        if attempts.count > 500 {
+            attempts = attempts.filter { Date().timeIntervalSince($0.value) < 3600 }
+            if attempts.count > 500 { attempts.removeAll(keepingCapacity:true) }
+        }
+        let task = Task<URL?,Never> {
+            do {
+                var request = URLRequest(url:article,cachePolicy:.useProtocolCachePolicy,timeoutInterval:8)
+                request.setValue("text/html",forHTTPHeaderField:"Accept")
+                let (stream,response) = try await session.bytes(for:request)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                      let final = http.url, final.scheme == "https",
+                      http.mimeType?.lowercased() == "text/html" else { return nil }
+                // Read a bounded prefix, normally sufficient for head metadata.
+                var data = Data()
+                for try await byte in stream {
+                    if data.count >= 256_000 { break }
+                    data.append(byte)
+                    if data.count % 4096 == 0,
+                       String(decoding:data.suffix(8192),as:UTF8.self).range(of:"</head>",options:.caseInsensitive) != nil { break }
+                }
+                return PreviewMarkup.image(String(decoding:data,as:UTF8.self),base:final,allowedHosts:hosts)
+            } catch { return nil }
+        }
+        previewTasks[article] = task
+        let result = await task.value
+        previewTasks[article] = nil
+        if let result {
+            if previews.count >= 500 { previews.removeAll(keepingCapacity:true) }
+            previews[article] = result
+        }
+        return result
+    }
     func image(_ url: URL) async -> UIImage? {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil else { return nil }
         if let cached = memory.object(forKey:url as NSURL) { return cached }
@@ -25,7 +67,7 @@ private actor NewsPhotoCache {
                 let request = URLRequest(url:url,cachePolicy:.useProtocolCachePolicy,timeoutInterval:10)
                 let (stream,response) = try await session.bytes(for:request)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                      http.url?.host == url.host, http.mimeType?.hasPrefix("image/") == true,
+                      http.url?.scheme == "https", http.mimeType?.hasPrefix("image/") == true,
                       response.expectedContentLength <= 4_000_000 else { return nil }
                 var bytes = Data()
                 for try await byte in stream {
@@ -51,23 +93,38 @@ private actor NewsPhotoCache {
 private final class SameHostRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(request.url?.scheme == "https" && request.url?.host == task.originalRequest?.url?.host ? request : nil)
+        func normalized(_ url: URL?) -> String? {
+            guard let host = url?.host?.lowercased() else { return nil }
+            return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        }
+        let same = normalized(request.url) != nil && normalized(request.url) == normalized(task.originalRequest?.url)
+        completionHandler(request.url?.scheme == "https" && request.url?.port == nil && request.url?.user == nil && request.url?.password == nil && same ? request : nil)
     }
 }
 struct NewsPhoto: View {
-    let url: URL
+    let url: URL?
+    let articleURL: URL
+    let allowedHosts: [String]
     @State private var bitmap: UIImage?
-    @State private var loadedURL: URL?
+    @State private var loadedKey: String?
+    private var key: String { (url?.absoluteString ?? articleURL.absoluteString) + "|" + allowedHosts.joined(separator:",") }
     var body: some View {
         GeometryReader { geo in
-            if let bitmap, loadedURL == url {
+            if let bitmap, loadedKey == key {
                 Image(uiImage:bitmap).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped()
             }
-        }.task(id:url) {
-            let result = await NewsPhotoCache.shared.image(url)
+        }.task(id:key) {
+            let current = key
+            var result: UIImage?
+            if let url { result = await NewsPhotoCache.shared.image(url) }
+            if result == nil, !Task.isCancelled,
+               let preview = await NewsPhotoCache.shared.preview(articleURL,hosts:allowedHosts) {
+                result = await NewsPhotoCache.shared.image(preview)
+            }
             guard !Task.isCancelled else { return }
-            loadedURL = url
+            loadedKey = current
             bitmap = result
         }
+        .allowsHitTesting(false)
     }
 }

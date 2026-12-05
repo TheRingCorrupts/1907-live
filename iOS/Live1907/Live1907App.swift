@@ -1184,6 +1184,7 @@ struct LeagueTableView: View {
 }
 // Original editorial graphics, not third-party article photography.
 struct NewsThumbnail: View {
+    @EnvironmentObject private var newsStore: ComoNewsStore
     let article: Article
     var hero = false
     var body: some View {
@@ -1200,9 +1201,8 @@ struct NewsThumbnail: View {
                 VStack { Spacer(); HStack { Text("1907 LIVE").font(.caption2.weight(.heavy)).tracking(2); Spacer(); Image(systemName: article.category == "Tickets" ? "ticket" : "newspaper") }.foregroundStyle(pale).padding(14) }
             }
         }.overlay {
-            if let imageURL = article.imageURL {
-                NewsPhoto(url:imageURL)
-            }
+            NewsPhoto(url: article.imageURL, articleURL: article.url,
+                      allowedHosts: newsStore.previewHosts(for: article))
         }.frame(width: hero ? nil : 96, height: hero ? 210 : 72)
             .frame(maxWidth: hero ? .infinity : nil)
             .clipShape(RoundedRectangle(cornerRadius: hero ? 16 : 10))
@@ -1252,8 +1252,8 @@ struct NewsReader: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
                     NewsThumbnail(article: article, hero: true)
-                    if article.imageURL != nil, let credit = article.imageCredit {
-                        Text(Words.get("Image source: ", "Fonte immagine: ", lang) + credit).font(.caption2).foregroundStyle(.secondary)
+                    if let credit = article.imageCredit ?? article.publisher {
+                        Text(Words.get("Article and any preview image: ", "Articolo ed eventuale immagine: ", lang) + credit).font(.caption2).foregroundStyle(.secondary)
                     }
                     Text(title).font(.title.bold()).foregroundStyle(.primary)
                     HStack(spacing: 8) {
@@ -1434,6 +1434,18 @@ struct NewsView: View {
              (article.publisher ?? "").localizedCaseInsensitiveContains(query))
         }
         Page(refreshAction: { await newsStore.refresh(force: true) }) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(Words.get("Search news", "Cerca notizie", lang), text: $query)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Words.get("Clear search", "Cancella ricerca", lang))
+                }
+            }.padding(12)
+                .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
             Surface {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -1504,7 +1516,7 @@ struct NewsView: View {
                     }
                 }
             }
-        }.navigationTitle("News").searchable(text: $query, prompt: Words.get("Search news", "Cerca notizie", lang))
+        }.navigationTitle("News").scrollDismissesKeyboard(.interactively)
             .task { await newsStore.refresh() }
             .onChange(of: publishers) { _, values in if publisher != "All" && !values.contains(publisher) { publisher = "All" } }
     }
