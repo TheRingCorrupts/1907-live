@@ -8,25 +8,25 @@
       "developerName": "1907 Live",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse official-source match snapshots, news links and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.2-alpha.1-build-3/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.3-alpha.1-build-4/AppIcon.png",
       "tintColor": "0B3D91",
-      "version": "0.1.2",
-      "versionDate": "2026-12-05T07:27:58.800034+00:00",
-      "versionDescription": "0.1.2-alpha.1",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.2-alpha.1-build-3/1907-Live.ipa",
-      "size": 242809,
+      "version": "0.1.3",
+      "versionDate": "2026-12-05T07:38:10.020427+00:00",
+      "versionDescription": "0.1.3-alpha.1",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.3-alpha.1-build-4/1907-Live.ipa",
+      "size": 286435,
       "versions": [
         {
-          "version": "0.1.2",
-          "date": "2026-12-05T07:27:58.800034+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.2-alpha.1-build-3/1907-Live.ipa",
-          "size": 242809,
+          "version": "0.1.3",
+          "date": "2026-12-05T07:38:10.020427+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.3-alpha.1-build-4/1907-Live.ipa",
+          "size": 286435,
           "minOSVersion": "17.0",
-          "localizedDescription": "0.1.2-alpha.1"
+          "localizedDescription": "0.1.3-alpha.1"
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.2-alpha.1-build-3/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.1.3-alpha.1-build-4/AppIcon.png"
 }
