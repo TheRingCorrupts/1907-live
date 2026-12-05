@@ -36,7 +36,8 @@
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
-        "tuttocalciocomo.it"
+        "tuttocalciocomo.it",
+        "net-storage-auto.tcccdn.com"
       ],
       "serverEnabled": false,
       "previewMetadata": true
@@ -51,8 +52,9 @@
         "www.tuttomercatoweb.com",
         "tuttomercatoweb.com"
       ],
-      "serverEnabled": false,
-      "previewMetadata": true
+      "serverEnabled": true,
+      "previewMetadata": true,
+      "serverImages": false
     },
     {
       "name": "La Provincia di Como",
@@ -137,7 +139,8 @@
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
-        "tuttocalciocomo.it"
+        "tuttocalciocomo.it",
+        "net-storage-auto.tcccdn.com"
       ],
       "serverEnabled": false,
       "forcedCategory": "Transfers",
@@ -165,7 +168,8 @@
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
-        "tuttocalciocomo.it"
+        "tuttocalciocomo.it",
+        "net-storage-auto.tcccdn.com"
       ],
       "serverEnabled": false,
       "previewMetadata": true,
@@ -180,7 +184,8 @@
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
-        "tuttocalciocomo.it"
+        "tuttocalciocomo.it",
+        "net-storage-auto.tcccdn.com"
       ],
       "serverEnabled": false,
       "previewMetadata": true,
@@ -245,5 +250,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 3
+  "revision": 4
 }
