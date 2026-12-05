@@ -39,3 +39,7 @@ enum PlayerBirthday {
         return InterfaceLanguage.locale(language).localizedString(forRegionCode:code) ?? profile.nationality
     }
 }
+
+extension Player {
+    var ageToday: Int? { PlayerBirthday.age(profile?.birthDate) }
+}

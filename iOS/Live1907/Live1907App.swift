@@ -144,7 +144,6 @@ struct Player: Codable, Identifiable {
     let photoURL: URL?
     let profile: PlayerProfile?
     var id: Int { number }
-    var ageToday: Int? { PlayerBirthday.age(profile?.birthDate) }
 }
 struct Standing: Codable {
     let position: Int
