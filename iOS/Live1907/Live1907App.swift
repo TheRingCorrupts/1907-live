@@ -1191,7 +1191,7 @@ struct MatchRow: View {
                     }
                     Spacer(minLength: 4)
                     if let live {
-                        VStack(alignment:.trailing,spacing:5){Text(live.score ?? "—").font(AppFont.font(AppFont.font(.title2)).monospacedDigit());LiveMatchLabel(observation:live,lang:lang)}
+                        VStack(alignment:.trailing,spacing:5){Text(live.score ?? "—").font(AppFont.font(.title2).monospacedDigit());LiveMatchLabel(observation:live,lang:lang)}
                     } else if let score = match.score {
                         Text(score).font(AppFont.font(.title2,weight:.semibold)).monospacedDigit().foregroundStyle(ResultTone.color(match.result,scheme))
                         if let result = match.result {
@@ -1611,11 +1611,11 @@ struct HomeView: View {
                 VStack(spacing:0) {
                     ForEach(rows.filter{abs($0.position-row.position)<=1}) {item in
                         HStack(spacing:10) {
-                            Text(String(item.position)).font(AppFont.font(AppFont.font(.caption)).monospacedDigit()).frame(width:24).foregroundStyle(FootballZone.domestic(item.position,women:womenMatches)?.color(scheme) ?? .secondary)
+                            Text(String(item.position)).font(AppFont.font(.caption).monospacedDigit()).frame(width:24).foregroundStyle(FootballZone.domestic(item.position,women:womenMatches)?.color(scheme) ?? .secondary)
                             Crest(team:item.team,size:26)
                             Text(Words.team(item.team,lang)).font(AppFont.font(.subheadline,weight:item.team=="Como" ? .semibold : .regular))
                             Spacer()
-                            Text(String(item.points)+" "+Words.get("pts","pt",lang)).font(AppFont.font(AppFont.font(.caption)).monospacedDigit())
+                            Text(String(item.points)+" "+Words.get("pts","pt",lang)).font(AppFont.font(.caption).monospacedDigit())
                         }.padding(.vertical,9).padding(.horizontal,8).background(item.team=="Como" ? Color.accentColor.opacity(0.12) : .clear,in:RoundedRectangle(cornerRadius:5))
                         Divider()
                     }
@@ -1792,22 +1792,7 @@ struct NewsView: View {
                     if newsStore.loading {ProgressView().controlSize(.small)}
                 }.font(AppFont.font(.subheadline,weight:.medium))
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(categories, id: \.self) { category in
-                        Button { filter = category; publisher = "All" } label: {
-                            HStack(spacing:6) {
-                                Image(systemName:NewsSymbols.icon(category)).font(AppFont.font(.caption,weight:.medium)).accessibilityHidden(true)
-                                Text(NewsCategory.label(category,language:lang)).font(AppFont.font(.caption,weight:.semibold))
-                                Text(String(categoryCounts[category] ?? 0)).font(AppFont.font(AppFont.font(.caption2)).monospacedDigit()).foregroundStyle(filter == category ? Color.accentColor : .secondary)
-                            }.padding(.horizontal,12).padding(.vertical,10)
-                                .foregroundStyle(filter == category ? Color.accentColor : .primary)
-                                .background(filter == category ? Heritage.selectedControl(scheme) : Heritage.controlSurface(scheme),in:Capsule())
-                                .fixedSize(horizontal:true,vertical:false)
-                        }.buttonStyle(.plain).accessibilityAddTraits(filter == category ? [.isSelected] : [])
-                    }
-                }
-            }
+            categoryBar(categories:categories,counts:categoryCounts)
             HStack {
                 Label(Words.get("Source", "Fonte", lang),systemImage:"newspaper").font(AppFont.font(.subheadline,weight:.semibold))
                 Spacer()
@@ -1866,6 +1851,25 @@ struct NewsView: View {
         .onChange(of:women){_,_ in filter="All";publisher="All"}
             .onChange(of: publishers) { _, values in if publisher != "All" && !values.contains(publisher) { publisher = "All" } }
     }
+    private func categoryBar(categories:[String],counts:[String:Int])->some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack {
+                ForEach(categories, id: \.self) { category in
+                    Button { filter = category; publisher = "All" } label: {
+                        HStack(spacing:6) {
+                            Image(systemName:NewsSymbols.icon(category)).font(AppFont.font(.caption,weight:.medium)).accessibilityHidden(true)
+                            Text(NewsCategory.label(category,language:lang)).font(AppFont.font(.caption,weight:.semibold))
+                            Text(String(counts[category] ?? 0)).font(AppFont.font(.caption2).monospacedDigit()).foregroundStyle(filter == category ? Color.accentColor : .secondary)
+                        }.padding(.horizontal,12).padding(.vertical,10)
+                            .foregroundStyle(filter == category ? Color.accentColor : .primary)
+                            .background(filter == category ? Heritage.selectedControl(scheme) : Heritage.controlSurface(scheme),in:Capsule())
+                            .fixedSize(horizontal:true,vertical:false)
+                    }.buttonStyle(.plain).accessibilityAddTraits(filter == category ? [.isSelected] : [])
+                }
+            }
+        }
+    }
+
 }
 
 struct SquadView: View {
