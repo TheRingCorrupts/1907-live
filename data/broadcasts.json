@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "revision": 1,
+  "revision": 2,
   "matches": [
     {
       "date": "2026-12-05",
       "home": "Monza",
       "away": "Como",
       "competition": "Serie A",
-      "source": "https://comofootball.com/en/match-preview-monza-como-1907/",
+      "source": "https://comofootball.com/match-preview-monza-como-1907/",
       "listings": [
         {
           "countries": [
@@ -19,11 +19,18 @@
         },
         {
           "countries": [
-            "GB"
+            "AL",
+            "BA",
+            "HR",
+            "ME",
+            "MK",
+            "RS",
+            "SI"
           ],
           "services": [
-            "DAZN"
-          ]
+            "Arena Sport"
+          ],
+          "region": "Balkans"
         },
         {
           "countries": [
@@ -35,10 +42,10 @@
         },
         {
           "countries": [
-            "KR"
+            "GB"
           ],
           "services": [
-            "SPOTV"
+            "DAZN"
           ]
         },
         {
@@ -62,25 +69,18 @@
             "UY",
             "VE"
           ],
-          "region": "Latin America",
           "services": [
             "ESPN",
             "Disney+"
-          ]
+          ],
+          "region": "Latin America"
         },
         {
           "countries": [
-            "AL",
-            "BA",
-            "HR",
-            "ME",
-            "MK",
-            "RS",
-            "SI"
+            "KR"
           ],
-          "region": "Balkans",
           "services": [
-            "Arena Sport"
+            "SPOTV"
           ]
         },
         {
@@ -101,10 +101,10 @@
             "TN",
             "YE"
           ],
-          "region": "MENA",
           "services": [
             "STARZPLAY"
-          ]
+          ],
+          "region": "MENA"
         }
       ]
     }
