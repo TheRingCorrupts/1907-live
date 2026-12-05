@@ -217,7 +217,7 @@ extension Snapshot {
     }
 }
 
-private enum WorkerFootball {
+enum WorkerFootball {
     static let base = URL(string: "https://1907-live-api.ekowasamoa.workers.dev")!
     struct Team: Decodable {
         let id: Int

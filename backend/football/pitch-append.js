@@ -8,14 +8,14 @@ const pitchComo = s => ["como","como1907","calciocomo","comocalcio","comocalcio1
 const pitchCompetition = s => ({seriea:"Serie A",italianseriea:"Serie A",championsleague:"UEFA Champions League",uefachampionsleague:"UEFA Champions League"})[pitchName(s)];
 const pitchJSON = (body,status=200,ttl=0) => new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":ttl ? "public, max-age="+ttl : "no-store"}});
 async function pitchFetch(path,env) {
-  const response=await fetch(pitchBase+path,{headers:{"X-API-KEY":env.PITCHAPI_KEY,"Accept":"application/json"},redirect:"error",signal:AbortSignal.timeout(8000)});
+  const response=await fetch(pitchBase+path,{headers:{"X-API-KEY":env.PITCHAPI_KEY,"Accept":"application/json"},redirect:"manual",signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw new Error("upstream_"+response.status);
   const body=await response.json();
   if (!body.data || body.error) throw new Error("invalid_envelope");
   return body.data;
 }
 async function pitchCache(request,key,ttl,load) {
-  const cache=globalThis.caches?.default;
+  const cache=Reflect.get(globalThis,"caches")?.default;
   const url=new URL(request.url);url.pathname="/__pitch_cache/"+key;url.search="";
   const cacheKey=new Request(url.toString());
   const hit=cache && await cache.match(cacheKey);
@@ -55,7 +55,10 @@ async function pitchLive(request,env) {
       return pitchNormalize(match,live,now);
     }));
     return pitchJSON({provider:"PitchAPI",matches:matches.filter(Boolean)});
-  }catch(e){return pitchJSON({error:/^upstream_\d+$/.test(e.message)?e.message:"pitch_unavailable"},503);}
+  }catch(e){
+    const reason=String(e.message||"");
+    return pitchJSON({error:"pitch_unavailable",reason:/^(upstream_\d{3}|invalid_envelope|invalid_fixtures)$/.test(reason)?reason:e.name},503);
+  }
 }
 
 // Rename the old 'export default {' to 'const existingWorker = {' first.
@@ -63,6 +66,6 @@ export default {
   ...existingWorker,
   async fetch(request,env,ctx) {
     if(new URL(request.url).pathname==="/pitch/live")return pitchLive(request,env);
-    return existingWorker.fetch(request,env,ctx);
+    return existingWorker.fetch(request,env);
   }
 };
