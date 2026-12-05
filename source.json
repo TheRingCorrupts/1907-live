@@ -8,15 +8,24 @@
       "developerName": "1907 Live",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.1-alpha.1-build-21/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.2-alpha.1-build-22/AppIcon.png",
       "tintColor": "0B3D91",
       "version": "0.2.6",
-      "buildVersion": "21",
-      "versionDate": "2026-12-05T11:37:44.531363+00:00",
-      "versionDescription": "0.2.6.1-alpha.1",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.1-alpha.1-build-21/1907-Live.ipa",
-      "size": 706660,
+      "buildVersion": "22",
+      "versionDate": "2026-12-05T11:49:16.306526+00:00",
+      "versionDescription": "0.2.6.2-alpha.1",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.2-alpha.1-build-22/1907-Live.ipa",
+      "size": 728814,
       "versions": [
+        {
+          "version": "0.2.6",
+          "buildVersion": "22",
+          "date": "2026-12-05T11:49:16.306526+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.2-alpha.1-build-22/1907-Live.ipa",
+          "size": 728814,
+          "minOSVersion": "17.0",
+          "localizedDescription": "0.2.6.2-alpha.1"
+        },
         {
           "version": "0.2.6",
           "buildVersion": "21",
@@ -57,5 +66,5 @@
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.1-alpha.1-build-21/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.2.6.2-alpha.1-build-22/AppIcon.png"
 }
