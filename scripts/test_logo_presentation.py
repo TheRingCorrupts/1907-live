@@ -1,0 +1,18 @@
+"""Guard against reintroducing rectangular crest backgrounds."""
+from pathlib import Path
+import unittest
+
+APP = (Path(__file__).resolve().parents[1] / "iOS/Live1907/Live1907App.swift").read_text()
+class LogoPresentationTests(unittest.TestCase):
+    def test_crests_have_no_background_tiles(self):
+        for start,end in [("struct Crest: View", "struct CompetitionMark: View"), ("struct CompetitionMark: View", "struct TeamMark: View")]:
+            view = APP.split(start,1)[1].split(end,1)[0]
+            self.assertNotIn(".background(", view)
+            self.assertNotIn("darkLogoSupport", view)
+            self.assertIn("CachedMedia", view)
+    def test_crest_uses_original_media(self):
+        view = APP.split("struct Crest: View",1)[1].split("struct CompetitionMark: View",1)[0]
+        self.assertIn("crestURLs.first", view)
+        self.assertNotIn("renderingMode(.template)", view)
+if __name__ == "__main__":
+    unittest.main()

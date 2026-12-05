@@ -9,7 +9,6 @@ enum Heritage {
     static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:36/255,green:36/255,blue:36/255):Color(red:234/255,green:229/255,blue:218/255)}
     static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:45/255,green:52/255,blue:60/255):Color(red:226/255,green:221/255,blue:211/255)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : ink}
-    static let darkLogoSupport=Color(white:0.48)
 }
 struct HeritageMasthead:View {
     @Environment(\.colorScheme) private var scheme

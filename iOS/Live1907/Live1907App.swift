@@ -1013,21 +1013,21 @@ struct Crest: View {
         }
         return [WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
     }
-    private var crestBackdrop:Color {
-        // Dark or monochrome crests need contrast; avoid a universal white tile.
-        if CrestCatalog.key(team) == "juventus" {return scheme == .dark ? Color(white:0.35) : Color(white:0.23)}
-        if scheme == .dark && ["como","inter","atalanta","bologna","udinese"].contains(CrestCatalog.key(team)) {return Heritage.darkLogoSupport}
-        return .clear
+    // Preserve the supplied crest and its transparency. A small edge glow
+    // helps darker artwork on dark surfaces without painting a background tile.
+    private var edgeContrast: Color {
+        guard scheme == .dark, ["como","inter","atalanta","bologna","udinese","juventus"].contains(CrestCatalog.key(team)) else { return .clear }
+        return Color.white.opacity(0.35)
     }
     var body: some View {
         CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team)) {
             Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
                 .font(AppFont.fixed(size*0.26,weight:.bold))
-                .foregroundStyle(team == "Juventus" ? Color.white : Heritage.controlText(scheme))
+                .foregroundStyle(Heritage.controlText(scheme))
         }
-        .padding(crestBackdrop == .clear ? size * 0.045 : size * 0.10)
+        .shadow(color: edgeContrast, radius: 1)
+        .padding(size * 0.045)
         .frame(width: size, height: size)
-        .background(crestBackdrop,in:RoundedRectangle(cornerRadius:size*0.18))
     }
 }
 struct CompetitionMark: View {
@@ -1038,7 +1038,7 @@ struct CompetitionMark: View {
         CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition)) {
             Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
         }.padding(2).frame(width:23,height:23)
-            .background(scheme == .dark && ["Serie A","UEFA Champions League","Coppa Italia"].contains(competition) ? Heritage.darkLogoSupport : .clear,in:RoundedRectangle(cornerRadius:4))
+            .shadow(color: scheme == .dark ? Color.white.opacity(0.40) : .clear, radius: 1)
     }
 }
 struct TeamMark: View {
