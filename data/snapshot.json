@@ -1300,7 +1300,26 @@
     "Lens": "https://media.api-sports.io/football/teams/116.png",
     "AEK Athens": "https://media.api-sports.io/football/teams/575.png",
     "Paris Saint-Germain": "https://media.api-sports.io/football/teams/85.png",
-    "Barcelona": "https://media.api-sports.io/football/teams/529.png"
+    "Barcelona": "https://media.api-sports.io/football/teams/529.png",
+    "Real Madrid": "https://media.api-sports.io/football/teams/541.png",
+    "Liverpool": "https://media.api-sports.io/football/teams/40.png",
+    "Arsenal": "https://media.api-sports.io/football/teams/42.png",
+    "Manchester City": "https://media.api-sports.io/football/teams/50.png",
+    "Sporting CP": "https://media.api-sports.io/football/teams/228.png",
+    "Borussia Dortmund": "https://media.api-sports.io/football/teams/165.png",
+    "Aston Villa": "https://media.api-sports.io/football/teams/66.png",
+    "Club Brugge": "https://media.api-sports.io/football/teams/569.png",
+    "Galatasaray": "https://media.api-sports.io/football/teams/645.png",
+    "Bayern Munich": "https://media.api-sports.io/football/teams/157.png",
+    "Fenerbahçe": "https://media.api-sports.io/football/teams/611.png",
+    "Stuttgart": "https://media.api-sports.io/football/teams/172.png",
+    "Atlético Madrid": "https://media.api-sports.io/football/teams/530.png",
+    "Bodø/Glimt": "https://media.api-sports.io/football/teams/327.png",
+    "Porto": "https://media.api-sports.io/football/teams/212.png",
+    "Villarreal": "https://media.api-sports.io/football/teams/533.png",
+    "Shakhtar Donetsk": "https://media.api-sports.io/football/teams/550.png",
+    "Lille": "https://media.api-sports.io/football/teams/79.png",
+    "PSV Eindhoven": "https://media.api-sports.io/football/teams/197.png"
   },
   "competitionLogos": {
     "Serie A": "https://media.api-sports.io/football/leagues/135.png",
@@ -1308,7 +1327,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 10,
+  "revision": 11,
   "leagueTable": [
     {
       "position": 1,

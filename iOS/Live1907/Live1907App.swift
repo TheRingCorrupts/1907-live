@@ -26,6 +26,7 @@ struct Match: Codable, Identifiable {
     let details: MatchReport?
     let status: String?
     let providerMatchID: Int?
+    var utcKickoff: String? = nil
     var displayStatus: String? {
         switch status {
         case "IN_PLAY", "PAUSED": return "IN_PROGRESS"
@@ -51,11 +52,33 @@ struct Match: Codable, Identifiable {
         return "\(homeScore) – \(awayScore)"
     }
     var kickoff: Date? {
+        guard time != "TBD" else { return nil }
+        if let utcKickoff, let instant = ISO8601DateFormatter().date(from: utcKickoff) { return instant }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "Europe/Rome")
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         return formatter.date(from: date + " " + time)
+    }
+    func localTime(in zone: TimeZone = .autoupdatingCurrent) -> String {
+        guard let kickoff else { return time }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = zone; f.dateFormat = "HH:mm"
+        return f.string(from: kickoff)
+    }
+    func localDay(in zone: TimeZone = .autoupdatingCurrent) -> String {
+        guard let kickoff else { return date }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = zone; f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: kickoff)
+    }
+    func zoneLabel(in zone: TimeZone = .autoupdatingCurrent) -> String {
+        guard let kickoff else { return "" }
+        let offset = zone.secondsFromGMT(for: kickoff)
+        if ["Europe/Rome","Europe/Paris","Europe/Berlin","Europe/Madrid","Europe/Zurich"].contains(zone.identifier) {
+            return offset == 7200 ? "CEST" : "CET"
+        }
+        return zone.abbreviation(for: kickoff) ?? zone.identifier
     }
 }
 
@@ -158,6 +181,8 @@ struct LeagueRow: Codable, Identifiable {
     let drawn: Int
     let lost: Int
     let goalDifference: Int
+    var providerTeamID: Int? = nil
+    var crestURL: URL? = nil
     var id: String { team }
 }
 
@@ -195,6 +220,7 @@ private enum WorkerFootball {
         let id: Int
         let name: String
         let shortName: String?
+        let crest: URL?
     }
     struct Season: Decodable { let startDate: String }
     struct Row: Decodable {
@@ -268,7 +294,11 @@ private enum WorkerFootball {
                        "bayern munchen":"Bayern Munich", "bayern münchen":"Bayern Munich",
                        "leipzig":"RB Leipzig", "aek":"AEK Athens", "lens":"Lens",
                        "betis":"Real Betis", "sporting":"Sporting CP", "man city":"Manchester City",
-                       "man united":"Manchester United", "man utd":"Manchester United"]
+                       "man united":"Manchester United", "man utd":"Manchester United",
+                       "rc lens":"Lens", "racing club de lens":"Lens", "pae aek":"AEK Athens",
+                       "aek athens fc":"AEK Athens", "barça":"Barcelona", "fc barcelona":"Barcelona",
+                       "real madrid cf":"Real Madrid", "liverpool fc":"Liverpool", "arsenal fc":"Arsenal",
+                       "manchester city fc":"Manchester City", "club brugge kv":"Club Brugge"]
         for name in names {
             if name.lowercased().split(whereSeparator: { !$0.isLetter }).contains("como") { return "Como" }
             if let alias = aliases[name.lowercased()] { return alias }
@@ -303,7 +333,8 @@ private enum WorkerFootball {
                         r.playedGames == r.won + r.draw + r.lost)
             rows.append(LeagueRow(position: r.position, team: team, points: r.points,
                                   played: r.playedGames, won: r.won, drawn: r.draw,
-                                  lost: r.lost, goalDifference: r.goalDifference))
+                                  lost: r.lost, goalDifference: r.goalDifference, providerTeamID: r.team.id,
+                                  crestURL: r.team.crest))
         }
         try require(Set(labels.values).count == size && Set(rows.map { $0.position }) == Set(1...size))
         let comoIDs = labels.filter { $0.value == "Como" }.map { $0.key }
@@ -346,7 +377,7 @@ private enum WorkerFootball {
                                  competition: name, home: home, away: away, homeScore: hs, awayScore: ascore,
                                  venue: fixture.venue ?? "", matchday: fixture.matchday,
                                  details: same ? previous?.details : nil, status: status,
-                                 providerMatchID: fixture.id))
+                                 providerMatchID: fixture.id, utcKickoff: status == "SCHEDULED" ? nil : utc))
         }
         try require(matches.count == expectedMatches && Set(matches.map { $0.id }).count == expectedMatches, "\(name): expected \(expectedMatches) Como fixtures, received \(matches.count)")
         if route == "serie-a" {
@@ -551,11 +582,12 @@ struct Root: View {
     @AppStorage("language") private var language = "en"
     @State private var selected = 0
     @State private var matchMode = 0
+    @State private var tableCompetition = 0
     var body: some View {
         TabView(selection: $selected) {
-            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode) }
+            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition) }
                 .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
-            NavigationStack { MatchesView(mode: $matchMode) }
+            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition) }
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
             NavigationStack { NewsView() }
                 .tabItem { Label("News", systemImage: "newspaper") }.tag(2)
@@ -568,8 +600,8 @@ struct Root: View {
         .task {
             let urls = store.data?.teamCrests ?? [:]
             let preferred = ["Como", "Inter", "Milan", "Juventus", "Napoli", "Roma"].compactMap { urls[$0] }
-            let remaining = urls.sorted { $0.key < $1.key }.map { $0.value }.filter { !preferred.contains($0) }
-            async let warm: Void = MediaCache.preload(preferred + remaining)
+            // Warm only the most visible crests; lazy rows load the rest on demand.
+            async let warm: Void = MediaCache.preload(preferred)
             await store.refresh()
             await warm
         }
@@ -714,7 +746,7 @@ private enum MediaCache {
     private static func allowed(_ url: URL) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               let host = url.host?.lowercased() else { return false }
-        return host == "media.api-sports.io" || host == "d251ktlxwvtnkw.cloudfront.net"
+        return ["media.api-sports.io", "d251ktlxwvtnkw.cloudfront.net", "crests.football-data.org"].contains(host)
     }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
@@ -819,8 +851,17 @@ struct Crest: View {
     @EnvironmentObject private var store: FootballStore
     let team: String
     var size: CGFloat = 40
+    private var crestURL: URL? {
+        let key = CrestCatalog.key(team)
+        let rows = (store.data?.leagueTable ?? []) + (store.data?.championsTable ?? [])
+        let provider = rows.first(where: { CrestCatalog.key($0.team) == key })?.crestURL
+        let saved = store.data?.teamCrests?.first(where: { CrestCatalog.key($0.key) == key })?.value
+        return saved ?? CrestCatalog.fallback(key) ?? provider.flatMap { url in
+            ["png","jpg","jpeg","webp"].contains(url.pathExtension.lowercased()) ? url : nil
+        }
+    }
     var body: some View {
-        CachedMedia(url: store.data?.teamCrests?[team]) {
+        CachedMedia(url: crestURL) {
             Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
                 .font(.system(size: size * 0.26, weight: .heavy, design: .rounded))
                 .foregroundStyle(team == "Juventus" ? Color.white : blue)
@@ -952,12 +993,12 @@ struct MatchCard: View {
             HStack(alignment: .center, spacing: 8) {
                 TeamMark(team: match.home)
                 VStack(spacing: 4) {
-                    Text(match.score ?? match.time).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text(match.score == nil ? (match.time == "TBD" ? Words.get("Time TBC", "Orario da definire", lang) : "CET/CEST") : "FT").font(.caption2).foregroundStyle(pale)
+                    Text(match.score ?? (match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.localTime())).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(match.score == nil ? (match.time == "TBD" ? Words.get("Time TBC", "Orario da definire", lang) : match.zoneLabel()) : "FT").font(.caption2).foregroundStyle(pale)
                 }.frame(minWidth: 90)
                 TeamMark(team: match.away)
             }
-            Text(Words.date(match.date, lang) + (match.venue.isEmpty ? "" : " · " + match.venue)).font(.caption).foregroundStyle(pale).multilineTextAlignment(.center)
+            Text(Words.date(match.localDay(), lang) + (match.venue.isEmpty ? "" : " · " + match.venue)).font(.caption).foregroundStyle(pale).multilineTextAlignment(.center)
             if let onOpen {
                 Button(action: onOpen) {
                     HStack { Spacer(); Text(Words.get("Match centre", "Centro partita", lang)).font(.subheadline.weight(.semibold)); Image(systemName: "chevron.right").font(.caption); Spacer() }
@@ -980,7 +1021,7 @@ struct MatchRow: View {
                     CompetitionMark(competition: match.competition)
                     Text(match.competition).lineLimit(1)
                     Spacer(minLength: 4)
-                    Text(Words.date(match.date, lang)).lineLimit(1)
+                    Text(Words.date(match.localDay(), lang)).lineLimit(1)
                 }.font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 7) {
@@ -997,7 +1038,7 @@ struct MatchRow: View {
                                 .background(match.resultColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
                         }
                     } else {
-                        Text(match.displayStatus == "IN_PROGRESS" ? Words.get("In progress", "In corso", lang) : match.displayStatus == "POSTPONED" ? Words.get("Postponed", "Rinviata", lang) : match.displayStatus == "SUSPENDED" ? Words.get("Suspended", "Sospesa", lang) : match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.time)
+                        Text(match.displayStatus == "IN_PROGRESS" ? Words.get("In progress", "In corso", lang) : match.displayStatus == "POSTPONED" ? Words.get("Postponed", "Rinviata", lang) : match.displayStatus == "SUSPENDED" ? Words.get("Suspended", "Sospesa", lang) : match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.localTime())
                             .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
@@ -1033,6 +1074,9 @@ struct MatchDetailsSheet: View {
                     }
                     if let round = match.matchday {
                         Text(Words.get("Matchday", "Giornata", lang) + " " + String(round)).font(.subheadline)
+                    }
+                    if match.score == nil {
+                        BroadcastGuide(match: match)
                     }
                     if let report = match.details {
                         Text(Words.get("Editorial match report", "Resoconto redazionale", lang)).font(.caption).foregroundStyle(.secondary)
@@ -1168,7 +1212,7 @@ struct LeagueTableView: View {
     @AppStorage("language") private var lang = "en"
     var body: some View {
         Surface {
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 HStack(spacing: 4) {
                     Text("#").frame(width: 21)
                     Text(Words.get("Club", "Squadra", lang)).frame(maxWidth: .infinity, alignment: .leading)
@@ -1321,6 +1365,7 @@ struct HomeView: View {
     @AppStorage("language") private var lang = "en"
     @Binding var selection: Int
     @Binding var matchMode: Int
+    @Binding var tableCompetition: Int
     @State private var selectedMatch: Match?
     var body: some View {
         Page {
@@ -1334,7 +1379,7 @@ struct HomeView: View {
                     Surface { Button(Words.get("Current fixtures", "Calendario aggiornato", lang)) { matchMode = 0; selection = 1 } }
                 }
                 HStack(spacing: 10) {
-                    Button { matchMode = 2; selection = 1 } label: {
+                    Button { tableCompetition = 0; matchMode = 2; selection = 1 } label: {
                         Surface {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack { Text("SERIE A").font(.caption2.weight(.bold)); Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption2) }.foregroundStyle(.secondary)
@@ -1374,7 +1419,7 @@ struct MatchesView: View {
     @AppStorage("language") private var lang = "en"
     @Binding var mode: Int
     @State private var competition = "All"
-    @State private var tableCompetition = 0
+    @Binding var tableCompetition: Int
     var body: some View {
         Page {
             SnapshotNote()
@@ -1412,10 +1457,10 @@ struct MatchesView: View {
                         }.font(.caption)
                     }
                     let matches = data.matches.filter { (mode == 1 ? $0.score != nil : $0.score == nil) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
-                    let months = Array(Set(matches.map { String($0.date.prefix(7)) })).sorted(by: mode == 1 ? (>) : (<))
+                    let months = Array(Set(matches.map { String($0.localDay().prefix(7)) })).sorted(by: mode == 1 ? (>) : (<))
                     ForEach(months, id: \.self) { month in
                         SectionHeading(title: monthTitle(month))
-                        ForEach(matches.filter { $0.date.hasPrefix(month) }) { match in Surface { MatchRow(match: match) } }
+                        ForEach(matches.filter { $0.localDay().hasPrefix(month) }) { match in Surface { MatchRow(match: match) } }
                     }
                     if matches.isEmpty { Text(Words.get("No matches in snapshot", "Nessuna partita nei dati", lang)).foregroundStyle(.secondary) }
                     if mode == 0 { Text(Words.get("Future dates and times may change. TBD means kickoff is not confirmed.", "Date e orari futuri possono cambiare. Da def. indica orario non confermato.", lang)).font(.caption).foregroundStyle(.secondary) }
@@ -1649,13 +1694,14 @@ struct MoreView: View {
                     Text(Words.get("Light", "Chiaro", lang)).tag("light")
                     Text(Words.get("Dark", "Scuro", lang)).tag("dark")
                 }
+                BroadcastCountryPicker()
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()
                 ImageConnectionTest()
                 DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.6.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.6.2")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")

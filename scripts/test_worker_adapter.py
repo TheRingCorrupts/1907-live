@@ -35,6 +35,14 @@ do {
     _ = try WorkerFootball.combine(old, league: bad, europe: bad)
     fatalError("Both failed requests must reject the refresh")
 } catch is WorkerFootball.RefreshError {}
+let rome = TimeZone(identifier:"Europe/Rome")!
+let ny = TimeZone(identifier:"America/New_York")!
+let sample = Match(id:"test",date:"2026-12-05",time:"20:45",competition:"Serie A",home:"Como",away:"Monza",homeScore:nil,awayScore:nil,venue:"",matchday:nil,details:nil,status:"TIMED",providerMatchID:nil,utcKickoff:"2026-12-05T19:45:00Z")
+precondition(sample.localTime(in:rome) == "20:45" && sample.zoneLabel(in:rome) == "CET")
+precondition(sample.localTime(in:ny) == "14:45")
+let summer = Match(id:"summer",date:"2027-08-21",time:"20:45",competition:"Serie A",home:"Como",away:"Monza",homeScore:nil,awayScore:nil,venue:"",matchday:nil,details:nil,status:"TIMED",providerMatchID:nil)
+precondition(summer.zoneLabel(in:rome) == "CEST")
+precondition(summer.localDay(in:TimeZone(identifier:"Asia/Tokyo")!) == "2027-08-22")
 print("Worker adapter regression tests passed")
 }
 try runTests()

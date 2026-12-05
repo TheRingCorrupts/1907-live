@@ -22,7 +22,11 @@ ALIASES = {"internazionale": "Inter", "inter milano": "Inter", "inter milan": "I
            "bayern munchen": "Bayern Munich", "bayern münchen": "Bayern Munich",
            "leipzig": "RB Leipzig", "aek": "AEK Athens", "lens": "Lens",
            "betis": "Real Betis", "sporting": "Sporting CP", "man city": "Manchester City",
-           "man united": "Manchester United", "man utd": "Manchester United"}
+           "man united": "Manchester United", "man utd": "Manchester United",
+           "rc lens": "Lens", "racing club de lens": "Lens", "pae aek": "AEK Athens",
+           "aek athens fc": "AEK Athens", "barça": "Barcelona", "fc barcelona": "Barcelona",
+           "real madrid cf": "Real Madrid", "liverpool fc": "Liverpool", "arsenal fc": "Arsenal",
+           "manchester city fc": "Manchester City", "club brugge kv": "Club Brugge"}
 def norm(s):
     return re.sub(r"[^\w]+", " ", s.casefold()).strip()
 def team_label(t, known):
@@ -64,6 +68,9 @@ def rows_from(payload, size, known, year):
         labels[tid] = label
         rows.append(dict(position=r["position"],team=label,providerTeamID=tid,points=r["points"],played=r["playedGames"],
                          won=r["won"],drawn=r["draw"],lost=r["lost"],goalDifference=r["goalDifference"]))
+        crest = r["team"].get("crest")
+        if isinstance(crest, str) and crest.startswith("https://crests.football-data.org/"):
+            rows[-1]["crestURL"] = crest
     require(len(set(labels.values())) == size, "Duplicate canonical team labels")
     ids = [k for k,v in labels.items() if v == "Como"]
     require(len(ids) == 1, "Como missing or ambiguous")
@@ -92,6 +99,7 @@ def merge_comp(d, code, name, key, size, standings, payload, year):
             previous = next((p for p in old if p["home"] == labels[h] and p["away"] == labels[a] and p.get("matchday") == m.get("matchday")), None)
         match = dict(id="fd-"+str(m["id"]),providerMatchID=m["id"],homeTeamID=h,awayTeamID=a,
                      date=local.date().isoformat(),time=local.strftime("%H:%M") if status != "SCHEDULED" else "TBD",
+                     utcKickoff=m["utcDate"] if status != "SCHEDULED" else None,
                      status=status,competition=name,home=labels[h],away=labels[a],
                      venue=m.get("venue") or "",matchday=m.get("matchday"),stage=m.get("stage"))
         if status == "FINISHED":
