@@ -55,6 +55,7 @@ struct Standing: Codable {
 }
 struct Snapshot: Codable {
     let schema: Int
+    let revision: Int?
     let asOf: String
     let season: String
     let matches: [Match]
@@ -72,14 +73,14 @@ final class FootballStore: ObservableObject {
     @Published private(set) var data: Snapshot?
     @Published private(set) var loading = false
     @Published private(set) var failed = false
-    private let cacheKey = "1907.snapshot.v1"
+    private let cacheKey = "1907.snapshot.v2"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
     init() {
         let decoder = JSONDecoder()
         let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
-        if let cached, cached.schema == 1, cached.asOf > (bundled?.asOf ?? "") { data = cached }
+        if let cached, cached.schema == 1, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
         else { data = bundled }
     }
     func refresh(force: Bool = false) async {
@@ -90,11 +91,13 @@ final class FootballStore: ObservableObject {
         failed = false
         defer { loading = false }
         do {
-            let request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
+            components.queryItems = [URLQueryItem(name: "revision", value: "2")]
+            let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             let (bytes, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
             let next = try JSONDecoder().decode(Snapshot.self, from: bytes)
-            guard next.schema == 1, next.asOf >= (data?.asOf ?? "") else { throw URLError(.cannotParseResponse) }
+            guard next.schema == 1, next.asOf >= (data?.asOf ?? ""), (next.revision ?? 0) >= (data?.revision ?? 0) else { throw URLError(.cannotParseResponse) }
             data = next
             UserDefaults.standard.set(bytes, forKey: cacheKey)
         } catch { failed = true }
@@ -221,43 +224,97 @@ struct SectionHeading: View {
 }
 
 // Media requests use the provider's public HTTPS CDN; no API key in the app.
+@MainActor
 private enum MediaCache {
+    static let memory = NSCache<NSURL, UIImage>()
     static let session: URLSession = {
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 48 * 1024 * 1024, diskPath: "1907-media")
-        config.requestCachePolicy = .returnCacheDataElseLoad
-        config.timeoutIntervalForRequest = 15
+        config.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 48 * 1024 * 1024, diskPath: "1907-media-v2")
+        config.requestCachePolicy = .useProtocolCachePolicy
+        config.timeoutIntervalForRequest = 20
         return URLSession(configuration: config)
     }()
+    static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
+        guard url.scheme == "https", url.host == "media.api-sports.io" else { throw URLError(.unsupportedURL) }
+        if !fresh, let image = memory.object(forKey: url as NSURL) { return image }
+        var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .useProtocolCachePolicy, timeoutInterval: 20)
+        request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        guard (200..<300).contains(http.statusCode) else {
+            throw NSError(domain: "Image HTTP", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"])
+        }
+        guard http.url?.scheme == "https", data.count < 4_000_000, let image = UIImage(data: data) else {
+            throw NSError(domain: "Image decode", code: 1, userInfo: [NSLocalizedDescriptionKey: "Response is not a supported image"])
+        }
+        memory.setObject(image, forKey: url as NSURL)
+        return image
+    }
 }
 struct CachedMedia<Placeholder: View>: View {
     let url: URL?
     @ViewBuilder let placeholder: Placeholder
     @State private var bitmap: UIImage?
+    @State private var loadedURL: URL?
     var body: some View {
-        Group {
-            if let bitmap { Image(uiImage: bitmap).resizable().scaledToFit() }
-            else { placeholder }
+        ZStack {
+            if let bitmap, loadedURL == url {
+                Image(uiImage: bitmap).resizable().scaledToFit()
+            } else {
+                placeholder
+            }
         }
         .task(id: url) {
-            bitmap = nil
-            guard let url, url.scheme == "https", url.host == "media.api-sports.io" else { return }
-            let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 15)
+            guard let url else { bitmap = nil; loadedURL = nil; return }
+            if loadedURL == url, bitmap != nil { return }
             do {
-                let (data, response) = try await MediaCache.session.data(for: request)
-                guard !Task.isCancelled,
-                      let http = response as? HTTPURLResponse,
-                      (200..<300).contains(http.statusCode),
-                      http.url?.host == "media.api-sports.io",
-                      data.count < 4_000_000,
-                      let image = UIImage(data: data) else { return }
-                if let cache = MediaCache.session.configuration.urlCache {
-                    cache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
-                }
+                let image = try await MediaCache.load(url)
+                guard !Task.isCancelled else { return }
                 bitmap = image
-            } catch { }
+                loadedURL = url
+            } catch {
+                if !Task.isCancelled {
+                    print("1907 Live media: \(url.absoluteString) — \(error.localizedDescription)")
+                }
+            }
         }
         .accessibilityHidden(true)
+    }
+}
+struct ImageConnectionTest: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    @State private var result = ""
+    @State private var running = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                running = true
+                result = ""
+                Task {
+                    var lines: [String] = []
+                    let urls: [(String, URL?)] = [
+                        ("Como", store.data?.teamCrests?["Como"]),
+                        ("Monza", store.data?.teamCrests?["Monza"]),
+                        ("Serie A", store.data?.competitionLogos?["Serie A"]),
+                        ("Jean Butez", store.data?.players.first(where: { $0.number == 1 })?.photoURL)
+                    ]
+                    for (name, url) in urls {
+                        guard let url else { lines.append(name + ": URL missing"); continue }
+                        do {
+                            let image = try await MediaCache.load(url, fresh: true)
+                            lines.append(name + ": OK (\(Int(image.size.width))×\(Int(image.size.height)))")
+                        } catch { lines.append(name + ": " + error.localizedDescription) }
+                    }
+                    result = lines.joined(separator: "\n")
+                    running = false
+                }
+            } label: {
+                Label(Words.get("Test image connection", "Test connessione immagini", lang), systemImage: "photo.badge.arrow.down")
+            }.disabled(running)
+            if running { ProgressView() }
+            if !result.isEmpty { Text(result).font(.caption.monospaced()).textSelection(.enabled).foregroundStyle(.secondary) }
+        }
     }
 }
 struct Crest: View {
@@ -608,9 +665,10 @@ struct MoreView: View {
                 }
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()
+                ImageConnectionTest()
             }
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.1-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.2-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
