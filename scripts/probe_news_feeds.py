@@ -81,3 +81,17 @@ for website,page in [
         print("Advertised candidates for",website,":",", ".join(candidates[:25]) or "none detected")
     except Exception as exc:
         print("Discovery unavailable for",website,type(exc).__name__)
+
+# Verify every publisher-advertised numeric section; IDs are not display order.
+website = "https://www.tuttocalciocomo.it/"
+try:
+    parser = Links()
+    parser.feed(get(website+"info_rss/",website).decode("utf-8","replace"))
+    section_feeds = sorted({urllib.parse.urljoin(website,x) for x in parser.links
+        if host(urllib.parse.urljoin(website,x)) == host(website)
+        and urllib.parse.parse_qs(urllib.parse.urlsplit(x).query).get("section")})
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        for name,result in pool.map(inspect,[{"name":url,"website":website,"feed":url} for url in section_feeds]):
+            print("Section mapping:",name,result)
+except Exception as exc:
+    print("Section mapping unavailable:",type(exc).__name__)
