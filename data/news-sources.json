@@ -132,8 +132,8 @@
     {
       "name": "Tutto Calcio Como · Transfers",
       "website": "https://www.tuttocalciocomo.it/mercato/",
-      "feed": null,
-      "dedicated": false,
+      "feed": "https://www.tuttocalciocomo.it/rss/?section=4",
+      "dedicated": true,
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
@@ -141,7 +141,8 @@
       ],
       "serverEnabled": false,
       "forcedCategory": "Transfers",
-      "previewMetadata": true
+      "previewMetadata": true,
+      "requiredSection": "mercato"
     },
     {
       "name": "Calcio Como · Academy",
@@ -159,28 +160,32 @@
     {
       "name": "Tutto Calcio Como · Academy",
       "website": "https://www.tuttocalciocomo.it/giovanili/",
-      "feed": null,
-      "dedicated": false,
+      "feed": "https://www.tuttocalciocomo.it/rss/?section=12",
+      "dedicated": true,
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
         "tuttocalciocomo.it"
       ],
       "serverEnabled": false,
-      "previewMetadata": true
+      "previewMetadata": true,
+      "requiredSection": "giovanili",
+      "forcedCategory": "Academy"
     },
     {
       "name": "Tutto Calcio Como · Women",
       "website": "https://www.tuttocalciocomo.it/women/",
-      "feed": null,
-      "dedicated": false,
+      "feed": "https://www.tuttocalciocomo.it/rss/?section=5",
+      "dedicated": true,
       "language": "it",
       "imageHosts": [
         "www.tuttocalciocomo.it",
         "tuttocalciocomo.it"
       ],
       "serverEnabled": false,
-      "previewMetadata": true
+      "previewMetadata": true,
+      "requiredSection": "women",
+      "forcedCategory": "Women"
     },
     {
       "name": "Official tickets",
@@ -239,5 +244,6 @@
       ],
       "serverEnabled": false
     }
-  ]
+  ],
+  "revision": 2
 }

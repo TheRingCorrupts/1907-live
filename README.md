@@ -34,3 +34,6 @@ Preserve publisher categories and recognize transfer section URLs; expand market
 
 ### 0.2.5
 News sources are loaded from `data/news-sources.json` at runtime. Personal RSS reading continues directly on-device. Thumbnail URLs come only from explicit image RSS fields on configured hosts; no copied photos or article bodies. A separate Cloudflare news Worker is ready for deployment; its endpoint is disabled in the manifest until verified. Public server collection requires explicit `serverEnabled` permission per source. See `backend/news/README.md`.
+
+### 0.2.6.1 maintenance (iOS version 0.2.6, incremented build)
+Bundle and retain the last valid source manifest, preserve more-specific categories and image metadata, show direct vs central service status. Publisher-advertised Tutto Calcio Como section URLs are candidates: items must match the configured article section, and women's stories must identify Como 1907. The public backend remains disabled until verified and authorized. The source advertises buildVersion for compatible sideloaders.

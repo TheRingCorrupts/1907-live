@@ -53,7 +53,15 @@ def inspect(source):
         if local(root.tag) not in {"rss","feed","rdf"}: raise ValueError("not RSS/Atom")
         entries=[e for e in root.iter() if local(e.tag) in {"item","entry"}]
         images=sum(any(local(c.tag) in {"thumbnail","content","enclosure"} and c.get("url") and (local(c.tag)=="thumbnail" or c.get("medium")=="image" or c.get("type","").startswith("image/")) for c in e.iter()) for e in entries)
-        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images"
+        sections = {}
+        for e in entries:
+            link = next((c.text or c.get("href","") for c in e if local(c.tag)=="link"), "")
+            section = next(iter(filter(None, urllib.parse.urlsplit(link).path.split("/"))), "")
+            sections[section] = sections.get(section,0)+1
+        required=source.get("requiredSection")
+        if required and sections.get(required,0)==0:
+            return name, f"section NOT verified: expected {required}; observed {sections}"
+        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images; sections {sections}"
     except Exception as exc:
         return name, f"not verified ({type(exc).__name__}: {str(exc)[:120]})"
 

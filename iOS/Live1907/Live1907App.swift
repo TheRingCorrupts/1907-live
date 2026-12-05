@@ -1461,7 +1461,14 @@ struct NewsView: View {
                         Text(Words.get("Last checked: ", "Ultimo controllo: ", lang) + last.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                     }
                     if newsStore.backendActive {
-                        Text(Words.get("Central news service connected", "Servizio notizie centrale connesso", lang)).font(.caption2).foregroundStyle(.secondary)
+                        Text(Words.get("Central service · ", "Servizio centrale · ", lang) + String(newsStore.centralSourceCount) + Words.get(" active sources", " fonti attive", lang)).font(.caption2).foregroundStyle(.secondary)
+                    } else if newsStore.backendConfigured {
+                        Text(Words.get("Central service unavailable · direct feeds", "Servizio centrale non disponibile · feed diretti", lang)).font(.caption2).foregroundStyle(.secondary)
+                    } else {
+                        Text(Words.get("Direct publisher feeds", "Feed diretti delle fonti", lang)).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    if newsStore.configIsCached {
+                        Text(Words.get("Using saved source settings", "Impostazioni delle fonti salvate", lang)).font(.caption2).foregroundStyle(.secondary)
                     }
                     if newsStore.failedCount > 0 {
                         Text(Words.get("Some feeds unavailable; saved news retained.", "Alcune fonti non disponibili; notizie salvate conservate.", lang)).font(.caption).foregroundStyle(.secondary)
@@ -1602,7 +1609,7 @@ struct MoreView: View {
                 DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1") + "-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.6.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")

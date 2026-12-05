@@ -37,6 +37,7 @@ struct ComoNewsSource: Identifiable, Codable {
     var forcedCategory: String? = nil
     var serverEnabled: Bool? = nil
     var previewMetadata: Bool? = nil
+    var requiredSection: String? = nil
     init(_ name: String, _ website: String, _ feed: String? = nil, dedicated: Bool = false, language: String = "it") {
         self.name = name
         self.website = URL(string: website)!
@@ -116,7 +117,8 @@ enum NewsRules {
         let text = (title + " " + category).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
         // FC Como Women is a different club. Ambiguous women's reports are kept out
         // unless the headline or category identifies Como 1907.
-        if text.contains("como women") && !text.contains("como 1907") && !text.contains("1907 women") { return false }
+        if (text.contains("como women") || text.contains("fc como") || text.contains("f.c. como") || text.contains("football club como")) &&
+            !text.contains("como 1907") && !text.contains("1907 women") { return false }
         if text.hasPrefix("la rassegna") || text.hasPrefix("rassegna stampa") {
             return text.contains("como") && (text.contains("larian") || text.contains("como 1907") || title.lowercased().contains("como"))
         }
@@ -178,6 +180,12 @@ enum NewsRules {
                   let url = URL(string: item.link), allowed(url, source: source),
                   let date = date(item.published), date <= now.addingTimeInterval(3600),
                   date >= now.addingTimeInterval(-30 * 86400) else { return nil }
+            if let section = source.requiredSection,
+               url.path.split(separator:"/").first.map(String.init) != section { return nil }
+            if source.requiredSection == "women" {
+                let text = (title + " " + item.category).lowercased()
+                guard ["como 1907","1907 women","como femminil","lariane"].contains(where:{ text.contains($0) }) else { return nil }
+            }
             let key = canonical(url)
             guard seen.insert(key).inserted else { return nil }
             var category = NewsCategory.classify(title, publisherCategory: item.category + (source.name.hasSuffix(" · Transfers") ? " mercato" : ""), url: url)
@@ -215,11 +223,15 @@ final class ComoNewsStore: ObservableObject {
     ]
     @Published private(set) var directory = fallbackDirectory
     @Published private(set) var backendActive = false
+    @Published private(set) var backendConfigured = false
+    @Published private(set) var centralSourceCount = 0
+    @Published private(set) var configIsCached = false
     @Published private var centralArticles: [Article] = []
     private struct RemoteConfiguration: Codable {
         let schema: Int
         let sources: [ComoNewsSource]
         var newsEndpoint: URL? = nil
+        var revision: Int? = nil
     }
     private struct CentralPayload: Decodable {
         let schema: Int
@@ -227,6 +239,7 @@ final class ComoNewsStore: ObservableObject {
         let activeSources: [String]
     }
     private let configKey = "1907.news.config.v1"
+    private var acceptedConfig: RemoteConfiguration?
     private let centralKey = "1907.news.central.v1"
     @Published private var saved: [Article] = []
     @Published private var editorialNews: [Article] = []
@@ -240,10 +253,17 @@ final class ComoNewsStore: ObservableObject {
     private let cacheKey = "1907.news.rss.v1"
     private var lastAttempt: Date?
     init() {
-        if let data = UserDefaults.standard.data(forKey: configKey),
-           let config = try? JSONDecoder().decode(RemoteConfiguration.self, from: data), config.schema == 1 {
+        let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
+        let cached = UserDefaults.standard.data(forKey:configKey)
+        let candidates = [cached,bundle].compactMap { $0 }.compactMap { try? JSONDecoder().decode(RemoteConfiguration.self,from:$0) }.filter { $0.schema == 1 }
+        if let config = candidates.max(by:{ ($0.revision ?? 0) < ($1.revision ?? 0) }) {
             let accepted = Self.validSources(config.sources)
-            if !accepted.isEmpty { directory = accepted }
+            if !accepted.isEmpty {
+                directory = accepted
+                acceptedConfig = config
+                backendConfigured = config.newsEndpoint != nil
+                configIsCached = true
+            }
         }
         if let data = UserDefaults.standard.data(forKey: centralKey),
            let articles = try? JSONDecoder().decode([Article].self, from: data) { centralArticles = articles }
@@ -269,17 +289,22 @@ final class ComoNewsStore: ObservableObject {
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.host == url.host,
-                  bytes.count < 150_000 else { return nil }
+                  bytes.count < 150_000 else { configIsCached = true; return acceptedConfig }
             let config = try JSONDecoder().decode(RemoteConfiguration.self, from: bytes)
             let accepted = Self.validSources(config.sources)
-            guard config.schema == 1, !accepted.isEmpty, !Task.isCancelled else { return nil }
+            guard config.schema == 1, !accepted.isEmpty, !Task.isCancelled,
+                  (config.revision ?? 0) >= (acceptedConfig?.revision ?? 0) else { configIsCached = true; return acceptedConfig }
             directory = accepted
+            acceptedConfig = config
+            backendConfigured = config.newsEndpoint != nil
+            configIsCached = false
             UserDefaults.standard.set(bytes, forKey:configKey)
             return config
-        } catch { return nil }
+        } catch { configIsCached = true; return acceptedConfig }
     }
     private func refreshCentral(_ config: RemoteConfiguration?) async -> Set<String> {
         backendActive = false
+        centralSourceCount = 0
         guard let config, let url = config.newsEndpoint, url.scheme == "https",
               url.host == "1907-live-news.ekowasamoa.workers.dev", url.path == "/news", url.query == nil else { return [] }
         do {
@@ -296,10 +321,16 @@ final class ComoNewsStore: ObservableObject {
                 if let image = article.imageURL, !NewsRules.imageAllowed(image,source:source) { return false }
                 return true
             }
-            centralArticles = Array(accepted.prefix(250))
+            let active = Set(payload.activeSources).intersection(allowed)
+            // Preserve recent cached articles from a source that is temporarily unavailable.
+            let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
+            var merged = Dictionary(centralArticles.filter { allowed.contains($0.publisher ?? "") && $0.date >= cutoff }.map { ($0.id,$0) },uniquingKeysWith:{ first,_ in first })
+            for article in accepted { merged[article.id] = article }
+            centralArticles = Array(merged.values.sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }.prefix(250))
             if let cache = try? JSONEncoder().encode(centralArticles) { UserDefaults.standard.set(cache,forKey:centralKey) }
             backendActive = true
-            return Set(payload.activeSources).intersection(allowed)
+            centralSourceCount = active.count
+            return active
         } catch { return [] }
     }
     func previewHosts(for article: Article) -> [String] {
@@ -328,11 +359,20 @@ final class ComoNewsStore: ObservableObject {
         var output: [Article] = []
         let enabled = Set(directory.map { $0.name })
         let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
-        let preferred = (centralArticles + saved).filter { enabled.contains($0.publisher ?? "") && $0.date >= cutoff }.sorted { a,b in
+        let centralAllowed = Set(directory.filter { $0.serverEnabled == true }.map { $0.name })
+        let preferred = (centralArticles.filter { centralAllowed.contains($0.publisher ?? "") } + saved).filter { enabled.contains($0.publisher ?? "") && $0.date >= cutoff }.sorted { a,b in
             let first = language == "it" ? a.publisher == "Como 1907 (IT)" : a.publisher == "Como 1907"
             let second = language == "it" ? b.publisher == "Como 1907 (IT)" : b.publisher == "Como 1907"
             if first != second { return first }
-            return a.date > b.date
+            if a.date != b.date { return a.date > b.date }
+            if (a.category != "Football") != (b.category != "Football") { return a.category != "Football" }
+            if (a.imageURL != nil) != (b.imageURL != nil) { return a.imageURL != nil }
+            return a.id < b.id
+        }
+        var imageByLink: [String:Article] = [:]
+        for article in preferred where article.imageURL != nil {
+            let key = NewsRules.canonical(article.url)
+            if imageByLink[key] == nil { imageByLink[key] = article }
         }
         for original in editorialNews + editorial + preferred {
             let category: String
@@ -340,7 +380,7 @@ final class ComoNewsStore: ObservableObject {
             else if original.credit == "RSS" && original.category == "Football" {
                 category = NewsCategory.classify(original.title + " " + original.titleIT, url: original.url)
             } else { category = original.category }
-            let matching = preferred.first { NewsRules.canonical($0.url) == NewsRules.canonical(original.url) || NewsRules.canonical($0.url) == NewsRules.canonical(original.urlIT) }
+            let matching = imageByLink[NewsRules.canonical(original.url)] ?? imageByLink[NewsRules.canonical(original.urlIT)]
             let image = original.imageURL ?? matching?.imageURL
             let imageCredit = original.imageCredit ?? matching?.imageCredit
             let verifiedImage = image.flatMap { url in directory.contains(where: { NewsRules.imageAllowed(url,source:$0) && $0.name == imageCredit }) ? url : nil }
@@ -392,7 +432,14 @@ final class ComoNewsStore: ObservableObject {
         for result in results {
             if let articles = result.articles {
                 statuses[result.source] = "\(articles.count)"
-                for article in articles { merged[article.id] = article }
+                for article in articles {
+                    if let previous = merged[article.id], previous.category != "Football", article.category == "Football" {
+                        // A general feed cannot overwrite a more specific feed category.
+                        continue
+                    }
+                    if let previous = merged[article.id], previous.imageURL != nil, article.imageURL == nil, previous.category == article.category { continue }
+                    merged[article.id] = article
+                }
             } else { statuses[result.source] = "—" }
         }
         failedCount = results.filter { $0.articles == nil }.count

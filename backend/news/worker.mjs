@@ -32,7 +32,9 @@ export function normalize(xml,source,now=Date.now()){
    const cat=arr(item.category).map(x=>str(x)||x["@_term"]||"").join(" ");
    const text=fold(title+" "+cat);
    if(!title||title.length>350||!valid(link,source)||!Number.isFinite(date)||date>now+3600000||date<now-30*86400000)continue;
-   if(/como women/.test(text)&&!/como 1907|1907 women/.test(text))continue;
+   if(source.requiredSection && new URL(link).pathname.split("/").filter(Boolean)[0]!==source.requiredSection)continue;
+   if(/como women|f\.?c\.? como|football club como/.test(text)&&!/como 1907|1907 women/.test(text))continue;
+   if(source.requiredSection==="women"&&!/como 1907|1907 women|como femminil|lariane/.test(text))continue;
    if(!source.dedicated&&!/\bcomo 1907\b|\bcalcio como\b|sinigaglia|fabregas|nico paz|larian/.test(text)&&!(/\bcomo\b/.test(text)&&/calcio|serie a|champions|mercato|partita|football|gol|derby|squadra|monza/.test(text)))continue;
    const media=[...arr(item["media:thumbnail"]),...arr(item["media:content"]).filter(x=>x["@_medium"]==="image"||String(x["@_type"]).startsWith("image/")),...arr(item.enclosure).filter(x=>String(x["@_type"]).startsWith("image/"))];
    const imageURL=media.map(x=>x["@_url"]).find(x=>valid(x,source,true));
@@ -53,7 +55,11 @@ async function bounded(url,max,timeout=9000){
 }
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
- if(request.method!=="GET"||url.pathname!=="/news"||url.search)return new Response("Not found",{status:404});
+ if(request.method!=="GET"||url.search)return new Response("Not found",{status:404});
+ if(url.pathname==="/"||url.pathname==="/health"){
+   return Response.json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news"},{headers:{"Cache-Control":"no-store"}});
+ }
+ if(url.pathname!=="/news")return new Response("Not found",{status:404});
  const key=new Request(url.origin+"/news");
  const cache=caches.default;
  const cached=await cache.match(key);if(cached)return cached;
@@ -63,10 +69,11 @@ export default {async fetch(request,env,ctx){
    const sources=config.sources.filter(s=>s.serverEnabled===true&&s.feed&&valid(s.feed,s)).slice(0,12);
    const results=await Promise.all(sources.map(async s=>{try{return {source:s.name,articles:normalize(await bounded(s.feed,2000000),s)};}catch{return null;}}));
    const good=results.filter(Boolean);
+   if(sources.length && !good.length)return Response.json({error:"All enabled sources unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
    const map=new Map();
    for(const r of good)for(const a of r.articles)if(!map.has(a.id))map.set(a.id,a);
    const articles=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,250);
-   const response=Response.json({schema:1,activeSources:good.map(r=>r.source),articles,checkedAt:new Date().toISOString()},{headers:{"Cache-Control":"public,max-age=600","X-Content-Type-Options":"nosniff"}});
+   const response=Response.json({schema:1,activeSources:good.map(r=>r.source),enabledSources:sources.length,failedSources:sources.length-good.length,articles,checkedAt:new Date().toISOString()},{headers:{"Cache-Control":"public,max-age=600","X-Content-Type-Options":"nosniff"}});
    ctx.waitUntil(cache.put(key,response.clone()));return response;
  }catch{return Response.json({error:"News temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});}
 }};

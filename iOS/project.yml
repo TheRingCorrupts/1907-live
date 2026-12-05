@@ -13,6 +13,8 @@ targets:
       - path: Live1907
       - path: ../data/snapshot.json
         buildPhase: resources
+      - path: ../data/news-sources.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.theringcorrupts.live1907
