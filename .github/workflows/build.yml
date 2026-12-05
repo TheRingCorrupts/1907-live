@@ -21,6 +21,7 @@ jobs:
       - name: Validate data
         run: python3 -m json.tool data/snapshot.json >/dev/null
           python3 scripts/validate_snapshot.py data/snapshot.json
+          python3 scripts/test_validation.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Prepare app icon
