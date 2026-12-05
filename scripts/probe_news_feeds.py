@@ -1,0 +1,75 @@
+"""Read-only diagnostic: check configured feeds without publishing article data."""
+import concurrent.futures
+import json
+import pathlib
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+CONFIG = json.loads((ROOT / "data/news-sources.json").read_text())
+MAX = 2_000_000
+
+def host(url):
+    return (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
+
+def get(url, website):
+    # Reject cross-publisher redirects before retrieving content.
+    class Redirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if urllib.parse.urlsplit(newurl).scheme != "https" or host(newurl) != host(website):
+                raise ValueError("cross-publisher redirect")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+    if urllib.parse.urlsplit(url).scheme != "https" or host(url) != host(website):
+        raise ValueError("unexpected URL")
+    request = urllib.request.Request(url, headers={"User-Agent":"1907Live-feed-check/1.0", "Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5"})
+    with urllib.request.build_opener(Redirect()).open(request, timeout=12) as res:
+        data = res.read(MAX+1)
+        if len(data)>MAX: raise ValueError("oversized")
+        return data
+
+def local(tag): return tag.split("}")[-1].lower()
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = set()
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        href = a.get("href") or ""
+        if tag == "link" and "alternate" in a.get("rel", "").lower() and ("rss" in a.get("type","") or "atom" in a.get("type","")):
+            self.links.add(href)
+        elif tag == "a" and ("/rss/" in href or "/feed/" in href or href.endswith(".xml")):
+            self.links.add(href)
+
+def inspect(source):
+    name, website, feed = source["name"], source["website"], source.get("feed")
+    if not feed: return name, "website only"
+    try:
+        data = get(feed,website)
+        if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper(): raise ValueError("DTD blocked")
+        root=ET.fromstring(data)
+        if local(root.tag) not in {"rss","feed","rdf"}: raise ValueError("not RSS/Atom")
+        entries=[e for e in root.iter() if local(e.tag) in {"item","entry"}]
+        images=sum(any(local(c.tag) in {"thumbnail","content","enclosure"} and c.get("url") and (local(c.tag)=="thumbnail" or c.get("medium")=="image" or c.get("type","").startswith("image/")) for c in e.iter()) for e in entries)
+        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images"
+    except Exception as exc:
+        return name, f"not verified ({type(exc).__name__}: {str(exc)[:120]})"
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+    for name,result in pool.map(inspect,CONFIG["sources"]):
+        print(f"{name}: {result}")
+# Discover only advertised feed links, not content. These are candidates requiring validation.
+for website,page in [
+    ("https://www.tuttocalciocomo.it/","https://www.tuttocalciocomo.it/info_rss/"),
+    ("https://comofootball.com/","https://comofootball.com/en/latest-news/"),
+    ("https://www.calciocomo.it/","https://www.calciocomo.it/news/calciomercato/"),
+]:
+    try:
+        parser=Links()
+        parser.feed(get(page,website).decode("utf-8","replace"))
+        candidates=sorted({urllib.parse.urljoin(page,x) for x in parser.links if host(urllib.parse.urljoin(page,x))==host(website)})
+        print("Advertised candidates for",website,":",", ".join(candidates[:25]) or "none detected")
+    except Exception as exc:
+        print("Discovery unavailable for",website,type(exc).__name__)
