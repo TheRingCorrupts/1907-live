@@ -5,18 +5,22 @@ import ImageIO
 private actor NewsPhotoCache {
     static let shared = NewsPhotoCache()
     private let memory: NSCache<NSURL, UIImage> = {
-        let c = NSCache<NSURL, UIImage>(); c.totalCostLimit = 24 * 1024 * 1024; return c
+        let c = NSCache<NSURL, UIImage>(); c.totalCostLimit = 40 * 1024 * 1024; return c
     }()
     private var inFlight: [URL:Task<UIImage?,Never>] = [:]
     private var previews: [URL:URL] = [:]
     private var attempts: [URL:Date] = [:]
     private var previewTasks: [URL:Task<URL?,Never>] = [:]
     private let session: URLSession = {
-        let c = URLSessionConfiguration.ephemeral
-        c.urlCache = URLCache(memoryCapacity: 8 * 1024 * 1024, diskCapacity: 0)
+        let c = URLSessionConfiguration.default
+        c.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 64 * 1024 * 1024, diskPath: "1907-news-media-v3")
+        c.requestCachePolicy = .useProtocolCachePolicy
+        c.httpMaximumConnectionsPerHost = 4
+        c.urlCredentialStorage = nil
         c.httpCookieStorage = nil
         c.httpShouldSetCookies = false
-        c.timeoutIntervalForRequest = 10
+        c.timeoutIntervalForRequest = 12
+        c.timeoutIntervalForResource = 20
         return URLSession(configuration:c,delegate:SameHostRedirect(),delegateQueue:nil)
     }()
     func preview(_ article: URL, hosts: [String]) async -> URL? {
@@ -24,7 +28,7 @@ private actor NewsPhotoCache {
               !hosts.isEmpty else { return nil }
         if let cached = previews[article], let host = cached.host, hosts.contains(host) { return cached }
         if let active = previewTasks[article] { return await active.value }
-        if let last = attempts[article], Date().timeIntervalSince(last) < 900 { return nil }
+        if let last = attempts[article], Date().timeIntervalSince(last) < 120 { return nil }
         attempts[article] = Date()
         if attempts.count > 500 {
             attempts = attempts.filter { Date().timeIntervalSince($0.value) < 3600 }
@@ -64,14 +68,15 @@ private actor NewsPhotoCache {
         if let task = inFlight[url] { return await task.value }
         let task = Task<UIImage?,Never> {
             do {
-                let request = URLRequest(url:url,cachePolicy:.useProtocolCachePolicy,timeoutInterval:10)
+                var request = URLRequest(url:url,cachePolicy:.useProtocolCachePolicy,timeoutInterval:12)
+                request.setValue("image/avif,image/webp,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField:"Accept")
                 let (stream,response) = try await session.bytes(for:request)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                       http.url?.scheme == "https", http.mimeType?.hasPrefix("image/") == true,
-                      response.expectedContentLength <= 4_000_000 else { return nil }
+                      response.expectedContentLength <= 8_000_000 else { return nil }
                 var bytes = Data()
                 for try await byte in stream {
-                    guard bytes.count < 4_000_000 else { return nil }
+                    guard bytes.count < 8_000_000 else { return nil }
                     bytes.append(byte)
                 }
                 guard let src = CGImageSourceCreateWithData(bytes as CFData,nil),
@@ -123,7 +128,7 @@ struct NewsPhoto: View {
             }
             guard !Task.isCancelled else { return }
             loadedKey = current
-            bitmap = result
+            withAnimation(.easeOut(duration: 0.18)) { bitmap = result }
         }
         .allowsHitTesting(false)
     }

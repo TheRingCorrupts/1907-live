@@ -2,6 +2,7 @@ import SwiftUI
 import Foundation
 import UIKit
 import SafariServices
+import ImageIO
 
 private let blue = Color(red: 11/255, green: 61/255, blue: 145/255)
 private let navy = Color(red: 10/255, green: 37/255, blue: 64/255)
@@ -689,7 +690,7 @@ private enum MediaCache {
         return URLSession(configuration: config)
     }()
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
-        guard url.scheme == "https", url.host == "media.api-sports.io" else { throw URLError(.unsupportedURL) }
+        guard allowed(url) else { throw URLError(.unsupportedURL) }
         if !fresh, let image = memory.object(forKey: url as NSURL) { return image }
         if !fresh, let task = inFlight[url] { return try await task.value }
         if fresh { return try await download(url, fresh: true) }
@@ -710,6 +711,11 @@ private enum MediaCache {
             }
         }
     }
+    private static func allowed(_ url: URL) -> Bool {
+        guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
+              let host = url.host?.lowercased() else { return false }
+        return host == "media.api-sports.io" || host == "d251ktlxwvtnkw.cloudfront.net"
+    }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
         request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
@@ -718,9 +724,21 @@ private enum MediaCache {
         guard (200..<300).contains(http.statusCode) else {
             throw NSError(domain: "Image HTTP", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"])
         }
-        guard http.url?.scheme == "https", data.count < 4_000_000, let image = UIImage(data: data) else {
-            throw NSError(domain: "Image decode", code: 1, userInfo: [NSLocalizedDescriptionKey: "Response is not a supported image"])
+        guard let finalURL = http.url, allowed(finalURL), finalURL.host == url.host,
+              data.count < 8_000_000 else { throw URLError(.cannotDecodeContentData) }
+        let decoded: UIImage?
+        if url.host == "d251ktlxwvtnkw.cloudfront.net",
+           let source = CGImageSourceCreateWithData(data as CFData, nil),
+           let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+               kCGImageSourceCreateThumbnailFromImageAlways: true,
+               kCGImageSourceThumbnailMaxPixelSize: 480,
+               kCGImageSourceCreateThumbnailWithTransform: true
+           ] as CFDictionary) {
+            decoded = UIImage(cgImage: thumbnail)
+        } else {
+            decoded = UIImage(data: data)
         }
+        guard let image = decoded else { throw URLError(.cannotDecodeContentData) }
         memory.setObject(image, forKey: url as NSURL, cost: (image.cgImage?.bytesPerRow ?? 0) * (image.cgImage?.height ?? 0))
         if !fresh {
             session.configuration.urlCache?.storeCachedResponse(CachedURLResponse(response: response, data: data), for: request)
@@ -730,15 +748,16 @@ private enum MediaCache {
 }
 struct CachedMedia<Placeholder: View>: View {
     let url: URL?
+    var fill = false
     @ViewBuilder let placeholder: Placeholder
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
     var body: some View {
         ZStack {
             if let bitmap, loadedURL == url {
-                Image(uiImage: bitmap).resizable().scaledToFit()
+                Image(uiImage: bitmap).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
             } else if let url, let cached = MediaCache.memory.object(forKey: url as NSURL) {
-                Image(uiImage: cached).resizable().scaledToFit()
+                Image(uiImage: cached).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
             } else {
                 placeholder
             }
@@ -835,7 +854,7 @@ struct PlayerPortrait: View {
     let player: Player
     var size: CGFloat = 52
     var body: some View {
-        CachedMedia(url: player.photoURL) {
+        CachedMedia(url: player.photoURL, fill: player.photoURL?.host == "d251ktlxwvtnkw.cloudfront.net") {
             Image(systemName: "person.crop.circle.fill")
                 .resizable().scaledToFit().padding(size * 0.17)
                 .foregroundStyle(blue.opacity(0.65))
@@ -1544,6 +1563,26 @@ struct SquadView: View {
             if women {
                 Text(Words.get("Como 1907 Femminile · 2026/27 roster checked 5 Dec 2026", "Como 1907 Femminile · Rosa 2026/27 verificata il 5 dic 2026", lang)).font(.caption).foregroundStyle(.secondary)
             } else { SnapshotNote() }
+            if query.isEmpty || coachName.localizedCaseInsensitiveContains(query) {
+                SectionHeading(title: Words.get("Head coach", women ? "Allenatrice" : "Allenatore", lang))
+                Surface {
+                    Link(destination: coachSource) {
+                        HStack(spacing: 12) {
+                            CachedMedia(url: coachPhoto, fill: true) {
+                                Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().padding(10).foregroundStyle(blue.opacity(0.65))
+                            }.frame(width: 64, height: 64)
+                                .background(Color(red: 0.87, green: 0.92, blue: 0.98))
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(coachName).font(.headline)
+                                Text(Words.get("Source: Como 1907", "Fonte: Como 1907", lang)).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                        }.foregroundStyle(.primary)
+                    }.buttonStyle(.plain)
+                }
+            }
             ForEach(["Goalkeepers", "Defenders", "Midfielders", "Forwards"], id: \.self) { position in
                 let players = (women ? WomenRoster.players : (store.data?.players ?? [])).filter { $0.position == position && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
                 if !players.isEmpty {
@@ -1575,6 +1614,13 @@ struct SquadView: View {
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
             }
+    }
+    private var coachName: String { women ? "Selena Mazzantini" : "Cesc Fàbregas" }
+    private var coachPhoto: URL? {
+        URL(string: women ? "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg" : "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2024/07/Marbella-106-2.jpg")
+    }
+    private var coachSource: URL {
+        URL(string: women ? "https://comofootball.com/en/selena-mazzantini-appointed-head-coach-of-como-1907-womens-first-team/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
     }
     private func title(_ position: String) -> String {
         guard lang == "it" else { return position }

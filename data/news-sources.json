@@ -10,7 +10,8 @@
       "language": "en",
       "imageHosts": [
         "www.comofootball.com",
-        "comofootball.com"
+        "comofootball.com",
+        "d251ktlxwvtnkw.cloudfront.net"
       ],
       "serverEnabled": false,
       "previewMetadata": true
@@ -23,7 +24,8 @@
       "language": "it",
       "imageHosts": [
         "www.comofootball.com",
-        "comofootball.com"
+        "comofootball.com",
+        "d251ktlxwvtnkw.cloudfront.net"
       ],
       "serverEnabled": false,
       "previewMetadata": true
@@ -50,7 +52,8 @@
       "language": "it",
       "imageHosts": [
         "www.tuttomercatoweb.com",
-        "tuttomercatoweb.com"
+        "tuttomercatoweb.com",
+        "tmw-storage-auto.tcccdn.com"
       ],
       "serverEnabled": true,
       "previewMetadata": true,
@@ -251,5 +254,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 6
+  "revision": 7
 }
