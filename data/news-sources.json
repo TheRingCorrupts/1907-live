@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "newsEndpoint": null,
+  "newsEndpoint": "https://1907-live-news.ekowasamoa.workers.dev/news",
   "sources": [
     {
       "name": "Como 1907",
@@ -245,5 +245,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 2
+  "revision": 3
 }
