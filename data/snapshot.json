@@ -979,7 +979,7 @@
       "number": 1,
       "name": "Jean Butez",
       "position": "Goalkeepers",
-      "photoURL": "https://media.api-sports.io/football/players/8574.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165860126_1790165758952-butez.jpg",
       "profile": {
         "nationality": "France",
         "sourceURL": "https://comofootball.com/en/player/jean-butez/",
@@ -990,7 +990,7 @@
       "number": 22,
       "name": "Mauro Vigorito",
       "position": "Goalkeepers",
-      "photoURL": "https://media.api-sports.io/football/players/31719.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165462713_1790165381138-vigorito.jpg",
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/mauro-vigorito/",
@@ -1001,17 +1001,17 @@
       "number": 97,
       "name": "Robert Sánchez",
       "position": "Goalkeepers",
-      "photoURL": "https://media.api-sports.io/football/players/18959.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790250540733_1790250429443-sanchez.jpg",
       "profile": {
         "nationality": "Spain",
-        "sourceURL": "https://comofootball.com/en/como-1907-signs-chelsea-goalkeeper-robert-sanchez/"
+        "sourceURL": "https://comofootball.com/en/player/robert-sanchez/"
       }
     },
     {
       "number": 53,
       "name": "Willy Kambwala",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/288112.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164138148_1790163953917-kambwala.jpg",
       "profile": {
         "nationality": "France / DR Congo",
         "sourceURL": "https://comofootball.com/en/player/willy-kambwala/",
@@ -1022,7 +1022,7 @@
       "number": 99,
       "name": "Trevoh Chalobah",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/19720.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164265802_1790164176194-chalobah.jpg",
       "profile": {
         "nationality": "England",
         "sourceURL": "https://comofootball.com/en/player/trevoh-chalobah/",
@@ -1033,7 +1033,7 @@
       "number": 27,
       "name": "Yan Couto",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/197448.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790241780805_1790166461773-couto.jpg",
       "profile": {
         "nationality": "Brazil",
         "sourceURL": "https://comofootball.com/en/player/yan-couto/",
@@ -1044,7 +1044,7 @@
       "number": 16,
       "name": "Kaiki Bruno",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/309792.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165821006_1790165696916-kaiki.jpg",
       "profile": {
         "nationality": "Brazil",
         "sourceURL": "https://comofootball.com/en/player/kaiki-bruno/",
@@ -1055,7 +1055,7 @@
       "number": 4,
       "name": "Jacobo Ramón",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/386305.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166179960_1790166056247-ramon.jpg",
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/jacobo-ramon/",
@@ -1066,7 +1066,7 @@
       "number": 3,
       "name": "Álex Valle",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/336560.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790242017982_1790241750008-valle.jpg",
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/alex-valle/",
@@ -1077,7 +1077,7 @@
       "number": 28,
       "name": "Ivan Smolčić",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/14266.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166200904_1790166082390-smolcic.jpg",
       "profile": {
         "nationality": "Croatia",
         "sourceURL": "https://comofootball.com/en/player/ivan-smolcic/",
@@ -1088,7 +1088,7 @@
       "number": 2,
       "name": "Marc Oliver Kempf",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/26301.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165615380_1790165524987-kempf.jpg",
       "profile": {
         "nationality": "Germany",
         "sourceURL": "https://comofootball.com/en/player/marc-oliver-kempf/",
@@ -1099,7 +1099,7 @@
       "number": 18,
       "name": "Edoardo Goldaniga",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/31073.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166220193_1790166151359-goldaniga.jpg",
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/edoardo-goldaniga/",
@@ -1110,7 +1110,7 @@
       "number": 13,
       "name": "Alberto Dossena",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/32034.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166333279_1790166237570-dossena.jpg",
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/alberto-dossena/",
@@ -1121,7 +1121,7 @@
       "number": 21,
       "name": "Samuele Ricci",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/31056.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790242588820_1790242200083-ricci.jpg",
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/samuele-ricci/",
@@ -1132,7 +1132,7 @@
       "number": 30,
       "name": "Mattia Liberali",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/410396.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165580361_1790165433551-liberali.jpg",
       "profile": {
         "nationality": "Italy",
         "sourceURL": "https://comofootball.com/en/player/mattia-liberali/",
@@ -1143,7 +1143,7 @@
       "number": 6,
       "name": "Luis Milla",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/47085.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165698466_1790165553945-milla.jpg",
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/luis-milla/",
@@ -1154,7 +1154,7 @@
       "number": 20,
       "name": "Martin Baturina",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/295026.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165597780_1790165482141-baturina.jpg",
       "profile": {
         "nationality": "Croatia",
         "sourceURL": "https://comofootball.com/en/player/martin-baturina/",
@@ -1165,7 +1165,7 @@
       "number": 7,
       "name": "Lucas Da Cunha",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/162266.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165716901_1790165594520-da_cunha.jpg",
       "profile": {
         "nationality": "France",
         "sourceURL": "https://comofootball.com/en/player/lucas-da-cunha/",
@@ -1176,7 +1176,7 @@
       "number": 10,
       "name": "Nicolás Paz",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/350037.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164397057_1790164331018-paz.jpg",
       "profile": {
         "nationality": "Argentina",
         "sourceURL": "https://comofootball.com/en/player/nico-paz/",
@@ -1187,7 +1187,7 @@
       "number": 8,
       "name": "Maxence Caqueret",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/659.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165357377_1790165273165-caqueret.jpg",
       "profile": {
         "nationality": "France",
         "sourceURL": "https://comofootball.com/en/player/maxence-caqueret/",
@@ -1198,7 +1198,7 @@
       "number": 5,
       "name": "Máximo Perrone",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/288699.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165339798_1790164360506-perrone.jpg",
       "profile": {
         "nationality": "Argentina",
         "sourceURL": "https://comofootball.com/en/player/maximo-perrone/",
@@ -1209,7 +1209,7 @@
       "number": 15,
       "name": "Adrian Lahdo",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/459029.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166350148_1790166270560-lahdo.jpg",
       "profile": {
         "nationality": "Sweden",
         "sourceURL": "https://comofootball.com/en/player/adrian-lahdo/",
@@ -1220,17 +1220,17 @@
       "number": 90,
       "name": "Moise Kean",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/877.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790250557858_1790250456581-kean.jpg",
       "profile": {
         "nationality": "Italy",
-        "sourceURL": "https://comofootball.com/en/como-1907-signs-moise-kean/"
+        "sourceURL": "https://comofootball.com/en/player/moise-kean/"
       }
     },
     {
       "number": 42,
       "name": "Jayden Addai",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/354533.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166060150_1790166030753-addai.jpg",
       "profile": {
         "nationality": "Netherlands",
         "sourceURL": "https://comofootball.com/en/player/jayden-addai/",
@@ -1241,7 +1241,7 @@
       "number": 17,
       "name": "Jesús Rodríguez",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/443162.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790165840698_1790165731371-rodriguez.jpg",
       "profile": {
         "nationality": "Spain",
         "sourceURL": "https://comofootball.com/en/player/jesus-rodriguez/",
@@ -1252,7 +1252,7 @@
       "number": 11,
       "name": "Assane Diao",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/400948.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790166300721_1790166181267-diao.jpg",
       "profile": {
         "nationality": "Senegal",
         "sourceURL": "https://comofootball.com/en/player/assane-diao/",
@@ -1263,7 +1263,7 @@
       "number": 9,
       "name": "Anastasios Douvikas",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/26845.png",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1790164377260_1790164291298-douvikas.jpg",
       "profile": {
         "nationality": "Greece",
         "sourceURL": "https://comofootball.com/en/player/tasos-douvikas/",
@@ -1327,7 +1327,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 11,
+  "revision": 12,
   "leagueTable": [
     {
       "position": 1,
