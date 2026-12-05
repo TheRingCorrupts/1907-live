@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 1,
+  "revision": 2,
   "menChecked": "2026-12-05",
   "womenChecked": "2026-12-05",
   "men": [
@@ -483,5 +483,19 @@
       "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/player-cards-storage/players/1786101793975_1786101465656-Progetto_senza_titolo_12.jpg",
       "profile": null
     }
-  ]
+  ],
+  "coaches": {
+    "men": {
+      "name": "Cesc Fàbregas",
+      "sourceURL": "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2024/07/Marbella-106-2.jpg",
+      "verifiedAt": "2026-12-05"
+    },
+    "women": {
+      "name": "Selena Mazzantini",
+      "sourceURL": "https://comofootball.com/en/como-1907-women-announces-first-team-coaching-staff/",
+      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg",
+      "verifiedAt": "2026-12-05"
+    }
+  }
 }

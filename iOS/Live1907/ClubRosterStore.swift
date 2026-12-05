@@ -1,7 +1,20 @@
 import Foundation
 import SwiftUI
 
+struct ClubCoach: Codable {
+    let name:String
+    let sourceURL:URL
+    let photoURL:URL?
+    let verifiedAt:String
+    var valid:Bool {
+        !name.isEmpty && name.count < 90 && sourceURL.scheme == "https" &&
+        ["comofootball.com","www.comofootball.com"].contains(sourceURL.host ?? "") &&
+        sourceURL.user == nil && sourceURL.password == nil && sourceURL.port == nil &&
+        (photoURL == nil || (photoURL?.scheme == "https" && photoURL?.host == "d251ktlxwvtnkw.cloudfront.net"))
+    }
+}
 struct ClubRosterPayload: Codable {
+    let coaches:[String:ClubCoach]?
     let schema: Int
     let revision: Int
     let menChecked: String
@@ -22,7 +35,7 @@ struct ClubRosterPayload: Codable {
         }
         let m = Set(men.map { $0.name.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:nil) })
         let w = Set(women.map { $0.name.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:nil) })
-        return check(men) && check(women) && m.isDisjoint(with:w)
+        return check(men) && check(women) && m.isDisjoint(with:w) && (coaches.map { Set($0.keys) == Set(["men","women"]) && $0.values.allSatisfy(\.valid) } ?? true)
     }
 }
 @MainActor

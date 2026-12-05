@@ -1736,12 +1736,15 @@ struct SquadView: View {
                     .presentationDragIndicator(.visible)
             }
     }
-    private var coachName: String { women ? "Selena Mazzantini" : "Cesc Fàbregas" }
+    private var currentCoach:ClubCoach? {clubRoster.data?.coaches?[women ? "women" : "men"]}
+    private var coachName: String { currentCoach?.name ?? (women ? "Selena Mazzantini" : "Cesc Fàbregas") }
     private var coachPhoto: URL? {
-        URL(string: women ? "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg" : "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2024/07/Marbella-106-2.jpg")
+        if let currentCoach {return currentCoach.photoURL}
+        return URL(string: women ? "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg" : "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2024/07/Marbella-106-2.jpg")
     }
     private var coachSource: URL {
-        URL(string: women ? "https://comofootball.com/en/selena-mazzantini-appointed-head-coach-of-como-1907-womens-first-team/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
+        if let currentCoach {return currentCoach.sourceURL}
+        return URL(string: women ? "https://comofootball.com/en/selena-mazzantini-appointed-head-coach-of-como-1907-womens-first-team/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
     }
     private func title(_ position: String) -> String {
         guard lang == "it" else { return position }

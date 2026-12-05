@@ -11,7 +11,7 @@ PENDING = ROOT / "data/roster-observations.json"
 CLUB = "https://comofootball.com"
 SOURCES = {
     "men": [CLUB+"/en/players/", CLUB+"/squadra/"],
-    "women": [CLUB+"/squadra-femminile/", CLUB+"/en/womens-team-standings/"],
+    "women": [CLUB+"/squadra-femminile/", CLUB+"/en/womens-team-standings/", CLUB+"/en/women-match/", CLUB+"/partite-women/", CLUB+"/classifica-squadra-femminile/"],
 }
 POSITIONS = {"goalkeepers":"Goalkeepers","portieri":"Goalkeepers","portiere":"Goalkeepers",
 "defenders":"Defenders","difensori":"Defenders","midfielders":"Midfielders","centrocampisti":"Midfielders",
@@ -110,8 +110,13 @@ def run():
     changed=False
     for team,urls in SOURCES.items():
         try:
-            first,second=[parse(get(url),url,team) for url in urls]
-            if signature(first)!=signature(second):raise ValueError("official pages disagree")
+            observations=[]
+            for url in urls:
+                try: observations.append(parse(get(url),url,team))
+                except Exception: continue
+            if len(observations)<2:raise ValueError("fewer than two complete team-labelled pages")
+            first=observations[0]
+            if any(signature(first)!=signature(other) for other in observations[1:]):raise ValueError("official pages disagree")
             check_change(roster[team],first)
             other="women" if team=="men" else "men"
             if {norm(x["name"]) for x in first}&{norm(x["name"]) for x in roster[other]}:raise ValueError("cross-team roster")

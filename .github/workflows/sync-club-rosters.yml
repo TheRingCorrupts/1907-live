@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/sync_club_rosters.py'
+      - 'scripts/sync_coaches.py'
+      - 'scripts/test_coaches.py'
       - '.github/workflows/sync-club-rosters.yml'
 permissions:
   contents: read
@@ -16,15 +18,19 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Validate club roster sync rules
-        run: python3 scripts/test_club_rosters.py
+        run: |
+          python3 scripts/test_club_rosters.py
+          python3 scripts/test_coaches.py
       - name: Check official roster pages
-        run: python3 scripts/sync_club_rosters.py --publish
+        run: |
+          python3 scripts/sync_club_rosters.py --publish
+          python3 scripts/sync_coaches.py
       - name: Publish only validated roster changes
         run: |
           git config user.name "github-actions[bot]"
