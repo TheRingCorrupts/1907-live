@@ -85,13 +85,11 @@ export async function handle(request,ctx={},deps={}){
  const path=url.pathname.replace(/\/+$/,"")||"/";
  const json=(body,status=200,cacheControl="no-store")=>Response.json(body,{status,headers:{"Cache-Control":cacheControl,"X-Content-Type-Options":"nosniff"}});
  if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers:{Allow:"GET","Cache-Control":"no-store"}});
- if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:4});
+ if(path==="/"||path==="/health")return json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news",workerRevision:5});
  if(path!=="/news")return json({error:"Not found",path,available:["/health","/news"]},404);
  const fetcher=deps.fetcher??((input,init)=>globalThis.fetch(input,init));
  let cache;
  try{cache=deps.cache??globalThis.caches?.default;}catch{}
- const key=new Request(url.origin+"/news");
- if(cache){try{const cached=await cache.match(key);if(cached)return cached;}catch{ /* Cache is optional. */ }}
  let config;
  try{
    config=JSON.parse(await bounded(CONFIG,150000,9000,fetcher));
@@ -104,6 +102,9 @@ export async function handle(request,ctx={},deps={}){
    return json({schema:1,activeSources:[],enabledSources:0,failedSources:0,articles:[],checkedAt:new Date().toISOString(),status:"degraded",configStatus:reason});
  }
  const sources=config.sources.filter(s=>s&&s.serverEnabled===true&&s.feed&&valid(s.feed,s)).slice(0,12);
+ const configRevision=Number.isSafeInteger(config.revision)?config.revision:0;
+ const key=new Request(url.origin+"/news?worker=5&config="+configRevision);
+ if(cache&&sources.length>0){try{const cached=await cache.match(key);if(cached){const headers=new Headers(cached.headers);headers.set("Cache-Control","no-store");return new Response(cached.body,{status:cached.status,headers});}}catch{ /* Cache is optional. */ }}
  const results=await Promise.all(sources.map(async s=>{
    try{return {source:s.name,articles:normalize(await bounded(s.feed,2000000,9000,fetcher),s)};}
    catch{return null;}
@@ -113,10 +114,11 @@ export async function handle(request,ctx={},deps={}){
  for(const r of good)for(const a of r.articles)if(!map.has(a.id))map.set(a.id,a);
  const articles=[...map.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,250);
  const status=sources.length===0?"not_configured":good.length===0?"degraded":good.length<sources.length?"partial":"ok";
- const response=json({schema:1,activeSources:good.map(r=>r.source),enabledSources:sources.length,failedSources:sources.length-good.length,articles,checkedAt:new Date().toISOString(),status,configStatus:"ok"},200,status==="ok"||status==="not_configured"?"public,max-age=300":"no-store");
- if(cache&&(status==="ok"||status==="not_configured")){
+ const response=json({schema:1,activeSources:good.map(r=>r.source),enabledSources:sources.length,failedSources:sources.length-good.length,articles,checkedAt:new Date().toISOString(),status,configStatus:"ok",configRevision},200,"no-store");
+ if(cache&&status==="ok"&&articles.length>0){
    try{
-     const write=Promise.resolve(cache.put(key,response.clone())).catch(()=>{});
+     const stored=response.clone();const headers=new Headers(stored.headers);headers.set("Cache-Control","public,max-age=300");
+     const write=Promise.resolve(cache.put(key,new Response(stored.body,{status:stored.status,headers}))).catch(()=>{});
      if(typeof ctx.waitUntil==="function")ctx.waitUntil(write);
      else await write;
    }catch{ /* Cache write failure must not break the response. */ }
