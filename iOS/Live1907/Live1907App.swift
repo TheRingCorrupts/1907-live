@@ -126,6 +126,14 @@ struct Snapshot: Codable {
     let leagueTable: [LeagueRow]?
     let championsTable: [LeagueRow]?
     let championsTableAsOf: String?
+    let dataStatus: DataStatus?
+}
+struct DataStatus: Codable {
+    let mode: String
+    let provider: String?
+    let footballUpdatedAt: String?
+    let playerStatsStatus: String?
+    let newsStatus: String?
 }
 struct LeagueRow: Codable, Identifiable {
     let position: Int
@@ -139,20 +147,48 @@ struct LeagueRow: Codable, Identifiable {
     var id: String { team }
 }
 
+extension Snapshot {
+    var isStructurallyValid: Bool {
+        guard !matches.isEmpty, !players.isEmpty,
+              Set(matches.map { $0.id }).count == matches.count,
+              Set(players.map { $0.number }).count == players.count,
+              matches.allSatisfy({ match in
+                  (match.home == "Como") != (match.away == "Como") &&
+                  ((match.homeScore == nil) == (match.awayScore == nil)) &&
+                  (match.homeScore ?? 0) >= 0 && (match.awayScore ?? 0) >= 0
+              }) else { return false }
+        let completed = matches.filter { $0.competition == "Serie A" && $0.score != nil }
+        guard completed.count == standing.played,
+              completed.filter({ $0.result == "W" }).count == standing.won,
+              completed.filter({ $0.result == "D" }).count == standing.drawn,
+              completed.filter({ $0.result == "L" }).count == standing.lost else { return false }
+        if let rows = leagueTable {
+            guard rows.count == 20, Set(rows.map { $0.team }).count == 20,
+                  let como = rows.first(where: { $0.team == "Como" }),
+                  como.played == standing.played, como.points == standing.points,
+                  como.position == standing.position else { return false }
+        }
+        if let rows = championsTable {
+            guard rows.count == 36, Set(rows.map { $0.team }).count == 36 else { return false }
+        }
+        return true
+    }
+}
 @MainActor
 final class FootballStore: ObservableObject {
     @Published private(set) var data: Snapshot?
     @Published private(set) var loading = false
     @Published private(set) var failed = false
-    private let cacheKey = "1907.snapshot.v6"
+    @Published private(set) var lastSuccessfulRefresh: Date?
+    private let cacheKey = "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
     init() {
         let decoder = JSONDecoder()
         let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
-        if let cached, cached.schema == 1, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
-        else { data = bundled }
+        if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
+        else { data = bundled.flatMap { $0.isStructurallyValid ? $0 : nil } }
     }
     func refresh(force: Bool = false) async {
         guard !loading else { return }
@@ -163,13 +199,14 @@ final class FootballStore: ObservableObject {
         defer { loading = false }
         do {
             var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
-            components.queryItems = [URLQueryItem(name: "revision", value: "6")]
+            components.queryItems = [URLQueryItem(name: "revision", value: "7")]
             let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             let (bytes, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
             let next = try JSONDecoder().decode(Snapshot.self, from: bytes)
-            guard next.schema == 1, next.asOf >= (data?.asOf ?? ""), (next.revision ?? 0) >= (data?.revision ?? 0) else { throw URLError(.cannotParseResponse) }
+            guard next.schema == 1, next.asOf >= (data?.asOf ?? ""), (next.revision ?? 0) >= (data?.revision ?? 0), next.isStructurallyValid else { throw URLError(.cannotParseResponse) }
             data = next
+            lastSuccessfulRefresh = Date()
             UserDefaults.standard.set(bytes, forKey: cacheKey)
         } catch { failed = true }
     }
@@ -275,17 +312,38 @@ struct SnapshotNote: View {
     @EnvironmentObject private var store: FootballStore
     @AppStorage("language") private var lang = "en"
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: store.failed ? "wifi.slash" : "clock")
-            Text(store.data.map { Words.get("Verified", "Verificato", lang) + " " + $0.asOf } ?? Words.get("Data unavailable", "Dati non disponibili", lang))
-            Text("·")
-            Text(Words.get("Not live", "Non in diretta", lang))
-            Spacer()
-            if store.loading { ProgressView().controlSize(.small) }
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: store.failed ? "wifi.slash" : "clock")
+                if let data = store.data {
+                    Text((data.dataStatus?.mode == "provider" ? Words.get("Football sync", "Sync calcio", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + data.asOf)
+                } else { Text(Words.get("Data unavailable", "Dati non disponibili", lang)) }
+                Spacer()
+                if store.loading { ProgressView().controlSize(.small) }
+            }
+            if store.failed { Text(Words.get("Refresh failed; showing saved data.", "Aggiornamento non riuscito; dati salvati.", lang)) }
+            else { Text(Words.get("Not a real-time feed", "Non in diretta", lang)) }
         }.font(.caption2).foregroundStyle(.secondary)
     }
 }
-
+struct DataStatusView: View {
+    @EnvironmentObject private var store: FootballStore
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        let status = store.data?.dataStatus
+        VStack(alignment: .leading, spacing: 8) {
+            LabeledContent(Words.get("Football data", "Dati calcio", lang), value: status?.mode == "provider" ? "Football-Data.org" : Words.get("Editorial", "Redazionale", lang))
+            if let time = status?.footballUpdatedAt { Text(time).font(.caption).foregroundStyle(.secondary) }
+            LabeledContent(Words.get("Player statistics", "Statistiche giocatori", lang), value: Words.get("Pending verification", "Da verificare", lang))
+            LabeledContent("News", value: Words.get("Editorial", "Redazionale", lang))
+            LabeledContent(Words.get("Ratings", "Voti", lang), value: Words.get("Unavailable", "Non disponibili", lang))
+            if let last = store.lastSuccessfulRefresh {
+                Text(Words.get("Last device refresh: ", "Ultimo aggiornamento: ", lang) + last.formatted()).font(.caption).foregroundStyle(.secondary)
+            }
+            if status?.mode == "provider" { Text("Football data provided by the Football-Data.org API").font(.caption).foregroundStyle(.secondary) }
+        }
+    }
+}
 struct SectionHeading: View {
     let title: String
     var action: String? = nil
@@ -477,6 +535,7 @@ struct PlayerQuickView: View {
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    if profile.appearances != nil || profile.minutes != nil || profile.starts != nil || profile.goals != nil {
                     Text("Serie A · 2026/27").font(.headline)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                         metric(Words.get("Appearances", "Presenze", lang), profile.appearances)
@@ -485,6 +544,9 @@ struct PlayerQuickView: View {
                         if player.position != "Goalkeepers" { metric(Words.get("Goals", "Gol", lang), profile.goals) }
                     }
                     Text(Words.get("Club profile snapshot; figures may be behind the latest matchday. — means unavailable.", "Dati del profilo ufficiale; possono non includere le ultime giornate. — indica dato non disponibile.", lang)).font(.caption2).foregroundStyle(.secondary)
+                    } else {
+                        Text(Words.get("Season statistics pending verification.", "Statistiche stagionali in attesa di verifica.", lang)).font(.footnote).foregroundStyle(.secondary)
+                    }
                     Link(Words.get("Source: Como 1907", "Fonte: Como 1907", lang), destination: profile.sourceURL).font(.caption)
                 } else {
                     Text(Words.get("Statistics unavailable", "Statistiche non disponibili", lang)).font(.footnote).foregroundStyle(.secondary)
@@ -607,6 +669,30 @@ struct MatchDetailsSheet: View {
                         Text(Words.get("Matchday", "Giornata", lang) + " " + String(round)).font(.subheadline)
                     }
                     if let report = match.details {
+                        reportContent(report)
+                    } else {
+                        Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
+                        Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
+                    }
+                    SnapshotNote()
+                }.padding(16)
+            }.background(scheme == .dark ? nightBackground : dayBackground)
+                .navigationTitle(Words.get("Match details", "Dettagli partita", lang))
+                .toolbarBackground(blue, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() }.foregroundStyle(.white) } }
+        }.presentationDetents(match.details == nil ? [.medium, .large] : [.large]).presentationDragIndicator(.visible)
+            .sheet(item: $selectedPlayer) { player in PlayerQuickView(player: player).presentationDetents([.large]).presentationDragIndicator(.visible) }
+    }
+    @ViewBuilder private func reportContent(_ report: MatchReport) -> some View {
+        goalsSection(report)
+        lineupSection(report)
+        substitutionsSection(report)
+        reportFooter(report)
+    }
+    @ViewBuilder private func goalsSection(_ report: MatchReport) -> some View {
                         SectionHeading(title: Words.get("Goals", "Gol", lang))
                         Surface {
                             VStack(spacing: 10) {
@@ -621,6 +707,9 @@ struct MatchDetailsSheet: View {
                                 }
                             }
                         }
+
+    }
+    @ViewBuilder private func lineupSection(_ report: MatchReport) -> some View {
                         SectionHeading(title: Words.get("Como starting XI", "Como titolari", lang))
                         Surface {
                             VStack(spacing: 8) {
@@ -647,6 +736,9 @@ struct MatchDetailsSheet: View {
                                 }
                             }
                         }
+
+    }
+    @ViewBuilder private func substitutionsSection(_ report: MatchReport) -> some View {
                         if !report.substitutions.isEmpty {
                             SectionHeading(title: Words.get("Substitutions", "Sostituzioni", lang))
                             Surface {
@@ -664,6 +756,9 @@ struct MatchDetailsSheet: View {
                                 }
                             }
                         }
+
+    }
+    @ViewBuilder private func reportFooter(_ report: MatchReport) -> some View {
                         if let ratingSource = report.ratingSource, report.ratings != nil {
                             Text(Words.get("Ratings source: ", "Fonte voti: ", lang) + ratingSource).font(.caption).foregroundStyle(.secondary)
                         } else {
@@ -673,21 +768,7 @@ struct MatchDetailsSheet: View {
                             Surface { LabeledContent(Words.get("Attendance", "Spettatori", lang), value: attendance.formatted()) }
                         }
                         Link(Words.get("Official match report", "Resoconto ufficiale", lang), destination: report.sourceURL).font(.footnote)
-                    } else {
-                        Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
-                        Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
-                    }
-                    SnapshotNote()
-                }.padding(16)
-            }.background(scheme == .dark ? nightBackground : dayBackground)
-                .navigationTitle(Words.get("Match details", "Dettagli partita", lang))
-                .toolbarBackground(blue, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarColorScheme(.dark, for: .navigationBar)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() }.foregroundStyle(.white) } }
-        }.presentationDetents(match.details == nil ? [.medium, .large] : [.large]).presentationDragIndicator(.visible)
-            .sheet(item: $selectedPlayer) { player in PlayerQuickView(player: player).presentationDetents([.large]).presentationDragIndicator(.visible) }
+
     }
     private func ratingChip(_ value: Double) -> some View {
         let color: Color = value >= 7.5 ? .green : value >= 6.5 ? .orange : .red
@@ -731,7 +812,7 @@ struct LeagueTableView: View {
                 ForEach(rows) { row in
                     HStack(spacing: 4) {
                         Text(String(row.position)).font(.caption.weight(.semibold)).frame(width: 21)
-                            .foregroundStyle(row.team == "Como" ? Color.white : champions ? (row.position <= 8 ? Color.green : row.position <= 24 ? Color.orange : Color.red) : (row.position <= 4 ? Color.green : row.position >= 18 ? Color.red : Color.secondary))
+                            .foregroundStyle(rankColor(row))
                         HStack(spacing: 6) {
                             Crest(team: row.team, size: 22)
                             Text(Words.team(row.team, lang)).font(.subheadline.weight(row.team == "Como" ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7)
@@ -746,6 +827,11 @@ struct LeagueTableView: View {
             }
         }
         Text(champions ? Words.get("1–8: round of 16 · 9–24: play-offs · 25–36: eliminated", "1–8: ottavi · 9–24: spareggi · 25–36: eliminate", lang) : Words.get("League position colours: top four / bottom three. Qualification rules may vary.", "Colori: prime quattro / ultime tre. Le regole di qualificazione possono variare.", lang)).font(.caption2).foregroundStyle(.secondary)
+    }
+    private func rankColor(_ row: LeagueRow) -> Color {
+        if row.team == "Como" { return .white }
+        if champions { return row.position <= 8 ? .green : row.position <= 24 ? .orange : .red }
+        return row.position <= 4 ? .green : row.position >= 18 ? .red : .secondary
     }
 }
 // Original editorial graphics, not third-party article photography.
@@ -1055,11 +1141,12 @@ struct MoreView: View {
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()
                 ImageConnectionTest()
+                DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.7-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.2.0-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
-                Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
+                Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }.listRowBackground(scheme == .dark ? nightCard : Color(uiColor: .systemBackground))
