@@ -55,11 +55,12 @@ async function bounded(url,max,timeout=9000){
 }
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
- if(request.method!=="GET"||url.search)return new Response("Not found",{status:404});
- if(url.pathname==="/"||url.pathname==="/health"){
+ const path=url.pathname.replace(/\/+$/,"")||"/";
+ if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers:{Allow:"GET","Cache-Control":"no-store"}});
+ if(path==="/"||path==="/health"){
    return Response.json({service:"1907-live-news",schema:1,status:"ok",newsPath:"/news"},{headers:{"Cache-Control":"no-store"}});
  }
- if(url.pathname!=="/news")return new Response("Not found",{status:404});
+ if(path!=="/news")return Response.json({error:"Not found",path,available:["/health","/news"]},{status:404,headers:{"Cache-Control":"no-store"}});
  const key=new Request(url.origin+"/news");
  const cache=caches.default;
  const cached=await cache.match(key);if(cached)return cached;
