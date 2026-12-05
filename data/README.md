@@ -17,3 +17,7 @@ Full standings: https://en.legaseriea.it/serie-a/standings?lang=en
 UEFA league phase: https://www.uefa.com/uefachampionsleague/news/02a8-2176fa83582b-d99f0b27f405-1000--champions-league-league-phase-fixtures-by-team/
 
 Serie A kickoff times converted from UTC to Europe/Rome. TBD denotes unavailable or unconfirmed times; future dates are provisional. Knockout matches are added only when confirmed. This is a manually maintained snapshot, not an API feed.
+
+## Player and match details
+
+Individual Como official profiles supply age, nationality and selected Serie A 2026/27 figures. Retrieved December 5, 2026; cached source ages vary and exact update dates are not known. These are not up-to-date matchday totals. Null values mean unavailable; no inferred zeros. Omit suspect keeper clean-sheet counts. Match report fields are transcribed factual lineups, goals and attendance from official club reports; only matches with available details display them. URLs are stored with each record.
