@@ -63,3 +63,25 @@ test("headline-only sources retain author credit but omit images",()=>{
  assert.equal(article.credit,"RSS · Example Reporter");
  assert.equal(article.imageURL,undefined);
 });
+
+test("configuration changes invalidate stale cache; empty responses are never stored",async()=>{
+ const root="https://news.example";
+ const cacheKeys=[],writes=[];
+ const approved={...source,feed:"https://example.com/rss",serverEnabled:true};
+ const cache={match:async key=>{cacheKeys.push(key.url);return undefined;},put:async key=>{writes.push(key.url);}};
+ let manifest={schema:1,revision:3,sources:[]};
+ const xml='<rss><channel><item><title>Como Primavera</title><link>https://example.com/article</link><pubDate>'+new Date().toUTCString()+'</pubDate></item></channel></rss>';
+ const deps={cache,fetcher:async url=>url===approved.feed?new Response(xml):Response.json(manifest)};
+ const first=await handle(new Request(root+"/news"),{},deps);
+ assert.equal((await first.json()).status,"not_configured");
+ assert.equal(first.headers.get("Cache-Control"),"no-store");
+ assert.deepEqual(cacheKeys,[]);assert.deepEqual(writes,[]);
+ manifest={schema:1,revision:4,sources:[approved]};
+ const second=await handle(new Request(root+"/news"),{},deps);
+ const body=await second.json();
+ assert.equal(body.configRevision,4);assert.equal(body.enabledSources,1);
+ assert.equal(body.articles.length,1);
+ assert.deepEqual(cacheKeys,[root+"/news?worker=5&config=4"]);
+ assert.deepEqual(writes,cacheKeys);
+ assert.equal(second.headers.get("Cache-Control"),"no-store");
+});
