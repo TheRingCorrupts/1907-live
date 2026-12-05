@@ -30,6 +30,7 @@ jobs:
           python3 scripts/test_news_filters.py
           python3 scripts/test_broadcast_rights.py
           python3 scripts/test_football_zones.py
+          python3 scripts/test_interface_navigation.py
           python3 scripts/test_live_observation.py
           node --test backend/football/pitch.test.mjs
           python3 scripts/test_preview_markup.py
@@ -81,7 +82,7 @@ jobs:
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "0.3.5: Inter typography, harmonious ivory and charcoal controls, adaptive crest and competition logo backgrounds. Retains the 1907 Live wordmark and existing football and news functionality." --prerelease
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Live $LABEL (build $GITHUB_RUN_NUMBER)" --notes "1907 Live: updated navigation, interface and football presentation. See the commit history for changes." --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'

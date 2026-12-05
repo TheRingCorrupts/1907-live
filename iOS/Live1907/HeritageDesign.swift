@@ -7,9 +7,9 @@ enum Heritage {
     static let lake=Color(red:134/255,green:182/255,blue:230/255)
     static let charcoalSurface=Color(red:29/255,green:29/255,blue:29/255)
     static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:36/255,green:36/255,blue:36/255):Color(red:234/255,green:229/255,blue:218/255)}
-    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:55/255,green:67/255,blue:78/255):Color(red:218/255,green:212/255,blue:199/255)}
+    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:45/255,green:52/255,blue:60/255):Color(red:226/255,green:221/255,blue:211/255)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : ink}
-    static let darkLogoSupport=Color(red:116/255,green:125/255,blue:134/255)
+    static let darkLogoSupport=Color(white:0.48)
 }
 struct HeritageMasthead:View {
     @Environment(\.colorScheme) private var scheme
@@ -25,10 +25,10 @@ struct HeritageMasthead:View {
                     .accessibilityLabel("1907 Live")
                 Spacer(minLength:6)
                 if let women {
-                    HStack(spacing:12) {
+                    HStack(spacing:3) {
                         teamButton(Words.get("Men","Uomini",lang),false,women)
                         teamButton(Words.get("Women","Donne",lang),true,women)
-                    }
+                    }.padding(3).background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:9))
                 }
             }
             Divider()
@@ -38,11 +38,12 @@ struct HeritageMasthead:View {
         Button {
             binding.wrappedValue=value
         } label:{
-            VStack(spacing:6) {
-                Text(label).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .semibold : .regular))
-                    .foregroundStyle(binding.wrappedValue == value ? (scheme == .dark ? Heritage.lake : Heritage.ink) : .secondary)
-                Rectangle().fill(binding.wrappedValue == value ? (scheme == .dark ? Heritage.lake : Heritage.ink) : .clear).frame(height:2)
-            }.fixedSize(horizontal:true,vertical:false).padding(.vertical,8).contentShape(Rectangle())
+            Text(label).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .semibold : .regular))
+                .foregroundStyle(binding.wrappedValue == value ? Heritage.controlText(scheme) : Color.secondary)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal,9).frame(minHeight:32)
+                .background(binding.wrappedValue == value ? Heritage.selectedControl(scheme) : .clear,in:RoundedRectangle(cornerRadius:7))
+                .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(binding.wrappedValue == value ? [.isSelected] : [])
     }
 }

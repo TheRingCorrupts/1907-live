@@ -24,8 +24,10 @@ enum FootballZone:String,CaseIterable {
 extension FootballZone {
     func color(_ scheme:ColorScheme)->Color {
         switch self {
-        case .champions,.womenChampions,.roundOf16:return scheme == .dark ? Color(red:0.58,green:0.72,blue:0.85) : Color(red:0.31,green:0.44,blue:0.59)
-        case .europa,.playoff:return scheme == .dark ? Color(red:0.83,green:0.70,blue:0.49) : Color(red:0.56,green:0.42,blue:0.24)
+        case .champions,.womenChampions:return scheme == .dark ? Color(red:0.58,green:0.72,blue:0.85) : Color(red:0.31,green:0.44,blue:0.59)
+        case .europa:return scheme == .dark ? Color(red:0.83,green:0.70,blue:0.49) : Color(red:0.56,green:0.42,blue:0.24)
+        case .roundOf16:return scheme == .dark ? Color(red:0.55,green:0.75,blue:0.64) : Color(red:0.27,green:0.48,blue:0.37)
+        case .playoff:return scheme == .dark ? Color(red:0.63,green:0.70,blue:0.86) : Color(red:0.38,green:0.43,blue:0.63)
         case .conference:return scheme == .dark ? Color(red:0.56,green:0.72,blue:0.62) : Color(red:0.32,green:0.48,blue:0.38)
         case .relegation,.eliminated:return scheme == .dark ? Color(red:0.83,green:0.58,blue:0.58) : Color(red:0.60,green:0.34,blue:0.34)
         }

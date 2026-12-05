@@ -623,7 +623,8 @@ struct Words {
         return ["Barcelona":"Barcellona", "Bayern Munich":"Bayern Monaco", "RB Leipzig":"Lipsia", "AEK Athens":"AEK Atene", "Slavia Prague":"Slavia Praga", "Real Betis":"Betis Siviglia", "Stuttgart":"Stoccarda", "Inter Milan":"Inter"].first(where: { $0.key == name })?.value ?? name
     }
     static func get(_ english: String, _ italian: String, _ language: String) -> String {
-        language == "it" ? italian : english
+        if language == "it" { return italian }
+        return InterfaceLanguage.translate(english, language: language)
     }
     static func date(_ raw: String, _ language: String) -> String {
         let parser = DateFormatter()
@@ -631,7 +632,7 @@ struct Words {
         parser.timeZone = TimeZone(identifier: "Europe/Rome")
         parser.dateFormat = "yyyy-MM-dd"
         guard let date = parser.date(from: raw) else { return raw }
-        parser.locale = Locale(identifier: language == "it" ? "it_IT" : "en_GB")
+        parser.locale = InterfaceLanguage.locale(language)
         parser.dateFormat = "EEE d MMM"
         return parser.string(from: date)
     }
@@ -671,6 +672,7 @@ struct Root: View {
     @AppStorage("language") private var language = "en"
     @State private var selected = 0
     @State private var matchMode = 0
+    @State private var matchesRoute = 0
     @AppStorage("preferredWomenTeam") private var womenMatches = false
     @State private var tableCompetition = 0
     @State private var scrollEvents = [0,0,0,0,0]
@@ -681,15 +683,16 @@ struct Root: View {
     }
     var body: some View {
         TabView(selection: tabSelection) {
-            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches).environment(\.tabScrollEvent, scrollEvents[0]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar) }
+            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute).environment(\.tabScrollEvent, scrollEvents[0]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
-            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar) }
+            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .id(matchesRoute)
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
-            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar) }
-                .tabItem { Label("News", systemImage: "newspaper") }.tag(2)
-            NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar) }
+            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("News","News",language), systemImage: "newspaper") }.tag(2)
+            NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: "tshirt") }.tag(3)
-            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar) }
+            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
         .modifier(NewsTranslationHost(articles:newsStore.articles(editorial:store.data?.news ?? [],language:language),language:language))
@@ -1012,7 +1015,7 @@ struct Crest: View {
     }
     private var crestBackdrop:Color {
         // Dark or monochrome crests need contrast; avoid a universal white tile.
-        if team == "Juventus" {return Color(red:0.21,green:0.24,blue:0.27)}
+        if CrestCatalog.key(team) == "juventus" {return scheme == .dark ? Color(white:0.35) : Color(white:0.23)}
         if scheme == .dark && ["como","inter","atalanta","bologna","udinese"].contains(CrestCatalog.key(team)) {return Heritage.darkLogoSupport}
         return .clear
     }
@@ -1022,7 +1025,7 @@ struct Crest: View {
                 .font(AppFont.fixed(size*0.26,weight:.bold))
                 .foregroundStyle(team == "Juventus" ? Color.white : Heritage.controlText(scheme))
         }
-        .padding(size * 0.045)
+        .padding(crestBackdrop == .clear ? size * 0.045 : size * 0.10)
         .frame(width: size, height: size)
         .background(crestBackdrop,in:RoundedRectangle(cornerRadius:size*0.18))
     }
@@ -1572,6 +1575,7 @@ struct HomeView: View {
     @Binding var matchMode:Int
     @Binding var tableCompetition:Int
     @Binding var womenMatches:Bool
+    @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
     private var matches:[Match] {womenMatches ? (womenStore.data?.matches ?? []) : (store.data?.matches ?? []).map{liveUpdates.resolved($0)}}
     private var rows:[LeagueRow] {womenMatches ? (womenStore.data?.table ?? []) : (store.data?.leagueTable ?? [])}
@@ -1586,7 +1590,7 @@ struct HomeView: View {
         newsStore.articles(editorial:store.data?.news ?? [],language:lang).filter { HeritageNews.includes($0,women:womenMatches) }
     }
     private func openMatches(_ mode:Int) {
-        tableCompetition=0;matchMode=mode;selection=1
+        tableCompetition=0; matchMode=mode; matchesRoute += 1; selection=1
     }
     var body:some View {
         Page(masthead:$womenMatches,refreshAction:{
@@ -1731,7 +1735,7 @@ struct MatchesView: View {
         df.locale = Locale(identifier: "en_US_POSIX")
         df.dateFormat = "yyyy-MM"
         guard let date = df.date(from: month) else { return month }
-        df.locale = Locale(identifier: lang == "it" ? "it_IT" : "en_GB")
+        df.locale = InterfaceLanguage.locale(lang)
         df.dateFormat = "MMMM yyyy"
         return df.string(from: date).capitalized
     }
@@ -1894,6 +1898,7 @@ struct NewsView: View {
 
 struct SquadView: View {
     @EnvironmentObject private var store: FootballStore
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     @State private var query = ""
     @State private var selectedPlayer: Player?
@@ -1923,7 +1928,7 @@ struct SquadView: View {
                             CachedMedia(url: coachPhoto, fill: true) {
                                 Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().padding(10).foregroundStyle(blue.opacity(0.65))
                             }.frame(width: 64, height: 64)
-                                .background(Color(red: 0.87, green: 0.92, blue: 0.98))
+                                .background(Heritage.controlSurface(scheme))
                                 .clipShape(RoundedRectangle(cornerRadius: 10))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(coachName).font(AppFont.font(.headline))
@@ -1980,8 +1985,8 @@ struct SquadView: View {
         return URL(string: women ? "https://comofootball.com/en/selena-mazzantini-appointed-head-coach-of-como-1907-womens-first-team/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
     }
     private func title(_ position: String) -> String {
-        guard lang == "it" else { return position }
-        return ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"][position] ?? position
+        let italian = ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"][position] ?? position
+        return Words.get(position, italian, lang)
     }
 }
 
@@ -2005,7 +2010,7 @@ struct MoreView: View {
                 link("FIGC", "sportscourt", "https://www.figc.it/")
             }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
             Section(Words.get("Settings", "Impostazioni", lang)) {
-                Picker(Words.get("Language", "Lingua", lang), selection: $lang) { Text("English").tag("en"); Text("Italiano").tag("it") }
+                Picker(Words.get("Language", "Lingua", lang), selection: $lang) { ForEach(InterfaceLanguage.codes,id:\.self) { code in Text(InterfaceLanguage.names[code] ?? code).tag(code) } }
                 Picker(Words.get("Appearance", "Tema", lang), selection: $appearance) {
                     Text(Words.get("System", "Sistema", lang)).tag("system")
                     Text(Words.get("Light", "Chiaro", lang)).tag("light")

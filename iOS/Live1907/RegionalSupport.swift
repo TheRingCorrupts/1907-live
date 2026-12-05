@@ -196,7 +196,7 @@ enum BroadcastDirectory {
 struct BroadcastCountryPicker: View {
     @AppStorage("broadcastCountry") private var country = "auto"
     @AppStorage("language") private var lang = "en"
-    private var locale: Locale { Locale(identifier:lang == "it" ? "it_IT" : "en_GB") }
+    private var locale: Locale { InterfaceLanguage.locale(lang) }
     private var codes: [String] {
         Locale.Region.isoRegions.map { $0.identifier }.filter { $0.count == 2 }.sorted {
             (locale.localizedString(forRegionCode:$0) ?? $0) < (locale.localizedString(forRegionCode:$1) ?? $1)

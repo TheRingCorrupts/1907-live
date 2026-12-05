@@ -5,8 +5,9 @@ import CryptoKit
 enum NewsCategory {
     static let all = ["All", "Football", "Matchday", "Transfers", "Academy", "Women", "Club", "Tickets"]
     static func label(_ category: String, language: String) -> String {
-        if language != "it" { return category == "Football" ? "First team" : (category == "Stadium" ? "Club" : category) }
-        return ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Società", "Academy":"Giovanili", "Women":"Femminile", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
+        let english = category == "Football" ? "First team" : (category == "Stadium" ? "Club" : category)
+        let italian = ["All":"Tutte", "Football":"Prima squadra", "Matchday":"Partite", "Transfers":"Mercato", "Stadium":"Società", "Academy":"Giovanili", "Women":"Femminile", "Club":"Società", "Tickets":"Biglietti"][category] ?? category
+        return Words.get(english, italian, language)
     }
     static func classify(_ text: String, publisherCategory: String = "", url: URL? = nil, ignoreWomen: Bool = false) -> String {
         let s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT"))
