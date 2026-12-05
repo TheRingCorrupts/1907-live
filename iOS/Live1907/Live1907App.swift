@@ -17,6 +17,7 @@ struct Match: Codable, Identifiable {
     let awayScore: Int?
     let venue: String
     let matchday: Int?
+    let details: MatchReport?
     var result: String? {
         guard let homeScore, let awayScore else { return nil }
         if homeScore == awayScore { return "D" }
@@ -52,11 +53,39 @@ struct Article: Codable, Identifiable {
     let url: URL
     let urlIT: URL
 }
+struct MatchReport: Codable {
+    let scorers: [GoalEvent]
+    let comoXI: [Int]
+    let substitutions: [Substitution]
+    let attendance: Int?
+    let sourceURL: URL
+}
+struct GoalEvent: Codable {
+    let minute: Int
+    let player: String
+    let team: String
+}
+struct Substitution: Codable {
+    let minute: Int
+    let out: Int
+    let `in`: Int
+}
+struct PlayerProfile: Codable {
+    let nationality: String?
+    let age: Int?
+    let appearances: Int?
+    let minutes: Int?
+    let starts: Int?
+    let goals: Int?
+    let sourceURL: URL
+    let sourceAge: String?
+}
 struct Player: Codable, Identifiable {
     let number: Int
     let name: String
     let position: String
     let photoURL: URL?
+    let profile: PlayerProfile?
     var id: Int { number }
 }
 struct Standing: Codable {
@@ -99,7 +128,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var data: Snapshot?
     @Published private(set) var loading = false
     @Published private(set) var failed = false
-    private let cacheKey = "1907.snapshot.v3"
+    private let cacheKey = "1907.snapshot.v4"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
     init() {
@@ -118,7 +147,7 @@ final class FootballStore: ObservableObject {
         defer { loading = false }
         do {
             var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
-            components.queryItems = [URLQueryItem(name: "revision", value: "3")]
+            components.queryItems = [URLQueryItem(name: "revision", value: "4")]
             let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             let (bytes, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
@@ -392,6 +421,7 @@ struct PlayerPortrait: View {
     }
 }
 struct PlayerQuickView: View {
+    @Environment(\.colorScheme) private var scheme
     let player: Player
     @AppStorage("language") private var lang = "en"
     @Environment(\.dismiss) private var dismiss
@@ -411,12 +441,45 @@ struct PlayerQuickView: View {
                     Spacer(minLength: 0)
                 }.padding(16).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
                     .background(LinearGradient(colors: [blue, navy], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 16))
-                Text(Words.get("Player statistics will be added when data is available.", "Le statistiche saranno aggiunte quando disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
+                if let profile = player.profile {
+                    HStack(spacing: 10) {
+                        if let nationality = profile.nationality {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(Words.get("Nationality", "Nazionalità", lang)).font(.caption).foregroundStyle(.secondary)
+                                Text(nationality).font(.subheadline.bold()).foregroundStyle(scheme == .dark ? pale : blue)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if let age = profile.age {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(Words.get("Age", "Età", lang)).font(.caption).foregroundStyle(.secondary)
+                                Text(String(age)).font(.subheadline.bold()).foregroundStyle(scheme == .dark ? pale : blue)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    Text("Serie A · 2026/27").font(.headline)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        metric(Words.get("Appearances", "Presenze", lang), profile.appearances)
+                        metric(Words.get("Minutes", "Minuti", lang), profile.minutes)
+                        metric(Words.get("Starts", "Titolare", lang), profile.starts)
+                        if player.position != "Goalkeepers" { metric(Words.get("Goals", "Gol", lang), profile.goals) }
+                    }
+                    Text(Words.get("Club profile snapshot; figures may be behind the latest matchday. — means unavailable.", "Dati del profilo ufficiale; possono non includere le ultime giornate. — indica dato non disponibile.", lang)).font(.caption2).foregroundStyle(.secondary)
+                    Link(Words.get("Source: Como 1907", "Fonte: Como 1907", lang), destination: profile.sourceURL).font(.caption)
+                } else {
+                    Text(Words.get("Statistics unavailable", "Statistiche non disponibili", lang)).font(.footnote).foregroundStyle(.secondary)
+                }
                 Button { dismiss() } label: {
                     Text(Words.get("Done", "Fine", lang)).font(.headline).frame(maxWidth: .infinity).padding(10)
                 }.buttonStyle(.borderedProminent)
             }.padding(18)
         }
+    }
+    private func metric(_ label: String, _ value: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value.map { String($0) } ?? "—").font(.title2.bold()).monospacedDigit().foregroundStyle(scheme == .dark ? pale : blue)
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            .background(blue.opacity(scheme == .dark ? 0.3 : 0.07), in: RoundedRectangle(cornerRadius: 10))
     }
     private var position: String {
         switch player.position {
@@ -458,6 +521,7 @@ struct MatchCard: View {
     }
 }
 struct MatchRow: View {
+    @Environment(\.colorScheme) private var scheme
     let match: Match
     @AppStorage("language") private var lang = "en"
     @State private var showDetails = false
@@ -497,11 +561,15 @@ struct MatchRow: View {
         HStack(spacing: 7) {
             Crest(team: name, size: 23)
             Text(name).font(.subheadline.weight(name == "Como" ? .bold : .medium))
+                .foregroundStyle(name == "Como" ? (scheme == .dark ? pale : blue) : Color.primary)
                 .lineLimit(1).minimumScaleFactor(0.75)
         }
     }
 }
 struct MatchDetailsSheet: View {
+    @EnvironmentObject private var store: FootballStore
+    @Environment(\.colorScheme) private var scheme
+    @State private var selectedPlayer: Player?
     let match: Match
     @Environment(\.dismiss) private var dismiss
     @AppStorage("language") private var lang = "en"
@@ -517,14 +585,61 @@ struct MatchDetailsSheet: View {
                     if let round = match.matchday {
                         Text(Words.get("Matchday", "Giornata", lang) + " " + String(round)).font(.subheadline)
                     }
-                    Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
+                    if let report = match.details {
+                        SectionHeading(title: Words.get("Goals", "Gol", lang))
+                        Surface {
+                            VStack(spacing: 10) {
+                                ForEach(Array(report.scorers.enumerated()), id: \.offset) { _, event in
+                                    HStack {
+                                        Text("\(event.minute)′").font(.caption.bold()).monospacedDigit()
+                                        Image(systemName: "soccerball")
+                                        Text(event.player).font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Text(event.team).font(.caption).foregroundStyle(.secondary)
+                                    }.foregroundStyle(event.team == "Como" ? (scheme == .dark ? pale : blue) : Color.primary)
+                                }
+                            }
+                        }
+                        SectionHeading(title: Words.get("Como starting XI", "Como titolari", lang))
+                        Surface {
+                            VStack(spacing: 8) {
+                                ForEach(report.comoXI, id: \.self) { number in
+                                    if let player = store.data?.players.first(where: { $0.number == number }) {
+                                        Button { selectedPlayer = player } label: {
+                                            HStack(spacing: 9) {
+                                                PlayerPortrait(player: player, size: 33)
+                                                Text("#" + String(number)).font(.caption).foregroundStyle(.secondary)
+                                                Text(player.name).font(.subheadline.weight(.semibold)).foregroundStyle(scheme == .dark ? pale : blue)
+                                                Spacer()
+                                                if let sub = report.substitutions.first(where: { $0.out == number }) {
+                                                    Image(systemName: "arrow.left.arrow.right").foregroundStyle(.orange)
+                                                    Text("\(sub.minute)′").font(.caption).foregroundStyle(.secondary)
+                                                }
+                                                Image(systemName: "chevron.right").font(.caption).frame(width: 30, height: 36)
+                                            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                                        }.buttonStyle(.plain)
+                                    } else {
+                                        Text("#" + String(number)).font(.subheadline)
+                                    }
+                                    Divider()
+                                }
+                            }
+                        }
+                        if let attendance = report.attendance {
+                            Surface { LabeledContent(Words.get("Attendance", "Spettatori", lang), value: attendance.formatted()) }
+                        }
+                        Link(Words.get("Official match report", "Resoconto ufficiale", lang), destination: report.sourceURL).font(.footnote)
+                    } else {
+                        Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(.footnote).foregroundStyle(.secondary)
+                        Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
+                    }
                     SnapshotNote()
-                    Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: Official.fixtures(lang)).font(.footnote)
                 }.padding(16)
             }.navigationTitle(Words.get("Match details", "Dettagli partita", lang))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() } } }
-        }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        }.presentationDetents(match.details == nil ? [.medium, .large] : [.large]).presentationDragIndicator(.visible)
+            .sheet(item: $selectedPlayer) { player in PlayerQuickView(player: player).presentationDetents([.large]).presentationDragIndicator(.visible) }
     }
 }
 struct LeagueTableView: View {
@@ -543,7 +658,7 @@ struct LeagueTableView: View {
                 ForEach(rows) { row in
                     HStack(spacing: 4) {
                         Text(String(row.position)).font(.caption.weight(.semibold)).frame(width: 21)
-                            .foregroundStyle(row.position <= 4 ? Color.green : row.position >= 18 ? Color.red : Color.secondary)
+                            .foregroundStyle(row.team == "Como" ? Color.white : row.position <= 4 ? Color.green : row.position >= 18 ? Color.red : Color.secondary)
                         HStack(spacing: 6) {
                             Crest(team: row.team, size: 22)
                             Text(row.team).font(.subheadline.weight(row.team == "Como" ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7)
@@ -551,8 +666,8 @@ struct LeagueTableView: View {
                         Text(String(row.played)).frame(width: 23)
                         Text(row.goalDifference > 0 ? "+" + String(row.goalDifference) : String(row.goalDifference)).frame(width: 30)
                         Text(String(row.points)).bold().frame(width: 30)
-                    }.font(.caption).monospacedDigit().padding(.vertical, 9)
-                        .background(row.team == "Como" ? blue.opacity(0.13) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                    }.font(.caption).monospacedDigit().foregroundStyle(row.team == "Como" ? Color.white : Color.primary).padding(.vertical, 9)
+                        .background(row.team == "Como" ? blue : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                     Divider()
                 }
             }
@@ -733,9 +848,9 @@ struct SquadView: View {
                                         PlayerPortrait(player: player)
                                         Text("\(player.number)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(.secondary).frame(width: 25)
                                         Text(player.name).font(.subheadline.weight(.semibold))
-                                        Spacer()
-                                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                                    }.foregroundStyle(.primary)
+                                        Spacer(minLength: 8)
+                                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tint).frame(width: 44, height: 44)
+                                    }.foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                                 }.buttonStyle(.plain)
                                 if player.id != players.last?.id { Divider() }
                             }
@@ -747,7 +862,7 @@ struct SquadView: View {
         }.navigationTitle(Words.get("Squad", "Rosa", lang)).searchable(text: $query, prompt: Words.get("Find player", "Cerca giocatore", lang))
             .sheet(item: $selectedPlayer) { player in
                 PlayerQuickView(player: player)
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
             }
     }
@@ -782,7 +897,7 @@ struct MoreView: View {
                 ImageConnectionTest()
             }
             Section(Words.get("About", "Informazioni", lang)) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.4-alpha.1")
+                LabeledContent(Words.get("Version", "Versione", lang), value: "0.1.5-alpha.1")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data is manually verified and is not live.", "App indipendente non ufficiale. Dati verificati manualmente, non in diretta.", lang)).font(.footnote).foregroundStyle(.secondary)
                 link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
