@@ -10,6 +10,7 @@ start = model.index("    var resultColor: Color {")
 end = model.index("    var score: String?", start)
 model = model[:start] + model[end:]
 tests = r'''
+func runTests() throws {
 let sampleURL = URL(fileURLWithPath: CommandLine.arguments[1])
 let old = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: sampleURL))
 let fixtureJSON = """
@@ -35,6 +36,8 @@ do {
     fatalError("Both failed requests must reject the refresh")
 } catch is WorkerFootball.RefreshError {}
 print("Worker adapter regression tests passed")
+}
+try runTests()
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path = pathlib.Path(tmp) / "adapter.swift"
