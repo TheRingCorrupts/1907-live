@@ -205,7 +205,53 @@
       "homeScore": 1,
       "awayScore": 0,
       "venue": "Giuseppe Sinigaglia",
-      "matchday": 5
+      "matchday": 5,
+      "details": {
+        "scorers": [
+          {
+            "minute": 57,
+            "player": "Luis Milla",
+            "team": "Como"
+          }
+        ],
+        "comoXI": [
+          97,
+          27,
+          4,
+          99,
+          3,
+          6,
+          5,
+          7,
+          10,
+          20,
+          9
+        ],
+        "substitutions": [
+          {
+            "minute": 65,
+            "out": 27,
+            "in": 28
+          },
+          {
+            "minute": 80,
+            "out": 99,
+            "in": 2
+          },
+          {
+            "minute": 80,
+            "out": 20,
+            "in": 16
+          },
+          {
+            "minute": 88,
+            "out": 7,
+            "in": 21
+          }
+        ],
+        "attendance": 10618,
+        "sourceURL": "https://comofootball.com/en/como-1907-aek-1-0-match-report-uefa-champions-league/"
+      }
     },
     {
       "id": "SA-13",
@@ -228,7 +274,63 @@
       "away": "Cremonese",
       "homeScore": 0,
       "awayScore": 2,
-      "venue": "Giuseppe Sinigaglia"
+      "venue": "Giuseppe Sinigaglia",
+      "details": {
+        "scorers": [
+          {
+            "minute": 70,
+            "player": "Felipe Jack",
+            "team": "Cremonese"
+          },
+          {
+            "minute": 88,
+            "player": "Berti",
+            "team": "Cremonese"
+          }
+        ],
+        "comoXI": [
+          97,
+          28,
+          13,
+          2,
+          16,
+          21,
+          15,
+          42,
+          30,
+          8,
+          11
+        ],
+        "substitutions": [
+          {
+            "minute": 69,
+            "out": 21,
+            "in": 7
+          },
+          {
+            "minute": 69,
+            "out": 42,
+            "in": 9
+          },
+          {
+            "minute": 69,
+            "out": 8,
+            "in": 10
+          },
+          {
+            "minute": 69,
+            "out": 11,
+            "in": 5
+          },
+          {
+            "minute": 83,
+            "out": 15,
+            "in": 4
+          }
+        ],
+        "attendance": 9251,
+        "sourceURL": "https://www.comofootball.com/en/como-1907-cremonese-0-2-match-report-coppa-italia/"
+      }
     },
     {
       "id": "SA-14",
@@ -560,163 +662,421 @@
       "number": 1,
       "name": "Jean Butez",
       "position": "Goalkeepers",
-      "photoURL": "https://media.api-sports.io/football/players/8574.png"
+      "photoURL": "https://media.api-sports.io/football/players/8574.png",
+      "profile": {
+        "nationality": "France",
+        "age": 31,
+        "appearances": 8,
+        "minutes": 720,
+        "starts": 8,
+        "goals": null,
+        "sourceURL": "https://comofootball.com/en/player/jean-butez/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 22,
       "name": "Mauro Vigorito",
       "position": "Goalkeepers",
-      "photoURL": "https://media.api-sports.io/football/players/31719.png"
+      "photoURL": "https://media.api-sports.io/football/players/31719.png",
+      "profile": {
+        "nationality": "Italy",
+        "age": 36,
+        "appearances": 0,
+        "minutes": 0,
+        "starts": 0,
+        "goals": null,
+        "sourceURL": "https://comofootball.com/en/player/mauro-vigorito/",
+        "sourceAge": "1 month"
+      }
     },
     {
       "number": 97,
       "name": "Robert Sánchez",
       "position": "Goalkeepers",
-      "photoURL": "https://media.api-sports.io/football/players/18959.png"
+      "photoURL": "https://media.api-sports.io/football/players/18959.png",
+      "profile": {
+        "nationality": "Spain",
+        "sourceURL": "https://comofootball.com/en/como-1907-signs-chelsea-goalkeeper-robert-sanchez/"
+      }
     },
     {
       "number": 53,
       "name": "Willy Kambwala",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/288112.png"
+      "photoURL": "https://media.api-sports.io/football/players/288112.png",
+      "profile": {
+        "nationality": "France / DR Congo",
+        "age": 22,
+        "appearances": 2,
+        "minutes": 52,
+        "starts": 1,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/willy-kambwala/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 99,
       "name": "Trevoh Chalobah",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/19720.png"
+      "photoURL": "https://media.api-sports.io/football/players/19720.png",
+      "profile": {
+        "nationality": "England",
+        "age": 27,
+        "appearances": 6,
+        "minutes": 464,
+        "starts": 6,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/trevoh-chalobah/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 27,
       "name": "Yan Couto",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/197448.png"
+      "photoURL": "https://media.api-sports.io/football/players/197448.png",
+      "profile": {
+        "nationality": "Brazil",
+        "age": 24,
+        "appearances": 10,
+        "minutes": 818,
+        "starts": 10,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/yan-couto/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 16,
       "name": "Kaiki Bruno",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/309792.png"
+      "photoURL": "https://media.api-sports.io/football/players/309792.png",
+      "profile": {
+        "nationality": "Brazil",
+        "age": 23,
+        "appearances": 9,
+        "minutes": 467,
+        "starts": 4,
+        "goals": 1,
+        "sourceURL": "https://comofootball.com/en/player/kaiki-bruno/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 4,
       "name": "Jacobo Ramón",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/386305.png"
+      "photoURL": "https://media.api-sports.io/football/players/386305.png",
+      "profile": {
+        "nationality": "Spain",
+        "age": 21,
+        "appearances": 11,
+        "minutes": 931,
+        "starts": 9,
+        "goals": 2,
+        "sourceURL": "https://comofootball.com/en/player/jacobo-ramon/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 3,
       "name": "Álex Valle",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/336560.png"
+      "photoURL": "https://media.api-sports.io/football/players/336560.png",
+      "profile": {
+        "nationality": "Spain",
+        "age": 22,
+        "appearances": 8,
+        "minutes": 538,
+        "starts": 7,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/alex-valle/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 28,
       "name": "Ivan Smolčić",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/14266.png"
+      "photoURL": "https://media.api-sports.io/football/players/14266.png",
+      "profile": {
+        "nationality": "Croatia",
+        "age": 26,
+        "appearances": 5,
+        "minutes": 158,
+        "starts": 1,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/ivan-smolcic/",
+        "sourceAge": "1 month"
+      }
     },
     {
       "number": 2,
       "name": "Marc Oliver Kempf",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/26301.png"
+      "photoURL": "https://media.api-sports.io/football/players/26301.png",
+      "profile": {
+        "nationality": "Germany",
+        "age": 31,
+        "appearances": null,
+        "minutes": null,
+        "starts": null,
+        "goals": null,
+        "sourceURL": "https://comofootball.com/en/player/marc-oliver-kempf/",
+        "sourceAge": "3 months"
+      }
     },
     {
       "number": 18,
       "name": "Edoardo Goldaniga",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/31073.png"
+      "photoURL": "https://media.api-sports.io/football/players/31073.png",
+      "profile": {
+        "nationality": "Italy",
+        "age": 33,
+        "appearances": 0,
+        "minutes": 0,
+        "starts": 0,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/edoardo-goldaniga/",
+        "sourceAge": "3 weeks"
+      }
     },
     {
       "number": 13,
       "name": "Alberto Dossena",
       "position": "Defenders",
-      "photoURL": "https://media.api-sports.io/football/players/32034.png"
+      "photoURL": "https://media.api-sports.io/football/players/32034.png",
+      "profile": {
+        "nationality": "Italy",
+        "age": 28,
+        "appearances": 0,
+        "minutes": 0,
+        "starts": 0,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/alberto-dossena/",
+        "sourceAge": "1 month"
+      }
     },
     {
       "number": 21,
       "name": "Samuele Ricci",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/31056.png"
+      "photoURL": "https://media.api-sports.io/football/players/31056.png",
+      "profile": {
+        "nationality": "Italy",
+        "age": 25,
+        "appearances": 8,
+        "minutes": 249,
+        "starts": 2,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/samuele-ricci/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 30,
       "name": "Mattia Liberali",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/410396.png"
+      "photoURL": "https://media.api-sports.io/football/players/410396.png",
+      "profile": {
+        "nationality": "Italy",
+        "age": 19,
+        "appearances": 5,
+        "minutes": 141,
+        "starts": 1,
+        "goals": 1,
+        "sourceURL": "https://comofootball.com/en/player/mattia-liberali/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 6,
       "name": "Luis Milla",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/47085.png"
+      "photoURL": "https://media.api-sports.io/football/players/47085.png",
+      "profile": {
+        "nationality": "Spain",
+        "age": 32,
+        "appearances": 13,
+        "minutes": 760,
+        "starts": 9,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/luis-milla/",
+        "sourceAge": "1 day"
+      }
     },
     {
       "number": 20,
       "name": "Martin Baturina",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/295026.png"
+      "photoURL": "https://media.api-sports.io/football/players/295026.png",
+      "profile": {
+        "nationality": "Croatia",
+        "age": 23,
+        "appearances": 9,
+        "minutes": 442,
+        "starts": 7,
+        "goals": 3,
+        "sourceURL": "https://comofootball.com/en/player/martin-baturina/",
+        "sourceAge": "3 weeks"
+      }
     },
     {
       "number": 7,
       "name": "Lucas Da Cunha",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/162266.png"
+      "photoURL": "https://media.api-sports.io/football/players/162266.png",
+      "profile": {
+        "nationality": "France",
+        "age": 25,
+        "appearances": 12,
+        "minutes": 875,
+        "starts": 11,
+        "goals": 2,
+        "sourceURL": "https://comofootball.com/en/player/lucas-da-cunha/",
+        "sourceAge": "1 week"
+      }
     },
     {
       "number": 10,
       "name": "Nicolás Paz",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/350037.png"
+      "photoURL": "https://media.api-sports.io/football/players/350037.png",
+      "profile": {
+        "nationality": "Argentina",
+        "age": 22,
+        "appearances": 12,
+        "minutes": 947,
+        "starts": 11,
+        "goals": 4,
+        "sourceURL": "https://comofootball.com/en/player/nico-paz/",
+        "sourceAge": "1 day"
+      }
     },
     {
       "number": 8,
       "name": "Maxence Caqueret",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/659.png"
+      "photoURL": "https://media.api-sports.io/football/players/659.png",
+      "profile": {
+        "nationality": "France",
+        "age": 26,
+        "appearances": 10,
+        "minutes": 429,
+        "starts": 4,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/maxence-caqueret/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 5,
       "name": "Máximo Perrone",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/288699.png"
+      "photoURL": "https://media.api-sports.io/football/players/288699.png",
+      "profile": {
+        "nationality": "Argentina",
+        "age": 23,
+        "appearances": 11,
+        "minutes": 592,
+        "starts": 7,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/maximo-perrone/",
+        "sourceAge": "2 weeks"
+      }
     },
     {
       "number": 15,
       "name": "Adrian Lahdo",
       "position": "Midfielders",
-      "photoURL": "https://media.api-sports.io/football/players/459029.png"
+      "photoURL": "https://media.api-sports.io/football/players/459029.png",
+      "profile": {
+        "nationality": "Sweden",
+        "age": 18,
+        "appearances": 2,
+        "minutes": 18,
+        "starts": 0,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/adrian-lahdo/",
+        "sourceAge": "1 week"
+      }
     },
     {
       "number": 90,
       "name": "Moise Kean",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/877.png"
+      "photoURL": "https://media.api-sports.io/football/players/877.png",
+      "profile": {
+        "nationality": "Italy",
+        "sourceURL": "https://comofootball.com/en/como-1907-signs-moise-kean/"
+      }
     },
     {
       "number": 42,
       "name": "Jayden Addai",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/354533.png"
+      "photoURL": "https://media.api-sports.io/football/players/354533.png",
+      "profile": {
+        "nationality": "Netherlands",
+        "age": 21,
+        "appearances": 3,
+        "minutes": 67,
+        "starts": 0,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/jayden-addai/",
+        "sourceAge": "1 month"
+      }
     },
     {
       "number": 17,
       "name": "Jesús Rodríguez",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/443162.png"
+      "photoURL": "https://media.api-sports.io/football/players/443162.png",
+      "profile": {
+        "nationality": "Spain",
+        "age": 21,
+        "appearances": 4,
+        "minutes": 175,
+        "starts": 1,
+        "goals": 0,
+        "sourceURL": "https://comofootball.com/en/player/jesus-rodriguez/",
+        "sourceAge": "today"
+      }
     },
     {
       "number": 11,
       "name": "Assane Diao",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/400948.png"
+      "photoURL": "https://media.api-sports.io/football/players/400948.png",
+      "profile": {
+        "nationality": "Senegal",
+        "age": 21,
+        "appearances": 6,
+        "minutes": 427,
+        "starts": 5,
+        "goals": 2,
+        "sourceURL": "https://comofootball.com/en/player/assane-diao/",
+        "sourceAge": "3 weeks"
+      }
     },
     {
       "number": 9,
       "name": "Anastasios Douvikas",
       "position": "Forwards",
-      "photoURL": "https://media.api-sports.io/football/players/26845.png"
+      "photoURL": "https://media.api-sports.io/football/players/26845.png",
+      "profile": {
+        "nationality": "Greece",
+        "age": 27,
+        "appearances": 10,
+        "minutes": 767,
+        "starts": 9,
+        "goals": 5,
+        "sourceURL": "https://comofootball.com/en/player/tasos-douvikas/",
+        "sourceAge": "3 weeks"
+      }
     }
   ],
   "teamCrests": {
@@ -756,7 +1116,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 3,
+  "revision": 4,
   "leagueTable": [
     {
       "position": 1,
