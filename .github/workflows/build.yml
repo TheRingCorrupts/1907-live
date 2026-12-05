@@ -2,14 +2,14 @@ name: Build 1907 Live
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, cloudflare-api-integration]
     paths:
       - 'iOS/**'
       - '.github/workflows/build.yml'
 permissions:
   contents: read
 concurrency:
-  group: live1907-build
+  group: live1907-build-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
