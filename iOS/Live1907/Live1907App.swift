@@ -1214,6 +1214,7 @@ struct MatchCard: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     private var knockoutLabel:String? {
+        guard match.competition=="UEFA Champions League" else{return nil}
         switch match.stage {
         case "PLAYOFFS","PLAYOFF_ROUND_1","PLAYOFF_ROUND_2":return Words.get("Knockout play-offs","Spareggi",lang)
         case "LAST_16":return Words.get("Round of 16","Ottavi di finale",lang)
