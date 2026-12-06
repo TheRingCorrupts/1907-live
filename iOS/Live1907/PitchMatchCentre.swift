@@ -105,26 +105,30 @@ struct PitchMatchCentre<Fallback:View>:View {
         }
     }
     var body:some View {
-        VStack(alignment:.leading,spacing:14) {
+        VStack(alignment:.leading,spacing:8) {
             HStack {
                 Text(Words.get("Match centre","Centro partita",lang)).font(AppFont.font(.headline))
                 Spacer()
+                if saved || detail?.stale == true {
+                    Label(Words.get("Showing last saved data","Dati salvati",lang),systemImage:"clock").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
+                }
                 if loading {ProgressView().controlSize(.small)}
-                Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").frame(width:36,height:36)}
+                Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").frame(width:30,height:30)}
                     .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
                     .accessibilityLabel(Words.get("Refresh data","Aggiorna dati",lang))
             }
             if let detail,detail.useful {
-                if saved || detail.stale {Text(Words.get("Showing last saved data","Dati salvati",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
-                if tabs.count > 1 {
+                 if tabs.count > 1 {
                     HeritageSegments(selection:Binding(get:{tabs.firstIndex(of:tab) ?? 0},set:{if tabs.indices.contains($0){tab=tabs[$0]}}),options:tabs.map(tabTitle),label:Words.get("Match centre","Centro partita",lang))
                 }
                 let active=tabs.contains(tab) ? tab : (tabs.first ?? "")
                 if active=="overview" {eventSection(detail)}
                 if active=="lineups" {lineupSection(detail)}
                 if active=="stats" {statSection()}
-                Text("PitchAPI").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-                if let lastChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+lastChecked.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(InterfaceLanguage.locale(lang)))).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+                HStack(spacing:6) {
+                    Text("PitchAPI")
+                    if let lastChecked {Text("· "+lastChecked.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(InterfaceLanguage.locale(lang))))}
+                }.font(AppFont.font(.caption2)).foregroundStyle(.secondary)
             } else if loading {
                 HStack(spacing:8) {ProgressView().controlSize(.small);Text(Words.get("Updating football data…","Aggiornamento dati calcio…",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             } else {
@@ -138,8 +142,11 @@ struct PitchMatchCentre<Fallback:View>:View {
         .task(id:match.id+"|"+String(refreshID)+"|"+String(describing:phase)) {
             guard phase == .active else{return}
             if detail == nil,let cached=cache()[cacheID],cached.detail.matches(match) {
-                detail=cached.detail;lastChecked=cached.checked;saved=true
-                if refreshID==0,Date().timeIntervalSince(cached.checked)<21600 {return}
+                detail=cached.detail;lastChecked=cached.checked
+                let recent=Date().timeIntervalSince(cached.checked)<21600 && cached.detail.status=="finished" && !cached.detail.stale
+                let hasCoordinates=[cached.detail.homeLineup,cached.detail.awayLineup].compactMap{$0}.contains{$0.starters.allSatisfy{$0.pitchX != nil && $0.pitchY != nil}}
+                saved = !recent
+                if refreshID==0,recent,hasCoordinates {return}
             }
             while !Task.isCancelled {
                 await refresh()
@@ -167,6 +174,10 @@ struct PitchMatchCentre<Fallback:View>:View {
             guard !Task.isCancelled else{return}
             guard payload.provider=="PitchAPI",let next=payload.matches.first(where:{$0.matches(match)}),next.useful else {saved=detail != nil;return}
             if let old=detail,old.status=="finished" && next.status != "finished" {saved=true;return}
+            // A partial response must not erase a richer completed match.
+            if let old=detail,old.status=="finished",next.status=="finished",
+               (next.homeLineup == nil && old.homeLineup != nil || next.awayLineup == nil && old.awayLineup != nil ||
+                next.stats.isEmpty && !old.stats.isEmpty || next.events.isEmpty && !old.events.isEmpty) {saved=true;return}
             detail=next;lastChecked=Date();saved=false
             if next.status=="finished" && !next.stale {
                 var entries=cache()

@@ -13,4 +13,10 @@ class Tests(unittest.TestCase):
         self.assertIn("Task.isCancelled",centre)
         self.assertIn('Image("Venezia2026")',app)
         self.assertIn("CrestPresentation.edge(for:team)",app)
+        sheet=app.split("struct MatchDetailsSheet: View",1)[1].split("@ViewBuilder private func editorialFallback",1)[0]
+        self.assertIn("MatchCard(match: current,compact:true)",sheet)
+        self.assertNotIn("Match information",sheet)
+        self.assertLess(sheet.index("PitchMatchCentre"),sheet.index("BroadcastGuide"))
+        self.assertIn("saved = !recent",centre)
+        self.assertIn("A partial response must not erase",centre)
 if __name__=="__main__":unittest.main()

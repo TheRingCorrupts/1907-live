@@ -80,13 +80,15 @@ function pitchFlattenStats(raw,depth=0) {
 }
 function pitchEnrichLineups(lineups,players,live) {
   if(!lineups)return lineups;
-  const lines=Array.isArray(players)?players:[];
+  const lines=Array.isArray(players)?players:Array.isArray(players?.players)?players.players:[];
   function side(sheet,team) {
     if(!sheet||!Array.isArray(sheet.starters)||!Array.isArray(sheet.subs))return sheet;
     const enrich=p=>{
       const found=lines.find(x=>x.player?.id===p.player_id&&x.team_id===team?.id&&p.player_id);
       const stats=found?pitchFlattenStats(found.stats):[];
-      return stats.length?{...p,stats}:p;
+      if(!stats.length)return p;
+      const existing=Array.isArray(p.stats)?p.stats:[];
+      return {...p,stats:[...stats,...existing.filter(s=>!stats.some(n=>pitchName(n.key)===pitchName(s.key)))]};
     };
     return {...sheet,starters:sheet.starters.map(enrich),subs:sheet.subs.map(enrich)};
   }
@@ -150,7 +152,8 @@ async function pitchArchive(request,env,match,live) {
     player_out:e.event_type==="substitution"?e.player:null
   }));
   const validLineups=pitchDetailSide(lineups?.home)||pitchDetailSide(lineups?.away);
-  const players=archive[3]?.status==="fulfilled"?archive[3].value:null;
+  const playerResponse=archive[3]?.status==="fulfilled"?archive[3].value:null;
+  const players=Array.isArray(playerResponse) || playerResponse?.match_id===match.id?playerResponse:null;
   return {...live,stale:!(validLineups||stats.length||events.length)&&live.stale===true,
     lineups:pitchEnrichLineups(validLineups?lineups:live.lineups,players,live),
     stats:stats.length?stats:live.stats,events:events.length?events:live.events};

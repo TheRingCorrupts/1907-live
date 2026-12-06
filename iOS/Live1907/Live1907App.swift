@@ -763,9 +763,9 @@ struct Page<Content: View>: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 22) {
-                    Color.clear.frame(height:0).id("tab-top").accessibilityHidden(true)
                     content
                 }.padding(.horizontal,18).padding(.bottom,24).padding(.top,8)
+                    .background(alignment:.top) {Color.clear.frame(height:1).id("tab-top").accessibilityHidden(true)}
             }
             .refreshable {
                 if let refreshAction { await refreshAction() }
@@ -775,7 +775,6 @@ struct Page<Content: View>: View {
                 withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("tab-top",anchor:.top) }
             }
         }
-        .clipped()
         }
         .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
         .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
@@ -911,7 +910,8 @@ private enum MediaCache {
                kCGImageSourceShouldCacheImmediately: true,
                kCGImageSourceCreateThumbnailWithTransform: true
            ] as CFDictionary) {
-            return UIImage(cgImage: thumbnail)
+            let isSerieAMark = url.path == "/football/leagues/135.png" || (url.host == "crests.football-data.org" && url.lastPathComponent == "cl11.png")
+            return UIImage(cgImage: isSerieAMark ? LeagueLogoCleanup.removingWhiteMatte(thumbnail) : thumbnail)
         }
         return nil
         }.value
@@ -1081,7 +1081,7 @@ struct CompetitionMark: View {
     var body: some View {
         CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition),
                     logoTint: scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil,
-                    logoOutline: scheme == .dark && competition != "UEFA Champions League" ? Color.white.opacity(0.22) : nil) {
+                    logoOutline: scheme == .dark && competition != "UEFA Champions League" && competition != "Serie A" ? Color.white.opacity(0.22) : nil) {
             Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
         }.padding(1).frame(width:27,height:27)
     }
@@ -1089,23 +1089,25 @@ struct CompetitionMark: View {
 struct TeamMark: View {
     @AppStorage("language") private var lang = "en"
     let team: String
+    var size:CGFloat=64
     var body: some View {
-        VStack(spacing: 7) {
-            Crest(team: team, size: 64)
+        VStack(spacing: size<50 ? 3:7) {
+            Crest(team: team, size: size)
             Text(Words.team(team, lang)).font(AppFont.font(.subheadline,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
         }.frame(maxWidth: .infinity)
     }
 }
 struct PlayerPortrait: View {
+    @Environment(\.colorScheme) private var scheme
     let player: Player
     var size: CGFloat = 52
     var body: some View {
         CachedMedia(url: player.photoURL, fill: player.photoURL?.host == "d251ktlxwvtnkw.cloudfront.net") {
             Image(systemName: "person.crop.circle.fill")
                 .resizable().scaledToFit().padding(size * 0.17)
-                .foregroundStyle(blue.opacity(0.65))
+                .foregroundStyle(Heritage.controlText(scheme).opacity(0.7))
         }.frame(width: size, height: size)
-            .background(Color(red: 0.87, green: 0.92, blue: 0.98), in: RoundedRectangle(cornerRadius: size * 0.18))
+            .background(scheme == .dark ? Heritage.controlSurface(scheme) : Color(red: 0.87, green: 0.92, blue: 0.98), in: RoundedRectangle(cornerRadius: size * 0.18))
             .clipShape(RoundedRectangle(cornerRadius: size * 0.18))
     }
 }
@@ -1194,10 +1196,11 @@ struct MatchCard: View {
     private var live:LiveObservation? {liveUpdates.observation(for:match)}
     private var resolved:Match {liveUpdates.resolved(match)}
     var onOpen: (() -> Void)? = nil
+    var compact = false
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     var body: some View {
-        VStack(spacing:12) {
+        VStack(spacing:compact ? 6:12) {
             if let live {LiveMatchLabel(observation:live,lang:lang,showSource:false)}
             HStack(spacing:6) {
                 CompetitionMark(competition:match.competition)
@@ -1205,13 +1208,13 @@ struct MatchCard: View {
                 if let round=match.matchday { Text("· "+Words.get("MD","G",lang)+" "+String(round)).font(AppFont.font(.caption2)) }
             }.foregroundStyle(.secondary)
             HStack(alignment:.center,spacing:10) {
-                TeamMark(team:match.home)
+                TeamMark(team:match.home,size:compact ? 43:64)
                 VStack(spacing:5) {
                     Text(live?.score ?? resolved.score ?? (live != nil || match.awaitingFinal ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime()))
-                        .font(AppFont.font(.largeTitle,weight:.semibold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1).foregroundStyle(.primary)
+                        .font(AppFont.font(compact ? .title : .largeTitle,weight:.semibold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1).foregroundStyle(.primary)
                     if live == nil {Text(resolved.score != nil ? Words.get("Full time","Finale",lang) : match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()).font(AppFont.font(.caption2)).foregroundStyle(.secondary).multilineTextAlignment(.center)}
                 }.frame(minWidth:80)
-                TeamMark(team:match.away)
+                TeamMark(team:match.away,size:compact ? 43:64)
             }
             if let result=resolved.result {ResultIndicator(result:result,lang:lang)}
             Text(Words.date(match.localDay(),lang)+(match.venue.isEmpty ? "" : " · "+match.venue)).font(AppFont.font(.caption)).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -1227,7 +1230,7 @@ struct MatchCard: View {
                 }.buttonStyle(.plain)
             }
             if let live {LiveSourceCaption(observation:live,lang:lang)}
-        }.padding(16).frame(maxWidth:.infinity)
+        }.padding(compact ? 10:16).frame(maxWidth:.infinity)
         .foregroundStyle(.primary)
         .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:12))
         .overlay { RoundedRectangle(cornerRadius:12).strokeBorder(Color.primary.opacity(0.08),lineWidth:1) }
@@ -1298,36 +1301,18 @@ struct MatchDetailsSheet: View {
         let current=liveUpdates.resolved(latest.score != nil ? latest : match)
         return NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    MatchCard(match: current)
-                    if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary) }
-                    SectionHeading(title:Words.get("Match information","Informazioni partita",lang))
-                    Surface {
-                        VStack(spacing:10) {
-                            HStack {
-                                Text(Words.get("Competition","Competizione",lang)).foregroundStyle(.secondary)
-                                Spacer()
-                                Text(current.competition).multilineTextAlignment(.trailing)
-                            }
-                            if let round=current.matchday {
-                                Divider()
-                                HStack {
-                                    Text(Words.get("Matchday","Giornata",lang)).foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text(String(round))
-                                }
-                            }
-                        }.font(AppFont.font(.caption))
-                    }
-                    if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
-                        Surface { BroadcastGuide(match: current) }
-                    }
+                VStack(alignment: .leading, spacing: 9) {
+                    MatchCard(match: current,compact:true)
                     if ["Serie A","UEFA Champions League"].contains(current.competition), current.kickoff != nil,
                        !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
                         PitchMatchCentre(match:current) { editorialFallback(current) }
                     } else {editorialFallback(current)}
-                    if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote()}
-                }.padding(16)
+                    if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
+                        Surface { BroadcastGuide(match: current) }
+                    }
+                    if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
+                    if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote(compact:true)}
+                }.padding(12)
             }.background(scheme == .dark ? nightBackground : dayBackground)
                 .navigationTitle(Words.get("Match details", "Dettagli partita", lang))
                 .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
@@ -1764,6 +1749,7 @@ struct HomeView: View {
     }
 }
 struct MatchesView: View {
+    @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     @EnvironmentObject private var womenStore: WomenFootballStore
     @EnvironmentObject private var store: FootballStore
@@ -1774,10 +1760,16 @@ struct MatchesView: View {
     @Binding var women: Bool
     var body: some View {
         Page(masthead:$women,refreshAction:{
-            if women { await womenStore.refresh(force:true) } else { await store.refreshLive(force:true);await store.refresh(force:true) }
+            if women { await womenStore.refresh(force:true) } else {
+                async let live:Void=store.refreshLive(force:true)
+                await store.refresh(force:true)
+                await live
+            }
         }) {
-            HeritagePageTitle(title:Words.get("Matches","Partite",lang))
-            if !women { SnapshotNote(compact:true) }
+            VStack(alignment:.leading,spacing:5) {
+                HeritagePageTitle(title:Words.get("Matches","Partite",lang))
+                if !women { SnapshotNote(compact:true) }
+            }
             HeritageSegments(selection:$mode,options:[Words.get("Fixtures","Calendario",lang),Words.get("Results","Risultati",lang),Words.get("Table","Classifica",lang)],label:Words.get("Match view","Vista partite",lang))
             if women { WomenMatchesContent(mode:mode) } else if let data = store.data {
                 if mode == 2 {
@@ -1796,7 +1788,7 @@ struct MatchesView: View {
                         Text("Serie A").tag("Serie A")
                         Text("Champions League").tag("UEFA Champions League")
                         Text("Coppa Italia").tag("Coppa Italia")
-                    }.pickerStyle(.menu)
+                    }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
                     if mode == 1 {
                         ResultsLegend(lang:lang)
                     }

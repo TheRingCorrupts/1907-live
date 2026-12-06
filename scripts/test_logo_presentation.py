@@ -22,6 +22,13 @@ class LogoPresentationTests(unittest.TestCase):
         self.assertIn('competition == "UEFA Champions League" ? Color.white : nil', mark)
         self.assertIn("width:27,height:27", mark)
         self.assertNotIn(".shadow(", mark)
+    def test_serie_a_matte_cleanup_is_scoped(self):
+        self.assertIn('url.path == "/football/leagues/135.png"',APP)
+        self.assertIn('url.lastPathComponent == "cl11.png"',APP)
+        self.assertIn("LeagueLogoCleanup.removingWhiteMatte(thumbnail)",APP)
+        code=(Path(__file__).resolve().parents[1]/"iOS/Live1907/LeagueLogoCleanup.swift").read_text()
+        self.assertIn("corners.allSatisfy",code)
+        self.assertIn("queue.count<w*h*9/10",code)
     def test_venezia_local_asset_precedes_remote_cache(self):
         import json
         root = Path(__file__).resolve().parents[1]
