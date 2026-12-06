@@ -135,5 +135,5 @@ async function run(){
   console.log("STATISTICS_PUBLISHED "+JSON.stringify({scopes:snapshot.scopes.length,covered:snapshot.scopes[0].covered,players:snapshot.scopes[0].players.length,coaches:snapshot.scopes[0].coaches.length}));
  }finally{await rm(work,{recursive:true,force:true});}
 }
-export {publishable,refreshIdentity,selfTest};
+export {publishable,refreshIdentity,reconcileIdentity,selfTest};
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(e=>{console.error(e.message);process.exitCode=1;});
