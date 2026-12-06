@@ -28,7 +28,8 @@ class LogoPresentationTests(unittest.TestCase):
         self.assertIn("LeagueLogoCleanup.removingWhiteMatte(thumbnail)",APP)
         code=(Path(__file__).resolve().parents[1]/"iOS/Live1907/LeagueLogoCleanup.swift").read_text()
         self.assertIn("corners.allSatisfy",code)
-        self.assertIn("queue.count<w*h*9/10",code)
+        self.assertIn("255-matte",code)
+        self.assertIn('competition == "Serie A" ? Color.white',APP)
     def test_venezia_local_asset_precedes_remote_cache(self):
         import json
         root = Path(__file__).resolve().parents[1]

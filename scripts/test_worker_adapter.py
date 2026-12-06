@@ -17,6 +17,23 @@ let fixtureJSON = """
 """
 let fixtures = try JSONDecoder().decode(WorkerFootball.Fixtures.self, from: Data(fixtureJSON.utf8))
 precondition(fixtures.matches.count == 1 && fixtures.matches[0].homeTeam?.id == nil)
+// Build a synthetic provider league table and eight league-phase fixtures plus one known knockout.
+let season=["startDate":"2026-07-01"]
+let tableRows=old.championsTable!.enumerated().map { index,row -> [String:Any] in
+    ["position":row.position,"team":["id":index+1,"name":row.team],"points":row.points,"playedGames":row.played,"won":row.won,"draw":row.drawn,"lost":row.lost,"goalDifference":row.goalDifference]
+}
+let tableData=try JSONSerialization.data(withJSONObject:["season":season,"standings":[["type":"TOTAL","table":tableRows]]])
+let tables=try JSONDecoder().decode(WorkerFootball.Tables.self,from:tableData)
+let comoID=old.championsTable!.firstIndex{$0.team=="Como"}!+1
+let rivalID=comoID==1 ? 2:1
+func testFixture(_ id:Int,_ stage:String,_ opponent:Any)->[String:Any] {
+    ["id":id,"season":season,"utcDate":"2027-02-17T20:00:00Z","status":"TIMED","stage":stage,"homeTeam":["id":comoID],"awayTeam":["id":opponent],"matchday":id]
+}
+let synthetic=(1...8).map{testFixture($0,"LEAGUE_STAGE",rivalID)}+[testFixture(9,"LAST_16",rivalID),testFixture(10,"LAST_16",NSNull())]
+let fixtureData=try JSONSerialization.data(withJSONObject:["matches":synthetic])
+let knockoutFixtures=try JSONDecoder().decode(WorkerFootball.Fixtures.self,from:fixtureData)
+let parsed=try WorkerFootball.parseCompetition("champions-league",name:"UEFA Champions League",size:36,expectedMatches:8,year:"2026",old:old,standings:tables,fixtures:knockoutFixtures)
+precondition(parsed.matches.count==9 && parsed.matches.last?.stage=="LAST_16" && parsed.matches.last?.matchday==nil)
 let league = WorkerFootball.Competition(rows: old.leagueTable!, matches: old.matches.filter { $0.competition == "Serie A" })
 let europe = WorkerFootball.Competition(rows: old.championsTable!, matches: old.matches.filter { $0.competition == "UEFA Champions League" })
 let goodLeague = WorkerFootball.Outcome(competition: league, error: nil)

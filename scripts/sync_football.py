@@ -82,26 +82,34 @@ def merge_comp(d, code, name, key, size, standings, payload, year):
     rows, labels, como = rows_from(standings,size,known,year)
     old = [m for m in d["matches"] if m["competition"] == name]
     out = []
+    league_stages = {"LEAGUE_STAGE", "GROUP_STAGE"}
+    knockout_stages = {"PLAYOFFS", "PLAYOFF_ROUND_1", "PLAYOFF_ROUND_2", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS", "FINAL"}
+    league_count = 0
     for m in payload["matches"]:
         require(str(m["season"]["startDate"])[:4] == str(year), "Wrong fixture season")
-        h, a = m["homeTeam"]["id"], m["awayTeam"]["id"]
+        h, a = (m.get("homeTeam") or {}).get("id"), (m.get("awayTeam") or {}).get("id")
         if como not in (h,a):
             continue
-        # The present app supports league-phase games. Do not silently drop confirmed knockout ties.
+        league_phase = m.get("stage") in league_stages
         if code == "CL":
-            require(m.get("stage") in ("LEAGUE_STAGE","GROUP_STAGE"), "Knockout phase requires app schema upgrade")
+            knockout = m.get("stage") in knockout_stages
+            if knockout and (h is None or a is None):
+                continue
+            require(league_phase or knockout, "Unexpected Champions League stage")
+        if code != "CL" or league_phase:
+            league_count += 1
         require(h in labels and a in labels, "Unknown fixture team")
         local = datetime.fromisoformat(m["utcDate"].replace("Z","+00:00")).astimezone(ZoneInfo("Europe/Rome"))
         status = m["status"]
-        require(status in ("SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED"), "Unsupported match status: " + status)
+        require(status in ("SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED","CANCELLED"), "Unsupported match status: " + status)
         previous = next((p for p in old if p.get("providerMatchID") == m["id"]), None)
         if previous is None:
-            previous = next((p for p in old if p["home"] == labels[h] and p["away"] == labels[a] and p.get("matchday") == m.get("matchday")), None)
+            previous = next((p for p in old if p["home"] == labels[h] and p["away"] == labels[a] and p.get("matchday") == m.get("matchday") and (code != "CL" or (p.get("stage", "LEAGUE_STAGE") in league_stages if league_phase else p.get("stage") == m.get("stage") and p["date"] == local.date().isoformat()))), None)
         match = dict(id="fd-"+str(m["id"]),providerMatchID=m["id"],homeTeamID=h,awayTeamID=a,
                      date=local.date().isoformat(),time=local.strftime("%H:%M") if status != "SCHEDULED" else "TBD",
                      utcKickoff=m["utcDate"] if status != "SCHEDULED" else None,
                      status=status,competition=name,home=labels[h],away=labels[a],
-                     venue=m.get("venue") or "",matchday=m.get("matchday"),stage=m.get("stage"))
+                     venue=m.get("venue") or "",matchday=None if code == "CL" and not league_phase else m.get("matchday"),stage=m.get("stage"))
         if status == "FINISHED":
             score = m["score"]["fullTime"]
             require(type(score["home"]) is int and type(score["away"]) is int, "Finished game without score")
@@ -110,7 +118,11 @@ def merge_comp(d, code, name, key, size, standings, payload, year):
                 # Preserve separately attributed existing report only on exact identity and score match.
                 match["details"]=previous["details"]
         out.append(match)
-    require(len(out) == (38 if code=="SA" else 8), "Incomplete Como season schedule: " + code)
+    require(league_count == (38 if code=="SA" else 8) and len({m["id"] for m in out}) == len(out), "Incomplete or duplicate league-phase schedule: " + code)
+    if code == "CL":
+        require(len(out) <= 17, "Unexpected number of knockout fixtures")
+        known_knockouts = {m["providerMatchID"] for m in old if m.get("stage") in knockout_stages and m.get("providerMatchID") is not None}
+        require(known_knockouts.issubset({m["providerMatchID"] for m in out}), "Previously confirmed knockout fixture missing")
     d["matches"] = [m for m in d["matches"] if m["competition"] != name] + out
     d[key]=rows
     if code == "SA":

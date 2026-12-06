@@ -1,7 +1,8 @@
 import CoreGraphics
 
-// Remove only a near-white, opaque, edge-connected matte from the Serie A raster.
-// Already-transparent logos and enclosed white artwork are kept unchanged.
+// Recover antialiased coverage from the known white-matted Serie A artwork.
+// The darkest channel sets the minimum alpha consistent with a white matte.
+// For dark mode the renderer uses the recovered silhouette as a white mark.
 enum LeagueLogoCleanup {
     static func removingWhiteMatte(_ image:CGImage)->CGImage {
         let w=image.width,h=image.height
@@ -17,23 +18,14 @@ enum LeagueLogoCleanup {
         }
         let corners=[0,w-1,(h-1)*w,w*h-1]
         guard corners.allSatisfy({white($0)}) else{return image}
-        var marked=[Bool](repeating:false,count:w*h),queue=[Int]()
-        func add(_ i:Int) {
-            guard !marked[i],white(i) else{return}
-            marked[i]=true;queue.append(i)
+        guard (0..<(w*h)).allSatisfy({px[$0*4+3]>=250}) else{return image}
+        for i in 0..<(w*h) {
+            let b=i*4
+            let matte=min(Int(px[b]),Int(px[b+1]),Int(px[b+2]))
+            // Premultiplied RGB: remove the white contribution without thresholded edges.
+            for c in 0..<3 {px[b+c]=UInt8(Int(px[b+c])-matte)}
+            px[b+3]=UInt8(255-matte)
         }
-        for x in 0..<w {add(x);add((h-1)*w+x)}
-        for y in 0..<h {add(y*w);add(y*w+w-1)}
-        var cursor=0
-        while cursor<queue.count {
-            let i=queue[cursor];cursor+=1
-            if i%w>0 {add(i-1)}
-            if i%w<w-1 {add(i+1)}
-            if i>=w {add(i-w)}
-            if i<w*(h-1) {add(i+w)}
-        }
-        guard !queue.isEmpty,queue.count<w*h*9/10 else{return image}
-        for i in queue {let b=i*4;px[b]=0;px[b+1]=0;px[b+2]=0;px[b+3]=0}
         return context.makeImage() ?? image
     }
 }
