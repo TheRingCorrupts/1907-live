@@ -1,0 +1,34 @@
+name: Refresh Como player and coach statistics
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3,15 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: como-production-statistics
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && vars.PLAYER_STATS_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/pitch-season-stats.mjs --self-test
+          node scripts/pitch-career-stats.mjs --self-test
+          node scripts/pitch-stats-snapshot.mjs --self-test
+          node scripts/pitch-stats-refresh.mjs --self-test
+      - name: Refresh verified statistics and preserve last good snapshot on failure
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+          PLAYER_STATS_PUBLISH_ENABLED: ${{ vars.PLAYER_STATS_PUBLISH_ENABLED }}
+        run: node scripts/pitch-stats-refresh.mjs
