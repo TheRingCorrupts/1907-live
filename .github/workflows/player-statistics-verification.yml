@@ -68,9 +68,12 @@ jobs:
           import { readFileSync, writeFileSync } from "node:fs";
           import { createHash } from "node:crypto";
           import { join } from "node:path";
+          import { reconcileIdentity } from "./scripts/pitch-stats-refresh.mjs";
           const identity=JSON.parse(readFileSync(process.argv[2],"utf8"));
           const snapshot=JSON.parse(readFileSync(process.argv[3],"utf8"));
           const roster=JSON.parse(readFileSync("data/club-rosters.json","utf8"));
+          const resolved=reconcileIdentity(identity,roster);
+          console.log("TRANSFER_IDENTITY_CHECK "+JSON.stringify({accepted:resolved.identity.referenceIdentityCandidates.length,quarantined:resolved.quarantined.length}));
           const rosterByName=new Map(roster.men.map(p=>[p.name,p]));
           const candidates=identity.referenceIdentityCandidates.map(p=>({name:p.rosterName,shirt:rosterByName.get(p.rosterName)?.number??null,fingerprint:createHash("sha256").update(JSON.stringify([p.playerId,p.rosterName,p.birthDate])).digest("hex")}));
           console.log("IDENTITY_REVIEW "+JSON.stringify(candidates.map(({name,shirt})=>({name,shirt}))));
@@ -159,7 +162,8 @@ jobs:
           JS
 
   activate-statistics:
-    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PLAYER_STATS_PUBLISH_ENABLED == 'true'
+    # Activation stays disabled while transfer-aware identity changes are validated.
+    if: ${{ false }}
     needs: [synthetic, provider-check, storage-check, deployed-worker-check]
     concurrency:
       group: como-production-statistics
