@@ -41,6 +41,7 @@ jobs:
           python3 scripts/test_football_zones.py
           python3 scripts/test_interface_navigation.py
           python3 scripts/test_logo_presentation.py
+          cat iOS/Live1907/LeagueLogoCleanup.swift scripts/test_logo_pixels.swift | swift -
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
           python3 scripts/test_match_centre.py
