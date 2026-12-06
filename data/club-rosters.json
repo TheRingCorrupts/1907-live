@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 3,
+  "revision": 4,
   "menChecked": "2026-12-05",
   "womenChecked": "2026-12-05",
   "men": [
@@ -266,12 +266,7 @@
         "sourceAge": "1 day",
         "birthDate": "2004-09-08",
         "birthSource": "https://www.torinofc.it/sites/default/files/giornata-campionato/allega-file/Pre-Match%20Pointers%20Torino-Como%20-%20Serie%20A%20Enilive%202026-27.pdf#page=32",
-        "countryCode": "AR",
-        "appearances": 12,
-        "minutes": 947,
-        "starts": 11,
-        "goals": 4,
-        "statsChecked": "2026-12-05"
+        "countryCode": "AR"
       }
     },
     {

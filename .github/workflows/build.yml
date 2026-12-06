@@ -1,6 +1,13 @@
 name: Build 1907 Live
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'iOS/**'
+      - 'scripts/**'
+      - 'backend/football/**'
+      - '.github/workflows/build.yml'
   push:
     branches: [main]
     paths:
@@ -26,6 +33,7 @@ jobs:
           python3 scripts/validate_snapshot.py data/snapshot.json
           python3 scripts/test_validation.py
           python3 scripts/test_worker_adapter.py
+          python3 scripts/test_knockout_sync.py
           python3 scripts/test_news_classifier.py
           python3 scripts/test_news_filters.py
           python3 scripts/test_broadcast_rights.py
@@ -33,6 +41,7 @@ jobs:
           python3 scripts/test_football_zones.py
           python3 scripts/test_interface_navigation.py
           python3 scripts/test_logo_presentation.py
+          cat iOS/Live1907/LeagueLogoCleanup.swift scripts/test_logo_pixels.swift | swift -
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
           python3 scripts/test_match_centre.py
@@ -82,8 +91,6 @@ jobs:
           set -euo pipefail
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
           LABEL="$VERSION"
-          # Apple bundle short versions use three numeric components.
-          if [ "$VERSION" = "0.4.5" ]; then LABEL="0.4.5.1"; fi
           TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"

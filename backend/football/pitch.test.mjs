@@ -18,7 +18,7 @@ test("match centre validates identity, predicted sheets, events and provider sta
  const snap={...live,home_team:{...live.home_team,id:"t_home"},away_team:{...live.away_team,id:"t_away"},lineups:{home:sheet,away:{...sheet,confirmed:true}},events:[{type:"yellow_card",minute:51,added:0,team_id:"t_home",player:{name:"Player 2"}},{type:"goal",minute:45,added:2,team_id:"t_away",player:{name:"Player 3"}},{type:"goal",minute:-1}],stats:[{key:"possession",title:"Possession",home:"45%",away:"55%",group:"Top stats"},{key:"missing",title:"Missing",home:null,away:"0"}]};
  const result=context.pitchDetailNormalize(match,snap,now);
  assert.equal(result.homeLineup.confirmed,false);assert.equal(result.awayLineup.confirmed,true);
- assert.equal(result.homeLineup.starters[0].rating,7.2);assert.equal(result.homeLineup.bench[0].status,"bench");
+ assert.equal(result.homeLineup.starters[0].rating,null);assert.equal(result.awayLineup.starters[0].rating,7.2);assert.equal(result.homeLineup.bench[0].status,"bench");
  assert.equal(result.events.length,2);assert.equal(result.events[0].added,2);assert.equal(result.events[0].side,"away");
  assert.equal(result.stats.length,1);assert.equal(result.stats[0].home,"45%");
  assert.equal(context.pitchDetailNormalize(match,{...snap,match_id:"m_wrong"},now),null);
@@ -37,7 +37,7 @@ test("completed match uses archival lineups, stats and events",async()=>{
  context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
  const finished={...live,status:"finished",stale:true,home_team:{...live.home_team,id:"h"}};
  const result=context.pitchDetailNormalize(match,await context.pitchArchive(new Request("https://example.com"),{PITCHAPI_KEY:"test"},match,finished),now);
- assert.equal(result.stale,false);assert.equal(result.homeLineup.starters.length,11);
+ assert.equal(result.stale,false);assert.equal(result.incomplete,true);assert.equal(result.homeLineup.starters.length,11);
  assert.equal(result.stats[0].home,"33");assert.equal(result.events[0].player,"Player 1");assert.equal(result.events[0].outgoing,null);
 });
 
@@ -49,4 +49,53 @@ test("archive player stats and coordinates are validated",()=>{
  assert.equal(context.pitchDetailSide(enriched.away).starters[0].rating,null);
  assert.equal(context.pitchDetailSide(enriched.home).starters[0].pitchX,0.2);
  assert.equal(context.pitchCoordinate(4),null);
+});
+
+test("team aliases and stable IDs cannot confuse matches",()=>{
+ assert.equal(context.pitchNormalize(match,{...live,away_team:{name:"Como 1907"}},now).away,"Como");
+ assert.equal(context.pitchNormalize({...match,away_team:{id:"t1",name:"Como"}},{...live,away_team:{id:"t2",name:"Como"}},now),null);
+ assert.equal(vm.runInContext('pitchCompetition("constructor")',context),undefined);
+ assert.equal(vm.runInContext('pitchCompetition("UEFA Champions League")',context),"UEFA Champions League");
+});
+test("partial archive retains other lineup and marks result stale; second yellow survives",async()=>{
+ const side={confirmed:true,formation:"4-3-3",starters:Array.from({length:11},(_,i)=>({name:"Player "+i})),subs:[]};
+ const data={lineups:{match_id:match.id,home:side},events:{match_id:match.id,events:[{event_type:"second_yellow",minute:75,player:{name:"Player 2"}}]}};
+ context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
+ const finished={...live,status:"finished",stale:false,lineups:{away:side}};
+ const result=context.pitchDetailNormalize(match,await context.pitchArchive(new Request("https://example.com"),{PITCHAPI_KEY:"test"},match,finished),now);
+ assert.equal(result.stale,true);assert.equal(result.incomplete,true);assert.equal(result.awayLineup.starters.length,11);assert.equal(result.events[0].type,"second_yellow");
+});
+
+test("null player entries and existing stats do not break enrichment",()=>{
+ const sheet={confirmed:true,starters:Array.from({length:11},(_,i)=>({name:"Player "+i,player_id:"p_"+i,stats:[null,{key:"goals",value:1}]})),subs:[null]};
+ const data=[null,{player:{id:"p_0"},team_id:"h",stats:[{key:"rating",value:7.8}]}];
+ const out=context.pitchEnrichLineups({home:sheet,away:sheet},data,{home_team:{id:"h"},away_team:{id:"a"}});
+ assert.equal(context.pitchDetailSide(out.home).starters[0].rating,7.8);
+ assert.equal(context.pitchDetailSide(out.home).starters[0].goals,1);
+ assert.equal(context.pitchDetailSide(out.away).starters[0].rating,null);
+});
+test("predicted and pre-match sheets never display performance metrics",()=>{
+ const sheet={confirmed:false,starters:Array.from({length:11},(_,i)=>({name:"Player "+i,stats:[{key:"rating",value:7.2},{key:"minutesPlayed",value:90},{key:"goals",value:1},{key:"assists",value:2}]})),subs:[]};
+ for(const side of [context.pitchDetailSide(sheet),context.pitchDetailSide({...sheet,confirmed:true},false)]){
+  for(const key of ["rating","minutes","goals","assists"])assert.equal(side.starters[0][key],null);
+ }
+});
+test("archive caches incomplete responses briefly, complete archives longer, and reuses failed requests",async()=>{
+ const entries=new Map();let calls=0;
+ context.caches={default:{match:async req=>entries.get(req.url)?.clone(),put:async(req,res)=>{entries.set(req.url,res.clone());}}};
+ try {
+  const sheet={confirmed:true,starters:Array.from({length:11},(_,i)=>({name:"Player "+i})),subs:[]};
+  const data={lineups:{match_id:match.id,home:sheet,away:sheet},stats:{match_id:match.id,periods:[{period:"All",groups:[{items:[{key:"possession",title:"Possession",home:"40%",away:"60%"}]}]}]},events:{match_id:match.id,events:[]},players:{match_id:match.id,players:[{player:{id:"p_0"}}]}};
+  context.fetch=async url=>{calls++;const resource=url.split("/").pop();return resource==="players"?new Response("",{status:404}):new Response(JSON.stringify({data:data[resource]}));};
+  const request=new Request("https://example.com"),finished={...live,status:"finished"};
+  await context.pitchArchive(request,{PITCHAPI_KEY:"test"},match,finished);
+  assert.equal([...entries.values()][0].headers.get("Cache-Control"),"public, max-age=90");
+  await context.pitchArchive(request,{PITCHAPI_KEY:"test"},match,finished);
+  assert.equal(calls,4);
+  entries.clear();
+  context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
+  const complete=await context.pitchArchive(request,{PITCHAPI_KEY:"test"},match,finished);
+  assert.equal(complete.incomplete,false);
+  assert.equal([...entries.values()][0].headers.get("Cache-Control"),"public, max-age=3600");
+ } finally {delete context.caches;}
 });
