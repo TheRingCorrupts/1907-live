@@ -5,7 +5,7 @@ enum CrestCatalog {
     static func key(_ name: String) -> String {
         let clean = name.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:Locale(identifier:"en_US_POSIX"))
             .lowercased().trimmingCharacters(in:.whitespacesAndNewlines)
-        let aliases = ["rc lens":"lens","racing club de lens":"lens","pae aek":"aek athens","aek":"aek athens","aek athens fc":"aek athens","barca":"barcelona","fc barcelona":"barcelona","real madrid cf":"real madrid","liverpool fc":"liverpool","arsenal fc":"arsenal","manchester city fc":"manchester city","sporting clube de portugal":"sporting cp","club brugge kv":"club brugge","fc porto":"porto","psv":"psv eindhoven","bayern munchen":"bayern munich","fc bayern munchen":"bayern munich","inter milano":"inter","internazionale":"inter"]
+        let aliases = ["venezia fc":"venezia","fc venezia":"venezia","venezia football club":"venezia","venezia f.c.":"venezia","rc lens":"lens","racing club de lens":"lens","pae aek":"aek athens","aek":"aek athens","aek athens fc":"aek athens","barca":"barcelona","fc barcelona":"barcelona","real madrid cf":"real madrid","liverpool fc":"liverpool","arsenal fc":"arsenal","manchester city fc":"manchester city","sporting clube de portugal":"sporting cp","club brugge kv":"club brugge","fc porto":"porto","psv":"psv eindhoven","bayern munchen":"bayern munich","fc bayern munchen":"bayern munich","inter milano":"inter","internazionale":"inter"]
         return aliases[clean] ?? clean
     }
     // Known API-Football team IDs; remote provider crests cover remaining clubs.

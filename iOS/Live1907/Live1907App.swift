@@ -1037,7 +1037,7 @@ struct Crest: View {
         let raster = provider.flatMap { url in
             ["png","jpg","jpeg","webp"].contains(url.pathExtension.lowercased()) ? url : nil
         }
-        return [key == "venezia" ? URL(string:"https://gamingtubebd.net/dls-kits/img/venezia/logo-main.png") : nil,WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
+        return [WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
     }
     // A crisp silhouette edge only for crests with dark outer artwork.
     // Keep the original club colours, without a rectangle or blurred glow.
@@ -1046,10 +1046,20 @@ struct Crest: View {
         return Color.white.opacity(0.65)
     }
     var body: some View {
-        CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team), logoOutline:edgeContrast) {
-            Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
-                .font(AppFont.fixed(size*0.26,weight:.bold))
-                .foregroundStyle(Heritage.controlText(scheme))
+        Group {
+            if CrestCatalog.key(team) == "venezia" {
+                // Local artwork takes precedence over every remote or cached provider crest.
+                Image("Venezia2026")
+                    .renderingMode(.original)
+                    .resizable().interpolation(.high).scaledToFit()
+                    .accessibilityHidden(true)
+            } else {
+                CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team), logoOutline:edgeContrast) {
+                    Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
+                        .font(AppFont.fixed(size*0.26,weight:.bold))
+                        .foregroundStyle(Heritage.controlText(scheme))
+                }
+            }
         }
         .padding(size * 0.045)
         .frame(width: size, height: size)

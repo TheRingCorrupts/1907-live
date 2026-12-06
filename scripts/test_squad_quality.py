@@ -16,6 +16,6 @@ class Tests(unittest.TestCase):
         app=(ROOT/"iOS/Live1907/Live1907App.swift").read_text()
         self.assertIn("PlayerBirthday.daysUntil",app)
         self.assertIn("birthdayRoster.refresh",app)
-        self.assertIn("venezia/logo-main.png",app)
+        self.assertIn('Image("Venezia2026")',app)
         self.assertIn("sortedPlayers(filtered",app)
 if __name__=="__main__":unittest.main()

@@ -22,5 +22,19 @@ class LogoPresentationTests(unittest.TestCase):
         self.assertIn('competition == "UEFA Champions League" ? Color.white : nil', mark)
         self.assertIn("width:27,height:27", mark)
         self.assertNotIn(".shadow(", mark)
+    def test_venezia_local_asset_precedes_remote_cache(self):
+        import json
+        root = Path(__file__).resolve().parents[1]
+        asset = root / "iOS/Live1907/Assets.xcassets/Venezia2026.imageset"
+        contents = json.loads((asset/"Contents.json").read_text())
+        self.assertEqual(contents["images"][0]["filename"], "venezia.svg")
+        self.assertTrue(contents["properties"]["preserves-vector-representation"])
+        svg = (asset/"venezia.svg").read_text()
+        for color in ('fill="black"', 'fill="white"', '#FF6900', '#006937'):
+            self.assertIn(color, svg)
+        view = APP.split("struct Crest: View",1)[1].split("struct CompetitionMark: View",1)[0]
+        self.assertIn('if CrestCatalog.key(team) == "venezia"',view)
+        self.assertLess(view.index('Image("Venezia2026")'), view.index("CachedMedia(url: crestURLs.first"))
+        self.assertNotIn("gamingtubebd",view)
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 
 Independent, unofficial Como 1907 supporter app for iOS.
 
-**0.4.1** · iOS 17+
+**0.4.2** · iOS 17+
 
 ## Features
 - Home, Matches, News, Squad and More.
@@ -48,4 +48,7 @@ Neutral scores, table positions and labels with muted semantic markers shared ac
 Searchable country selection, exact-match confirmation separated from regional listings and competition rights, manual refresh and cached-data indication. The home match card exposes a Where to watch shortcut. Broader official preview parsing accepts known combined-country labels and Italian preview titles without inferring unverified rights. Broadcasts remain a viewing guide, not in-app streaming. Existing rights coverage is not exhaustive; consult the provider's local schedule.
 
 ### 0.4.1 squad quality
-Player birth dates and nationalities are cross-checked against the men's Serie A Torino–Como pre-match pointers and the women's Opta Como–Sassuolo pack (25 October 2026). Ages and upcoming birthdays use Europe/Rome calendar dates; missing birth dates are not guessed. Roster sources remain credited. The Venezia 2026 crest override uses a remote transparent image (trademark belongs to Venezia FC). PitchAPI season totals require a separately deployed and verified Worker endpoint; no unsupported stats are displayed.
+Player birth dates and nationalities are cross-checked against the men's Serie A Torino–Como pre-match pointers and the women's Opta Como–Sassuolo pack (25 October 2026). Ages and upcoming birthdays use Europe/Rome calendar dates; missing birth dates are not guessed. Roster sources remain credited. The Venezia 2026 crest override was initially remote. PitchAPI season totals require a separately deployed and verified Worker endpoint; no unsupported stats are displayed.
+
+### 0.4.2 Venezia crest hotfix
+The previous remote override was not on the media host allowlist and old cached images could win. The shared Crest view now selects a dedicated local vector image before any remote cache; the original black, white, orange and green artwork includes the white border for dark backgrounds. Source: https://github.com/frertommy/team-logos/blob/main/MSI2026/Serie%20A/Venezia/venezia.svg ; visual reference https://en.veneziafc.it/ and https://archistadia.it/venezia-nuovo-logo-2026/ . Venezia FC retains all trademark and graphic rights. Asset is for independent development identification; review permission before public distribution.
