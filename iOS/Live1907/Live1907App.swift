@@ -865,6 +865,15 @@ private enum MediaCache {
         return cache
     }()
     private static var inFlight: [URL: Task<UIImage, Error>] = [:]
+    private static let darkLeagueMemory=NSCache<UIImage,UIImage>()
+    static func darkLeagueImage(_ image:UIImage)->UIImage {
+        if let cached=darkLeagueMemory.object(forKey:image) {return cached}
+        guard let cg=image.cgImage else{return image}
+        let adjusted=UIImage(cgImage:LeagueLogoCleanup.darkAppearance(cg),scale:image.scale,orientation:image.imageOrientation)
+        darkLeagueMemory.countLimit=8
+        darkLeagueMemory.setObject(adjusted,forKey:image)
+        return adjusted
+    }
     // Small decoded crests stay resident independently of the portrait cache.
     private static var crestMemory: [URL:UIImage] = [:]
     static func cached(_ url: URL) -> UIImage? {
@@ -947,6 +956,7 @@ struct CachedMedia<Placeholder: View>: View {
     var stableIdentity: String? = nil
     var logoTint: Color? = nil
     var logoOutline: Color? = nil
+    var darkLeagueArtwork = false
     @ViewBuilder let placeholder: Placeholder
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
@@ -984,7 +994,9 @@ struct CachedMedia<Placeholder: View>: View {
         .accessibilityHidden(true)
     }
     @ViewBuilder private func renderedImage(_ image:UIImage)->some View {
-        if let logoTint {
+        if darkLeagueArtwork {
+            Image(uiImage:MediaCache.darkLeagueImage(image)).renderingMode(.original).resizable().interpolation(.high).aspectRatio(contentMode:.fit)
+        } else if let logoTint {
             Image(uiImage:image).renderingMode(.template).resizable().interpolation(.high)
                 .aspectRatio(contentMode:.fit).foregroundStyle(logoTint)
         } else if let logoOutline {
@@ -1094,8 +1106,9 @@ struct CompetitionMark: View {
     let competition: String
     var body: some View {
         CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition),
-                    logoTint: scheme == .dark && competition == "Serie A" ? Color.white : (scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil),
-                    logoOutline: scheme == .dark && competition != "UEFA Champions League" && competition != "Serie A" ? Color.white.opacity(0.22) : nil) {
+                    logoTint: scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil,
+                    logoOutline: scheme == .dark && competition != "UEFA Champions League" && competition != "Serie A" ? Color.white.opacity(0.22) : nil,
+                    darkLeagueArtwork: scheme == .dark && competition == "Serie A") {
             Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
         }.padding(1).frame(width:27,height:27)
     }
