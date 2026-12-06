@@ -17,6 +17,7 @@ jobs:
   provider-check:
     if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
     needs: synthetic
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
