@@ -1213,6 +1213,16 @@ struct MatchCard: View {
     var compact = false
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
+    private var knockoutLabel:String? {
+        switch match.stage {
+        case "PLAYOFFS","PLAYOFF_ROUND_1","PLAYOFF_ROUND_2":return Words.get("Knockout play-offs","Spareggi",lang)
+        case "LAST_16":return Words.get("Round of 16","Ottavi di finale",lang)
+        case "QUARTER_FINALS":return Words.get("Quarter-finals","Quarti di finale",lang)
+        case "SEMI_FINALS":return Words.get("Semi-finals","Semifinali",lang)
+        case "FINAL":return Words.get("Final","Finale",lang)
+        default:return nil
+        }
+    }
     var body: some View {
         VStack(spacing:compact ? 6:12) {
             if let live {LiveMatchLabel(observation:live,lang:lang,showSource:false)}
@@ -1220,6 +1230,7 @@ struct MatchCard: View {
                 CompetitionMark(competition:match.competition)
                 Text(match.competition).font(AppFont.font(.caption,weight:.medium))
                 if let round=match.matchday { Text("· "+Words.get("MD","G",lang)+" "+String(round)).font(AppFont.font(.caption2)) }
+                else if let knockoutLabel {Text("· "+knockoutLabel).font(AppFont.font(.caption2))}
             }.foregroundStyle(.secondary)
             HStack(alignment:.center,spacing:10) {
                 TeamMark(team:match.home,size:compact ? 43:64)
