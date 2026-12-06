@@ -30,6 +30,36 @@ function aggregate(expected,ledger){const wanted=new Set(expected);if(wanted.siz
 function selfTest(){const assert=(ok)=>{if(!ok)throw Error("self test failed")};const mustThrow=(fn)=>{let hit=false;try{fn()}catch{hit=true}assert(hit)};const f={id:"m_a",status:"finished",home_team:{id:"t_a"},away_team:{id:"t_b"}};const starters=Array.from({length:11},(_,i)=>({player_id:"p_"+i,name:"Player "+i}));const lineup={match_id:f.id,home_team:f.home_team,home:{confirmed:true,starters,subs:[{player_id:"p_sub",name:"Unused"}]}};const rows=starters.map(p=>({team_id:"t_a",player:{id:p.player_id},stats:{top_stats:[{key:"minutesPlayed",type:"integer",value:90},{key:"goals",type:"integer",value:0}]}}));const a=normalizeMatch(f,lineup,rows,"t_a");assert(a.players.length===11);assert(a.players[0].minutes===90&&a.players[0].goals===0&&a.players[0].assists===null);assert(aggregate(["m_a"],[a]).players[0].appearances===1);assert(aggregate(["m_a","m_b"],[a]).players[0].appearances===null);mustThrow(()=>aggregate(["m_a"],[a,a]));mustThrow(()=>normalizeMatch(f,lineup,rows.slice(1),"t_a"));mustThrow(()=>normalizeMatch(f,{...lineup,home:{...lineup.home,confirmed:false}},rows,"t_a"));mustThrow(()=>normalizeMatch(f,lineup,[...rows,rows[0]],"t_a"));assert(metric([{key:"goals",type:"integer",value:1},{key:"goals",type:"integer",value:2}],["goals"],20)===null);const fixture={...f,time_utc:"2026-12-05T14:00:00Z",score_home:2,score_away:1};const reference={competition:{code:"SA"},matches:[{status:"FINISHED",season:{startDate:"2026-08-23"},utcDate:fixture.time_utc,homeTeam:{name:"Como 1907"},awayTeam:{name:"Monza"},score:{fullTime:{home:2,away:1}}}]};assert(reconcileFixtures([fixture],reference,"2026/2027","t_a")===1);mustThrow(()=>reconcileFixtures([],reference,"2026/2027","t_a"));mustThrow(()=>reconcileFixtures([{...fixture,score_home:3}],reference,"2026/2027","t_a"));return 12}
 export { metric, normalizeMatch, aggregate, reconcileFixtures, selfTest };
 
+
+function auditStats(rows,teamId,report) {
+  const clean=s=>typeof s==="string"&&/^[A-Za-z][A-Za-z0-9_ -]{0,64}$/.test(s)?s:"other";
+  const inc=(map,k)=>map[k]=(map[k]||0)+1;
+  for(const row of rows.filter(r=>r?.team_id===teamId)){
+    report.rows++;
+    const stats=row.stats;
+    inc(report.rootShapes,Array.isArray(stats)?"array":stats===null?"null":typeof stats);
+    if(!stats||typeof stats!=="object")continue;
+    for(const k of Object.keys(stats).slice(0,40))if(!Array.isArray(stats))inc(report.rootFields,clean(k));
+    const perRow=new Set();
+    function visit(v,depth,path){
+      if(!v||typeof v!=="object"||depth>8)return;
+      if(Array.isArray(v)){for(const x of v.slice(0,150))visit(x,depth+1,path+"[]");return;}
+      if(typeof v.key==="string"){
+        const descriptor=clean(v.key)+" / "+clean(v.type)+" / "+(v.value===null?"null":typeof v.value);
+        perRow.add(descriptor);
+      }
+      if(depth<4)for(const k of Object.keys(v).slice(0,60)) {
+        const val=v[k]; if(val===null||typeof val==="object")inc(report.structure,(path+"."+clean(k)).slice(0,180)+":"+ (Array.isArray(val)?"array":val===null?"null":"object"));
+        else if(typeof val==="number")inc(report.numericFields,(path+"."+clean(k)).slice(0,180));
+      }
+      for(const [k,x] of Object.entries(v).slice(0,150))if(x&&typeof x==="object")visit(x,depth+1,path+"."+clean(k));
+    }
+    visit(stats,0,"stats");
+    for(const descriptor of perRow)inc(report.metrics,descriptor);
+  }
+}
+function compactCounts(obj,limit=120){return Object.fromEntries(Object.entries(obj).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,limit));}
+
 async function run(){
   if(process.argv.includes("--self-test")){console.log(selfTest()+" synthetic checks passed");return;}
   const token=process.env.PITCHAPI_KEY;
@@ -59,13 +89,16 @@ async function run(){
   if(!refResponse.ok)throw Error("independent football data HTTP "+refResponse.status);
   const referenceCount=reconcileFixtures(finished,await refResponse.json(),season,teamId);
   const ledger=[],failed=[];
+  const audit={rows:0,rootShapes:Object.create(null),rootFields:Object.create(null),metrics:Object.create(null),structure:Object.create(null),numericFields:Object.create(null)};
   for(const match of finished){
     try{
       const lineup=await get("/matches/"+match.id+"/lineups");
       const rows=await get("/matches/"+match.id+"/players");
+      if(Array.isArray(rows))auditStats(rows,teamId,audit);
       ledger.push(normalizeMatch(match,lineup,rows,teamId));
     }catch(e){if([401,403,429].includes(e.status))throw e;failed.push(match.id)}
   }
+  console.log("STAT_SCHEMA_AUDIT "+JSON.stringify({rows:audit.rows,rootShapes:audit.rootShapes,rootFields:compactCounts(audit.rootFields),metrics:compactCounts(audit.metrics,180),structure:compactCounts(audit.structure,60),numericFields:compactCounts(audit.numericFields,60)}));
   const result=aggregate(finished.map(m=>m.id),ledger);
   const candidate={schema:1,provider:"PitchAPI",competition:"Serie A",season,teamId,checkedAt:new Date().toISOString(),coverageBasis:"completed fixtures reconciled by UTC date, home/away and score",referenceCount,failedMatches:failed,...result};
   console.log(JSON.stringify({season,expectedMatches:result.expectedMatches,coveredMatches:result.coveredMatches,players:result.players.length,missingMinutes:result.players.filter(p=>p.minutes===null).length,missingGoals:result.players.filter(p=>p.goals===null).length,missingAssists:result.players.filter(p=>p.assists===null).length,referenceCount,playerTotalsSpotCheckRequired:true},null,2));
