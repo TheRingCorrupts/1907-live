@@ -201,3 +201,33 @@ jobs:
           }
           throw Error("public endpoint not yet verified");
           JS
+
+  roster-check:
+    if: github.ref == 'refs/heads/dev/0.4.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check official roster sources without modifying roster
+        run: python3 scripts/sync_club_rosters.py
+  refresh-stage:
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
+    needs: [synthetic, storage-check, deployed-worker-check]
+    concurrency:
+      group: como-production-statistics
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise full refresh privately, leaving public data unchanged
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/pitch-stats-refresh.mjs --stage
