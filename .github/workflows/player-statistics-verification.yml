@@ -64,6 +64,51 @@ jobs:
           node scripts/pitch-career-stats.mjs "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
           PITCH_PRIVATE_SNAPSHOT_PATH="$work/snapshot.json" node scripts/pitch-stats-snapshot.mjs "$work/identity.json" "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
           test -s "$work/snapshot.json"
+          node --input-type=module - "$work/identity.json" "$work/snapshot.json" <<'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          import { join } from "node:path";
+          const identity=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const snapshot=JSON.parse(readFileSync(process.argv[3],"utf8"));
+          const roster=JSON.parse(readFileSync("data/club-rosters.json","utf8"));
+          const rosterByName=new Map(roster.men.map(p=>[p.name,p]));
+          const candidates=identity.referenceIdentityCandidates.map(p=>({name:p.rosterName,shirt:rosterByName.get(p.rosterName)?.number??null,fingerprint:createHash("sha256").update(JSON.stringify([p.playerId,p.rosterName,p.birthDate])).digest("hex")}));
+          console.log("IDENTITY_REVIEW "+JSON.stringify(candidates.map(({name,shirt})=>({name,shirt}))));
+          console.log("COACH_REVIEW "+JSON.stringify(snapshot.scopes.map(s=>({id:s.id,coaches:s.coaches.map(c=>({name:c.name,matches:c.metrics.matches}))}))));
+          if(snapshot.scopes.length===4&&snapshot.scopes.every(s=>s.complete===true&&s.covered===s.expected&&s.players.length&&s.coaches.length)){
+            writeFileSync(join(process.env.RUNNER_TEMP,"como-stats-review.json"),JSON.stringify({snapshot,candidates}),{mode:0o600,flag:"wx"});
+          }else console.log("PRIVATE_PREVIEW skipped: incomplete provider coverage");
+          JS
+      - name: Store complete snapshot privately and verify KV write
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile,rm } from "node:fs/promises";
+          import { join } from "node:path";
+          import { setTimeout as sleep } from "node:timers/promises";
+          const path=join(process.env.RUNNER_TEMP,"como-stats-review.json");
+          try{
+            let raw;try{raw=await readFile(path,"utf8");}catch(e){if(e.code==="ENOENT"){console.log("PRIVATE_PREVIEW no complete snapshot to stage");process.exit(0);}throw e;}
+            const {CF_ACCOUNT_ID:a,CF_PLAYER_STATS_NAMESPACE_ID:n,CF_PLAYER_STATS_TOKEN:t}=process.env;
+            if(!/^[a-f0-9]{32}$/i.test(a??"")||!/^[a-f0-9]{32}$/i.test(n??"")||!t)throw Error("KV credentials invalid");
+            const url="https://api.cloudflare.com/client/v4/accounts/"+a+"/storage/kv/namespaces/"+n+"/values/"+encodeURIComponent("como-statistics:preview:v1");
+            const options={headers:{Authorization:"Bearer "+t},redirect:"error",signal:AbortSignal.timeout(20000)};
+            const put=await fetch(url,{...options,method:"PUT",headers:{...options.headers,"Content-Type":"application/octet-stream"},body:raw});
+            if(!put.ok||!(await put.json()).success)throw Error("private KV write failed HTTP "+put.status);
+            let verified=false;
+            for(let attempt=0;attempt<4;attempt++){
+              const get=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+              if(get.ok&&await get.text()===raw){verified=true;break;}
+              if(attempt<3)await sleep(3000);
+            }
+            if(!verified)throw Error("private KV readback not yet verified");
+            console.log("PRIVATE_PREVIEW stored and verified; public key unchanged");
+          }finally{await rm(path,{force:true});}
+          JS
+
 
   storage-check:
     if: github.ref == 'refs/heads/dev/0.4.7'
