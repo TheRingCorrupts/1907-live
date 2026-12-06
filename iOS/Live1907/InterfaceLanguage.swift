@@ -16,6 +16,8 @@ enum InterfaceLanguage {
         return values[index]
     }
     private static let translations: [String:[String]] = [
+        "Pitch": ["Terrain","Campo","Spielfeld","Lapangan"],
+        "List": ["Liste","Lista","Liste","Daftar"],
         "Overview": ["Résumé","Resumen","Übersicht","Ringkasan"],
         "Statistics": ["Statistiques","Estadísticas","Statistiken","Statistik"],
         "Home": ["Accueil", "Inicio", "Start", "Beranda"],

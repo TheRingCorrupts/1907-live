@@ -11,3 +11,6 @@ Replace the **existing PitchAPI appended section only** (from the comment beginn
 
 ## Historical correction (0.4.4)
 Completed matches request /lineups, /stats and /events separately. Monza–Como was verified on the deployed Worker and iPhone on 6 December 2026; AEK–Como events were also seen on iPhone. The current deployed patch is compatible with the new client; redeployment is not needed for presentation changes. Individual ratings, Coppa Italia and women's coverage remain unverified. No credential changes required.
+
+## 0.4.5 Worker update
+Replace only the existing PitchAPI appended section with the current pitch-append.js. No secret changes. Completed matches request /players to enrich lineups by player ID and team ID; /lineups coordinates are validated in 0...1. Predictions are retrieved for upcoming fixtures. Historical resource cache: one hour per data center. Existing 0.4.4 responses remain readable by the client. Check /pitch/details/2026-12-05 for pitchX, pitchY, rating and minutes; absent metrics remain null. Player stats shape is not yet authenticated-tested; season totals are not implied by match statistics.

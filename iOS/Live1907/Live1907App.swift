@@ -767,15 +767,15 @@ struct Page<Content: View>: View {
                     content
                 }.padding(.horizontal,18).padding(.bottom,24).padding(.top,8)
             }
+            .refreshable {
+                if let refreshAction { await refreshAction() }
+                else { await store.refresh(force: true) }
+            }
             .onChange(of:tabScrollEvent) { _,_ in
                 withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("tab-top",anchor:.top) }
             }
         }
         .clipped()
-        .refreshable {
-            if let refreshAction { await refreshAction() }
-            else { await store.refresh(force: true) }
-        }
         }
         .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
         .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
@@ -794,7 +794,7 @@ struct SnapshotNote: View {
             HStack(spacing: 6) {
                 Image(systemName: store.failed ? "wifi.slash" : "clock")
                 if let data = store.data {
-                    Text((data.dataStatus?.mode == "partial" ? Words.get("Partial football update", "Aggiornamento parziale", lang) : data.dataStatus?.mode == "provider" ? Words.get("SA / UCL sync", "Sync Serie A / UCL", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + data.asOf)
+                    Text((data.dataStatus?.mode == "partial" ? Words.get("Partial football update", "Aggiornamento parziale", lang) : data.dataStatus?.mode == "provider" ? Words.get("SA / UCL sync", "Sync Serie A / UCL", lang) : Words.get("Editorial snapshot", "Dati redazionali", lang)) + " · " + Words.date(data.asOf,lang))
                 } else { Text(Words.get("Data unavailable", "Dati non disponibili", lang)) }
                 Spacer()
                 if store.loading { ProgressView().controlSize(.small) }
@@ -1486,7 +1486,7 @@ struct LeagueTableView: View {
                         Text(row.goalDifference > 0 ? "+" + String(row.goalDifference) : String(row.goalDifference)).frame(width: 30)
                         Text(String(row.points)).bold().frame(width: 30)
                     }.font(AppFont.font(.caption)).monospacedDigit().foregroundStyle(Color.primary).padding(.vertical, 9)
-                        .background(row.team == "Como" ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                        .background(row.team == "Como" ? Heritage.controlText(scheme).opacity(scheme == .dark ? 0.17:0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 5))
                         .overlay(alignment:.leading) { if let zone=zone(row.position) { RoundedRectangle(cornerRadius:1).fill(zone.color(scheme).opacity(0.8)).frame(width:2).padding(.vertical,7) } }
                     Divider()
                 }
@@ -1531,7 +1531,7 @@ struct ArticleRow: View {
                 .foregroundStyle(.primary).multilineTextAlignment(.leading)
                 .fixedSize(horizontal:false,vertical:true)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            Text(HeritageNews.publisherName(article.publisher)+" · "+Words.date(article.date,lang)+(article.publishedAt.map{" · "+$0.formatted(date:.omitted,time:.shortened)} ?? "")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+            Text(HeritageNews.publisherName(article.publisher)+" · "+Words.date(article.date,lang)+(article.publishedAt.flatMap{ $0 <= Date().addingTimeInterval(300) ? " · "+$0.formatted(.dateTime.hour().minute().locale(InterfaceLanguage.locale(lang))) : nil } ?? "")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
             if translations.isTranslated(article,language:lang) {Text(Words.get("Auto-translated","Traduzione automatica",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
         }
     }
@@ -1655,9 +1655,10 @@ struct HomeView: View {
     }
     var body:some View {
         Page(masthead:$womenMatches,refreshAction:{
-            if womenMatches {await womenStore.refresh(force:true)} else {await store.refreshLive(force:true);await store.refresh(force:true)}
-            await newsStore.refresh(force:true)
-            await birthdayRoster.refresh(force:true)
+            async let news:Void=newsStore.refresh(force:true)
+            async let roster:Void=birthdayRoster.refresh(force:true)
+            if womenMatches {await womenStore.refresh(force:true)} else {async let live:Void=store.refreshLive(force:true);await store.refresh(force:true);await live}
+            _ = await (news,roster)
             birthdayDay=Date()
         }) {
             ForEach(birthdayPlayers.filter{PlayerBirthday.daysUntil($0.profile?.birthDate,now:birthdayDay)==0}) { player in

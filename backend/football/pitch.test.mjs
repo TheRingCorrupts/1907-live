@@ -40,3 +40,13 @@ test("completed match uses archival lineups, stats and events",async()=>{
  assert.equal(result.stale,false);assert.equal(result.homeLineup.starters.length,11);
  assert.equal(result.stats[0].home,"33");assert.equal(result.events[0].player,"Player 1");assert.equal(result.events[0].outgoing,null);
 });
+
+test("archive player stats and coordinates are validated",()=>{
+ const sheet={confirmed:true,formation:"4-3-3",starters:Array.from({length:11},(_,i)=>({name:"Player "+i,player_id:"p_"+i,shirt_number:String(i+1),pitch_x:0.2,pitch_y:0.5})),subs:[]};
+ const enriched=context.pitchEnrichLineups({home:sheet,away:sheet},[{player:{id:"p_0"},team_id:"h",stats:{top_stats:[{key:"rating",value:7.8},{key:"minutesPlayed",value:90}]}}],{home_team:{id:"h"},away_team:{id:"a"}});
+ assert.equal(context.pitchDetailSide(enriched.home).starters[0].rating,7.8);
+ assert.equal(context.pitchDetailSide(enriched.home).starters[0].minutes,90);
+ assert.equal(context.pitchDetailSide(enriched.away).starters[0].rating,null);
+ assert.equal(context.pitchDetailSide(enriched.home).starters[0].pitchX,0.2);
+ assert.equal(context.pitchCoordinate(4),null);
+});

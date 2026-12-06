@@ -98,6 +98,7 @@ enum BroadcastDirectory {
         "IE": ["RTÉ","Premier Sports","Virgin Media"],
         "RO": ["DIGI","Clever Media"],
         "RS": ["Arena Sport"],
+        "RU": ["Okko","CTV"],
         "SK": ["TV Nova"],
         "SI": ["Pro Plus","Sportklub"],
         "ES": ["Movistar Plus+"],
@@ -189,6 +190,18 @@ enum BroadcastDirectory {
             if let names=european[country] {
                 return names.map{RightsListing(name:$0,scope:"season",access:paid.contains($0) ? "paid":"varies",source:uefa)}
             }
+            // Regional rights are not an exact-match listing.
+            let groups:[(String,[String])]=[
+                ("AE BH DZ EG IQ JO KW LB LY MA OM PS QA SA SD SY TN YE",["beIN"]),
+                ("AO BJ BW BF BI CV CF TD KM CG CD DJ GQ ER SZ ET GA GM GN GW KE LS LR MG MW ML MR MZ NA NE RW ST SN SC SL SO SS TZ TG UG ZM ZW",["SuperSport","Canal+","New World TV"]),
+                ("BZ CR SV GT HN NI PA BO CL CO EC GY PY PE UY VE",["ESPN"]),
+                ("AG BS BB DM GD JM KN LC VC TT AI AW BQ CW KY MS SX TC VG",["CPSL (Flow Sports / Rush Sports)"]),
+                ("BT MV NP LK",["Sony"]),
+                ("FJ KI MH FM NR PW PG WS SB TO TV VU",["Digicel"])
+            ]
+            if let group=groups.first(where:{$0.0.split(separator:" ").contains(Substring(country))}) {
+                return group.1.map{RightsListing(name:$0,scope:"regional",access:paid.contains($0) ? "paid":"varies",source:uefa)}
+            }
         }
         return []
     }
@@ -269,7 +282,7 @@ struct BroadcastGuide: View {
     }
     private func serviceRow(_ name:String,_ label:String)->some View {
         HStack(alignment:.top,spacing:9) {
-            Image(systemName:BroadcastService.kind(name) == "stream" ? "play.tv" : "tv").foregroundStyle(.tint)
+            Image(systemName:BroadcastService.kind(name) == "stream" ? "play.tv" : "tv").foregroundStyle(Heritage.controlText(scheme))
             VStack(alignment:.leading,spacing:2) {
                 Text(name).font(AppFont.font(.subheadline,weight:.semibold))
                 Text(label).font(AppFont.font(.caption)).foregroundStyle(.secondary)
@@ -322,14 +335,13 @@ struct BroadcastGuide: View {
                 }
             }
             if local == nil && additional.isEmpty {
-                if loading {ProgressView().controlSize(.small)}
-                else {Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
+                if !loading {Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             }
             if let confirmed { Link(Words.get("Official match preview","Presentazione ufficiale",lang),destination:confirmed.source).font(AppFont.font(.caption)) }
             else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(AppFont.font(.caption)) }
             else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(AppFont.font(.caption)) }
             else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(AppFont.font(.caption)) }
-            if let checked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+checked.formatted(date:.abbreviated,time:.shortened)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+            if let checked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+checked.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(InterfaceLanguage.locale(lang)))).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             if cached {Text(Words.get("Showing saved broadcast information","Palinsesti salvati",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             Divider()
             Text(Words.get("Check local listings independently","Verifica i palinsesti locali",lang)).font(AppFont.font(.caption,weight:.bold))
