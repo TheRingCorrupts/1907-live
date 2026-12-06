@@ -46,11 +46,13 @@ struct PitchDetail:Codable {
     let kickoff:String
     let status:String
     let stale:Bool
+    let incomplete:Bool?
     let updated:String?
     let homeLineup:Lineup?
     let awayLineup:Lineup?
     let events:[Event]
     let stats:[Stat]
+    var isIncomplete:Bool {status=="finished" && (incomplete ?? stale)}
     var useful:Bool {homeLineup != nil || awayLineup != nil || !events.isEmpty || !stats.isEmpty}
     func matches(_ match:Match)->Bool {
         guard competition==match.competition,let target=match.kickoff,
@@ -109,8 +111,11 @@ struct PitchMatchCentre<Fallback:View>:View {
             HStack {
                 Text(Words.get("Match centre","Centro partita",lang)).font(AppFont.font(.headline))
                 Spacer()
-                if saved || detail?.stale == true {
+                if saved || (detail?.stale == true && detail?.isIncomplete != true) {
                     Label(Words.get("Showing last saved data","Dati salvati",lang),systemImage:"clock").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if detail?.isIncomplete == true {
+                    Label(Words.get("Some data unavailable","Alcuni dati non disponibili",lang),systemImage:"info.circle").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if loading {ProgressView().controlSize(.small)}
                 Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").frame(width:30,height:30)}
@@ -143,15 +148,20 @@ struct PitchMatchCentre<Fallback:View>:View {
             guard phase == .active else{return}
             if detail == nil,let cached=cache()[cacheID],cached.detail.matches(match) {
                 detail=cached.detail;lastChecked=cached.checked
-                let recent=Date().timeIntervalSince(cached.checked)<21600 && cached.detail.status=="finished" && !cached.detail.stale
+                let recent=Date().timeIntervalSince(cached.checked)<21600 && cached.detail.status=="finished" && !cached.detail.stale && !cached.detail.isIncomplete
                 let hasCoordinates=[cached.detail.homeLineup,cached.detail.awayLineup].compactMap{$0}.contains{$0.starters.allSatisfy{$0.pitchX != nil && $0.pitchY != nil}}
                 saved = !recent
                 if refreshID==0,recent,hasCoordinates {return}
             }
+            var finishedAttempts=0
             while !Task.isCancelled {
                 await refresh()
                 guard !Task.isCancelled else{return}
-                if detail?.status=="finished" && detail?.stale==false {return}
+                if let detail,detail.status=="finished" {
+                    if !detail.stale && !detail.isIncomplete {return}
+                    finishedAttempts += 1
+                    if finishedAttempts >= 20 {return}
+                }
                 guard let kickoff=match.kickoff else{return}
                 let delta=Date().timeIntervalSince(kickoff)
                 if delta>4*3600 || delta < -48*3600 {return}
@@ -179,7 +189,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                (next.homeLineup == nil && old.homeLineup != nil || next.awayLineup == nil && old.awayLineup != nil ||
                 next.stats.isEmpty && !old.stats.isEmpty || next.events.isEmpty && !old.events.isEmpty) {saved=true;return}
             detail=next;lastChecked=Date();saved=false
-            if next.status=="finished" && !next.stale {
+            if next.status=="finished" && (!next.stale || next.isIncomplete) {
                 var entries=cache()
                 entries[cacheID]=Saved(detail:next,checked:Date())
                 let newest=entries.sorted{$0.value.checked>$1.value.checked}.prefix(40)
@@ -194,7 +204,8 @@ struct PitchMatchCentre<Fallback:View>:View {
         case "own_goal":return Words.get("Own goal","Autogol",lang)
         case "penalty":return Words.get("Penalty","Rigore",lang)
         case "yellow_card":return Words.get("Yellow card","Ammonizione",lang)
-        case "red_card","second_yellow":return Words.get("Red card","Espulsione",lang)
+        case "red_card":return Words.get("Red card","Espulsione",lang)
+        case "second_yellow":return Words.get("Second yellow card","Seconda ammonizione",lang)
         default:return Words.get("Substitutions","Sostituzioni",lang)
         }
     }
@@ -255,14 +266,14 @@ struct PitchMatchCentre<Fallback:View>:View {
                 if let points=formationPoints(lineup) {
                     HeritageSegments(selection:Binding(get:{showPitch ? 0:1},set:{showPitch=$0==0}),options:[Words.get("Pitch","Campo",lang),Words.get("List","Elenco",lang)],label:Words.get("Lineups","Formazioni",lang))
                     if showPitch {formationView(lineup,points:points,team:team)}
-                    else {ForEach(Array(lineup.starters.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed,team:team)}}
+                    else {ForEach(Array(lineup.starters.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed && detail?.status != "not_started",team:team)}}
                 } else {
-                    ForEach(Array(lineup.starters.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed,team:team)}
+                    ForEach(Array(lineup.starters.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed && detail?.status != "not_started",team:team)}
                 }
                 if !lineup.bench.isEmpty {
                     Divider()
                     DisclosureGroup(isExpanded:$showBench) {
-                        ForEach(Array(lineup.bench.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed,team:team)}
+                        ForEach(Array(lineup.bench.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed && detail?.status != "not_started",team:team)}
                     } label: {Text(Words.get("Bench","Panchina",lang)).font(AppFont.font(.caption,weight:.semibold))}
                 }
             }
@@ -288,12 +299,12 @@ struct PitchMatchCentre<Fallback:View>:View {
             Text(player.number ?? "—").font(AppFont.font(.caption)).monospacedDigit().foregroundStyle(.secondary).frame(width:24,alignment:.leading)
             VStack(alignment:.leading,spacing:2) {
                 Text(player.name).font(AppFont.font(.subheadline)).foregroundStyle(.primary)
-                if let minutes=player.minutes {Text(String(minutes)+"′").font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+                if showRating,let minutes=player.minutes {Text(String(minutes)+"′").font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             }
             if player.captain {Text("C").font(AppFont.font(.caption2,weight:.bold)).foregroundStyle(.secondary)}
             Spacer(minLength:2)
-            if let goals=player.goals,goals>0 {Image(systemName:"soccerball").font(.caption);if goals>1 {Text(String(goals)).font(.caption2)}}
-            if player.status=="subbed_off" || player.status=="sent_off" {Image(systemName:"arrow.down.circle").foregroundStyle(.secondary)}
+            if showRating,let goals=player.goals,goals>0 {Image(systemName:"soccerball").font(.caption);if goals>1 {Text(String(goals)).font(.caption2)}}
+            if showRating && (player.status=="subbed_off" || player.status=="sent_off") {Image(systemName:"arrow.down.circle").foregroundStyle(.secondary)}
             if showRating,let rating=player.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(AppFont.font(.caption,weight:.semibold)).monospacedDigit().foregroundStyle(Heritage.controlText(scheme))}
             if let local {Button {selectedPlayer=local} label:{Image(systemName:"chevron.right").font(.caption).frame(width:24,height:32)}.buttonStyle(.plain).accessibilityLabel(local.name)}
         }.foregroundStyle(.primary).frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,2)
@@ -329,7 +340,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                         if let local {PlayerPortrait(player:local,size:32)}
                         else {Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).frame(width:32,height:32).background(Color.black.opacity(0.35),in:Circle())}
                         Text(p.name.split(separator:" ").last.map(String.init) ?? p.name).font(AppFont.font(.caption2,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        if let rating=p.rating {Text(rating.formatted(.number.precision(.fractionLength(1)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Color.black.opacity(0.5),in:Capsule())}
+                        if lineup.confirmed,detail?.status != "not_started",let rating=p.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Color.black.opacity(0.5),in:Capsule())}
                     }.foregroundStyle(.white).frame(width:62)
                     .position(x:32+points[i].x*(g.size.width-64),y:36+points[i].y*(g.size.height-72))
                     .accessibilityLabel(p.name)
