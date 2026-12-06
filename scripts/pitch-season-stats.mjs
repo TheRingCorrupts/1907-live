@@ -80,7 +80,7 @@ function reconcileFixtures(pitch,reference,season,teamId,competition="SA"){
 function seasonResult(reconciliation,subset){
   const complete=reconciliation.complete&&subset.complete&&subset.coveredMatches===reconciliation.expectedCount;
   const participationVerified=complete&&subset.participationVerified;
-  const metrics=["appearances","starts","minutes","goals","assists","averageRating","ratedMatches","xg","xa","saves","clearances","interceptions","touches","chancesCreated"];
+  const metrics=["appearances","starts","minutes","goals","assists","averageRating","ratingSum","ratedMatches","xg","xa","saves","clearances","interceptions","touches","chancesCreated"];
   const players=subset.players.map(p=>{
     if(participationVerified)return p;
     return {...p,...Object.fromEntries(metrics.map(k=>[k,null]))};
@@ -157,7 +157,7 @@ function aggregate(expected,ledger){
   const result=[...players.values()].map(({ratingSum,...p})=>{
     const averageRating=p.ratedMatches?Math.round(ratingSum/p.ratedMatches*100)/100:null;
     const totals=Object.fromEntries(sums.map(k=>[k,participationVerified&&p[k]!=null?Math.round(p[k]*100)/100:null]));
-    return {...p,...totals,appearances:participationVerified?p.appearances:null,starts:complete?p.starts:null,averageRating:participationVerified?averageRating:null};
+    return {...p,ratingSum:participationVerified?ratingSum:null,...totals,appearances:participationVerified?p.appearances:null,starts:complete?p.starts:null,averageRating:participationVerified?averageRating:null};
   });
   return {complete,participationVerified,unresolvedBench,expectedMatches:wanted.size,coveredMatches:seen.size,players:result};
 }
@@ -404,7 +404,7 @@ async function run(){
   console.log("INDEPENDENT_SCORER_CHECK "+JSON.stringify(scorerAudit));
   const coaching=coachTotals(ledger,competition,result.complete);
   console.log("COACH_COVERAGE "+JSON.stringify({competition,season,attributedMatches:coaching.attributedMatches,coverageStatus:coaching.coverageStatus,coachCount:coaching.coaches.length}));
-  const candidate={schema:1,coaching,rosterCandidates:mapping.matches,referenceIdentityCandidates:identityAudit.matches,scorerAudit,provider:"PitchAPI",competition:config.name,season,teamId,checkedAt:new Date().toISOString(),coverageBasis:"intersection of independently matching completed fixtures; partial totals withheld",verifiedSubset:subset,referenceCount,failedMatches:failed,...result};
+  const candidate={schema:1,verifiedMatchIds:ledger.map(m=>m.id),coaching,rosterCandidates:mapping.matches,referenceIdentityCandidates:identityAudit.matches,scorerAudit,provider:"PitchAPI",competition:config.name,season,teamId,checkedAt:new Date().toISOString(),coverageBasis:"intersection of independently matching completed fixtures; partial totals withheld",verifiedSubset:subset,referenceCount,failedMatches:failed,...result};
   console.log(JSON.stringify({season,competition,expectedMatches:result.expectedMatches,coveredMatches:result.coveredMatches,players:result.players.length,missingMinutes:result.players.filter(p=>p.minutes===null).length,missingGoals:result.players.filter(p=>p.goals===null).length,missingAssists:result.players.filter(p=>p.assists===null).length,referenceCount,coverageStatus:result.coverageStatus,fixtureCoverage:result.fixtureCoverage,verifiedSubsetMetricsCoverage:Object.fromEntries(["appearances","starts","minutes","goals","assists","averageRating"].map(k=>[k,subset.players.filter(p=>p[k]!=null).length])),participationVerified:result.participationVerified,unresolvedBench:result.unresolvedBench,metricsCoverage:Object.fromEntries(["appearances","starts","minutes","goals","assists","averageRating","xg","xa","saves","clearances","interceptions","touches","chancesCreated"].map(k=>[k,result.players.filter(p=>p[k]!=null).length])),playerTotalsSpotCheckRequired:true,identityApprovalRequired:true},null,2));
   if(ledgerPath){
     const temp=ledgerPath+".tmp-"+randomUUID();
