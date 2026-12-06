@@ -99,3 +99,22 @@ test("archive caches incomplete responses briefly, complete archives longer, and
   assert.equal([...entries.values()][0].headers.get("Cache-Control"),"public, max-age=3600");
  } finally {delete context.caches;}
 });
+
+test("real nested provider shape yields ratings and minutes without guessing",()=>{
+ const sheet={confirmed:true,starters:Array.from({length:11},(_,i)=>({name:"Player "+i,player_id:"p_"+i,stats:[{key:"rating",value:6.1}]})),subs:[]};
+ const data=[{player:{id:"p_0"},team_id:"h",stats:[{key:"top_stats",stats:{
+  "Rating":{key:"rating_title",stat:{type:"double",value:7.8}},
+  "Minutes played":{key:"minutes_played",stat:{type:"integer",value:90}},
+  "Goals":{key:"goals",stat:{type:"integer",value:0}},
+  "Assists":{key:"assists",stat:{type:"integer",value:null}}
+ }}]}];
+ const out=context.pitchEnrichLineups({home:sheet,away:sheet},data,{home_team:{id:"h"},away_team:{id:"a"}});
+ const player=context.pitchDetailSide(out.home).starters[0];
+ assert.equal(player.rating,7.8);assert.equal(player.minutes,90);assert.equal(player.goals,0);assert.equal(player.assists,null);
+ assert.equal(context.pitchDetailSide(out.home,false).starters[0].rating,null);
+ assert.equal(context.pitchDetailSide(out.away).starters[0].rating,6.1);
+});
+test("conflicting nested numerical values remain unknown",()=>{
+ const p={name:"Player",stats:[{key:"goals",stat:{type:"integer",value:1}},{key:"goals",stat:{type:"integer",value:2}},{key:"rating_title",stat:{type:"double",value:11}}]};
+ const out=context.pitchDetailPlayer(p);assert.equal(out.goals,null);assert.equal(out.rating,null);
+});
