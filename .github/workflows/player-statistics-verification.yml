@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/pitch-season-stats.mjs --self-test
+      - run: node --test backend/football/pitch.test.mjs
   provider-check:
     if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
     needs: synthetic
