@@ -149,6 +149,16 @@ enum BroadcastDirectory {
         "UZ": ["Z'OR TV","Quest Media"],
         "VN": ["VTVCab","Viettel","MyTV"]
     ]
+    // Use the same rights lookup as the guide; never show an unsupported country
+    // merely because it exists in the ISO region directory.
+    static func supportedCountries(competitions:[String],date:String,confirmed:[String]=[])->Set<String> {
+        let candidates=Set(Locale.Region.isoRegions.map { countryCode($0.identifier) }.filter { $0.count==2 }).union(["XK"])
+        let rights=candidates.filter { code in
+            competitions.contains { !listings(competition:$0,country:code,date:date).isEmpty }
+        }
+        let exact=confirmed.map(countryCode).filter { candidates.contains($0) }
+        return Set(rights).union(exact)
+    }
     static func listings(competition:String,country:String,date:String)->[RightsListing] {
         let country=countryCode(country)
         let competition=competitionKey(competition)
@@ -207,6 +217,10 @@ enum BroadcastDirectory {
     }
 }
 struct BroadcastCountryPicker: View {
+    // When opened inside a match, only that fixture's data is eligible.
+    // Settings show the union of supported competitions and known match listings.
+    var matchCountries:Set<String>? = nil
+    @State private var knownCountries:Set<String> = []
     @AppStorage("broadcastCountry") private var country = "auto"
     @AppStorage("language") private var lang = "en"
     @Environment(\.colorScheme) private var scheme
@@ -214,7 +228,11 @@ struct BroadcastCountryPicker: View {
     @State private var query=""
     private var locale: Locale { InterfaceLanguage.locale(lang) }
     private var codes: [String] {
-        Locale.Region.isoRegions.map { $0.identifier }.filter { $0.count == 2 }.sorted {
+        let today=String(ISO8601DateFormatter().string(from:Date()).prefix(10))
+        let available=matchCountries ?? BroadcastDirectory.supportedCountries(
+            competitions:["Serie A","UEFA Champions League","Coppa Italia","Serie A Women"],
+            date:today,confirmed:Array(knownCountries))
+        return available.sorted {
             countryName($0).localizedCompare(countryName($1)) == .orderedAscending
         }
     }
@@ -230,6 +248,10 @@ struct BroadcastCountryPicker: View {
                 Image(systemName:"chevron.right").font(.caption.weight(.semibold))
             }.foregroundStyle(Heritage.controlText(scheme)).frame(maxWidth:.infinity).contentShape(Rectangle())
         }.buttonStyle(.plain)
+        .task {
+            guard matchCountries == nil else{return}
+            knownCountries=await MatchBroadcastStore.shared.knownCountries()
+        }
         .sheet(isPresented:$showCountries) {
             NavigationStack {
                 List {
@@ -315,7 +337,9 @@ struct BroadcastGuide: View {
                     .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
                     .accessibilityLabel(Words.get("Refresh broadcast listings","Aggiorna palinsesti",lang))
             }
-            BroadcastCountryPicker()
+            BroadcastCountryPicker(matchCountries:BroadcastDirectory.supportedCountries(
+                competitions:[match.competition],date:match.date,
+                confirmed:confirmed?.listings.flatMap(\.countries) ?? []))
             Divider()
             if let local {
                 Label(local.region == nil ? Words.get("Confirmed for this match","Confermato per questa partita",lang) : Words.get("Regional match listing","Palinsesto regionale della partita",lang),systemImage:local.region == nil ? "checkmark.seal":"globe")

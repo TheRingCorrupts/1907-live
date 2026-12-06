@@ -15,7 +15,17 @@ for country in ["BH","QA","KE","CO","JM","NP","FJ"] {
     let list=BroadcastDirectory.listings(competition:"Champions League",country:country,date:"2026-12-09")
     precondition(!list.isEmpty && list.allSatisfy{$0.scope=="regional"},"Missing regional rights "+country)
 }
-print("Broadcast country, competition and rights expiry tests passed")
+let league = BroadcastDirectory.supportedCountries(competitions:["Serie A"],date:"2026-12-05")
+precondition(league.contains("IT") && league.contains("BH"))
+precondition(!league.contains("ID"),"Do not show UCL-only countries for a league fixture")
+let ucl = BroadcastDirectory.supportedCountries(competitions:["Champions League"],date:"2026-12-09")
+precondition(ucl.contains("ID") && ucl.contains("BH") && ucl.contains("XK"))
+let women = BroadcastDirectory.supportedCountries(competitions:["Serie A Women"],date:"2026-12-05")
+precondition(women == Set(["IT"]))
+let exact = BroadcastDirectory.supportedCountries(competitions:["Serie A"],date:"2026-12-05",confirmed:["ID"," uk ","XX",""])
+precondition(exact.contains("ID") && exact.contains("GB") && !exact.contains("XX"))
+precondition(BroadcastDirectory.supportedCountries(competitions:["Champions League"],date:"2028-12-05").isEmpty)
+print("Broadcast country, competition, supported-country filtering and rights expiry tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)/"rights.swift"

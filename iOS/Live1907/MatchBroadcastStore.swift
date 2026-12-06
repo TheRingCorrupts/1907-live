@@ -49,7 +49,7 @@ actor MatchBroadcastStore {
               value.schema == 1, value.revision >= 1, value.matches.count <= 120, value.matches.allSatisfy(\.valid) else { return nil }
         return value
     }
-    func lookup(for match:Match,force:Bool=false) async -> BroadcastLookup {
+    private func refreshPayload(force:Bool=false) async {
         if payload == nil {
             let bundled = Bundle.main.url(forResource:"broadcasts",withExtension:"json").flatMap{try? Data(contentsOf:$0)}
             payload = [bundled,UserDefaults.standard.data(forKey:key)].compactMap{$0}.compactMap{decode($0)}.max{$0.revision < $1.revision}
@@ -68,6 +68,15 @@ actor MatchBroadcastStore {
                 }
             } catch { }
         }
+    }
+    func knownCountries() async -> Set<String> {
+        await refreshPayload()
+        // A country with a verified fixture listing is selectable even if
+        // there is no general season-rights agreement in the bundled directory.
+        return Set(payload?.matches.flatMap { $0.listings.flatMap(\.countries) }.map(BroadcastDirectory.countryCode) ?? [])
+    }
+    func lookup(for match:Match,force:Bool=false) async -> BroadcastLookup {
+        await refreshPayload(force:force)
         let entry=payload?.matches.first {
             $0.date == match.date && BroadcastDirectory.competitionKey($0.competition) == BroadcastDirectory.competitionKey(match.competition) &&
             CrestCatalog.key($0.home) == CrestCatalog.key(match.home) && CrestCatalog.key($0.away) == CrestCatalog.key(match.away)
