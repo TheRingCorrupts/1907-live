@@ -70,10 +70,33 @@ struct PitchMatchCentre<Fallback:View>:View {
     @State private var refreshID=0
     @State private var lastChecked:Date?
     @State private var showAll=false
+    @State private var tab="overview"
+    @State private var teamSide="home"
+    @State private var showBench=false
+    @EnvironmentObject private var store:FootballStore
+    @State private var selectedPlayer:Player?
     private let cacheKey="1907.pitch.details.v1"
     private struct Saved:Codable {let detail:PitchDetail;let checked:Date}
     private var cacheID:String {match.competition+"|"+match.home+"|"+match.away+"|"+(match.kickoff.map{String(Int($0.timeIntervalSince1970))} ?? match.date)}
-    private var stats:[PitchDetail.Stat] {guard let detail else{return []};return showAll ? detail.stats : Array(detail.stats.prefix(10))}
+    private var stats:[PitchDetail.Stat] {
+        guard let detail else{return []}
+        let sorted=detail.stats.enumerated().sorted { a,b in
+            let x=PitchStatWords.priority(a.element.key),y=PitchStatWords.priority(b.element.key)
+            return x == y ? a.offset < b.offset : x < y
+        }.map { $0.element }
+        return showAll ? sorted : Array(sorted.prefix(10))
+    }
+    private var tabs:[String] {
+        guard let detail else{return []}
+        return (detail.events.isEmpty ? []:["overview"]) + (detail.homeLineup == nil && detail.awayLineup == nil ? []:["lineups"]) + (detail.stats.isEmpty ? []:["stats"])
+    }
+    private func tabTitle(_ value:String)->String {
+        switch value {
+        case "lineups":return Words.get("Lineups","Formazioni",lang)
+        case "stats":return Words.get("Statistics","Statistiche",lang)
+        default:return Words.get("Overview","Riepilogo",lang)
+        }
+    }
     var body:some View {
         VStack(alignment:.leading,spacing:14) {
             HStack {
@@ -86,15 +109,23 @@ struct PitchMatchCentre<Fallback:View>:View {
             }
             if let detail,detail.useful {
                 if saved || detail.stale {Text(Words.get("Showing last saved data","Dati salvati",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
-                if !detail.events.isEmpty {eventSection(detail)}
-                if detail.homeLineup != nil || detail.awayLineup != nil {lineupSection(detail)}
-                if !detail.stats.isEmpty {statSection()}
+                if tabs.count > 1 {
+                    Picker(Words.get("Match centre","Centro partita",lang),selection:$tab) {
+                        ForEach(tabs,id:\.self) { value in Text(tabTitle(value)).tag(value) }
+                    }.pickerStyle(.segmented)
+                }
+                let active=tabs.contains(tab) ? tab : (tabs.first ?? "")
+                if active=="overview" {eventSection(detail)}
+                if active=="lineups" {lineupSection(detail)}
+                if active=="stats" {statSection()}
                 Text("PitchAPI").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-                if let lastChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+lastChecked.formatted(date:.abbreviated,time:.shortened)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+                if let lastChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+lastChecked.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(InterfaceLanguage.locale(lang)))).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             } else {
                 fallback
             }
         }
+        .onChange(of:tabs,initial:true) { _,next in if !next.contains(tab) {tab=next.first ?? "overview"} }
+        .sheet(item:$selectedPlayer) { player in PlayerQuickView(player:player).presentationDetents([.large]).presentationDragIndicator(.visible) }
         .task(id:match.id+"|"+String(refreshID)+"|"+String(describing:phase)) {
             guard phase == .active else{return}
             if detail == nil,let cached=cache()[cacheID],cached.detail.matches(match) {
@@ -162,12 +193,12 @@ struct PitchMatchCentre<Fallback:View>:View {
                     ForEach(Array(detail.events.enumerated()),id:\.offset) { _,event in
                         HStack(alignment:.top,spacing:9) {
                             Text(String(event.minute)+(event.added>0 ? "+"+String(event.added):"")+"′").font(AppFont.font(.caption,weight:.semibold)).monospacedDigit().frame(width:43,alignment:.leading)
-                            Image(systemName:eventIcon(event.type)).foregroundStyle(event.type=="yellow_card" ? Color.orange : ["red_card","second_yellow"].contains(event.type) ? Color.red : Color.secondary)
+                            Image(systemName:eventIcon(event.type)).foregroundStyle(event.type=="yellow_card" ? Color(red:0.80,green:0.60,blue:0.08) : ["red_card","second_yellow"].contains(event.type) ? Color.red : Color.secondary)
                             VStack(alignment:.leading,spacing:3) {
                                 Text(eventLabel(event)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                                 if event.type=="substitution" {
-                                    if let incoming=event.incoming {Text(Words.get("IN","ENTRA",lang)+" · "+incoming).font(AppFont.font(.subheadline))}
-                                    if let outgoing=event.outgoing ?? event.player {Text(Words.get("OUT","ESCE",lang)+" · "+outgoing).font(AppFont.font(.subheadline))}
+                                    if let incoming=event.incoming {Text(Words.get("IN","ENTRA",lang)+" · "+incoming).font(AppFont.font(.subheadline)).foregroundStyle(Color.green)}
+                                    if let outgoing=event.outgoing ?? event.player {Text(Words.get("OUT","ESCE",lang)+" · "+outgoing).font(AppFont.font(.subheadline)).foregroundStyle(Color.red)}
                                 } else if let player=event.player {Text(player).font(AppFont.font(.subheadline,weight:.semibold))}
                             }
                             Spacer(minLength:4)
@@ -181,8 +212,16 @@ struct PitchMatchCentre<Fallback:View>:View {
     private func lineupSection(_ detail:PitchDetail)->some View {
         VStack(alignment:.leading,spacing:8) {
             SectionHeading(title:Words.get("Lineups","Formazioni",lang))
-            if let home=detail.homeLineup {teamLineup(home,team:match.home)}
-            if let away=detail.awayLineup {teamLineup(away,team:match.away)}
+            if detail.homeLineup != nil && detail.awayLineup != nil {
+                Picker(Words.get("Lineups","Formazioni",lang),selection:$teamSide) {
+                    Text(Words.team(match.home,lang)).tag("home")
+                    Text(Words.team(match.away,lang)).tag("away")
+                }.pickerStyle(.segmented)
+                .onChange(of:teamSide) { _,_ in showBench=false }
+            }
+            if teamSide=="home",let home=detail.homeLineup {teamLineup(home,team:match.home)}
+            else if let away=detail.awayLineup {teamLineup(away,team:match.away)}
+            else if let home=detail.homeLineup {teamLineup(home,team:match.home)}
         }
     }
     private func teamLineup(_ lineup:PitchDetail.Lineup,team:String)->some View {
@@ -196,24 +235,36 @@ struct PitchMatchCentre<Fallback:View>:View {
                 }
                 Text(lineup.confirmed ? Words.get("Confirmed lineup","Formazione ufficiale",lang):Words.get("Predicted lineup","Formazione prevista",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 Text(Words.get("Starting XI","Titolari",lang)).font(AppFont.font(.caption,weight:.semibold))
-                ForEach(Array(lineup.starters.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed)}
+                ForEach(Array(lineup.starters.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed,team:team)}
                 if !lineup.bench.isEmpty {
                     Divider()
-                    Text(Words.get("Bench","Panchina",lang)).font(AppFont.font(.caption,weight:.semibold))
-                    ForEach(Array(lineup.bench.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed)}
+                    DisclosureGroup(isExpanded:$showBench) {
+                        ForEach(Array(lineup.bench.enumerated()),id:\.offset) {_,player in person(player,showRating:lineup.confirmed,team:team)}
+                    } label: {Text(Words.get("Bench","Panchina",lang)).font(AppFont.font(.caption,weight:.semibold))}
                 }
             }
         }
     }
-    private func person(_ player:PitchDetail.Person,showRating:Bool)->some View {
+    private func person(_ player:PitchDetail.Person,showRating:Bool,team:String)->some View {
+        let local=team=="Como" ? store.data?.players.first(where:{ candidate in
+            guard String(candidate.number)==player.number else{return false}
+            let left=String(candidate.name.split(separator:" ").last ?? ""),right=String(player.name.split(separator:" ").last ?? "")
+            return left.compare(right,options:[.caseInsensitive,.diacriticInsensitive]) == .orderedSame
+        }) : nil
+        return Button {
+            if let local {selectedPlayer=local}
+        } label: {
         HStack(spacing:8) {
+            if let local {PlayerPortrait(player:local,size:32)}
             Text(player.number ?? "—").font(AppFont.font(.caption)).monospacedDigit().foregroundStyle(.secondary).frame(width:28,alignment:.leading)
             Text(player.name).font(AppFont.font(.subheadline))
             if player.captain {Text("C").font(AppFont.font(.caption2,weight:.bold)).foregroundStyle(.secondary)}
             Spacer()
             if player.status=="subbed_off" || player.status=="sent_off" {Image(systemName:"arrow.down.circle").foregroundStyle(.secondary)}
             if showRating,let rating=player.rating,(0...10).contains(rating) {Text(rating,format:.number.precision(.fractionLength(1))).font(AppFont.font(.caption,weight:.semibold)).monospacedDigit().foregroundStyle(Heritage.controlText(scheme))}
-        }
+            if local != nil {Image(systemName:"chevron.right").font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
+        }.foregroundStyle(.primary).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(local == nil)
     }
     private func statSection()->some View {
         VStack(alignment:.leading,spacing:8) {
@@ -224,11 +275,11 @@ struct PitchMatchCentre<Fallback:View>:View {
                     ForEach(stats,id:\.key) {stat in
                         VStack(spacing:5) {
                             HStack {
-                                Text(stat.home).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()
+                                Text(PitchStatWords.value(stat.home,key:stat.key,language:lang)).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()
                                 Spacer()
                                 Text(statTitle(stat)).font(AppFont.font(.caption)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                                 Spacer()
-                                Text(stat.away).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()
+                                Text(PitchStatWords.value(stat.away,key:stat.key,language:lang)).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()
                             }
                             if let home=number(stat.home),let away=number(stat.away),home+away>0 {
                                 GeometryReader {g in
@@ -248,19 +299,11 @@ struct PitchMatchCentre<Fallback:View>:View {
         }
     }
     private func number(_ value:String)->Double? {
-        let clean=value.replacingOccurrences(of:"%",with:"").trimmingCharacters(in:.whitespaces)
+        let clean=String(value.split(separator:" ").first ?? "").replacingOccurrences(of:"%",with:"").trimmingCharacters(in:.whitespaces)
         guard let n=Double(clean),n.isFinite,n>=0 else{return nil}
         return n
     }
     private func statTitle(_ stat:PitchDetail.Stat)->String {
-        switch stat.title.lowercased() {
-        case "possession","ball possession":return Words.get("Possession","Possesso",lang)
-        case "total shots","shots":return Words.get("Total shots","Tiri totali",lang)
-        case "shots on target":return Words.get("Shots on target","Tiri in porta",lang)
-        case "corners","corner kicks":return Words.get("Corners","Calci d’angolo",lang)
-        case "expected goals","expected goals (xg)","xg":return Words.get("Expected goals","Gol attesi",lang)
-        case "fouls":return Words.get("Fouls","Falli",lang)
-        default:return stat.title
-        }
+        PitchStatWords.title(key:stat.key,fallback:stat.title,language:lang)
     }
 }

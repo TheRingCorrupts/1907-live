@@ -701,7 +701,7 @@ struct Root: View {
             NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
-        .modifier(NewsTranslationHost(articles:newsStore.articles(editorial:store.data?.news ?? [],language:language),language:language))
+        .modifier(NewsTranslationHost(articles:(selected == 0 || selected == 2) ? newsStore.articles(editorial:store.data?.news ?? [],language:language) : [],language:language))
         .background(NativeTabTapObserver { index in
             if (0..<scrollEvents.count).contains(index) { scrollEvents[index] += 1 }
         }.frame(width:0,height:0))
@@ -1063,7 +1063,7 @@ struct Crest: View {
                     .resizable().interpolation(.high).scaledToFit()
                     .accessibilityHidden(true)
             } else {
-                CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team), logoOutline:edgeContrast) {
+                CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team), logoTint: CrestCatalog.key(team) == "juventus" || CrestCatalog.key(team) == "comowomen" ? (scheme == .dark ? Color.white : Color.black) : nil, logoOutline:edgeContrast) {
                     Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
                         .font(AppFont.fixed(size*0.26,weight:.bold))
                         .foregroundStyle(Heritage.controlText(scheme))
@@ -1146,7 +1146,7 @@ struct PlayerQuickView: View {
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    if let date=profile.birthDate {Surface { VStack(alignment:.leading,spacing:6){Text(Words.get("Date of birth","Data di nascita",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary);Text(Words.date(date,lang)).font(AppFont.font(.headline));if let source=profile.birthSource {Link(Words.get("Birth date source","Fonte data di nascita",lang),destination:source).font(AppFont.font(.caption2))}} } }
+                    if let date=profile.birthDate {Surface { VStack(alignment:.leading,spacing:6){Text(Words.get("Date of birth","Data di nascita",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary);Text(PlayerBirthday.fullLabel(date,language:lang)).font(AppFont.font(.headline));if let source=profile.birthSource {Link(Words.get("Birth date source","Fonte data di nascita",lang),destination:source).font(AppFont.font(.caption2))}} } }
                     if profile.appearances != nil || profile.minutes != nil || profile.starts != nil || profile.goals != nil {
                     Text("Serie A · 2026/27").font(AppFont.font(.headline))
                     if let checked=profile.statsChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+Words.date(checked,lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
@@ -1168,7 +1168,8 @@ struct PlayerQuickView: View {
                     Text(Words.get("Done", "Fine", lang)).font(AppFont.font(.headline)).frame(maxWidth: .infinity).padding(10)
                 }.buttonStyle(.borderedProminent)
             }.padding(18)
-        }
+        }.background(scheme == .dark ? nightBackground : dayBackground)
+         .presentationBackground(scheme == .dark ? nightBackground : dayBackground)
     }
     private func metric(_ label: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -1180,7 +1181,7 @@ struct PlayerQuickView: View {
     private var position: String {
         switch player.position {
         case "Goalkeepers": return Words.get("Goalkeeper", "Portiere", lang)
-        case "Defenders": return Words.get("Defender", "Difensore", lang)
+        case "Defenders": return Words.get("Defender", women ? "Difensora":"Difensore", lang)
         case "Midfielders": return Words.get("Midfielder", "Centrocampista", lang)
         case "Forwards": return Words.get("Forward", "Attaccante", lang)
         default: return player.position
@@ -1325,7 +1326,7 @@ struct MatchDetailsSheet: View {
                        !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
                         PitchMatchCentre(match:current) { editorialFallback(current) }
                     } else {editorialFallback(current)}
-                    SnapshotNote()
+                    if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote()}
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
                 .navigationTitle(Words.get("Match details", "Dettagli partita", lang))
@@ -1870,7 +1871,7 @@ struct NewsView: View {
                         }
                     }
                     if let last = newsStore.lastChecked {
-                        Text(Words.get("Last checked: ", "Ultimo controllo: ", lang) + last.formatted(date: .abbreviated, time: .shortened)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                        Text(Words.get("Last checked: ", "Ultimo controllo: ", lang) + last.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(InterfaceLanguage.locale(lang)))).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                     }
                     if newsStore.backendActive {
                         Text(Words.get("Central service · ", "Servizio centrale · ", lang) + String(newsStore.centralSourceCount) + Words.get(" active sources", " fonti attive", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
@@ -2007,7 +2008,7 @@ struct SquadView: View {
                 Surface {
                     HStack {
                         VStack(alignment:.leading,spacing:4) {
-                            Text(Words.get("Players","Giocatori",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                            Text(Words.get("Players",women ? "Giocatrici":"Giocatori",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                             Text(String(squad.count)).font(AppFont.font(.title2,weight:.semibold))
                         }
                         Spacer()
@@ -2074,7 +2075,7 @@ struct SquadView: View {
             ForEach(sort == "position" ? ["Goalkeepers", "Defenders", "Midfielders", "Forwards"] : ["all"], id: \.self) { position in
                 let players = sortedPlayers(filtered.filter { position == "all" || $0.position == position })
                 if !players.isEmpty {
-                    SectionHeading(title: position == "all" ? Words.get("Players","Giocatori",lang) : title(position))
+                    SectionHeading(title: position == "all" ? Words.get("Players",women ? "Giocatrici":"Giocatori",lang) : title(position))
                     Surface {
                         VStack(spacing: 10) {
                             ForEach(players) { player in
@@ -2127,7 +2128,7 @@ struct SquadView: View {
         return URL(string: women ? "https://comofootball.com/en/selena-mazzantini-appointed-head-coach-of-como-1907-womens-first-team/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
     }
     private func title(_ position: String) -> String {
-        let italian = ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"][position] ?? position
+        let italian = (women ? ["Goalkeepers":"Portiere", "Defenders":"Difensore", "Midfielders":"Centrocampiste", "Forwards":"Attaccanti"] : ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"])[position] ?? position
         return Words.get(position, italian, lang)
     }
 }

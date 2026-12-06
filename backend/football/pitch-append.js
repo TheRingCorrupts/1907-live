@@ -102,6 +102,29 @@ function pitchDetailNormalize(match,live,now=Date.now()) {
   return {competition,home:match.home_team.name,away:match.away_team.name,kickoff:match.time_utc,status:live.status,stale,updated:Number.isFinite(stamp)?new Date(stamp).toISOString():null,
     homeLineup:pitchDetailSide(live.lineups?.home),awayLineup:pitchDetailSide(live.lineups?.away),events:live.status==="not_started"?[]:events,stats:live.status==="not_started"?[]:stats};
 }
+// Completed matches require archival resources, not just the live snapshot.
+async function pitchArchive(request,env,match,live) {
+  if(live.status!=="finished")return live;
+  const archive=await Promise.allSettled(["lineups","stats","events"].map(resource=>
+    pitchCache(request,"archive-v1-"+resource+"-"+match.id,600,()=>pitchFetch("/matches/"+match.id+"/"+resource,env))));
+  const read=i=>archive[i].status==="fulfilled"&&archive[i].value?.match_id===match.id?archive[i].value:null;
+  const lineups=read(0),teamStats=read(1),timeline=read(2);
+  const periods=Array.isArray(teamStats?.periods)?teamStats.periods:[];
+  const fullMatch=periods.find(p=>["all","fulltime","fullmatch","match","total"].includes(pitchName(p.period)));
+  const stats=(Array.isArray(fullMatch?.groups)?fullMatch.groups:[]).flatMap(g=>
+    (Array.isArray(g.items)?g.items:[]).map(s=>({...s,group:g.group_name})));
+  const events=(Array.isArray(timeline?.events)?timeline.events:[]).map(e=>({
+    type:e.event_type==="goal"?e.is_own_goal?"own_goal":e.is_penalty?"penalty":"goal":
+      ({yellowcard:"yellow_card",redcard:"red_card",substitution:"substitution"})[e.event_type],
+    minute:e.minute,added:e.minute_added,team_id:e.team_id,player:e.player,
+    player_in:e.event_type==="substitution"?e.sub_in_player:null,
+    player_out:e.event_type==="substitution"?e.player:null
+  }));
+  const validLineups=pitchDetailSide(lineups?.home)||pitchDetailSide(lineups?.away);
+  return {...live,stale:!(validLineups||stats.length||events.length)&&live.stale===true,
+    lineups:validLineups?lineups:live.lineups,
+    stats:stats.length?stats:live.stats,events:events.length?events:live.events};
+}
 async function pitchDetails(request,env,date) {
   if(request.method!=="GET")return pitchJSON({error:"method_not_allowed"},405);
   if(!env.PITCHAPI_KEY)return pitchJSON({error:"pitch_not_configured"},503);
@@ -120,7 +143,7 @@ async function pitchDetails(request,env,date) {
       const ttl=delta>=-15*60000&&delta<=4*3600000?15:delta<0?120:600;
       const key=ttl===15?"live-"+match.id:"details-"+match.id;
       const live=await pitchCache(request,key,ttl,()=>pitchFetch("/matches/"+match.id+"/live",env));
-      return pitchDetailNormalize(match,live,now);
+      return pitchDetailNormalize(match,await pitchArchive(request,env,match,live),now);
     }));
     return pitchJSON({provider:"PitchAPI",matches:matches.filter(Boolean)});
   }catch(e){return pitchJSON({error:"pitch_details_unavailable"},503);}

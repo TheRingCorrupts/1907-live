@@ -32,6 +32,11 @@ enum PlayerBirthday {
         let f=DateFormatter();f.locale=InterfaceLanguage.locale(language);f.timeZone=calendar().timeZone;f.setLocalizedDateFormatFromTemplate("d MMM")
         return f.string(from:next)
     }
+    static func fullLabel(_ raw:String?,language:String)->String {
+        guard let born=date(raw) else{return "—"}
+        let f=DateFormatter();f.locale=InterfaceLanguage.locale(language);f.timeZone=calendar().timeZone;f.setLocalizedDateFormatFromTemplate("d MMMM yyyy")
+        return f.string(from:born)
+    }
     static func nationality(_ profile:PlayerProfile?,language:String)->String? {
         guard let profile else{return nil}
         guard let code=profile.countryCode else{return profile.nationality}

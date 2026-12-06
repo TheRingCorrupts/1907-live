@@ -12,14 +12,14 @@ final class NewsTranslationStore: ObservableObject {
         values = UserDefaults.standard.dictionary(forKey:"1907.news.translations.v1") as? [String:String] ?? [:]
         enabled = UserDefaults.standard.object(forKey:"translateNews") as? Bool ?? true
     }
-    static func cacheKey(_ text:String,_ language:String) -> String { language + "|" + text }
-    static func baseHeadline(_ article:Article,language:String)->String {
+    nonisolated static func cacheKey(_ text:String,_ language:String) -> String { language + "|" + text }
+    nonisolated static func baseHeadline(_ article:Article,language:String)->String {
         language == "it" ? article.titleIT : article.title
     }
-    static func baseSummary(_ article:Article,language:String)->String? {
+    nonisolated static func baseSummary(_ article:Article,language:String)->String? {
         language == "it" ? (article.summaryIT ?? article.summary) : (article.summary ?? article.summaryIT)
     }
-    static func sourceLanguage(_ text:String, article:Article, target:String, summary:Bool)->String {
+    nonisolated static func sourceLanguage(_ text:String, article:Article, target:String, summary:Bool)->String {
         // Published bilingual fields have known languages. RSS fields are duplicates.
         if summary {
             if let en=article.summary, let it=article.summaryIT, en != it { return target == "it" ? "it" : "en" }
@@ -32,7 +32,7 @@ final class NewsTranslationStore: ObservableObject {
         if article.url.path.hasPrefix("/en/") || article.publisher == "Como 1907" { return "en" }
         return "it"
     }
-    static func candidates(_ articles:[Article], target:String, source:String)->[String] {
+    nonisolated static func candidates(_ articles:[Article], target:String, source:String)->[String] {
         var seen=Set<String>()
         var result:[String]=[]
         guard InterfaceLanguage.codes.contains(target),target != source else { return [] }
@@ -107,27 +107,39 @@ private struct TranslationDriver: ViewModifier {
     let source:String
     @EnvironmentObject private var store:NewsTranslationStore
     @State private var config:TranslationSession.Configuration?
-    private var candidates:[String] {
-        guard store.enabled else { return [] }
-        return NewsTranslationStore.candidates(articles,target:language,source:source)
+    @State private var pending:[String]=[]
+    private var workKey:String {
+        guard store.enabled,source != language else{return "off"}
+        return language+"|"+articles.prefix(160).map{$0.id+"|"+$0.title+"|"+$0.titleIT}.joined(separator:"\n")
     }
     func body(content:Content) -> some View {
-        content.onChange(of:[language] + candidates,initial:true) { _,_ in
-            guard store.enabled,candidates.contains(where:{store.values[NewsTranslationStore.cacheKey($0,language)] == nil}) else { config=nil;return }
-            config=TranslationSession.Configuration(source:Locale.Language(identifier:source),target:Locale.Language(identifier:language))
+        content.task(id:workKey) {
+            config=nil
+            guard workKey != "off",!articles.isEmpty else {pending=[];return}
+            let input=articles,target=language,origin=source
+            let candidates=await Task.detached(priority:.utility) {
+                NewsTranslationStore.candidates(input,target:target,source:origin)
+            }.value
+            guard !Task.isCancelled,store.enabled else{return}
+            pending=candidates.filter{store.values[NewsTranslationStore.cacheKey($0,target)] == nil}
+            guard !pending.isEmpty else{return}
+            config=TranslationSession.Configuration(source:Locale.Language(identifier:origin),target:Locale.Language(identifier:target))
             config?.invalidate()
         }.translationTask(config) { session in
             let target=language
             let status=await LanguageAvailability().status(from:Locale.Language(identifier:source),to:Locale.Language(identifier:target))
-            guard status != .unsupported else { return }
-            let pending=candidates.filter{store.values[NewsTranslationStore.cacheKey($0,target)] == nil}
-            for text in pending {
-                if Task.isCancelled || !store.enabled { break }
+            guard status != .unsupported else {return}
+            let queue=pending
+            var updates:[String:String]=[:]
+            for text in queue {
+                if Task.isCancelled || !store.enabled {break}
                 do {
                     let result=try await session.translate(text)
-                    if !Task.isCancelled && !result.targetText.isEmpty { store.store([NewsTranslationStore.cacheKey(text,target):result.targetText]) }
-                } catch { break }
+                    if !Task.isCancelled && !result.targetText.isEmpty {updates[NewsTranslationStore.cacheKey(text,target)]=result.targetText}
+                    if updates.count>=12 {store.store(updates);updates.removeAll(keepingCapacity:true);await Task.yield()}
+                } catch {break}
             }
+            if !Task.isCancelled {store.store(updates)}
         }
     }
 }

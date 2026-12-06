@@ -57,8 +57,8 @@ enum HeritageNews {
     }
     static func includes(_ article:Article,women:Bool)->Bool {
         if isWomen(article){return women}
-        if ["Club","Academy","Tickets"].contains(article.category){return true}
-        return !women
+        if women {return false}
+        return true
     }
     static func publisherName(_ name:String?)->String {
         let source=name ?? "Como 1907"

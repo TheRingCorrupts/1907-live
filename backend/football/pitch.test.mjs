@@ -29,3 +29,14 @@ test("match centre rejects invalid date and missing secret",async()=>{
  assert.equal((await context.pitchDetails(new Request("https://example.com"),{},"2026-12-05")).status,503);
  assert.equal((await context.pitchDetails(new Request("https://example.com"),{PITCHAPI_KEY:"test"},"2026-02-31")).status,400);
 });
+
+test("completed match uses archival lineups, stats and events",async()=>{
+ const players=Array.from({length:11},(_,i)=>({name:"Player "+i,shirt_number:String(i+1)}));
+ const side={confirmed:true,formation:"4-3-3",starters:players,subs:[]};
+ const data={lineups:{match_id:match.id,home:side,away:side},stats:{match_id:match.id,periods:[{period:"All",groups:[{group_name:"Top stats",items:[{key:"BallPossesion",title:"Ball possession",home:"33",away:"67"}]}]}]},events:{match_id:match.id,events:[{event_type:"goal",minute:29,team_id:"h",player:{name:"Player 1"}}]}};
+ context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
+ const finished={...live,status:"finished",stale:true,home_team:{...live.home_team,id:"h"}};
+ const result=context.pitchDetailNormalize(match,await context.pitchArchive(new Request("https://example.com"),{PITCHAPI_KEY:"test"},match,finished),now);
+ assert.equal(result.stale,false);assert.equal(result.homeLineup.starters.length,11);
+ assert.equal(result.stats[0].home,"33");assert.equal(result.events[0].player,"Player 1");assert.equal(result.events[0].outgoing,null);
+});
