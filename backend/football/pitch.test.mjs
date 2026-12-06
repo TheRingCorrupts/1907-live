@@ -118,3 +118,32 @@ test("conflicting nested numerical values remain unknown",()=>{
  const p={name:"Player",stats:[{key:"goals",stat:{type:"integer",value:1}},{key:"goals",stat:{type:"integer",value:2}},{key:"rating_title",stat:{type:"double",value:11}}]};
  const out=context.pitchDetailPlayer(p);assert.equal(out.goals,null);assert.equal(out.rating,null);
 });
+
+const statisticsFixture=()=>({schema:1,updated:"2026-12-06T18:00:00Z",scopes:[{id:"history",season:"2025/2026–2026/2027",competition:"Available competitions",covered:2,expected:2,complete:true,players:[{name:"Example Player",birthDate:"2000-01-01",metrics:{goals:0,assists:null,averageRating:7.1,internalCounter:123},playerId:"p_private"}],coaches:[{name:"Example Coach",metrics:{matches:2,wins:1,draws:1,losses:0,winRate:50,pointsPerLeagueMatch:2}}]}]});
+const statsRequest=()=>new Request("https://example.com/pitch/como-statistics");
+const statsEnv=data=>({PLAYER_STATS:{get:async(key,type)=>{assert.equal(key,"como-statistics:v1");assert.equal(type,"json");return data;}}});
+test("statistics endpoint exposes only validated public fields and preserves zero/null",async()=>{
+ const response=await context.pitchComoStatistics(statsRequest(),statsEnv(statisticsFixture()));
+ assert.equal(response.status,200);assert.equal(response.headers.get("Cache-Control"),"public, max-age=300");
+ const body=await response.json(),p=body.scopes[0].players[0];
+ assert.equal(p.metrics.goals,0);assert.equal(p.metrics.assists,null);assert.equal(p.metrics.averageRating,7.1);
+ assert.equal(p.metrics.internalCounter,undefined);assert.equal(p.playerId,undefined);assert.equal(body.scopes[0].coaches[0].metrics.wins,1);
+});
+test("statistics endpoint fails closed without configuration or published snapshot",async()=>{
+ assert.equal((await context.pitchComoStatistics(statsRequest(),{})).status,503);
+ assert.equal((await context.pitchComoStatistics(statsRequest(),statsEnv(null))).status,503);
+ assert.equal((await context.pitchComoStatistics(new Request(statsRequest(),{method:"POST"}),statsEnv(statisticsFixture()))).status,405);
+});
+test("statistics endpoint withholds incomplete scopes and rejects misleading coverage",async()=>{
+ const data=statisticsFixture();data.scopes[0].covered=1;
+ assert.equal((await context.pitchComoStatistics(statsRequest(),statsEnv(data))).status,503);
+ data.scopes[0].complete=false;
+ const response=await context.pitchComoStatistics(statsRequest(),statsEnv(data));assert.equal(response.status,200);
+ const body=await response.json();assert.deepEqual(body.scopes[0].players,[]);assert.deepEqual(body.scopes[0].coaches,[]);
+});
+test("statistics endpoint rejects out-of-range values and duplicate scopes",async()=>{
+ const data=statisticsFixture();data.scopes[0].players[0].metrics.averageRating=11;
+ assert.equal((await context.pitchComoStatistics(statsRequest(),statsEnv(data))).status,503);
+ const duplicate=statisticsFixture();duplicate.scopes.push(duplicate.scopes[0]);
+ assert.equal((await context.pitchComoStatistics(statsRequest(),statsEnv(duplicate))).status,503);
+});
