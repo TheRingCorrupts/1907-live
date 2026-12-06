@@ -90,8 +90,6 @@ jobs:
           set -euo pipefail
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
           LABEL="$VERSION"
-          # Apple bundle short versions use three numeric components.
-          if [ "$VERSION" = "0.4.5" ]; then LABEL="0.4.5.2"; fi
           TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
           IPA="$RUNNER_TEMP/ipa/1907-Live.ipa"
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
