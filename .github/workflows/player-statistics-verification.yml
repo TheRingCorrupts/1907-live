@@ -19,6 +19,7 @@ jobs:
       - run: node scripts/pitch-season-stats.mjs --self-test
       - run: node --test backend/football/pitch.test.mjs
       - run: node scripts/pitch-career-stats.mjs --self-test
+      - run: node scripts/pitch-stats-snapshot.mjs --self-test
   provider-check:
     if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
     needs: synthetic
@@ -40,7 +41,7 @@ jobs:
           work="$(mktemp -d "$RUNNER_TEMP/pitch-ledger.XXXXXX")"
           trap 'rm -rf -- "$work"' EXIT
           export PITCH_PRIVATE_LEDGER_PATH="$work/ledger.json"
-          node scripts/pitch-season-stats.mjs 2026/2027 | tee "$work/first.log"
+          node scripts/pitch-season-stats.mjs 2026/2027 "$work/identity.json" | tee "$work/first.log"
           test -s "$PITCH_PRIVATE_LEDGER_PATH"
           node scripts/pitch-season-stats.mjs 2026/2027 "$work/sa-current.json" | tee "$work/second.log"
           node --input-type=module - "$work/first.log" "$work/second.log" <<'JS'
@@ -60,3 +61,5 @@ jobs:
           PITCH_COMPETITION=CL node scripts/pitch-season-stats.mjs 2026/2027 "$work/cl-current.json"
           PITCH_COMPETITION=SA node scripts/pitch-season-stats.mjs 2025/2026 "$work/sa-previous.json"
           node scripts/pitch-career-stats.mjs "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
+          PITCH_PRIVATE_SNAPSHOT_PATH="$work/snapshot.json" node scripts/pitch-stats-snapshot.mjs "$work/identity.json" "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
+          test -s "$work/snapshot.json"
