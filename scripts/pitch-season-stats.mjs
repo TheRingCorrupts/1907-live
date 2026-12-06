@@ -391,7 +391,7 @@ async function run(){
   const mapping=rosterCandidates(result.players,roster);
   let identityAudit={status:"not_checked",matches:[]};
   // Run once on a cold collection; subsequent ledger reuse does not repeat lookups.
-  if(plan.reusable.size===0&&result.players.length&&process.env.PITCH_SKIP_IDENTITY!=="true"){
+  if((plan.reusable.size===0||process.env.PITCH_FORCE_IDENTITY==="true")&&result.players.length&&process.env.PITCH_SKIP_IDENTITY!=="true"){
     const references=[];
     let unavailable=0;
     for(const player of result.players){
