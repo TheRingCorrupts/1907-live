@@ -18,6 +18,7 @@ jobs:
           node-version: '22'
       - run: node scripts/pitch-season-stats.mjs --self-test
       - run: node --test backend/football/pitch.test.mjs
+      - run: node scripts/pitch-career-stats.mjs --self-test
   provider-check:
     if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
     needs: synthetic
@@ -41,7 +42,7 @@ jobs:
           export PITCH_PRIVATE_LEDGER_PATH="$work/ledger.json"
           node scripts/pitch-season-stats.mjs 2026/2027 | tee "$work/first.log"
           test -s "$PITCH_PRIVATE_LEDGER_PATH"
-          node scripts/pitch-season-stats.mjs 2026/2027 | tee "$work/second.log"
+          node scripts/pitch-season-stats.mjs 2026/2027 "$work/sa-current.json" | tee "$work/second.log"
           node --input-type=module - "$work/first.log" "$work/second.log" <<'JS'
           import { readFileSync } from "node:fs";
           function plan(path) {
@@ -54,11 +55,8 @@ jobs:
           console.log("LEDGER_REUSE_TEST "+JSON.stringify({initialFetches:first.matchesToFetch,reusedMatches:second.cachedMatches,repeatFetches:second.matchesToFetch,matchDetailRequestsAvoided:second.cachedMatches*3}));
           JS
 
-      - name: Verify Champions League and previous Serie A season
-        env:
-          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
-          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
-          PITCH_SKIP_IDENTITY: 'true'
-        run: |
-          PITCH_COMPETITION=CL node scripts/pitch-season-stats.mjs 2026/2027
-          PITCH_COMPETITION=SA node scripts/pitch-season-stats.mjs 2025/2026
+          unset PITCH_PRIVATE_LEDGER_PATH
+          export PITCH_SKIP_IDENTITY=true
+          PITCH_COMPETITION=CL node scripts/pitch-season-stats.mjs 2026/2027 "$work/cl-current.json"
+          PITCH_COMPETITION=SA node scripts/pitch-season-stats.mjs 2025/2026 "$work/sa-previous.json"
+          node scripts/pitch-career-stats.mjs "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
