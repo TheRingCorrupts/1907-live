@@ -165,7 +165,10 @@ async function run(){
   const clubFixtures=listing.matches.filter(m=>m?.home_team?.id===teamId||m?.away_team?.id===teamId);
   const finished=clubFixtures.filter(m=>m.status==="finished");
   if(!finished.length||finished.length>38||finished.some(m=>!id(m.id,"m_"))||new Set(finished.map(m=>m.id)).size!==finished.length)throw Error("invalid fixture list");
-  const refResponse=await fetch("https://1907-live-api.ekowasamoa.workers.dev/serie-a/matches",{redirect:"error",signal:AbortSignal.timeout(15000)});
+  const independentToken=process.env.FOOTBALL_DATA_TOKEN;
+  const referenceURL=independentToken?"https://api.football-data.org/v4/competitions/SA/matches?season="+season.slice(0,4):"https://1907-live-api.ekowasamoa.workers.dev/serie-a/matches";
+  console.log("REFERENCE_SOURCE "+(independentToken?"football-data.org direct":"existing Worker cache"));
+  const refResponse=await fetch(referenceURL,{headers:independentToken?{"X-Auth-Token":independentToken,Accept:"application/json"}:{Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(15000)});
   if(!refResponse.ok)throw Error("independent football data HTTP "+refResponse.status);
   const referenceCount=reconcileFixtures(finished,await refResponse.json(),season,teamId);
   const ledger=[],failed=[];
@@ -176,7 +179,7 @@ async function run(){
       const rows=await get("/matches/"+match.id+"/players");
       if(Array.isArray(rows))auditStats(rows,teamId,audit);
       ledger.push(normalizeMatch(match,lineup,rows,teamId));
-    }catch(e){if([401,403,429].includes(e.status))throw e;failed.push(match.id)}
+    }catch(e){if([401,403,429].includes(e.status))throw e;failed.push(match.id);const reason=String(e?.message??"");console.log("MATCH_VALIDATION_FAILURE "+JSON.stringify({date:String(match.time_utc).slice(0,10),reason:/^(provider HTTP \d{3}|invalid fixture|lineup identity mismatch|missing confirmed match data|invalid lineup identities|invalid stats row|unexpected or duplicate player|zero-minute starter|missing starter stats|missing substitute participation|invalid provider envelope)$/.test(reason)?reason:"other validation error"}));}
   }
   console.log("STAT_SCHEMA_AUDIT "+JSON.stringify({rows:audit.rows,rootShapes:audit.rootShapes,rootFields:compactCounts(audit.rootFields),metrics:compactCounts(audit.metrics,180),structure:compactCounts(audit.structure,60),numericFields:compactCounts(audit.numericFields,60)}));
   const result=aggregate(finished.map(m=>m.id),ledger);
