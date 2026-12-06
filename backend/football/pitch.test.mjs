@@ -37,7 +37,7 @@ test("completed match uses archival lineups, stats and events",async()=>{
  context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
  const finished={...live,status:"finished",stale:true,home_team:{...live.home_team,id:"h"}};
  const result=context.pitchDetailNormalize(match,await context.pitchArchive(new Request("https://example.com"),{PITCHAPI_KEY:"test"},match,finished),now);
- assert.equal(result.stale,false);assert.equal(result.incomplete,false);assert.equal(result.homeLineup.starters.length,11);
+ assert.equal(result.stale,false);assert.equal(result.incomplete,true);assert.equal(result.homeLineup.starters.length,11);
  assert.equal(result.stats[0].home,"33");assert.equal(result.events[0].player,"Player 1");assert.equal(result.events[0].outgoing,null);
 });
 
@@ -94,7 +94,8 @@ test("archive caches incomplete responses briefly, complete archives longer, and
   assert.equal(calls,4);
   entries.clear();
   context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
-  await context.pitchArchive(request,{PITCHAPI_KEY:"test"},match,finished);
+  const complete=await context.pitchArchive(request,{PITCHAPI_KEY:"test"},match,finished);
+  assert.equal(complete.incomplete,false);
   assert.equal([...entries.values()][0].headers.get("Cache-Control"),"public, max-age=3600");
  } finally {delete context.caches;}
 });
