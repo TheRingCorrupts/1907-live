@@ -32,4 +32,25 @@ jobs:
         env:
           PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
-        run: node scripts/pitch-season-stats.mjs 2026/2027
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/pitch-ledger.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          export PITCH_PRIVATE_LEDGER_PATH="$work/ledger.json"
+          node scripts/pitch-season-stats.mjs 2026/2027 | tee "$work/first.log"
+          test -s "$PITCH_PRIVATE_LEDGER_PATH"
+          node scripts/pitch-season-stats.mjs 2026/2027 | tee "$work/second.log"
+          node --input-type=module - "$work/first.log" "$work/second.log" <<'JS'
+          import { readFileSync } from "node:fs";
+          function plan(path) {
+            const line=readFileSync(path,"utf8").split("\n").find(x=>x.startsWith("INCREMENTAL_PLAN "));
+            if(!line) throw Error("missing incremental plan");
+            return JSON.parse(line.slice("INCREMENTAL_PLAN ".length));
+          }
+          const first=plan(process.argv[2]), second=plan(process.argv[3]);
+          if(!first.privatePersistenceEnabled||!second.privatePersistenceEnabled||first.cachedMatches!==0||second.cachedMatches<1) throw Error("private ledger reuse not demonstrated");
+          console.log("LEDGER_REUSE_TEST "+JSON.stringify({initialFetches:first.matchesToFetch,reusedMatches:second.cachedMatches,repeatFetches:second.matchesToFetch,matchDetailRequestsAvoided:second.cachedMatches*3}));
+          JS
+
