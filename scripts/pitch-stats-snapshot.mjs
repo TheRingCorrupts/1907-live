@@ -3,7 +3,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { combine } from "./pitch-career-stats.mjs";
-const playerFields=["appearances","starts","minutes","goals","assists","averageRating","saves","clearances","interceptions","touches","chancesCreated","xg","xa"];
+const playerFields=["appearances","starts","minutes","goals","assists","averageRating","saves","clearances","interceptions","touches","chancesCreated","xg","xa","cleanSheets"];
 const coachFields=["matches","wins","draws","losses","winRate","pointsPerLeagueMatch","goalsFor","goalsAgainst","cleanSheets"];
 function project(records,identityRecord,roster,updated){
   if(!Array.isArray(roster?.men)||!Array.isArray(identityRecord?.referenceIdentityCandidates)||identityRecord.teamId!==records[0]?.teamId||!Number.isFinite(Date.parse(updated)))throw Error("invalid identity inputs");
