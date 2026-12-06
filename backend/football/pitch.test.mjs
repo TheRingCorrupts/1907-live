@@ -50,3 +50,18 @@ test("archive player stats and coordinates are validated",()=>{
  assert.equal(context.pitchDetailSide(enriched.home).starters[0].pitchX,0.2);
  assert.equal(context.pitchCoordinate(4),null);
 });
+
+test("team aliases and stable IDs cannot confuse matches",()=>{
+ assert.equal(context.pitchNormalize(match,{...live,away_team:{name:"Como 1907"}},now).away,"Como");
+ assert.equal(context.pitchNormalize({...match,away_team:{id:"t1",name:"Como"}},{...live,away_team:{id:"t2",name:"Como"}},now),null);
+ assert.equal(vm.runInContext('pitchCompetition("constructor")',context),undefined);
+ assert.equal(vm.runInContext('pitchCompetition("UEFA Champions League")',context),"UEFA Champions League");
+});
+test("partial archive retains other lineup and marks result stale; second yellow survives",async()=>{
+ const side={confirmed:true,formation:"4-3-3",starters:Array.from({length:11},(_,i)=>({name:"Player "+i})),subs:[]};
+ const data={lineups:{match_id:match.id,home:side},events:{match_id:match.id,events:[{event_type:"second_yellow",minute:75,player:{name:"Player 2"}}]}};
+ context.fetch=async url=>new Response(JSON.stringify({data:data[url.split("/").pop()]}));
+ const finished={...live,status:"finished",stale:false,lineups:{away:side}};
+ const result=context.pitchDetailNormalize(match,await context.pitchArchive(new Request("https://example.com"),{PITCHAPI_KEY:"test"},match,finished),now);
+ assert.equal(result.stale,true);assert.equal(result.awayLineup.starters.length,11);assert.equal(result.events[0].type,"second_yellow");
+});

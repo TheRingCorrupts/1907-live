@@ -27,6 +27,7 @@ struct Match: Codable, Identifiable {
     let status: String?
     let providerMatchID: Int?
     var utcKickoff: String? = nil
+    var stage: String? = nil
     var displayStatus: String? {
         switch status {
         case "IN_PLAY", "PAUSED": return "IN_PROGRESS"
@@ -41,7 +42,7 @@ struct Match: Codable, Identifiable {
     }
     func withFinalScore(_ final:LiveObservation)->Match {
         guard score==nil,final.isConfirmedFinal else{return self}
-        return Match(id:id,date:date,time:time,competition:competition,home:home,away:away,homeScore:final.home,awayScore:final.away,venue:venue,matchday:matchday,details:details,status:"FINISHED",providerMatchID:providerMatchID,utcKickoff:utcKickoff)
+        return Match(id:id,date:date,time:time,competition:competition,home:home,away:away,homeScore:final.home,awayScore:final.away,venue:venue,matchday:matchday,details:details,status:"FINISHED",providerMatchID:providerMatchID,utcKickoff:utcKickoff,stage:stage)
     }
     var awaitingFinal:Bool {
         guard score==nil,["Serie A","UEFA Champions League"].contains(competition),
@@ -324,6 +325,8 @@ enum WorkerFootball {
         return try parseCompetition(route, name: name, size: size, expectedMatches: expectedMatches,
                                     year: year, old: old, standings: standings, fixtures: fixtures)
     }
+    static let leagueStages:Set<String> = ["LEAGUE_STAGE","GROUP_STAGE"]
+    static let knockoutStages:Set<String> = ["PLAYOFFS","PLAYOFF_ROUND_1","PLAYOFF_ROUND_2","LAST_16","QUARTER_FINALS","SEMI_FINALS","FINAL"]
     static func parseCompetition(_ route: String, name: String, size: Int, expectedMatches: Int,
                                  year: String, old: Snapshot, standings: Tables, fixtures: Fixtures) throws -> Competition {
         try require(standings.season.startDate.hasPrefix(year + "-"), "\(name): unexpected season")
@@ -361,13 +364,19 @@ enum WorkerFootball {
         timeFormat.dateFormat = "HH:mm"
         let oldMatches = old.matches.filter { $0.competition == name }
         var matches: [Match] = []
+        var leaguePhaseCount=0
         for fixture in fixtures.matches {
             let homeID = fixture.homeTeam?.id, awayID = fixture.awayTeam?.id
             if homeID != como && awayID != como { continue }
-            if route == "champions-league" {
-                // Unconfirmed knockout slots are not part of the current league-phase schema.
-                if fixture.stage != "LEAGUE_STAGE" && fixture.stage != "GROUP_STAGE" { continue }
+            let european=route == "champions-league"
+            let leaguePhase=Self.leagueStages.contains(fixture.stage ?? "")
+            if european {
+                let knockout=Self.knockoutStages.contains(fixture.stage ?? "")
+                // Do not invent opponents for a placeholder slot. Keep all confirmed ties.
+                if knockout && (homeID == nil || awayID == nil) {continue}
+                try require(leaguePhase || knockout,"Unexpected Champions League stage")
             }
+            if !european || leaguePhase {leaguePhaseCount += 1}
             try require(fixture.season?.startDate.hasPrefix(year + "-") == true, "\(name): fixture season mismatch")
             guard let h = homeID, let a = awayID, let home = labels[h], let away = labels[a],
                   let utc = fixture.utcDate, let date = iso.date(from: utc), let status = fixture.status,
@@ -379,17 +388,22 @@ enum WorkerFootball {
             let ascore = finished ? fixture.score?.fullTime?.away : nil
             if finished { try require(hs != nil && ascore != nil && (hs ?? -1) >= 0 && (ascore ?? -1) >= 0) }
             let previous = oldMatches.first { $0.providerMatchID == fixture.id } ??
-                oldMatches.first { $0.home == home && $0.away == away && $0.matchday == fixture.matchday }
+                oldMatches.first { $0.home == home && $0.away == away && $0.matchday == fixture.matchday && (!european || (leaguePhase ? Self.leagueStages.contains($0.stage ?? "LEAGUE_STAGE") : $0.stage == fixture.stage && $0.date == localDay)) }
             let same = finished && previous?.home == home && previous?.away == away &&
                 previous?.date == localDay && previous?.homeScore == hs && previous?.awayScore == ascore
             matches.append(Match(id: "fd-" + String(fixture.id), date: localDay,
                                  time: status == "SCHEDULED" ? "TBD" : timeFormat.string(from: date),
                                  competition: name, home: home, away: away, homeScore: hs, awayScore: ascore,
-                                 venue: fixture.venue ?? "", matchday: fixture.matchday,
+                                 venue: fixture.venue ?? "", matchday: european && !leaguePhase ? nil : fixture.matchday,
                                  details: same ? previous?.details : nil, status: status,
-                                 providerMatchID: fixture.id, utcKickoff: status == "SCHEDULED" ? nil : utc))
+                                 providerMatchID: fixture.id, utcKickoff: status == "SCHEDULED" ? nil : utc,stage:fixture.stage))
         }
-        try require(matches.count == expectedMatches && Set(matches.map { $0.id }).count == expectedMatches, "\(name): expected \(expectedMatches) Como fixtures, received \(matches.count)")
+        try require(leaguePhaseCount == expectedMatches && Set(matches.map { $0.id }).count == matches.count, "\(name): incomplete or duplicate league-phase fixtures")
+        if route == "champions-league" {
+            try require(matches.count <= expectedMatches+9,"Unexpected number of knockout fixtures")
+            let knownKnockouts=oldMatches.filter{Self.knockoutStages.contains($0.stage ?? "") && $0.providerMatchID != nil}
+            try require(knownKnockouts.allSatisfy{old in matches.contains{$0.providerMatchID==old.providerMatchID}},"Previously confirmed knockout fixture missing")
+        }
         if route == "serie-a" {
             guard let row = rows.first(where: { $0.team == "Como" }) else { throw URLError(.cannotParseResponse) }
             let completed = matches.filter { $0.score != nil }
@@ -1080,7 +1094,7 @@ struct CompetitionMark: View {
     let competition: String
     var body: some View {
         CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition),
-                    logoTint: scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil,
+                    logoTint: scheme == .dark && competition == "Serie A" ? Color.white : (scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil),
                     logoOutline: scheme == .dark && competition != "UEFA Champions League" && competition != "Serie A" ? Color.white.opacity(0.22) : nil) {
             Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
         }.padding(1).frame(width:27,height:27)
