@@ -114,7 +114,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                 if saved || (detail?.stale == true && detail?.isIncomplete != true) {
                     Label(Words.get("Showing last saved data","Dati salvati",lang),systemImage:"clock").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                 }
-                if detail?.isIncomplete == true {
+                else if detail?.isIncomplete == true {
                     Label(Words.get("Some data unavailable","Alcuni dati non disponibili",lang),systemImage:"info.circle").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if loading {ProgressView().controlSize(.small)}
@@ -154,13 +154,15 @@ struct PitchMatchCentre<Fallback:View>:View {
                 if refreshID==0,recent,hasCoordinates {return}
             }
             var finishedAttempts=0
+            var firstFinishedAttempt:Date?
             while !Task.isCancelled {
                 await refresh()
                 guard !Task.isCancelled else{return}
                 if let detail,detail.status=="finished" {
                     if !detail.stale && !detail.isIncomplete {return}
                     finishedAttempts += 1
-                    if finishedAttempts >= 20 {return}
+                    if firstFinishedAttempt == nil {firstFinishedAttempt=Date()}
+                    if finishedAttempts >= 20 || Date().timeIntervalSince(firstFinishedAttempt ?? Date()) >= 600 {return}
                 }
                 guard let kickoff=match.kickoff else{return}
                 let delta=Date().timeIntervalSince(kickoff)
