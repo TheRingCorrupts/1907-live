@@ -34,7 +34,19 @@ function reconcileFixtures(pitch,reference,season,teamId){
   };
   const expected=ref.map(m=>signature(m.utcDate,isComo(m.homeTeam),m.score?.fullTime?.home,m.score?.fullTime?.away));
   const actual=pitch.map(m=>signature(m.time_utc,m.home_team?.id===teamId,m.score_home,m.score_away));
-  if(new Set(expected).size!==expected.length||new Set(actual).size!==actual.length||expected.length!==actual.length||expected.some(x=>!actual.includes(x)))throw Error("independent fixture coverage mismatch");
+  if(new Set(expected).size!==expected.length||new Set(actual).size!==actual.length||expected.length!==actual.length||expected.some(x=>!actual.includes(x))){
+    const matchKey=s=>s.split("|").slice(0,2).join("|");
+    const missing=expected.filter(x=>!actual.some(y=>matchKey(x)===matchKey(y)));
+    const extra=actual.filter(x=>!expected.some(y=>matchKey(x)===matchKey(y)));
+    const differentScores=expected.filter(x=>actual.some(y=>matchKey(x)===matchKey(y))&&!actual.includes(x));
+    console.log("FIXTURE_RECONCILIATION_DIAGNOSTIC "+JSON.stringify({
+      footballDataCount:expected.length,pitchAPICount:actual.length,
+      duplicateFootballData:expected.length-new Set(expected).size,duplicatePitchAPI:actual.length-new Set(actual).size,
+      missingInPitchAPI:missing.map(matchKey),missingInFootballData:extra.map(matchKey),
+      scoreDisagreement:differentScores.map(matchKey)
+    }));
+    throw Error("independent fixture coverage mismatch");
+  }
   return expected.length;
 }
 
