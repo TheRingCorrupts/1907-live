@@ -1486,9 +1486,6 @@ struct MatchDetailsSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() }.foregroundStyle(.tint) } }
         }.presentationDetents([.large]).presentationDragIndicator(.visible)
-            .sheet(isPresented:$showCoachStats) {
-                ComoCoachStatisticsSheet(name:coachName,source:coachSource).presentationDetents([.large]).presentationDragIndicator(.visible)
-            }
             .sheet(item: $selectedPlayer) { player in PlayerQuickView(player: player).presentationDetents([.large]).presentationDragIndicator(.visible) }
     }
     @ViewBuilder private func editorialFallback(_ current:Match)->some View {
@@ -2280,6 +2277,9 @@ struct SquadView: View {
         }.toolbar(.hidden,for:.navigationBar)
             .onChange(of:women){_,_ in query="";selectedPlayer=nil;showCoachStats=false}
             .task { await clubRoster.refresh() }
+            .sheet(isPresented:$showCoachStats) {
+                ComoCoachStatisticsSheet(name:coachName,source:coachSource).presentationDetents([.large]).presentationDragIndicator(.visible)
+            }
             .sheet(item: $selectedPlayer) { player in
                 PlayerQuickView(player: player, women: women)
                     .presentationDetents([.large, .medium])
