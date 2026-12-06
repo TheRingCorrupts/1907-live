@@ -54,3 +54,11 @@ jobs:
           console.log("LEDGER_REUSE_TEST "+JSON.stringify({initialFetches:first.matchesToFetch,reusedMatches:second.cachedMatches,repeatFetches:second.matchesToFetch,matchDetailRequestsAvoided:second.cachedMatches*3}));
           JS
 
+      - name: Verify Champions League and previous Serie A season
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          PITCH_SKIP_IDENTITY: 'true'
+        run: |
+          PITCH_COMPETITION=CL node scripts/pitch-season-stats.mjs 2026/2027
+          PITCH_COMPETITION=SA node scripts/pitch-season-stats.mjs 2025/2026
