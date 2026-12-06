@@ -98,7 +98,8 @@ async function collect(season,competition,path,output,identity){
 }
 async function run(){
  if(process.argv.includes("--self-test")){console.log(selfTest()+" refresh guard checks passed");return;}
- if(process.env.PLAYER_STATS_PUBLISH_ENABLED!=="true")throw Error("publication is disabled");
+ const stage=process.argv.includes("--stage");
+ if(!stage&&process.env.PLAYER_STATS_PUBLISH_ENABLED!=="true")throw Error("publication is disabled");
  const kv=kvClient(), work=await mkdtemp(join(tmpdir(),"como-stats-"));
  try {
   const prior=await kv("como-statistics:state:v1");
@@ -131,8 +132,8 @@ async function run(){
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
   await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
-  await kv("como-statistics:v1",snapshot);
-  console.log("STATISTICS_PUBLISHED "+JSON.stringify({scopes:snapshot.scopes.length,covered:snapshot.scopes[0].covered,players:snapshot.scopes[0].players.length,coaches:snapshot.scopes[0].coaches.length}));
+  await kv(stage?"como-statistics:staged:v1":"como-statistics:v1",snapshot);
+  console.log((stage?"STATISTICS_STAGED ":"STATISTICS_PUBLISHED ")+JSON.stringify({scopes:snapshot.scopes.length,covered:snapshot.scopes[0].covered,players:snapshot.scopes[0].players.length,coaches:snapshot.scopes[0].coaches.length}));
  }finally{await rm(work,{recursive:true,force:true});}
 }
 export {publishable,refreshIdentity,reconcileIdentity,selfTest};
