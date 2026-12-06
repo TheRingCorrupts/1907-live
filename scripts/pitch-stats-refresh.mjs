@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { project } from "./pitch-stats-snapshot.mjs";
 const scopes=[["2025/2026","SA"],["2026/2027","SA"],["2026/2027","CL"]];
 const current="2026-2027-SA";
@@ -89,11 +90,32 @@ async function collect(season,competition,path,output,identity){
  const env={...process.env,PITCH_COMPETITION:competition,PITCH_PRIVATE_LEDGER_PATH:path,PITCH_FORCE_IDENTITY:identity?"true":"false",PITCH_SKIP_IDENTITY:identity?"false":"true"};
  // Do not pass the Cloudflare token to the collector subprocess.
  delete env.CF_PLAYER_STATS_TOKEN;
- await new Promise((resolve,reject)=>{
-  const child=spawn(process.execPath,[script,season,output],{env,stdio:["ignore","ignore","ignore"]});
-  child.on("error",()=>reject(Error("collector could not start")));
-  child.on("exit",code=>code===0?resolve():reject(Error("collector failed for "+season+" "+competition+" (exit "+code+")")));
- });
+ // Capture only fixed diagnostic messages; never print raw provider output.
+ let code,reason;
+ for(let attempt=0;attempt<2;attempt++){
+  ({code,reason}=await new Promise((resolve,reject)=>{
+   const child=spawn(process.execPath,[script,season,output],{env,stdio:["ignore","pipe","pipe"]});
+   let out="",err="";
+   child.stdout.on("data",chunk=>{out=(out+chunk.toString()).slice(-100000);});
+   child.stderr.on("data",chunk=>{err=(err+chunk.toString()).slice(-4000);});
+   child.on("error",()=>reject(Error("collector could not start")));
+   child.on("close",code=>{
+    const allowed=err.split("\n").map(s=>s.trim()).find(s=>/^(provider HTTP [0-9]{3}|independent football data HTTP [0-9]{3}|invalid provider envelope|fetch failed|private ledger invalid or unreadable; refusing to overwrite|independent fixtures unavailable|independent season mismatch|fixture score disagreement|no independently matching completed fixtures)$/.test(s));
+    const plan=out.split("\n").find(s=>s.startsWith("INCREMENTAL_PLAN "));
+    if(plan)try{const p=JSON.parse(plan.slice(17));if(Number.isInteger(p.cachedMatches)&&Number.isInteger(p.matchesToFetch))console.log("REFRESH_PLAN "+JSON.stringify({season,competition,cachedMatches:p.cachedMatches,matchesToFetch:p.matchesToFetch}));}catch{}
+    resolve({code,reason:allowed??"unclassified collector failure"});
+   });
+  }));
+  if(code===0)break;
+  console.log("COLLECTOR_FAILURE "+JSON.stringify({season,competition,code,reason,attempt:attempt+1}));
+  if(attempt===0&&/HTTP (429|500|502|503|504)$|^fetch failed$/.test(reason)){
+   // Respect provider limits and allow a fresh rate-limit window.
+   await sleep(reason.endsWith("429")?65000:5000);
+   continue;
+  }
+  throw Error("collector failed for "+season+" "+competition+": "+reason+" (exit "+code+")");
+ }
+ if(code!==0)throw Error("collector retry exhausted");
  return JSON.parse(await readFile(output,"utf8"));
 }
 async function run(){
@@ -108,7 +130,8 @@ async function run(){
   const rosterHash=createHash("sha256").update(rosterText).digest("hex");
   let identity=prior?.identity??null, identityCheckedAt=prior?.identityCheckedAt??null;
   const records=[], ledgers={};
-  for(const [season,competition] of scopes){
+  // Current league first: verify identities before the larger historical collection.
+  for(const [season,competition] of [scopes[1],scopes[2],scopes[0]]){
    const id=slug(season,competition), path=join(work,id+".ledger.json");
    if(prior?.ledgers[id])await writeFile(path,JSON.stringify(prior.ledgers[id]),{flag:"wx",mode:0o600});
    let force=id===current&&refreshIdentity(prior,rosterHash,Date.now());
@@ -127,12 +150,23 @@ async function run(){
   }
   const resolved=reconcileIdentity(identity,roster,prior?.identityRegistry??[]);
   console.log("IDENTITY_REFRESH "+JSON.stringify({accepted:resolved.identity.referenceIdentityCandidates.length,retainedHistorical:resolved.registry.length,quarantined:resolved.quarantined.length}));
-  const snapshot=project(records,resolved.identity,roster,new Date().toISOString());
+  const ordered=scopes.map(([season,competition])=>records.find(r=>r.season===season&&r.competition===(competition==="SA"?"Serie A":"Champions League")));
+  const snapshot=project(ordered,resolved.identity,roster,new Date().toISOString());
   if(!publishable(snapshot))throw Error("snapshot incomplete; last published snapshot preserved");
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
   await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
-  await kv(stage?"como-statistics:staged:v1":"como-statistics:v1",snapshot);
+  const target=stage?"como-statistics:staged:v1":"como-statistics:v1";
+  await kv(target,snapshot);
+  if(stage){
+   let verified=false;
+   for(let i=0;i<5;i++){
+    const check=await kv(target);
+    if(JSON.stringify(check)===JSON.stringify(snapshot)){verified=true;break;}
+    if(i<4)await sleep(3000);
+   }
+   if(!verified)throw Error("staged snapshot readback not verified");
+  }
   console.log((stage?"STATISTICS_STAGED ":"STATISTICS_PUBLISHED ")+JSON.stringify({scopes:snapshot.scopes.length,covered:snapshot.scopes[0].covered,players:snapshot.scopes[0].players.length,coaches:snapshot.scopes[0].coaches.length}));
  }finally{await rm(work,{recursive:true,force:true});}
 }
