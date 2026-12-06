@@ -3,6 +3,11 @@ on:
   push:
     branches: ['dev/0.4.7']
   workflow_dispatch:
+    inputs:
+      deep_verify:
+        description: Run independent provider diagnostics instead of the scheduled refresh
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,7 +27,7 @@ jobs:
       - run: node scripts/pitch-stats-snapshot.mjs --self-test
       - run: node scripts/pitch-stats-refresh.mjs --self-test
   provider-check:
-    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && inputs.deep_verify == true
     needs: synthetic
     timeout-minutes: 10
     runs-on: ubuntu-latest
@@ -211,7 +216,7 @@ jobs:
       - name: Check official roster sources without modifying roster
         run: python3 scripts/sync_club_rosters.py
   refresh-stage:
-    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true' && inputs.deep_verify != true
     needs: [synthetic, storage-check, deployed-worker-check]
     concurrency:
       group: como-production-statistics
