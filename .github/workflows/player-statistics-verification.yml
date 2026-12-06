@@ -20,6 +20,7 @@ jobs:
       - run: node --test backend/football/pitch.test.mjs
       - run: node scripts/pitch-career-stats.mjs --self-test
       - run: node scripts/pitch-stats-snapshot.mjs --self-test
+      - run: node scripts/pitch-stats-refresh.mjs --self-test
   provider-check:
     if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true'
     needs: synthetic
