@@ -182,12 +182,12 @@ async function pitchArchive(request,env,match,live) {
     const results=await Promise.allSettled(resources.map(resource=>pitchFetch("/matches/"+match.id+"/"+resource,env)));
     return results.map(result=>result.status==="fulfilled"?result.value:null);
   });
-  const {lineups,home,away,stats,events,complete,players}=pitchArchiveParts(archive,match);
+  const {lineups,home,away,stats,events,complete,players,hasPlayers}=pitchArchiveParts(archive,match);
   const mergedLineups={home:home?lineups.home:live.lineups?.home,away:away?lineups.away:live.lineups?.away};
   let enriched=mergedLineups;
   try {enriched=pitchEnrichLineups(mergedLineups,players,live);} catch { /* Preserve usable lineups. */ }
   // Keep the legacy stale contract for older apps; incomplete is additive.
-  return {...live,stale:finished?!complete:live.stale===true,incomplete:finished?!complete:null,
+  return {...live,stale:finished?!complete:live.stale===true,incomplete:finished?(!complete||!hasPlayers):null,
     lineups:enriched,stats:stats.length?stats:live.stats,events:events.length?events:live.events};
 }
 async function pitchDetails(request,env,date) {
