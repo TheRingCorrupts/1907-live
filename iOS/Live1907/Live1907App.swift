@@ -1523,6 +1523,17 @@ struct ArticleRow: View {
     @EnvironmentObject private var newsStore:ComoNewsStore
     @AppStorage("language") private var lang="en"
     @State private var show=false
+    private var publicationLabel: String {
+        let publisher=HeritageNews.publisherName(article.publisher)
+        let day=Words.date(article.date,lang)
+        let base=publisher+" · "+day
+        guard let stamp=article.publishedAt, stamp <= Date().addingTimeInterval(300) else {return base}
+        let formatter=DateFormatter()
+        formatter.locale=InterfaceLanguage.locale(lang)
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return base+" · "+formatter.string(from:stamp)
+    }
     private var metadata: some View {
         VStack(alignment:.leading,spacing:5) {
             Text(NewsCategory.label(HeritageNews.topic(article),language:lang)).font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(.tint)
@@ -1531,7 +1542,7 @@ struct ArticleRow: View {
                 .foregroundStyle(.primary).multilineTextAlignment(.leading)
                 .fixedSize(horizontal:false,vertical:true)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            Text(HeritageNews.publisherName(article.publisher)+" · "+Words.date(article.date,lang)+(article.publishedAt.flatMap{ $0 <= Date().addingTimeInterval(300) ? " · "+$0.formatted(.dateTime.hour().minute().locale(InterfaceLanguage.locale(lang))) : nil } ?? "")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+            Text(publicationLabel).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
             if translations.isTranslated(article,language:lang) {Text(Words.get("Auto-translated","Traduzione automatica",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
         }
     }
