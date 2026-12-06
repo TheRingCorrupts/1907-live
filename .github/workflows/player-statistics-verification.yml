@@ -79,7 +79,7 @@ jobs:
           node --input-type=module <<'JS'
           const { CF_ACCOUNT_ID:account, CF_PLAYER_STATS_NAMESPACE_ID:namespace, CF_PLAYER_STATS_TOKEN:token }=process.env;
           if(!/^[a-f0-9]{32}$/i.test(account??"")||!/^[a-f0-9]{32}$/i.test(namespace??"")||!token)throw Error("Cloudflare credentials missing or invalid");
-          const url="https://api.cloudflare.com/client/v4/accounts/"+account+"/storage/kv/namespaces/"+namespace+"/keys?limit=1";
+          const url="https://api.cloudflare.com/client/v4/accounts/"+account+"/storage/kv/namespaces/"+namespace+"/keys?limit=10";
           const response=await fetch(url,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(15000)});
           if(!response.ok)throw Error("Cloudflare KV read HTTP "+response.status);
           const data=await response.json();
