@@ -167,9 +167,8 @@ jobs:
           JS
 
   activate-statistics:
-    # Activation stays disabled while transfer-aware identity changes are validated.
-    if: ${{ false }}
-    needs: [synthetic, provider-check, storage-check, deployed-worker-check]
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PLAYER_STATS_PUBLISH_ENABLED == 'true' && inputs.deep_verify != true
+    needs: [synthetic, storage-check, deployed-worker-check, roster-check]
     concurrency:
       group: como-production-statistics
       cancel-in-progress: false
@@ -180,15 +179,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Publish reviewed verified statistics
+      - name: Promote the verified private snapshot without recollecting provider data
         env:
-          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
-          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
           CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
           CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
           CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
           PLAYER_STATS_PUBLISH_ENABLED: ${{ vars.PLAYER_STATS_PUBLISH_ENABLED }}
-        run: node scripts/pitch-stats-refresh.mjs
+        run: |
+          node --input-type=module <<'JS'
+          import {publishable} from "./scripts/pitch-stats-refresh.mjs";
+          const {CF_ACCOUNT_ID:a,CF_PLAYER_STATS_NAMESPACE_ID:n,CF_PLAYER_STATS_TOKEN:t,PLAYER_STATS_PUBLISH_ENABLED:enabled}=process.env;
+          if(enabled!=="true"||!/^[a-f0-9]{32}$/i.test(a??"")||!/^[a-f0-9]{32}$/i.test(n??"")||!t)throw Error("publication not authorized or credentials missing");
+          const base="https://api.cloudflare.com/client/v4/accounts/"+a+"/storage/kv/namespaces/"+n+"/values/";
+          async function get(key){
+            const r=await fetch(base+encodeURIComponent(key),{headers:{Authorization:"Bearer "+t},redirect:"error",signal:AbortSignal.timeout(20000)});
+            if(r.status===404)return null;
+            if(!r.ok)throw Error("KV read HTTP "+r.status);
+            return r.json();
+          }
+          const snapshot=await get("como-statistics:staged:v1"),state=await get("como-statistics:state:v1");
+          const expected={"history":57,"2025-2026-SA":38,"2026-2027-SA":14,"2026-2027-CL":5};
+          const age=Date.now()-Date.parse(snapshot?.updated);
+          if(!publishable(snapshot)||!Number.isFinite(age)||age<0||age>48*3600000||new Set(snapshot.scopes.map(s=>s.id)).size!==4||!snapshot.scopes.every(s=>Object.hasOwn(expected,s.id)&&s.covered>=expected[s.id])||state?.schema!==1||!Array.isArray(state.identityRegistry)||state.identityRegistry.length<24)throw Error("verified staging snapshot or identity registry missing or stale");
+          const old=await get("como-statistics:v1");
+          if(old!==null&&(old.schema!==1||!Array.isArray(old.scopes)||Date.parse(old.updated)>Date.parse(snapshot.updated)||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to overwrite newer or larger public snapshot");
+          const response=await fetch(base+encodeURIComponent("como-statistics:v1"),{method:"PUT",headers:{Authorization:"Bearer "+t,"Content-Type":"application/octet-stream"},body:JSON.stringify(snapshot),redirect:"error",signal:AbortSignal.timeout(20000)});
+          if(!response.ok||!(await response.json()).success)throw Error("public KV write failed HTTP "+response.status);
+          console.log("STATISTICS_PROMOTED "+JSON.stringify(snapshot.scopes.map(s=>({id:s.id,covered:s.covered,players:s.players.length,coaches:s.coaches.length}))));
+          JS
       - name: Verify the populated public endpoint
         run: |
           node --input-type=module <<'JS'
@@ -216,7 +234,7 @@ jobs:
       - name: Check official roster sources without modifying roster
         run: python3 scripts/sync_club_rosters.py
   refresh-stage:
-    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true' && inputs.deep_verify != true
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true' && vars.PLAYER_STATS_PUBLISH_ENABLED != 'true' && inputs.deep_verify != true
     needs: [synthetic, storage-check, deployed-worker-check]
     concurrency:
       group: como-production-statistics
