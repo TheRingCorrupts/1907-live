@@ -9,19 +9,34 @@ import { createHash } from "node:crypto";
 import { project } from "./pitch-stats-snapshot.mjs";
 const scopes=[["2025/2026","SA"],["2026/2027","SA"],["2026/2027","CL"]];
 const current="2026-2027-SA";
-// Reviewed roster-name/shirt-number candidates from verification run 47687163907.
-const reviewedNames=["Jean Butez","Robert Sánchez","Willy Kambwala","Trevoh Chalobah","Yan Couto","Kaiki Bruno","Jacobo Ramón","Álex Valle","Ivan Smolčić","Marc Oliver Kempf","Samuele Ricci","Mattia Liberali","Luis Milla","Martin Baturina","Lucas Da Cunha","Nicolás Paz","Maxence Caqueret","Máximo Perrone","Adrian Lahdo","Moise Kean","Jayden Addai","Jesús Rodríguez","Assane Diao","Anastasios Douvikas"];
-const fingerprint=p=>createHash("sha256").update(JSON.stringify([p.playerId,p.rosterName,p.birthDate])).digest("hex");
-function approvedCandidates(preview){
- const entries=preview?.candidates;
- if(!Array.isArray(entries)||entries.length!==reviewedNames.length||new Set(entries.map(p=>p.name)).size!==reviewedNames.length||!entries.every(p=>reviewedNames.includes(p.name)&&/^[a-f0-9]{64}$/.test(p.fingerprint)))throw Error("reviewed identity set changed; approval required");
- return entries.map(p=>p.fingerprint);
-}
-function constrainIdentity(identity,approved){
- if(!Array.isArray(approved)||!approved.length||!Array.isArray(identity?.referenceIdentityCandidates))throw Error("approved identities unavailable");
- const candidates=identity.referenceIdentityCandidates.filter(p=>approved.includes(fingerprint(p)));
- if(!candidates.length)throw Error("no approved player identities");
- return {...identity,referenceIdentityCandidates:candidates};
+// The official roster is refreshed independently. Accept only unique, corroborated
+// name/shirt candidates; retain ID history and quarantine conflicting identities.
+const normalized=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+function reconcileIdentity(identity,roster,priorRegistry=[]){
+ const candidates=identity?.referenceIdentityCandidates;
+ if(!Array.isArray(candidates)||!Array.isArray(priorRegistry)||!Array.isArray(roster?.men))throw Error("invalid identity inputs");
+ const registry=new Map();
+ for(const p of priorRegistry){
+  if(!/^p_[A-Za-z0-9_-]+$/.test(p?.playerId??"")||!normalized(p.rosterName)||registry.has(p.playerId))throw Error("invalid identity registry");
+  registry.set(p.playerId,p);
+ }
+ const accepted=[], quarantined=[];
+ for(const p of candidates){
+  const entries=roster.men.filter(x=>normalized(x.name)===normalized(p.rosterName));
+  const entry=entries.length===1?entries[0]:null;
+  const previous=registry.get(p.playerId);
+  const conflict=[...registry.values()].some(x=>x.playerId!==p.playerId&&normalized(x.rosterName)===normalized(p.rosterName)&&(!x.birthDate||!p.birthDate||x.birthDate===p.birthDate));
+  let official=false;
+  try{const u=new URL(entry?.profile?.sourceURL);official=u.protocol==="https:"&&["comofootball.com","www.comofootball.com"].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/(?:en\/)?player\/[^/]+\/?$/.test(u.pathname);}catch{}
+  const valid=entry&&official&&p.identityStatus==="candidate_reference_name_and_number"&&/^p_[A-Za-z0-9_-]+$/.test(p.playerId)&&
+   (p.birthDate??null)===(entry.profile?.birthDate??null)&&Number.isInteger(entry.number)&&entry.number>=1&&entry.number<=99&&
+   candidates.filter(x=>x.playerId===p.playerId||normalized(x.rosterName)===normalized(p.rosterName)).length===1;
+  if(!valid||conflict||(previous&&(normalized(previous.rosterName)!==normalized(p.rosterName)||(previous.birthDate&&p.birthDate&&previous.birthDate!==p.birthDate)))){quarantined.push(p.rosterName);continue;}
+  registry.set(p.playerId,{playerId:p.playerId,rosterName:p.rosterName,birthDate:p.birthDate??previous?.birthDate??null});
+  accepted.push(p);
+ }
+ if(!accepted.length)throw Error("no unambiguous player identities");
+ return {identity:{...identity,referenceIdentityCandidates:accepted},registry:[...registry.values()],quarantined};
 }
 const slug=(season,competition)=>season.replace("/","-")+"-"+competition;
 function publishable(snapshot){
@@ -39,10 +54,22 @@ function selfTest(){
  const state={identity:{players:[{id:"p_1"}]},rosterHash:"a",identityCheckedAt:"2026-12-01T00:00:00Z"};
  const now=Date.parse("2026-12-06T00:00:00Z");
  assert(!refreshIdentity(state,"a",now,["p_1"]));assert(refreshIdentity(state,"a",now,["p_2"]));assert(refreshIdentity(state,"b",now));assert(refreshIdentity(state,"a",now+8*86400000));
- const candidate={playerId:"p_1",rosterName:"Example",birthDate:"2000-01-01"};
- assert(constrainIdentity({referenceIdentityCandidates:[candidate,{...candidate,playerId:"p_2"}]},[fingerprint(candidate)]).referenceIdentityCandidates.length===1);
- let rejected=false;try{approvedCandidates({candidates:[]})}catch{rejected=true}assert(rejected);
- return 10;
+ const candidate={playerId:"p_1",rosterName:"Example Player",birthDate:"2000-01-01",identityStatus:"candidate_reference_name_and_number"};
+ const player={name:"Example Player",number:10,profile:{birthDate:"2000-01-01",sourceURL:"https://comofootball.com/en/player/example-player/"}};
+ const identity={referenceIdentityCandidates:[candidate]};
+ const first=reconcileIdentity(identity,{men:[player]});
+ assert(first.registry.length===1&&first.identity.referenceIdentityCandidates.length===1);
+ const signing={...candidate,playerId:"p_2",rosterName:"New Signing",birthDate:null};
+ const newPlayer={...player,name:"New Signing",number:11,profile:{sourceURL:"https://comofootball.com/en/player/new-signing/"}};
+ const second=reconcileIdentity({referenceIdentityCandidates:[signing]},{men:[newPlayer]},first.registry);
+ assert(second.registry.length===2&&second.identity.referenceIdentityCandidates.length===1);
+ const returned=reconcileIdentity(identity,{men:[{...player,number:12}]},second.registry);
+ assert(returned.registry.length===2&&returned.identity.referenceIdentityCandidates[0].playerId==="p_1");
+ const clash={...candidate,playerId:"p_3"};
+ const third=reconcileIdentity({referenceIdentityCandidates:[clash,signing]},{men:[player,newPlayer]},second.registry);
+ assert(third.quarantined.length===1&&third.identity.referenceIdentityCandidates[0].playerId==="p_2");
+ let rejected=false;try{reconcileIdentity(identity,{men:[{...player,profile:{...player.profile,sourceURL:"https://example.com/player/"}}]})}catch{rejected=true}assert(rejected);
+ return 13;
 }
 function kvClient(){
  const account=process.env.CF_ACCOUNT_ID, namespace=process.env.CF_PLAYER_STATS_NAMESPACE_ID, token=process.env.CF_PLAYER_STATS_TOKEN;
@@ -76,8 +103,6 @@ async function run(){
  try {
   const prior=await kv("como-statistics:state:v1");
   if(prior!==null&&(prior.schema!==1||!prior.ledgers||typeof prior.ledgers!=="object"))throw Error("private state invalid");
-  const approved=prior?.approvedIdentities??approvedCandidates(await kv("como-statistics:preview:v1"));
-  if(!Array.isArray(approved)||approved.length!==reviewedNames.length||new Set(approved).size!==approved.length||!approved.every(p=>/^[a-f0-9]{64}$/.test(p)))throw Error("invalid approved identity set");
   const rosterText=await readFile(new URL("../data/club-rosters.json",import.meta.url),"utf8"), roster=JSON.parse(rosterText);
   const rosterHash=createHash("sha256").update(rosterText).digest("hex");
   let identity=prior?.identity??null, identityCheckedAt=prior?.identityCheckedAt??null;
@@ -99,11 +124,13 @@ async function run(){
    console.log("REFRESH_SCOPE "+JSON.stringify({id,covered:record.coveredMatches,expected:record.expectedMatches,players:record.players.length}));
    records.push(record);ledgers[id]=JSON.parse(await readFile(path,"utf8"));
   }
-  const snapshot=project(records,constrainIdentity(identity,approved),roster,new Date().toISOString());
+  const resolved=reconcileIdentity(identity,roster,prior?.identityRegistry??[]);
+  console.log("IDENTITY_REFRESH "+JSON.stringify({accepted:resolved.identity.referenceIdentityCandidates.length,retainedHistorical:resolved.registry.length,quarantined:resolved.quarantined.length}));
+  const snapshot=project(records,resolved.identity,roster,new Date().toISOString());
   if(!publishable(snapshot))throw Error("snapshot incomplete; last published snapshot preserved");
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
-  await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash,approvedIdentities:approved});
+  await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
   await kv("como-statistics:v1",snapshot);
   console.log("STATISTICS_PUBLISHED "+JSON.stringify({scopes:snapshot.scopes.length,covered:snapshot.scopes[0].covered,players:snapshot.scopes[0].players.length,coaches:snapshot.scopes[0].coaches.length}));
  }finally{await rm(work,{recursive:true,force:true});}
