@@ -219,12 +219,46 @@ async function pitchDetails(request,env,date) {
   }catch(e){return pitchJSON({error:"pitch_details_unavailable"},503);}
 }
 
+
+// Read-only statistics endpoint. A separate, validated snapshot writer will populate this key.
+// Never query upstream providers per profile tap, or expose private candidate/ledger files.
+async function pitchComoStatistics(request,env) {
+  if(request.method!=="GET")return pitchJSON({error:"method_not_allowed"},405);
+  if(!env.PLAYER_STATS)return pitchJSON({error:"statistics_not_configured"},503);
+  const fields=new Set(["appearances","starts","minutes","goals","assists","averageRating","saves","clearances","interceptions","touches","chancesCreated","xg","xa","matches","wins","draws","losses","winRate","pointsPerLeagueMatch","goalsFor","goalsAgainst","cleanSheets"]);
+  const safePerson=p=>{
+    if(!p||typeof p.name!=="string"||!p.name.trim()||p.name.length>120||!p.metrics||typeof p.metrics!=="object"||Array.isArray(p.metrics))throw Error("invalid person");
+    const metrics={};
+    for(const [k,v] of Object.entries(p.metrics)){
+      if(!fields.has(k))continue;
+      if(v!==null&&(typeof v!=="number"||!Number.isFinite(v)||v<0||v>10000000))throw Error("invalid metric");
+      if((k==="averageRating"&&v>10)||(k==="winRate"&&v>100)||(k==="pointsPerLeagueMatch"&&v>3))throw Error("invalid metric range");
+      metrics[k]=v;
+    }
+    const birthDate=p.birthDate??null;
+    if(birthDate!==null&&(typeof birthDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)))throw Error("invalid birth date");
+    return {name:p.name,birthDate,metrics};
+  };
+  try{
+    const raw=await env.PLAYER_STATS.get("como-statistics:v1","json");
+    if(raw?.schema!==1||typeof raw.updated!=="string"||!Number.isFinite(Date.parse(raw.updated))||!Array.isArray(raw.scopes)||!raw.scopes.length||raw.scopes.length>40)throw Error("invalid snapshot");
+    const seen=new Set();
+    const scopes=raw.scopes.map(s=>{
+      if(!s||typeof s.id!=="string"||!/^[-a-zA-Z0-9_]{1,60}$/.test(s.id)||seen.has(s.id)||typeof s.season!=="string"||s.season.length>40||typeof s.competition!=="string"||s.competition.length>80||!Number.isInteger(s.covered)||!Number.isInteger(s.expected)||s.covered<0||s.expected<s.covered||s.expected>10000||typeof s.complete!=="boolean"||(s.complete&&s.expected!==s.covered)||!Array.isArray(s.players)||s.players.length>300||!Array.isArray(s.coaches)||s.coaches.length>100)throw Error("invalid scope");
+      seen.add(s.id);
+      return {id:s.id,season:s.season,competition:s.competition,covered:s.covered,expected:s.expected,complete:s.complete,players:s.complete?s.players.map(safePerson):[],coaches:s.complete?s.coaches.map(safePerson):[]};
+    });
+    return pitchJSON({schema:1,updated:raw.updated,scopes},200,300);
+  }catch{return pitchJSON({error:"statistics_unavailable"},503);}
+}
+
 // Rename the old 'export default {' to 'const existingWorker = {' first.
 export default {
   ...existingWorker,
   async fetch(request,env,ctx) {
     const path=new URL(request.url).pathname;
     if(path==="/pitch/live")return pitchLive(request,env);
+    if(path==="/pitch/como-statistics")return pitchComoStatistics(request,env);
     const detail=path.match(/^\/pitch\/details\/(\d{4}-\d{2}-\d{2})$/);
     if(detail)return pitchDetails(request,env,detail[1]);
     return existingWorker.fetch(request,env);
