@@ -1175,7 +1175,7 @@ private struct ComoStatisticsPanel: View {
         guard let selected, selected.complete else { return nil }
         let candidates = (coach ? selected.coaches : selected.players).filter {
             $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame &&
-            (coach || (birthDate != nil && $0.birthDate == birthDate))
+            (coach || $0.birthDate == birthDate)
         }
         return candidates.count == 1 ? candidates.first : nil
     }
