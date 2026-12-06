@@ -2,7 +2,7 @@
 // Routes /pitch/live and /pitch/details/YYYY-MM-DD; do not replace existing routes.
 // PitchAPI OpenAPI: https://pitchapi.dev/openapi.json
 const pitchPending = new Map();
-const pitchRevision = "0.4.6";
+const pitchRevision = "0.4.7";
 const pitchBase = "https://api.pitchapi.dev/v1";
 const pitchName = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const pitchComo = s => ["como","como1907","calciocomo","comocalcio","comocalcio1907","comofc"].includes(pitchName(s));
@@ -179,7 +179,7 @@ async function pitchArchive(request,env,match,live) {
   const finished=live.status==="finished";
   const resources=finished?["lineups","stats","events","players"]:["lineups"];
   // Cache partial responses (including failures) briefly; complete archives longer.
-  const archive=await pitchCache(request,"archive-v3-"+live.status+"-"+match.id,values=>{
+  const archive=await pitchCache(request,"archive-v4-"+live.status+"-"+match.id,values=>{
     const parts=pitchArchiveParts(values,match);
     return finished&&parts.complete&&parts.hasPlayers?3600:90;
   },async()=> {
