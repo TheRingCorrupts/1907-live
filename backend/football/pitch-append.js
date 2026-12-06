@@ -2,7 +2,7 @@
 // Routes /pitch/live and /pitch/details/YYYY-MM-DD; do not replace existing routes.
 // PitchAPI OpenAPI: https://pitchapi.dev/openapi.json
 const pitchPending = new Map();
-const pitchRevision = "0.4.6";
+const pitchRevision = "0.4.7";
 const pitchBase = "https://api.pitchapi.dev/v1";
 const pitchName = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const pitchComo = s => ["como","como1907","calciocomo","comocalcio","comocalcio1907","comofc"].includes(pitchName(s));
@@ -78,15 +78,19 @@ function pitchText(value,max=100) {
   return typeof value==="string" && value.trim().length && value.length<=max ? value.trim():null;
 }
 function pitchCoordinate(v){return typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1?v:null;}
-function pitchMetric(stats,keys,max) {
-  const values=Array.isArray(stats)?stats:[];
-  const entry=values.find(s=>s&&(keys.includes(pitchName(s.key))||keys.includes(pitchName(s.title))));
-  const v=entry?.value;
-  return Number.isInteger(v)&&v>=0&&v<=max?v:null;
+function pitchMetric(stats,keys,max,decimal=false) {
+  const values=pitchFlattenStats(stats).filter(s=>keys.includes(pitchName(s.key))||keys.includes(pitchName(s.title))).map(s=>s.value);
+  return values.length&&values.every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=max&&(decimal||Number.isInteger(v))&&v===values[0])?values[0]:null;
 }
 function pitchFlattenStats(raw,depth=0) {
-  if(!raw||typeof raw!=="object"||depth>5)return [];
-  if(typeof raw.key==="string"&&typeof raw.value==="number")return [raw];
+  if(!raw||typeof raw!=="object"||depth>8)return [];
+  if(typeof raw.key==="string"){
+    const stat=raw.stat??raw;
+    if(Object.prototype.hasOwnProperty.call(stat,"value")){
+      if(raw.stat&&!["integer","double"].includes(stat.type))return [];
+      return [{key:raw.key,title:raw.title,value:stat.value}];
+    }
+  }
   return Object.values(raw).slice(0,100).flatMap(x=>pitchFlattenStats(x,depth+1)).slice(0,300);
 }
 function pitchEnrichLineups(lineups,players,live) {
@@ -99,8 +103,8 @@ function pitchEnrichLineups(lineups,players,live) {
       const found=lines.find(x=>x&&x.player?.id===p.player_id&&x.team_id===team?.id&&p.player_id);
       const stats=found?pitchFlattenStats(found.stats):[];
       if(!stats.length)return p;
-      const existing=Array.isArray(p.stats)?p.stats:[];
-      return {...p,stats:[...stats,...existing.filter(s=>s&&!stats.some(n=>pitchName(n.key)===pitchName(s.key)))]};
+      const existing=pitchFlattenStats(p.stats);
+      return {...p,stats:[...stats,...existing.filter(s=>s&&!stats.some(n=>pitchName(n.key)===pitchName(s.key)||(["rating","ratingtitle"].includes(pitchName(n.key))&&["rating","ratingtitle"].includes(pitchName(s.key)))||(["minutes","minutesplayed"].includes(pitchName(n.key))&&["minutes","minutesplayed"].includes(pitchName(s.key)))))]};
     };
     return {...sheet,starters:sheet.starters.map(enrich),subs:sheet.subs.map(enrich)};
   }
@@ -109,7 +113,7 @@ function pitchEnrichLineups(lineups,players,live) {
 function pitchDetailPlayer(p,showStats=true) {
   const name=pitchText(p?.name);
   if(!name)return null;
-  const rating=Array.isArray(p.stats)?p.stats.find(s=>s&&(pitchName(s.key)==="rating" || pitchName(s.title)==="rating"))?.value:null;
+  const rating=pitchMetric(p.stats,["rating","ratingtitle"],10,true);
   return {name,number:pitchText(p.shirt_number,4),captain:p.is_captain===true,
     pitchX:pitchCoordinate(p.pitch_x),pitchY:pitchCoordinate(p.pitch_y),
     minutes:showStats?pitchMetric(p.stats,["minutesplayed","minutes"],150):null,goals:showStats?pitchMetric(p.stats,["goals"],20):null,assists:showStats?pitchMetric(p.stats,["assists"],20):null,
@@ -175,7 +179,7 @@ async function pitchArchive(request,env,match,live) {
   const finished=live.status==="finished";
   const resources=finished?["lineups","stats","events","players"]:["lineups"];
   // Cache partial responses (including failures) briefly; complete archives longer.
-  const archive=await pitchCache(request,"archive-v3-"+live.status+"-"+match.id,values=>{
+  const archive=await pitchCache(request,"archive-v4-"+live.status+"-"+match.id,values=>{
     const parts=pitchArchiveParts(values,match);
     return finished&&parts.complete&&parts.hasPlayers?3600:90;
   },async()=> {
@@ -215,12 +219,46 @@ async function pitchDetails(request,env,date) {
   }catch(e){return pitchJSON({error:"pitch_details_unavailable"},503);}
 }
 
+
+// Read-only statistics endpoint. A separate, validated snapshot writer will populate this key.
+// Never query upstream providers per profile tap, or expose private candidate/ledger files.
+async function pitchComoStatistics(request,env) {
+  if(request.method!=="GET")return pitchJSON({error:"method_not_allowed"},405);
+  if(!env.PLAYER_STATS)return pitchJSON({error:"statistics_not_configured"},503);
+  const fields=new Set(["appearances","starts","minutes","goals","assists","averageRating","saves","clearances","interceptions","touches","chancesCreated","xg","xa","matches","wins","draws","losses","winRate","pointsPerLeagueMatch","goalsFor","goalsAgainst","cleanSheets"]);
+  const safePerson=p=>{
+    if(!p||typeof p.name!=="string"||!p.name.trim()||p.name.length>120||!p.metrics||typeof p.metrics!=="object"||Array.isArray(p.metrics))throw Error("invalid person");
+    const metrics={};
+    for(const [k,v] of Object.entries(p.metrics)){
+      if(!fields.has(k))continue;
+      if(v!==null&&(typeof v!=="number"||!Number.isFinite(v)||v<0||v>10000000))throw Error("invalid metric");
+      if((k==="averageRating"&&v>10)||(k==="winRate"&&v>100)||(k==="pointsPerLeagueMatch"&&v>3))throw Error("invalid metric range");
+      metrics[k]=v;
+    }
+    const birthDate=p.birthDate??null;
+    if(birthDate!==null&&(typeof birthDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)))throw Error("invalid birth date");
+    return {name:p.name,birthDate,metrics};
+  };
+  try{
+    const raw=await env.PLAYER_STATS.get("como-statistics:v1","json");
+    if(raw?.schema!==1||typeof raw.updated!=="string"||!Number.isFinite(Date.parse(raw.updated))||!Array.isArray(raw.scopes)||!raw.scopes.length||raw.scopes.length>40)throw Error("invalid snapshot");
+    const seen=new Set();
+    const scopes=raw.scopes.map(s=>{
+      if(!s||typeof s.id!=="string"||!/^[-a-zA-Z0-9_]{1,60}$/.test(s.id)||seen.has(s.id)||typeof s.season!=="string"||s.season.length>40||typeof s.competition!=="string"||s.competition.length>80||!Number.isInteger(s.covered)||!Number.isInteger(s.expected)||s.covered<0||s.expected<s.covered||s.expected>10000||typeof s.complete!=="boolean"||(s.complete&&s.expected!==s.covered)||!Array.isArray(s.players)||s.players.length>300||!Array.isArray(s.coaches)||s.coaches.length>100)throw Error("invalid scope");
+      seen.add(s.id);
+      return {id:s.id,season:s.season,competition:s.competition,covered:s.covered,expected:s.expected,complete:s.complete,players:s.complete?s.players.map(safePerson):[],coaches:s.complete?s.coaches.map(safePerson):[]};
+    });
+    return pitchJSON({schema:1,updated:raw.updated,scopes},200,300);
+  }catch{return pitchJSON({error:"statistics_unavailable"},503);}
+}
+
 // Rename the old 'export default {' to 'const existingWorker = {' first.
 export default {
   ...existingWorker,
   async fetch(request,env,ctx) {
     const path=new URL(request.url).pathname;
     if(path==="/pitch/live")return pitchLive(request,env);
+    if(path==="/pitch/como-statistics")return pitchComoStatistics(request,env);
     const detail=path.match(/^\/pitch\/details\/(\d{4}-\d{2}-\d{2})$/);
     if(detail)return pitchDetails(request,env,detail[1]);
     return existingWorker.fetch(request,env);

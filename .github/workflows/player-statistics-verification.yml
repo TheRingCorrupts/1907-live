@@ -1,0 +1,256 @@
+name: Player statistics verification
+on:
+  push:
+    branches: ['dev/0.4.7']
+  workflow_dispatch:
+    inputs:
+      deep_verify:
+        description: Run independent provider diagnostics instead of the scheduled refresh
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: player-stats-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/pitch-season-stats.mjs --self-test
+      - run: node --test backend/football/pitch.test.mjs
+      - run: node scripts/pitch-career-stats.mjs --self-test
+      - run: node scripts/pitch-stats-snapshot.mjs --self-test
+      - run: node scripts/pitch-stats-refresh.mjs --self-test
+  provider-check:
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && inputs.deep_verify == true
+    needs: synthetic
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify provider coverage without publishing player data
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/pitch-ledger.XXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          export PITCH_PRIVATE_LEDGER_PATH="$work/ledger.json"
+          node scripts/pitch-season-stats.mjs 2026/2027 "$work/identity.json" | tee "$work/first.log"
+          test -s "$PITCH_PRIVATE_LEDGER_PATH"
+          node scripts/pitch-season-stats.mjs 2026/2027 "$work/sa-current.json" | tee "$work/second.log"
+          node --input-type=module - "$work/first.log" "$work/second.log" <<'JS'
+          import { readFileSync } from "node:fs";
+          function plan(path) {
+            const line=readFileSync(path,"utf8").split("\n").find(x=>x.startsWith("INCREMENTAL_PLAN "));
+            if(!line) throw Error("missing incremental plan");
+            return JSON.parse(line.slice("INCREMENTAL_PLAN ".length));
+          }
+          const first=plan(process.argv[2]), second=plan(process.argv[3]);
+          if(!first.privatePersistenceEnabled||!second.privatePersistenceEnabled||first.cachedMatches!==0||second.cachedMatches<1) throw Error("private ledger reuse not demonstrated");
+          console.log("LEDGER_REUSE_TEST "+JSON.stringify({initialFetches:first.matchesToFetch,reusedMatches:second.cachedMatches,repeatFetches:second.matchesToFetch,matchDetailRequestsAvoided:second.cachedMatches*3}));
+          JS
+
+          unset PITCH_PRIVATE_LEDGER_PATH
+          export PITCH_SKIP_IDENTITY=true
+          PITCH_COMPETITION=CL node scripts/pitch-season-stats.mjs 2026/2027 "$work/cl-current.json"
+          PITCH_COMPETITION=SA node scripts/pitch-season-stats.mjs 2025/2026 "$work/sa-previous.json"
+          node scripts/pitch-career-stats.mjs "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
+          PITCH_PRIVATE_SNAPSHOT_PATH="$work/snapshot.json" node scripts/pitch-stats-snapshot.mjs "$work/identity.json" "$work/sa-previous.json" "$work/sa-current.json" "$work/cl-current.json"
+          test -s "$work/snapshot.json"
+          node --input-type=module - "$work/identity.json" "$work/snapshot.json" <<'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          import { join } from "node:path";
+          import { reconcileIdentity } from "./scripts/pitch-stats-refresh.mjs";
+          const identity=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          const snapshot=JSON.parse(readFileSync(process.argv[3],"utf8"));
+          const roster=JSON.parse(readFileSync("data/club-rosters.json","utf8"));
+          const resolved=reconcileIdentity(identity,roster);
+          console.log("TRANSFER_IDENTITY_CHECK "+JSON.stringify({accepted:resolved.identity.referenceIdentityCandidates.length,quarantined:resolved.quarantined.length}));
+          const rosterByName=new Map(roster.men.map(p=>[p.name,p]));
+          const candidates=identity.referenceIdentityCandidates.map(p=>({name:p.rosterName,shirt:rosterByName.get(p.rosterName)?.number??null,fingerprint:createHash("sha256").update(JSON.stringify([p.playerId,p.rosterName,p.birthDate])).digest("hex")}));
+          console.log("IDENTITY_REVIEW "+JSON.stringify(candidates.map(({name,shirt})=>({name,shirt}))));
+          console.log("COACH_REVIEW "+JSON.stringify(snapshot.scopes.map(s=>({id:s.id,coaches:s.coaches.map(c=>({name:c.name,matches:c.metrics.matches}))}))));
+          if(snapshot.scopes.length===4&&snapshot.scopes.every(s=>s.complete===true&&s.covered===s.expected&&s.players.length&&s.coaches.length)){
+            writeFileSync(join(process.env.RUNNER_TEMP,"como-stats-review.json"),JSON.stringify({snapshot,candidates}),{mode:0o600,flag:"wx"});
+          }else console.log("PRIVATE_PREVIEW skipped: incomplete provider coverage");
+          JS
+      - name: Store complete snapshot privately and verify KV write
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile,rm } from "node:fs/promises";
+          import { join } from "node:path";
+          import { setTimeout as sleep } from "node:timers/promises";
+          const path=join(process.env.RUNNER_TEMP,"como-stats-review.json");
+          try{
+            let raw;try{raw=await readFile(path,"utf8");}catch(e){if(e.code==="ENOENT"){console.log("PRIVATE_PREVIEW no complete snapshot to stage");process.exit(0);}throw e;}
+            const {CF_ACCOUNT_ID:a,CF_PLAYER_STATS_NAMESPACE_ID:n,CF_PLAYER_STATS_TOKEN:t}=process.env;
+            if(!/^[a-f0-9]{32}$/i.test(a??"")||!/^[a-f0-9]{32}$/i.test(n??"")||!t)throw Error("KV credentials invalid");
+            const url="https://api.cloudflare.com/client/v4/accounts/"+a+"/storage/kv/namespaces/"+n+"/values/"+encodeURIComponent("como-statistics:preview:v1");
+            const options={headers:{Authorization:"Bearer "+t},redirect:"error",signal:AbortSignal.timeout(20000)};
+            const put=await fetch(url,{...options,method:"PUT",headers:{...options.headers,"Content-Type":"application/octet-stream"},body:raw});
+            if(!put.ok||!(await put.json()).success)throw Error("private KV write failed HTTP "+put.status);
+            let verified=false;
+            for(let attempt=0;attempt<4;attempt++){
+              const get=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+              if(get.ok&&await get.text()===raw){verified=true;break;}
+              if(attempt<3)await sleep(3000);
+            }
+            if(!verified)throw Error("private KV readback not yet verified");
+            console.log("PRIVATE_PREVIEW stored and verified; public key unchanged");
+          }finally{await rm(path,{force:true});}
+          JS
+
+
+  storage-check:
+    if: github.ref == 'refs/heads/dev/0.4.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Cloudflare KV credentials without writing data
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const { CF_ACCOUNT_ID:account, CF_PLAYER_STATS_NAMESPACE_ID:namespace, CF_PLAYER_STATS_TOKEN:token }=process.env;
+          if(!/^[a-f0-9]{32}$/i.test(account??"")||!/^[a-f0-9]{32}$/i.test(namespace??"")||!token)throw Error("Cloudflare credentials missing or invalid");
+          const url="https://api.cloudflare.com/client/v4/accounts/"+account+"/storage/kv/namespaces/"+namespace+"/keys?limit=10";
+          const response=await fetch(url,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(15000)});
+          if(!response.ok)throw Error("Cloudflare KV read HTTP "+response.status);
+          const data=await response.json();
+          if(data.success!==true||!Array.isArray(data.result))throw Error("Cloudflare KV response invalid");
+          console.log("STORAGE_CHECK passed; namespace accessible; no data written");
+          JS
+
+  deployed-worker-check:
+    if: github.ref == 'refs/heads/dev/0.4.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check existing football routes and new statistics route
+        run: |
+          node --input-type=module <<'JS'
+          const base="https://1907-live-api.ekowasamoa.workers.dev";
+          let failed=false;
+          for(const [path,valid] of [
+            ["/pitch/live",(status,data)=>status===200&&data.revision==="0.4.7"&&Array.isArray(data.matches)],
+            ["/serie-a/standings",(status,data)=>status===200&&Array.isArray(data.standings)],
+            ["/pitch/como-statistics",(status,data)=>status===200&&data.schema===1&&Array.isArray(data.scopes)||status===503&&data.error==="statistics_unavailable"]
+          ]){
+            try{
+              const response=await fetch(base+path,{signal:AbortSignal.timeout(20000),headers:{"Cache-Control":"no-cache"}});
+              const data=await response.json();
+              const ok=valid(response.status,data);
+              console.log("WORKER_CHECK "+JSON.stringify({path,status:response.status,revision:data.revision??null,error:typeof data.error==="string"?data.error.slice(0,100):null,valid:ok}));
+              if(!ok)failed=true;
+            }catch{console.log("WORKER_CHECK "+JSON.stringify({path,valid:false,error:"unreachable or invalid JSON"}));failed=true;}
+          }
+          if(failed)process.exitCode=1;
+          JS
+
+  activate-statistics:
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PLAYER_STATS_PUBLISH_ENABLED == 'true' && inputs.deep_verify != true
+    needs: [synthetic, storage-check, deployed-worker-check, roster-check]
+    concurrency:
+      group: como-production-statistics
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Promote the verified private snapshot without recollecting provider data
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+          PLAYER_STATS_PUBLISH_ENABLED: ${{ vars.PLAYER_STATS_PUBLISH_ENABLED }}
+        run: |
+          node --input-type=module <<'JS'
+          import {publishable} from "./scripts/pitch-stats-refresh.mjs";
+          const {CF_ACCOUNT_ID:a,CF_PLAYER_STATS_NAMESPACE_ID:n,CF_PLAYER_STATS_TOKEN:t,PLAYER_STATS_PUBLISH_ENABLED:enabled}=process.env;
+          if(enabled!=="true"||!/^[a-f0-9]{32}$/i.test(a??"")||!/^[a-f0-9]{32}$/i.test(n??"")||!t)throw Error("publication not authorized or credentials missing");
+          const base="https://api.cloudflare.com/client/v4/accounts/"+a+"/storage/kv/namespaces/"+n+"/values/";
+          async function get(key){
+            const r=await fetch(base+encodeURIComponent(key),{headers:{Authorization:"Bearer "+t},redirect:"error",signal:AbortSignal.timeout(20000)});
+            if(r.status===404)return null;
+            if(!r.ok)throw Error("KV read HTTP "+r.status);
+            return r.json();
+          }
+          const snapshot=await get("como-statistics:staged:v1"),state=await get("como-statistics:state:v1");
+          const expected={"history":57,"2025-2026-SA":38,"2026-2027-SA":14,"2026-2027-CL":5};
+          const age=Date.now()-Date.parse(snapshot?.updated);
+          if(!publishable(snapshot)||!Number.isFinite(age)||age<0||age>48*3600000||new Set(snapshot.scopes.map(s=>s.id)).size!==4||!snapshot.scopes.every(s=>Object.hasOwn(expected,s.id)&&s.covered>=expected[s.id])||state?.schema!==1||!Array.isArray(state.identityRegistry)||state.identityRegistry.length<24)throw Error("verified staging snapshot or identity registry missing or stale");
+          const old=await get("como-statistics:v1");
+          if(old!==null&&(old.schema!==1||!Array.isArray(old.scopes)||Date.parse(old.updated)>Date.parse(snapshot.updated)||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to overwrite newer or larger public snapshot");
+          const response=await fetch(base+encodeURIComponent("como-statistics:v1"),{method:"PUT",headers:{Authorization:"Bearer "+t,"Content-Type":"application/octet-stream"},body:JSON.stringify(snapshot),redirect:"error",signal:AbortSignal.timeout(20000)});
+          if(!response.ok||!(await response.json()).success)throw Error("public KV write failed HTTP "+response.status);
+          console.log("STATISTICS_PROMOTED "+JSON.stringify(snapshot.scopes.map(s=>({id:s.id,covered:s.covered,players:s.players.length,coaches:s.coaches.length}))));
+          JS
+      - name: Verify the populated public endpoint
+        run: |
+          node --input-type=module <<'JS'
+          import {setTimeout as sleep} from "node:timers/promises";
+          for(let attempt=0;attempt<7;attempt++){
+            try{
+              const response=await fetch("https://1907-live-api.ekowasamoa.workers.dev/pitch/como-statistics?verify="+Date.now(),{signal:AbortSignal.timeout(10000),headers:{"Cache-Control":"no-cache"}});
+              const data=await response.json();
+              if(response.ok&&data.schema===1&&data.scopes?.length===4&&data.scopes.every(s=>s.complete&&s.covered===s.expected&&s.players?.length&&s.coaches?.length)){
+                console.log("PUBLIC_STATISTICS "+JSON.stringify(data.scopes.map(s=>({id:s.id,covered:s.covered,players:s.players.length,coaches:s.coaches.length}))));
+                process.exit(0);
+              }
+            }catch{}
+            if(attempt<6)await sleep(10000);
+          }
+          throw Error("public endpoint not yet verified");
+          JS
+
+  roster-check:
+    if: github.ref == 'refs/heads/dev/0.4.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check official roster sources without modifying roster
+        run: python3 scripts/sync_club_rosters.py
+  refresh-stage:
+    if: github.ref == 'refs/heads/dev/0.4.7' && vars.PITCHAPI_VERIFY_ENABLED == 'true' && vars.PLAYER_STATS_PUBLISH_ENABLED != 'true' && inputs.deep_verify != true
+    needs: [synthetic, storage-check, deployed-worker-check]
+    concurrency:
+      group: como-production-statistics
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise full refresh privately, leaving public data unchanged
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/pitch-stats-refresh.mjs --stage

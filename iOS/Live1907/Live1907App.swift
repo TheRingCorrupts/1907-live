@@ -1138,6 +1138,130 @@ struct PlayerPortrait: View {
             .clipShape(RoundedRectangle(cornerRadius: size * 0.18))
     }
 }
+
+private struct ComoStatsEnvelope: Decodable {
+    let schema: Int
+    let updated: String
+    let scopes: [ComoStatsScope]
+}
+private struct ComoStatsScope: Decodable, Identifiable {
+    let id: String
+    let season: String
+    let competition: String
+    let covered: Int
+    let expected: Int
+    let complete: Bool
+    let players: [ComoStatsPerson]
+    let coaches: [ComoStatsPerson]
+}
+private struct ComoStatsPerson: Decodable {
+    let name: String
+    let birthDate: String?
+    let metrics: [String: Double?]
+}
+private struct ComoStatisticsPanel: View {
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("language") private var lang = "en"
+    let name: String
+    var birthDate: String? = nil
+    var position: String? = nil
+    var coach = false
+    @State private var response: ComoStatsEnvelope?
+    @State private var scopeID = "history"
+    @State private var loading = true
+    private var scopes: [ComoStatsScope] { response?.scopes ?? [] }
+    private var selected: ComoStatsScope? { scopes.first { $0.id == scopeID } ?? scopes.first }
+    private var person: ComoStatsPerson? {
+        guard let selected, selected.complete else { return nil }
+        let candidates = (coach ? selected.coaches : selected.players).filter {
+            $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame &&
+            (coach || $0.birthDate == birthDate)
+        }
+        return candidates.count == 1 ? candidates.first : nil
+    }
+    private func tr(_ en: String, _ it: String, _ fr: String, _ es: String, _ de: String, _ id: String) -> String {
+        ["it":it,"fr":fr,"es":es,"de":de,"id":id][lang] ?? en
+    }
+    private var metrics: [(String,String)] {
+        if coach {
+            return [("matches",tr("Matches","Partite","Matchs","Partidos","Spiele","Laga")),("wins",tr("Wins","Vittorie","Victoires","Victorias","Siege","Menang")),("draws",tr("Draws","Pareggi","Nuls","Empates","Remis","Seri")),("losses",tr("Losses","Sconfitte","Défaites","Derrotas","Niederlagen","Kalah")),("winRate",tr("Win rate","% vittorie","% victoires","% victorias","Siegquote","% menang")),("pointsPerLeagueMatch",tr("League pts/game","Punti/partita","Pts/match","Pts/partido","Pkt./Spiel","Poin/laga")),("goalsFor",tr("Goals for","Gol fatti","Buts marqués","Goles a favor","Tore","Gol cetak")),("goalsAgainst",tr("Goals against","Gol subiti","Buts encaissés","Goles en contra","Gegentore","Gol kebobolan")),("cleanSheets",tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"))]
+        }
+        var result = [("appearances",tr("Appearances","Presenze","Matchs","Partidos","Einsätze","Penampilan")),("starts",tr("Starts","Da titolare","Titularisations","Titularidades","Startelf","Starter")),("minutes",tr("Minutes","Minuti","Minutes","Minutos","Minuten","Menit")),("averageRating",tr("Avg. rating","Voto medio","Note moyenne","Nota media","Ø Bewertung","Rating rata-rata"))]
+        if position == "Goalkeepers" { result += [("saves",tr("Saves","Parate","Arrêts","Paradas","Paraden","Penyelamatan"))] }
+        else { result += [("goals",tr("Goals","Gol","Buts","Goles","Tore","Gol")),("assists","Assist")] }
+        if position == "Defenders" { result += [("clearances",tr("Clearances","Rinvii","Dégagements","Despejes","Klärungen","Sapuan")),("interceptions",tr("Interceptions","Intercetti","Interceptions","Intercepciones","Abgefangene Bälle","Intersepsi"))] }
+        if position == "Midfielders" { result += [("chancesCreated",tr("Chances created","Occasioni create","Occasions créées","Ocasiones creadas","Chancen kreiert","Peluang tercipta")),("touches",tr("Touches","Tocchi","Touches","Toques","Ballkontakte","Sentuhan"))] }
+        return result
+    }
+    private func label(_ scope: ComoStatsScope) -> String {
+        scope.id == "history" ? tr("Available history","Storico disponibile","Historique disponible","Historial disponible","Verfügbare Historie","Riwayat tersedia") : scope.season + " · " + scope.competition
+    }
+    private func value(_ key: String) -> String {
+        guard let raw = person?.metrics[key], let v = raw, v.isFinite, v >= 0 else { return "—" }
+        let decimal = ["averageRating","winRate","pointsPerLeagueMatch"].contains(key)
+        let formatted = v.formatted(.number.precision(.fractionLength(decimal ? 1 : 0)).locale(InterfaceLanguage.locale(lang)))
+        return key == "winRate" ? formatted + "%" : formatted
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(tr("Statistics for Como","Statistiche con il Como","Statistiques avec Como","Estadísticas con Como","Statistik für Como","Statistik bersama Como")).font(AppFont.font(.headline))
+            if loading { ProgressView().frame(maxWidth: .infinity) }
+            else if let selected {
+                Picker(tr("Coverage","Copertura","Couverture","Cobertura","Abdeckung","Cakupan"), selection: $scopeID) {
+                    ForEach(scopes) { scope in Text(label(scope)).tag(scope.id) }
+                }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
+                Text("\(selected.covered)/\(selected.expected) " + tr("matches verified","partite verificate","matchs vérifiés","partidos verificados","Spiele geprüft","laga terverifikasi")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    ForEach(metrics, id: \.0) { metric in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(value(metric.0)).font(AppFont.font(.title2,weight:.bold)).monospacedDigit().foregroundStyle(Heritage.controlText(scheme))
+                            Text(metric.1).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                        }.frame(maxWidth:.infinity,alignment:.leading).padding(10)
+                            .background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:10))
+                    }
+                }
+                if !selected.complete || person == nil {
+                    Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                }
+                Text(tr("Available competition records only. — means unavailable.","Solo competizioni disponibili. — indica dato non disponibile.","Compétitions disponibles uniquement. — signifie indisponible.","Solo competiciones disponibles. — indica dato no disponible.","Nur verfügbare Wettbewerbe. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                if let date = response?.updated { Text(date.prefix(10)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
+            } else {
+                Text(tr("Verified statistics are not available yet.","Statistiche verificate non ancora disponibili.","Statistiques vérifiées pas encore disponibles.","Estadísticas verificadas aún no disponibles.","Verifizierte Statistiken noch nicht verfügbar.","Statistik terverifikasi belum tersedia.")).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
+            }
+        }.task {
+            guard let url = URL(string: "https://1907-live-api.ekowasamoa.workers.dev/pitch/como-statistics") else { loading = false; return }
+            defer { loading = false }
+            do {
+                var request = URLRequest(url:url); request.timeoutInterval = 10
+                let (data, result) = try await URLSession.shared.data(for:request)
+                guard (result as? HTTPURLResponse)?.statusCode == 200, data.count <= 1_000_000 else { return }
+                let decoded = try JSONDecoder().decode(ComoStatsEnvelope.self, from:data)
+                guard decoded.schema == 1, !decoded.scopes.isEmpty, Set(decoded.scopes.map(\.id)).count == decoded.scopes.count else { return }
+                response = decoded
+                scopeID = decoded.scopes.first(where: { $0.id == "history" })?.id ?? decoded.scopes[0].id
+            } catch { }
+        }
+    }
+}
+private struct ComoCoachStatisticsSheet: View {
+    let name: String
+    let source: URL
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("language") private var lang = "en"
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:16) {
+                Text(name).font(AppFont.font(.title2,weight:.bold))
+                ComoStatisticsPanel(name:name,coach:true)
+                Link(Words.get("Source: Como 1907","Fonte: Como 1907",lang),destination:source).font(AppFont.font(.caption))
+                Button { dismiss() } label: { Text(Words.get("Done","Fine",lang)).frame(maxWidth:.infinity).padding(10) }.buttonStyle(.borderedProminent)
+            }.padding(18)
+        }.background(scheme == .dark ? nightBackground : dayBackground)
+         .presentationBackground(scheme == .dark ? nightBackground : dayBackground)
+    }
+}
+
 struct PlayerQuickView: View {
     @Environment(\.colorScheme) private var scheme
     let player: Player
@@ -1176,7 +1300,9 @@ struct PlayerQuickView: View {
                         }
                     }
                     if let date=profile.birthDate {Surface { VStack(alignment:.leading,spacing:6){Text(Words.get("Date of birth","Data di nascita",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary);Text(PlayerBirthday.fullLabel(date,language:lang)).font(AppFont.font(.headline));if let source=profile.birthSource {Link(Words.get("Birth date source","Fonte data di nascita",lang),destination:source).font(AppFont.font(.caption2))}} } }
-                    if profile.appearances != nil || profile.minutes != nil || profile.starts != nil || profile.goals != nil {
+                    if !women {
+                        ComoStatisticsPanel(name:player.name,birthDate:profile.birthDate,position:player.position)
+                    } else if profile.appearances != nil || profile.minutes != nil || profile.starts != nil || profile.goals != nil {
                     Text("Serie A · 2026/27").font(AppFont.font(.headline))
                     if let checked=profile.statsChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+Words.date(checked,lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -2023,6 +2149,7 @@ struct SquadView: View {
     @AppStorage("language") private var lang = "en"
     @State private var query = ""
     @State private var selectedPlayer: Player?
+    @State private var showCoachStats = false
     @State private var sort="position"
     @Binding var women:Bool
     @StateObject private var clubRoster = ClubRosterStore()
@@ -2098,7 +2225,9 @@ struct SquadView: View {
             if query.isEmpty || coachName.localizedCaseInsensitiveContains(query) {
                 SectionHeading(title: Words.get("Head coach", women ? "Allenatrice" : "Allenatore", lang))
                 Surface {
-                    Link(destination: coachSource) {
+                    Button {
+                        if women { UIApplication.shared.open(coachSource) } else { showCoachStats = true }
+                    } label: {
                         HStack(spacing: 12) {
                             CachedMedia(url: coachPhoto, fill: true) {
                                 Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().padding(10).foregroundStyle(blue.opacity(0.65))
@@ -2110,7 +2239,7 @@ struct SquadView: View {
                                 Text(Words.get("Source: Como 1907", "Fonte: Como 1907", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 8)
-                            Image(systemName: "arrow.up.right").font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(.tint)
+                            Image(systemName: women ? "arrow.up.right" : "chevron.right").font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(.tint)
                         }.foregroundStyle(.primary)
                     }.buttonStyle(.plain)
                 }
@@ -2146,8 +2275,11 @@ struct SquadView: View {
             if filtered.isEmpty {Text(Words.get("No matching players","Nessun giocatore trovato",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             Link(Words.get("Official player profiles", "Profili ufficiali", lang), destination: women ? WomenRoster.source : Official.squad(lang)).font(AppFont.font(.subheadline))
         }.toolbar(.hidden,for:.navigationBar)
-            .onChange(of:women){_,_ in query="";selectedPlayer=nil}
+            .onChange(of:women){_,_ in query="";selectedPlayer=nil;showCoachStats=false}
             .task { await clubRoster.refresh() }
+            .sheet(isPresented:$showCoachStats) {
+                ComoCoachStatisticsSheet(name:coachName,source:coachSource).presentationDetents([.large]).presentationDragIndicator(.visible)
+            }
             .sheet(item: $selectedPlayer) { player in
                 PlayerQuickView(player: player, women: women)
                     .presentationDetents([.large, .medium])
