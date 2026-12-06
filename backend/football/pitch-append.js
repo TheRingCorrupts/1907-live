@@ -1,5 +1,5 @@
 // Add to the existing football Worker, not the news Worker.
-// Route only /pitch/live to pitchLive; do not replace existing routes.
+// Routes /pitch/live and /pitch/details/YYYY-MM-DD; do not replace existing routes.
 // PitchAPI OpenAPI: https://pitchapi.dev/openapi.json
 const pitchPending = new Map();
 const pitchBase = "https://api.pitchapi.dev/v1";
@@ -61,11 +61,79 @@ async function pitchLive(request,env) {
   }
 }
 
+
+// Match-centre route: fixed date window and Como-only fixtures, never an arbitrary upstream proxy.
+function pitchText(value,max=100) {
+  return typeof value==="string" && value.trim().length && value.length<=max ? value.trim():null;
+}
+function pitchDetailPlayer(p) {
+  const name=pitchText(p?.name);
+  if(!name)return null;
+  const rating=Array.isArray(p.stats)?p.stats.find(s=>pitchName(s.key)==="rating" || pitchName(s.title)==="rating")?.value:null;
+  return {name,number:pitchText(p.shirt_number,4),captain:p.is_captain===true,
+    rating:typeof rating==="number"&&Number.isFinite(rating)&&rating>=0&&rating<=10?rating:null,
+    status:["on_pitch","bench","subbed_off","sent_off"].includes(p.status)?p.status:null};
+}
+function pitchDetailSide(side) {
+  if(!side||typeof side.confirmed!=="boolean"||!Array.isArray(side.starters)||!Array.isArray(side.subs))return null;
+  const starters=side.starters.slice(0,11).map(pitchDetailPlayer).filter(Boolean);
+  if(starters.length!==11)return null;
+  return {confirmed:side.confirmed,formation:pitchText(side.formation,16),starters,bench:side.subs.slice(0,25).map(pitchDetailPlayer).filter(Boolean)};
+}
+function pitchDetailNormalize(match,live,now=Date.now()) {
+  if(live?.match_id!==match.id || pitchName(live.home_team?.name)!==pitchName(match.home_team?.name) || pitchName(live.away_team?.name)!==pitchName(match.away_team?.name))return null;
+  if(!["not_started","started","finished"].includes(live.status))return null;
+  const competition=pitchCompetition(match.league?.name);
+  if(!competition||!(pitchComo(match.home_team?.name)||pitchComo(match.away_team?.name)))return null;
+  const stamp=Date.parse(live.fetched_at||"");
+  const stale=live.stale===true||(live.status==="started"&&(live.live!==true||!Number.isFinite(stamp)||now-stamp>90000||stamp-now>30000||(live.age_seconds??Infinity)>90));
+  const events=(Array.isArray(live.events)?live.events:[]).slice(0,150).flatMap(e=>{
+    if(!["goal","own_goal","penalty","yellow_card","red_card","second_yellow","substitution"].includes(e.type)||!Number.isInteger(e.minute)||e.minute<0||e.minute>150)return [];
+    const side=e.team_id && e.team_id===live.home_team?.id?"home":e.team_id && e.team_id===live.away_team?.id?"away":null;
+    const player=pitchText(e.player?.name),incoming=pitchText(e.player_in?.name),outgoing=pitchText(e.player_out?.name);
+    return [{type:e.type,minute:e.minute,added:Number.isInteger(e.added)&&e.added>=0&&e.added<=30?e.added:0,side,player,incoming,outgoing}];
+  }).sort((a,b)=>a.minute-b.minute||a.added-b.added);
+  const seen=new Set();
+  const stats=(Array.isArray(live.stats)?live.stats:[]).slice(0,160).flatMap(s=>{
+    const key=pitchText(s.key,80),title=pitchText(s.title,80),home=pitchText(s.home,40),away=pitchText(s.away,40);
+    if(!key||!title||!home||!away||seen.has(key))return [];
+    seen.add(key);return [{key,title,home,away,group:pitchText(s.group,80)}];
+  });
+  return {competition,home:match.home_team.name,away:match.away_team.name,kickoff:match.time_utc,status:live.status,stale,updated:Number.isFinite(stamp)?new Date(stamp).toISOString():null,
+    homeLineup:pitchDetailSide(live.lineups?.home),awayLineup:pitchDetailSide(live.lineups?.away),events:live.status==="not_started"?[]:events,stats:live.status==="not_started"?[]:stats};
+}
+async function pitchDetails(request,env,date) {
+  if(request.method!=="GET")return pitchJSON({error:"method_not_allowed"},405);
+  if(!env.PITCHAPI_KEY)return pitchJSON({error:"pitch_not_configured"},503);
+  const now=Date.now(),day=Date.parse(date+"T00:00:00Z");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(day)||new Date(day).toISOString().slice(0,10)!==date||day<now-370*86400000||day>now+3*86400000)return pitchJSON({error:"date_out_of_range"},400);
+  try {
+    const fixtures=await pitchCache(request,"date-"+date,300,async()=>{
+      const data=await pitchFetch("/date/"+date+"?status=all",env);
+      if(!Array.isArray(data.matches))throw new Error("invalid_fixtures");
+      return data.matches.filter(m=>pitchCompetition(m.league?.name)&&(pitchComo(m.home_team?.name)||pitchComo(m.away_team?.name))&&/^m_[A-Za-z0-9_-]{1,80}$/.test(m.id));
+    });
+    const matches=await Promise.all(fixtures.filter(m=>{
+      const kickoff=Date.parse(m.time_utc);return Number.isFinite(kickoff)&&kickoff<=now+48*3600000;
+    }).slice(0,2).map(async match=>{
+      const delta=now-Date.parse(match.time_utc);
+      const ttl=delta>=-15*60000&&delta<=4*3600000?15:delta<0?120:600;
+      const key=ttl===15?"live-"+match.id:"details-"+match.id;
+      const live=await pitchCache(request,key,ttl,()=>pitchFetch("/matches/"+match.id+"/live",env));
+      return pitchDetailNormalize(match,live,now);
+    }));
+    return pitchJSON({provider:"PitchAPI",matches:matches.filter(Boolean)});
+  }catch(e){return pitchJSON({error:"pitch_details_unavailable"},503);}
+}
+
 // Rename the old 'export default {' to 'const existingWorker = {' first.
 export default {
   ...existingWorker,
   async fetch(request,env,ctx) {
-    if(new URL(request.url).pathname==="/pitch/live")return pitchLive(request,env);
+    const path=new URL(request.url).pathname;
+    if(path==="/pitch/live")return pitchLive(request,env);
+    const detail=path.match(/^\/pitch\/details\/(\d{4}-\d{2}-\d{2})$/);
+    if(detail)return pitchDetails(request,env,detail[1]);
     return existingWorker.fetch(request,env);
   }
 };

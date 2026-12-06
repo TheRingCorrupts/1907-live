@@ -241,6 +241,26 @@ enum InterfaceLanguage {
         "No matching players": ["Aucun joueur trouvé", "No se encontraron jugadores", "Keine Spieler gefunden", "Tidak ada pemain yang cocok"],
         "Date of birth": ["Date de naissance", "Fecha de nacimiento", "Geburtsdatum", "Tanggal lahir"],
         "Birth date source": ["Source de la date de naissance", "Fuente de la fecha de nacimiento", "Quelle des Geburtsdatums", "Sumber tanggal lahir"],
-        "Player data source": ["Source des données du joueur", "Fuente de datos del jugador", "Quelle der Spielerdaten", "Sumber data pemain"]
+        "Player data source": ["Source des données du joueur", "Fuente de datos del jugador", "Quelle der Spielerdaten", "Sumber data pemain"],
+        "Goal": ["But", "Gol", "Tor", "Gol"],
+        "Own goal": ["But contre son camp", "Autogol", "Eigentor", "Gol bunuh diri"],
+        "Penalty": ["Penalty", "Penalti", "Elfmeter", "Penalti"],
+        "Yellow card": ["Carton jaune", "Tarjeta amarilla", "Gelbe Karte", "Kartu kuning"],
+        "Red card": ["Carton rouge", "Tarjeta roja", "Rote Karte", "Kartu merah"],
+        "Match timeline": ["Chronologie du match", "Cronología del partido", "Spielverlauf", "Linimasa pertandingan"],
+        "Lineups": ["Compositions", "Alineaciones", "Aufstellungen", "Susunan pemain"],
+        "Confirmed lineup": ["Composition confirmée", "Alineación confirmada", "Bestätigte Aufstellung", "Susunan resmi"],
+        "Predicted lineup": ["Composition probable", "Alineación prevista", "Voraussichtliche Aufstellung", "Prediksi susunan"],
+        "Starting XI": ["Onze de départ", "Once inicial", "Startelf", "Sebelas awal"],
+        "Bench": ["Banc", "Banquillo", "Ersatzbank", "Bangku cadangan"],
+        "Match statistics": ["Statistiques du match", "Estadísticas del partido", "Spielstatistiken", "Statistik pertandingan"],
+        "Show less": ["Afficher moins", "Mostrar menos", "Weniger anzeigen", "Tampilkan lebih sedikit"],
+        "All statistics": ["Toutes les statistiques", "Todas las estadísticas", "Alle Statistiken", "Semua statistik"],
+        "Possession": ["Possession", "Posesión", "Ballbesitz", "Penguasaan bola"],
+        "Total shots": ["Tirs totaux", "Tiros totales", "Torschüsse gesamt", "Total tembakan"],
+        "Shots on target": ["Tirs cadrés", "Tiros a puerta", "Schüsse aufs Tor", "Tembakan tepat sasaran"],
+        "Corners": ["Corners", "Córneres", "Ecken", "Tendangan sudut"],
+        "Expected goals": ["Buts attendus", "Goles esperados", "Erwartete Tore", "Gol harapan"],
+        "Fouls": ["Fautes", "Faltas", "Fouls", "Pelanggaran"]
     ]
 }

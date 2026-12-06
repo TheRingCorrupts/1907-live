@@ -11,3 +11,21 @@ const live={match_id:"m_abc",home_team:match.home_team,away_team:match.away_team
 test("correct score, freshness and match identity",()=>{const result=context.pitchNormalize(match,live,now);assert.equal(result.homeScore,1);assert.equal(result.minute,67);assert.equal(result.stale,false);assert.equal(context.pitchNormalize(match,{...live,match_id:"m_wrong"},now),null);assert.equal(context.pitchNormalize(match,{...live,age_seconds:100},now).stale,true);});
 test("unknown score not invented, half-time and finish",()=>{assert.equal(context.pitchNormalize(match,{...live,score_home:null},now).homeScore,null);assert.equal(context.pitchNormalize(match,{...live,clock:{period:"HT"}},now).status,"PAUSED");assert.equal(context.pitchNormalize(match,{...live,status:"finished",live:false},now).status,"FINISHED");});
 test("missing secret fails closed",async()=>{const result=await context.pitchLive(new Request("https://example.com/pitch/live"),{});assert.equal(result.status,503);});
+
+test("match centre validates identity, predicted sheets, events and provider stats",()=>{
+ const players=Array.from({length:11},(_,i)=>({name:"Player "+i,shirt_number:String(i+1),is_captain:i===0,stats:[{key:"rating",value:7.2}]}));
+ const sheet={confirmed:false,formation:"4-3-3",starters:players,subs:[{name:"Bench",shirt_number:"22",status:"bench"}]};
+ const snap={...live,home_team:{...live.home_team,id:"t_home"},away_team:{...live.away_team,id:"t_away"},lineups:{home:sheet,away:{...sheet,confirmed:true}},events:[{type:"yellow_card",minute:51,added:0,team_id:"t_home",player:{name:"Player 2"}},{type:"goal",minute:45,added:2,team_id:"t_away",player:{name:"Player 3"}},{type:"goal",minute:-1}],stats:[{key:"possession",title:"Possession",home:"45%",away:"55%",group:"Top stats"},{key:"missing",title:"Missing",home:null,away:"0"}]};
+ const result=context.pitchDetailNormalize(match,snap,now);
+ assert.equal(result.homeLineup.confirmed,false);assert.equal(result.awayLineup.confirmed,true);
+ assert.equal(result.homeLineup.starters[0].rating,7.2);assert.equal(result.homeLineup.bench[0].status,"bench");
+ assert.equal(result.events.length,2);assert.equal(result.events[0].added,2);assert.equal(result.events[0].side,"away");
+ assert.equal(result.stats.length,1);assert.equal(result.stats[0].home,"45%");
+ assert.equal(context.pitchDetailNormalize(match,{...snap,match_id:"m_wrong"},now),null);
+ assert.equal(context.pitchDetailNormalize(match,{...snap,status:"not_started"},now).stats.length,0);
+ assert.equal(context.pitchDetailNormalize(match,{...snap,age_seconds:180},now).stale,true);
+});
+test("match centre rejects invalid date and missing secret",async()=>{
+ assert.equal((await context.pitchDetails(new Request("https://example.com"),{},"2026-12-05")).status,503);
+ assert.equal((await context.pitchDetails(new Request("https://example.com"),{PITCHAPI_KEY:"test"},"2026-02-31")).status,400);
+});

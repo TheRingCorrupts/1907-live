@@ -977,10 +977,10 @@ struct CachedMedia<Placeholder: View>: View {
             ZStack {
                 Image(uiImage:image).renderingMode(.template).resizable().interpolation(.high)
                     .aspectRatio(contentMode:.fit).foregroundStyle(logoOutline)
-                    .shadow(color:logoOutline,radius:0,x:0.6,y:0)
-                    .shadow(color:logoOutline,radius:0,x:-0.6,y:0)
-                    .shadow(color:logoOutline,radius:0,x:0,y:0.6)
-                    .shadow(color:logoOutline,radius:0,x:0,y:-0.6)
+                    .shadow(color:logoOutline,radius:0,x:0.35,y:0)
+                    .shadow(color:logoOutline,radius:0,x:-0.35,y:0)
+                    .shadow(color:logoOutline,radius:0,x:0,y:0.35)
+                    .shadow(color:logoOutline,radius:0,x:0,y:-0.35)
                 Image(uiImage:image).resizable().interpolation(.high).aspectRatio(contentMode:.fit)
             }
         } else {
@@ -1024,6 +1024,15 @@ struct ImageConnectionTest: View {
         }
     }
 }
+enum CrestPresentation {
+    static func edge(for team:String)->Color? {
+        switch CrestCatalog.key(team) {
+        case "como","juventus","udinese":return Color.white.opacity(0.40)
+        case "inter","atalanta":return Color.white.opacity(0.26)
+        default:return nil
+        }
+    }
+}
 struct Crest: View {
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var store: FootballStore
@@ -1042,8 +1051,8 @@ struct Crest: View {
     // A crisp silhouette edge only for crests with dark outer artwork.
     // Keep the original club colours, without a rectangle or blurred glow.
     private var edgeContrast: Color? {
-        guard scheme == .dark, ["como","inter","atalanta","bologna","udinese","juventus"].contains(CrestCatalog.key(team)) else { return nil }
-        return Color.white.opacity(0.65)
+        guard scheme == .dark else { return nil }
+        return CrestPresentation.edge(for:team)
     }
     var body: some View {
         Group {
@@ -1072,7 +1081,7 @@ struct CompetitionMark: View {
     var body: some View {
         CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition),
                     logoTint: scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil,
-                    logoOutline: scheme == .dark && competition != "UEFA Champions League" ? Color.white.opacity(0.40) : nil) {
+                    logoOutline: scheme == .dark && competition != "UEFA Champions League" ? Color.white.opacity(0.22) : nil) {
             Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
         }.padding(1).frame(width:27,height:27)
     }
@@ -1312,15 +1321,10 @@ struct MatchDetailsSheet: View {
                     if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
                         Surface { BroadcastGuide(match: current) }
                     }
-                    if let report = match.details {
-                        Text(Words.get("Editorial match report", "Resoconto redazionale", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                        reportContent(report)
-                    } else {
-                        Text(Words.get("Lineups and detailed match statistics are not yet available.", "Formazioni e statistiche dettagliate non ancora disponibili.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
-                        if current.score != nil {
-                            Link(Words.get("Official match information", "Informazioni ufficiali", lang), destination: match.competition.contains("Women") ? WomenFootballStore.fixturesURL : Official.fixtures(lang)).font(AppFont.font(.footnote))
-                        }
-                    }
+                    if ["Serie A","UEFA Champions League"].contains(current.competition), current.kickoff != nil,
+                       !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
+                        PitchMatchCentre(match:current) { editorialFallback(current) }
+                    } else {editorialFallback(current)}
                     SnapshotNote()
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
@@ -1330,8 +1334,19 @@ struct MatchDetailsSheet: View {
                 .toolbarColorScheme(scheme, for: .navigationBar)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() }.foregroundStyle(.tint) } }
-        }.presentationDetents(match.details == nil ? [.medium, .large] : [.large]).presentationDragIndicator(.visible)
+        }.presentationDetents([.large]).presentationDragIndicator(.visible)
             .sheet(item: $selectedPlayer) { player in PlayerQuickView(player: player).presentationDetents([.large]).presentationDragIndicator(.visible) }
+    }
+    @ViewBuilder private func editorialFallback(_ current:Match)->some View {
+        if let report=current.details ?? match.details {
+            Text(Words.get("Editorial match report","Resoconto redazionale",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+            reportContent(report)
+        } else {
+            Text(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
+            if current.score != nil {
+                Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:match.competition.contains("Women") ? WomenFootballStore.fixturesURL : Official.fixtures(lang)).font(AppFont.font(.footnote))
+            }
+        }
     }
     @ViewBuilder private func reportContent(_ report: MatchReport) -> some View {
         goalsSection(report)
