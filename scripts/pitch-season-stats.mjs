@@ -1,5 +1,6 @@
 // 1907 Live 0.4.7 — private Serie A season stats verification, not a publication job.
 import { writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 function key(s){return String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 
 function id(v,p){return typeof v==="string"&&v.startsWith(p)&&/^[a-zA-Z0-9_-]{3,100}$/.test(v)}
@@ -52,4 +53,4 @@ async function run(){
   if(process.argv[3])await writeFile(process.argv[3],JSON.stringify(candidate,null,2)+"\n",{flag:"wx",mode:0o600});
   if(!result.complete)process.exitCode=2;
 }
-if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href)run().catch(e=>{console.error(e.message);process.exitCode=1;});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(e=>{console.error(e.message);process.exitCode=1;});
