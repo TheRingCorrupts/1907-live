@@ -9,6 +9,20 @@ import { createHash } from "node:crypto";
 import { project } from "./pitch-stats-snapshot.mjs";
 const scopes=[["2025/2026","SA"],["2026/2027","SA"],["2026/2027","CL"]];
 const current="2026-2027-SA";
+// Reviewed roster-name/shirt-number candidates from verification run 47687163907.
+const reviewedNames=["Jean Butez","Robert Sánchez","Willy Kambwala","Trevoh Chalobah","Yan Couto","Kaiki Bruno","Jacobo Ramón","Álex Valle","Ivan Smolčić","Marc Oliver Kempf","Samuele Ricci","Mattia Liberali","Luis Milla","Martin Baturina","Lucas Da Cunha","Nicolás Paz","Maxence Caqueret","Máximo Perrone","Adrian Lahdo","Moise Kean","Jayden Addai","Jesús Rodríguez","Assane Diao","Anastasios Douvikas"];
+const fingerprint=p=>createHash("sha256").update(JSON.stringify([p.playerId,p.rosterName,p.birthDate])).digest("hex");
+function approvedCandidates(preview){
+ const entries=preview?.candidates;
+ if(!Array.isArray(entries)||entries.length!==reviewedNames.length||new Set(entries.map(p=>p.name)).size!==reviewedNames.length||!entries.every(p=>reviewedNames.includes(p.name)&&/^[a-f0-9]{64}$/.test(p.fingerprint)))throw Error("reviewed identity set changed; approval required");
+ return entries.map(p=>p.fingerprint);
+}
+function constrainIdentity(identity,approved){
+ if(!Array.isArray(approved)||!approved.length||!Array.isArray(identity?.referenceIdentityCandidates))throw Error("approved identities unavailable");
+ const candidates=identity.referenceIdentityCandidates.filter(p=>approved.includes(fingerprint(p)));
+ if(!candidates.length)throw Error("no approved player identities");
+ return {...identity,referenceIdentityCandidates:candidates};
+}
 const slug=(season,competition)=>season.replace("/","-")+"-"+competition;
 function publishable(snapshot){
  return snapshot?.schema===1&&snapshot.scopes?.length===4&&snapshot.scopes.every(s=>s.complete===true&&s.covered===s.expected&&s.covered>0&&Array.isArray(s.players)&&s.players.length>0&&Array.isArray(s.coaches)&&s.coaches.length>0);
@@ -24,7 +38,11 @@ function selfTest(){
  assert(!publishable({...snapshot,scopes:[...snapshot.scopes.slice(1),{...snapshot.scopes[0],coaches:[]}]}));
  const state={identity:{players:[{id:"p_1"}]},rosterHash:"a",identityCheckedAt:"2026-12-01T00:00:00Z"};
  const now=Date.parse("2026-12-06T00:00:00Z");
- assert(!refreshIdentity(state,"a",now,["p_1"]));assert(refreshIdentity(state,"a",now,["p_2"]));assert(refreshIdentity(state,"b",now));assert(refreshIdentity(state,"a",now+8*86400000));return 8;
+ assert(!refreshIdentity(state,"a",now,["p_1"]));assert(refreshIdentity(state,"a",now,["p_2"]));assert(refreshIdentity(state,"b",now));assert(refreshIdentity(state,"a",now+8*86400000));
+ const candidate={playerId:"p_1",rosterName:"Example",birthDate:"2000-01-01"};
+ assert(constrainIdentity({referenceIdentityCandidates:[candidate,{...candidate,playerId:"p_2"}]},[fingerprint(candidate)]).referenceIdentityCandidates.length===1);
+ let rejected=false;try{approvedCandidates({candidates:[]})}catch{rejected=true}assert(rejected);
+ return 10;
 }
 function kvClient(){
  const account=process.env.CF_ACCOUNT_ID, namespace=process.env.CF_PLAYER_STATS_NAMESPACE_ID, token=process.env.CF_PLAYER_STATS_TOKEN;
@@ -58,6 +76,8 @@ async function run(){
  try {
   const prior=await kv("como-statistics:state:v1");
   if(prior!==null&&(prior.schema!==1||!prior.ledgers||typeof prior.ledgers!=="object"))throw Error("private state invalid");
+  const approved=prior?.approvedIdentities??approvedCandidates(await kv("como-statistics:preview:v1"));
+  if(!Array.isArray(approved)||approved.length!==reviewedNames.length||new Set(approved).size!==approved.length||!approved.every(p=>/^[a-f0-9]{64}$/.test(p)))throw Error("invalid approved identity set");
   const rosterText=await readFile(new URL("../data/club-rosters.json",import.meta.url),"utf8"), roster=JSON.parse(rosterText);
   const rosterHash=createHash("sha256").update(rosterText).digest("hex");
   let identity=prior?.identity??null, identityCheckedAt=prior?.identityCheckedAt??null;
@@ -79,11 +99,11 @@ async function run(){
    console.log("REFRESH_SCOPE "+JSON.stringify({id,covered:record.coveredMatches,expected:record.expectedMatches,players:record.players.length}));
    records.push(record);ledgers[id]=JSON.parse(await readFile(path,"utf8"));
   }
-  const snapshot=project(records,identity,roster,new Date().toISOString());
+  const snapshot=project(records,constrainIdentity(identity,approved),roster,new Date().toISOString());
   if(!publishable(snapshot))throw Error("snapshot incomplete; last published snapshot preserved");
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
-  await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash});
+  await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash,approvedIdentities:approved});
   await kv("como-statistics:v1",snapshot);
   console.log("STATISTICS_PUBLISHED "+JSON.stringify({scopes:snapshot.scopes.length,covered:snapshot.scopes[0].covered,players:snapshot.scopes[0].players.length,coaches:snapshot.scopes[0].coaches.length}));
  }finally{await rm(work,{recursive:true,force:true});}
