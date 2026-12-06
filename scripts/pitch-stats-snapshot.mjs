@@ -9,9 +9,9 @@ function project(records,identityRecord,roster,updated){
   if(!Array.isArray(roster?.men)||!Array.isArray(identityRecord?.referenceIdentityCandidates)||identityRecord.teamId!==records[0]?.teamId||!Number.isFinite(Date.parse(updated)))throw Error("invalid identity inputs");
   const byID=new Map(),usedNames=new Set();
   for(const candidate of identityRecord.referenceIdentityCandidates){
-    const matches=roster.men.filter(p=>p.name===candidate.rosterName&&p.profile?.birthDate===candidate.birthDate);
-    if(matches.length!==1||!/^\d{4}-\d{2}-\d{2}$/.test(candidate.birthDate??"")||!/^p_[A-Za-z0-9_-]+$/.test(candidate.playerId)||candidate.identityStatus!=="candidate_reference_name_and_number"||byID.has(candidate.playerId)||usedNames.has(candidate.rosterName))throw Error("ambiguous candidate identity");
-    usedNames.add(candidate.rosterName);byID.set(candidate.playerId,{name:candidate.rosterName,birthDate:candidate.birthDate});
+    const matches=roster.men.filter(p=>p.name===candidate.rosterName&&(p.profile?.birthDate??null)===(candidate.birthDate??null));
+    if(matches.length!==1||(candidate.birthDate!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(candidate.birthDate))||!/^p_[A-Za-z0-9_-]+$/.test(candidate.playerId)||candidate.identityStatus!=="candidate_reference_name_and_number"||byID.has(candidate.playerId)||usedNames.has(candidate.rosterName))throw Error("ambiguous candidate identity");
+    usedNames.add(candidate.rosterName);byID.set(candidate.playerId,{name:candidate.rosterName,birthDate:candidate.birthDate??null});
   }
   const metrics=(p,fields)=>Object.fromEntries(fields.map(k=>[k,typeof p[k]==="number"&&Number.isFinite(p[k])&&p[k]>=0?p[k]:null]));
   const players=list=>list.flatMap(p=>byID.has(p.id)?[{...byID.get(p.id),metrics:metrics(p,playerFields)}]:[]);
@@ -39,7 +39,10 @@ function selfTest(){
  const partial=project([{...record,complete:false}],record,roster,"2026-12-06T00:00:00Z");
  assert(!partial.scopes[0].complete&&partial.scopes[0].players.length===0&&partial.scopes[1].coaches.length===0);
  let failed=false;try{project([record],{...record,referenceIdentityCandidates:[...record.referenceIdentityCandidates,...record.referenceIdentityCandidates]},roster,"2026-12-06T00:00:00Z")}catch{failed=true}assert(failed);
- return 7;
+ const newRoster={men:[{name:"Roster Name",profile:{}}]};
+ const signing=project([record],{...record,referenceIdentityCandidates:[{...record.referenceIdentityCandidates[0],birthDate:null}]},newRoster,"2026-12-06T00:00:00Z");
+ assert(signing.scopes[0].players[0].birthDate===null);
+ return 8;
 }
 export {project,selfTest};
 async function run(){
