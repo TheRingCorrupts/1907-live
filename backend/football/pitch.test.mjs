@@ -54,7 +54,8 @@ test("archive player stats and coordinates are validated",()=>{
 test("team aliases and stable IDs cannot confuse matches",()=>{
  assert.equal(context.pitchNormalize(match,{...live,away_team:{name:"Como 1907"}},now).away,"Como");
  assert.equal(context.pitchNormalize({...match,away_team:{id:"t1",name:"Como"}},{...live,away_team:{id:"t2",name:"Como"}},now),null);
- assert.equal(context.pitchCompetition("constructor"),undefined);
+ assert.equal(vm.runInContext('pitchCompetition("constructor")',context),undefined);
+ assert.equal(vm.runInContext('pitchCompetition("UEFA Champions League")',context),"UEFA Champions League");
 });
 test("partial archive retains other lineup and marks result stale; second yellow survives",async()=>{
  const side={confirmed:true,formation:"4-3-3",starters:Array.from({length:11},(_,i)=>({name:"Player "+i})),subs:[]};
