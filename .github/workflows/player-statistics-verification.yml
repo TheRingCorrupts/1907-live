@@ -86,3 +86,29 @@ jobs:
           if(data.success!==true||!Array.isArray(data.result))throw Error("Cloudflare KV response invalid");
           console.log("STORAGE_CHECK passed; namespace accessible; no data written");
           JS
+
+  deployed-worker-check:
+    if: github.ref == 'refs/heads/dev/0.4.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check existing football routes and new statistics route
+        run: |
+          node --input-type=module <<'JS'
+          const base="https://1907-live-api.ekowasamoa.workers.dev";
+          let failed=false;
+          for(const [path,valid] of [
+            ["/pitch/live",(status,data)=>status===200&&data.revision==="0.4.7"&&Array.isArray(data.matches)],
+            ["/serie-a/standings",(status,data)=>status===200&&Array.isArray(data.standings)],
+            ["/pitch/como-statistics",(status,data)=>status===200&&data.schema===1&&Array.isArray(data.scopes)||status===503&&data.error==="statistics_unavailable"]
+          ]){
+            try{
+              const response=await fetch(base+path,{signal:AbortSignal.timeout(20000),headers:{"Cache-Control":"no-cache"}});
+              const data=await response.json();
+              const ok=valid(response.status,data);
+              console.log("WORKER_CHECK "+JSON.stringify({path,status:response.status,revision:data.revision??null,error:typeof data.error==="string"?data.error.slice(0,100):null,valid:ok}));
+              if(!ok)failed=true;
+            }catch{console.log("WORKER_CHECK "+JSON.stringify({path,valid:false,error:"unreachable or invalid JSON"}));failed=true;}
+          }
+          if(failed)process.exitCode=1;
+          JS
