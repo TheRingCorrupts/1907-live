@@ -78,15 +78,19 @@ function pitchText(value,max=100) {
   return typeof value==="string" && value.trim().length && value.length<=max ? value.trim():null;
 }
 function pitchCoordinate(v){return typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1?v:null;}
-function pitchMetric(stats,keys,max) {
-  const values=Array.isArray(stats)?stats:[];
-  const entry=values.find(s=>s&&(keys.includes(pitchName(s.key))||keys.includes(pitchName(s.title))));
-  const v=entry?.value;
-  return Number.isInteger(v)&&v>=0&&v<=max?v:null;
+function pitchMetric(stats,keys,max,decimal=false) {
+  const values=pitchFlattenStats(stats).filter(s=>keys.includes(pitchName(s.key))||keys.includes(pitchName(s.title))).map(s=>s.value);
+  return values.length&&values.every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=max&&(decimal||Number.isInteger(v))&&v===values[0])?values[0]:null;
 }
 function pitchFlattenStats(raw,depth=0) {
-  if(!raw||typeof raw!=="object"||depth>5)return [];
-  if(typeof raw.key==="string"&&typeof raw.value==="number")return [raw];
+  if(!raw||typeof raw!=="object"||depth>8)return [];
+  if(typeof raw.key==="string"){
+    const stat=raw.stat??raw;
+    if(Object.prototype.hasOwnProperty.call(stat,"value")){
+      if(raw.stat&&!["integer","double"].includes(stat.type))return [];
+      return [{key:raw.key,title:raw.title,value:stat.value}];
+    }
+  }
   return Object.values(raw).slice(0,100).flatMap(x=>pitchFlattenStats(x,depth+1)).slice(0,300);
 }
 function pitchEnrichLineups(lineups,players,live) {
@@ -99,8 +103,8 @@ function pitchEnrichLineups(lineups,players,live) {
       const found=lines.find(x=>x&&x.player?.id===p.player_id&&x.team_id===team?.id&&p.player_id);
       const stats=found?pitchFlattenStats(found.stats):[];
       if(!stats.length)return p;
-      const existing=Array.isArray(p.stats)?p.stats:[];
-      return {...p,stats:[...stats,...existing.filter(s=>s&&!stats.some(n=>pitchName(n.key)===pitchName(s.key)))]};
+      const existing=pitchFlattenStats(p.stats);
+      return {...p,stats:[...stats,...existing.filter(s=>s&&!stats.some(n=>pitchName(n.key)===pitchName(s.key)||(["rating","ratingtitle"].includes(pitchName(n.key))&&["rating","ratingtitle"].includes(pitchName(s.key)))||(["minutes","minutesplayed"].includes(pitchName(n.key))&&["minutes","minutesplayed"].includes(pitchName(s.key)))))]};
     };
     return {...sheet,starters:sheet.starters.map(enrich),subs:sheet.subs.map(enrich)};
   }
@@ -109,7 +113,7 @@ function pitchEnrichLineups(lineups,players,live) {
 function pitchDetailPlayer(p,showStats=true) {
   const name=pitchText(p?.name);
   if(!name)return null;
-  const rating=Array.isArray(p.stats)?p.stats.find(s=>s&&(pitchName(s.key)==="rating" || pitchName(s.title)==="rating"))?.value:null;
+  const rating=pitchMetric(p.stats,["rating","ratingtitle"],10,true);
   return {name,number:pitchText(p.shirt_number,4),captain:p.is_captain===true,
     pitchX:pitchCoordinate(p.pitch_x),pitchY:pitchCoordinate(p.pitch_y),
     minutes:showStats?pitchMetric(p.stats,["minutesplayed","minutes"],150):null,goals:showStats?pitchMetric(p.stats,["goals"],20):null,assists:showStats?pitchMetric(p.stats,["assists"],20):null,
