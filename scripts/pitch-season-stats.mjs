@@ -5,7 +5,22 @@ function key(s){return String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toL
 
 function id(v,p){return typeof v==="string"&&v.startsWith(p)&&/^[a-zA-Z0-9_-]{3,100}$/.test(v)}
 
-function metric(stats,keys,max){const values=[];function visit(v,depth){if(!v||typeof v!=="object"||depth>8)return;if(Array.isArray(v)){for(const x of v)visit(x,depth+1);return;}if(keys.includes(key(v.key))){if(v.type==="integer"&&Number.isInteger(v.value)&&v.value>=0&&v.value<=max)values.push(v.value);return;}for(const x of Object.values(v))visit(x,depth+1)}visit(stats,0);return values.length&&values.every(v=>v===values[0])?values[0]:null}
+function metric(stats,keys,max,decimal=false){
+  const values=[];let invalid=false;
+  function visit(v,depth){
+    if(!v||typeof v!=="object"||depth>8)return;
+    if(Array.isArray(v)){for(const x of v)visit(x,depth+1);return;}
+    if(keys.includes(key(v.key))){
+      const s=v.stat??v;
+      if(["integer","double"].includes(s.type)&&typeof s.value==="number"&&Number.isFinite(s.value)&&s.value>=0&&s.value<=max&&(decimal||Number.isInteger(s.value)))values.push(s.value);
+      else invalid=true;
+      return;
+    }
+    for(const x of Object.values(v))visit(x,depth+1);
+  }
+  visit(stats,0);
+  return !invalid&&values.length&&values.every(v=>v===values[0])?values[0]:null;
+}
 
 function reconcileFixtures(pitch,reference,season,teamId){
   const isComo=t=>["como","como1907","calciocomo","calciocomo1907","comocalcio","comocalcio1907","comofc"].some(n=>[t?.name,t?.shortName].map(key).includes(n));
@@ -23,11 +38,63 @@ function reconcileFixtures(pitch,reference,season,teamId){
   return expected.length;
 }
 
-function normalizeMatch(fixture,lineup,rows,teamId){if(!id(fixture?.id,"m_")||fixture.status!=="finished"||!id(teamId,"t_"))throw Error("invalid fixture");const side=fixture.home_team?.id===teamId?"home":fixture.away_team?.id===teamId?"away":null;if(!side||lineup?.match_id!==fixture.id||lineup?.[side+"_team"]?.id!==teamId)throw Error("lineup identity mismatch");const sheet=lineup[side];if(sheet?.confirmed!==true||!Array.isArray(sheet.starters)||sheet.starters.length!==11||!Array.isArray(sheet.subs)||!Array.isArray(rows))throw Error("missing confirmed match data");const squad=[...sheet.starters,...sheet.subs],ids=squad.map(p=>p?.player_id);if(ids.some(p=>!id(p,"p_"))||new Set(ids).size!==ids.length)throw Error("invalid lineup identities");const starts=new Set(ids.slice(0,11));const names=new Map(squad.map(p=>[p.player_id,p.name]));const seen=new Set(),players=[];for(const row of rows){if(!row||!id(row.team_id,"t_"))throw Error("invalid stats row");if(row.team_id!==teamId)continue;const pid=row.player?.id;if(!id(pid,"p_")||!names.has(pid)||seen.has(pid))throw Error("unexpected or duplicate player");seen.add(pid);players.push({id:pid,name:names.get(pid),started:starts.has(pid),minutes:metric(row.stats,["minutesplayed","minutes"],150),goals:metric(row.stats,["goals"],20),assists:metric(row.stats,["assists"],20)})}if([...starts].some(p=>!seen.has(p)))throw Error("missing starter stats");return {id:fixture.id,players}}
+function normalizeMatch(fixture,lineup,rows,teamId){
+  if(!id(fixture?.id,"m_")||fixture.status!=="finished"||!id(teamId,"t_"))throw Error("invalid fixture");
+  const side=fixture.home_team?.id===teamId?"home":fixture.away_team?.id===teamId?"away":null;
+  if(!side||lineup?.match_id!==fixture.id||lineup?.[side+"_team"]?.id!==teamId)throw Error("lineup identity mismatch");
+  const sheet=lineup[side];
+  if(sheet?.confirmed!==true||!Array.isArray(sheet.starters)||sheet.starters.length!==11||!Array.isArray(sheet.subs)||!Array.isArray(rows))throw Error("missing confirmed match data");
+  const squad=[...sheet.starters,...sheet.subs],ids=squad.map(p=>p?.player_id);
+  if(ids.some(p=>!id(p,"p_"))||new Set(ids).size!==ids.length)throw Error("invalid lineup identities");
+  const starts=new Set(ids.slice(0,11)),names=new Map(squad.map(p=>[p.player_id,p.name])),seen=new Set(),players=[];
+  for(const row of rows){
+    if(!row||!id(row.team_id,"t_"))throw Error("invalid stats row");
+    if(row.team_id!==teamId)continue;
+    const pid=row.player?.id;
+    if(!id(pid,"p_")||!names.has(pid)||seen.has(pid))throw Error("unexpected or duplicate player");
+    seen.add(pid);
+    const minutes=metric(row.stats,["minutesplayed","minutes"],150);
+    const started=starts.has(pid);
+    if(!started&&minutes===null)continue; // No positive participation evidence; handle coverage below.
+    if(!started&&minutes===0)continue;
+    if(started&&minutes===0)throw Error("zero-minute starter");
+    players.push({id:pid,name:names.get(pid),started,minutes,goals:metric(row.stats,["goals"],20),assists:metric(row.stats,["assists"],20),rating:metric(row.stats,["rating","ratingtitle"],10,true),xg:metric(row.stats,["expectedgoals"],20,true),xa:metric(row.stats,["expectedassists"],20,true),saves:metric(row.stats,["saves"],50),clearances:metric(row.stats,["clearances"],100),interceptions:metric(row.stats,["interceptions"],100),touches:metric(row.stats,["touches"],300),chancesCreated:metric(row.stats,["chancescreated"],50)});
+  }
+  if([...starts].some(p=>!seen.has(p)))throw Error("missing starter stats");
+  // Finished lineups mark players who took part; unknown bench statuses do not prove an appearance.
+  const playedStatuses=new Set(["on_pitch","subbed_off","sent_off"]);
+  if(sheet.subs.some(p=>playedStatuses.has(p.status)&&!players.some(x=>x.id===p.player_id)))throw Error("missing substitute participation");
+  return {id:fixture.id,players,unresolvedBench:rows.filter(r=>r?.team_id===teamId&&!starts.has(r.player?.id)&&metric(r.stats,["minutesplayed","minutes"],150)===null&&!sheet.subs.some(p=>p.player_id===r.player?.id&&p.status==="bench")).length};
+}
 
-function aggregate(expected,ledger){const wanted=new Set(expected);if(wanted.size!==expected.length)throw Error("duplicate expected match");const seen=new Set(),players=new Map();for(const match of ledger){if(!wanted.has(match.id)||seen.has(match.id))throw Error("unexpected or duplicate match");seen.add(match.id);const local=new Set();for(const p of match.players){if(local.has(p.id))throw Error("duplicate player");local.add(p.id);let out=players.get(p.id);if(!out){out={id:p.id,name:p.name,appearances:0,starts:0,minutes:0,goals:0,assists:0};players.set(p.id,out)}out.appearances++;out.starts+=p.started?1:0;for(const k of ["minutes","goals","assists"])out[k]=out[k]===null||p[k]===null?null:out[k]+p[k]}}const complete=seen.size===wanted.size&&wanted.size>0;return {complete,expectedMatches:wanted.size,coveredMatches:seen.size,players:[...players.values()].map(p=>complete?p:{...p,appearances:null,starts:null,minutes:null,goals:null,assists:null})}}
+function aggregate(expected,ledger){
+  const wanted=new Set(expected);if(wanted.size!==expected.length)throw Error("duplicate expected match");
+  const seen=new Set(),players=new Map();
+  const sums=["minutes","goals","assists","xg","xa","saves","clearances","interceptions","touches","chancesCreated"];
+  for(const match of ledger){
+    if(!wanted.has(match.id)||seen.has(match.id))throw Error("unexpected or duplicate match");
+    seen.add(match.id);const local=new Set();
+    for(const p of match.players){
+      if(local.has(p.id))throw Error("duplicate player");local.add(p.id);
+      let out=players.get(p.id);
+      if(!out){out={id:p.id,name:p.name,appearances:0,starts:0,ratingSum:0,ratedMatches:0,...Object.fromEntries(sums.map(k=>[k,0]))};players.set(p.id,out);}
+      out.appearances++;out.starts+=p.started?1:0;
+      for(const k of sums)out[k]=out[k]===null||p[k]==null?null:out[k]+p[k];
+      if(p.rating!=null){out.ratingSum+=p.rating;out.ratedMatches++;}
+    }
+  }
+  const complete=seen.size===wanted.size&&wanted.size>0;
+  const unresolvedBench=ledger.reduce((n,m)=>n+(m.unresolvedBench??0),0);
+  const participationVerified=complete&&unresolvedBench===0;
+  const result=[...players.values()].map(({ratingSum,...p})=>{
+    const averageRating=p.ratedMatches?Math.round(ratingSum/p.ratedMatches*100)/100:null;
+    const totals=Object.fromEntries(sums.map(k=>[k,participationVerified&&p[k]!=null?Math.round(p[k]*100)/100:null]));
+    return {...p,...totals,appearances:participationVerified?p.appearances:null,starts:complete?p.starts:null,averageRating:participationVerified?averageRating:null};
+  });
+  return {complete,participationVerified,unresolvedBench,expectedMatches:wanted.size,coveredMatches:seen.size,players:result};
+}
 
-function selfTest(){const assert=(ok)=>{if(!ok)throw Error("self test failed")};const mustThrow=(fn)=>{let hit=false;try{fn()}catch{hit=true}assert(hit)};const f={id:"m_a",status:"finished",home_team:{id:"t_a"},away_team:{id:"t_b"}};const starters=Array.from({length:11},(_,i)=>({player_id:"p_"+i,name:"Player "+i}));const lineup={match_id:f.id,home_team:f.home_team,home:{confirmed:true,starters,subs:[{player_id:"p_sub",name:"Unused"}]}};const rows=starters.map(p=>({team_id:"t_a",player:{id:p.player_id},stats:{top_stats:[{key:"minutesPlayed",type:"integer",value:90},{key:"goals",type:"integer",value:0}]}}));const a=normalizeMatch(f,lineup,rows,"t_a");assert(a.players.length===11);assert(a.players[0].minutes===90&&a.players[0].goals===0&&a.players[0].assists===null);assert(aggregate(["m_a"],[a]).players[0].appearances===1);assert(aggregate(["m_a","m_b"],[a]).players[0].appearances===null);mustThrow(()=>aggregate(["m_a"],[a,a]));mustThrow(()=>normalizeMatch(f,lineup,rows.slice(1),"t_a"));mustThrow(()=>normalizeMatch(f,{...lineup,home:{...lineup.home,confirmed:false}},rows,"t_a"));mustThrow(()=>normalizeMatch(f,lineup,[...rows,rows[0]],"t_a"));assert(metric([{key:"goals",type:"integer",value:1},{key:"goals",type:"integer",value:2}],["goals"],20)===null);const fixture={...f,time_utc:"2026-12-05T14:00:00Z",score_home:2,score_away:1};const reference={competition:{code:"SA"},matches:[{status:"FINISHED",season:{startDate:"2026-08-23"},utcDate:fixture.time_utc,homeTeam:{name:"Como 1907"},awayTeam:{name:"Monza"},score:{fullTime:{home:2,away:1}}}]};assert(reconcileFixtures([fixture],reference,"2026/2027","t_a")===1);mustThrow(()=>reconcileFixtures([],reference,"2026/2027","t_a"));mustThrow(()=>reconcileFixtures([{...fixture,score_home:3}],reference,"2026/2027","t_a"));return 12}
+function selfTest(){const assert=(ok)=>{if(!ok)throw Error("self test failed")};const mustThrow=(fn)=>{let hit=false;try{fn()}catch{hit=true}assert(hit)};const f={id:"m_a",status:"finished",home_team:{id:"t_a"},away_team:{id:"t_b"}};const starters=Array.from({length:11},(_,i)=>({player_id:"p_"+i,name:"Player "+i}));const lineup={match_id:f.id,home_team:f.home_team,home:{confirmed:true,starters,subs:[{player_id:"p_sub",name:"Unused"}]}};const rows=starters.map(p=>({team_id:"t_a",player:{id:p.player_id},stats:{top_stats:[{key:"minutesPlayed",type:"integer",value:90},{key:"goals",type:"integer",value:0}]}}));const a=normalizeMatch(f,lineup,rows,"t_a");assert(a.players.length===11);assert(a.players[0].minutes===90&&a.players[0].goals===0&&a.players[0].assists===null);assert(aggregate(["m_a"],[a]).players[0].appearances===1);assert(aggregate(["m_a","m_b"],[a]).players[0].appearances===null);mustThrow(()=>aggregate(["m_a"],[a,a]));mustThrow(()=>normalizeMatch(f,lineup,rows.slice(1),"t_a"));mustThrow(()=>normalizeMatch(f,{...lineup,home:{...lineup.home,confirmed:false}},rows,"t_a"));mustThrow(()=>normalizeMatch(f,lineup,[...rows,rows[0]],"t_a"));assert(metric([{key:"goals",type:"integer",value:1},{key:"goals",type:"integer",value:2}],["goals"],20)===null);const fixture={...f,time_utc:"2026-12-05T14:00:00Z",score_home:2,score_away:1};const reference={competition:{code:"SA"},matches:[{status:"FINISHED",season:{startDate:"2026-08-23"},utcDate:fixture.time_utc,homeTeam:{name:"Como 1907"},awayTeam:{name:"Monza"},score:{fullTime:{home:2,away:1}}}]};assert(reconcileFixtures([fixture],reference,"2026/2027","t_a")===1);mustThrow(()=>reconcileFixtures([],reference,"2026/2027","t_a"));mustThrow(()=>reconcileFixtures([{...fixture,score_home:3}],reference,"2026/2027","t_a"));assert(metric([{key:"top_stats",stats:{"Minutes played":{key:"minutes_played",stat:{type:"integer",value:87}}}}],["minutesplayed"],150)===87);assert(metric([{key:"rating_title",stat:{type:"double",value:7.6}}],["ratingtitle"],10,true)===7.6);assert(metric([{key:"goals",stat:{type:"integer",value:0}}],["goals"],20)===0);assert(metric([{key:"goals",stat:{type:"integer",value:"0"}}],["goals"],20)===null);const unused={team_id:"t_a",player:{id:"p_sub"},stats:[]};const sheetWithBench={...lineup,home:{...lineup.home,subs:[{player_id:"p_sub",name:"Unused",status:"bench"}]}};const b=normalizeMatch(f,sheetWithBench,[...rows,unused],"t_a");assert(b.players.length===11&&b.unresolvedBench===0);const sub={...unused,stats:[{key:"minutes_played",stat:{type:"integer",value:15}}]};assert(normalizeMatch(f,lineup,[...rows,sub],"t_a").players.length===12);assert(aggregate(["m_a"],[{...a,unresolvedBench:1}]).players[0].appearances===null);return 19}
 export { metric, normalizeMatch, aggregate, reconcileFixtures, selfTest };
 
 
@@ -45,7 +112,8 @@ function auditStats(rows,teamId,report) {
       if(!v||typeof v!=="object"||depth>8)return;
       if(Array.isArray(v)){for(const x of v.slice(0,150))visit(x,depth+1,path+"[]");return;}
       if(typeof v.key==="string"){
-        const descriptor=clean(v.key)+" / "+clean(v.type)+" / "+(v.value===null?"null":typeof v.value);
+        const s=v.stat??v;
+        const descriptor=clean(v.key)+" / "+clean(s.type)+" / "+(s.value===null?"null":typeof s.value);
         perRow.add(descriptor);
       }
       if(depth<4)for(const k of Object.keys(v).slice(0,60)) {
@@ -101,7 +169,7 @@ async function run(){
   console.log("STAT_SCHEMA_AUDIT "+JSON.stringify({rows:audit.rows,rootShapes:audit.rootShapes,rootFields:compactCounts(audit.rootFields),metrics:compactCounts(audit.metrics,180),structure:compactCounts(audit.structure,60),numericFields:compactCounts(audit.numericFields,60)}));
   const result=aggregate(finished.map(m=>m.id),ledger);
   const candidate={schema:1,provider:"PitchAPI",competition:"Serie A",season,teamId,checkedAt:new Date().toISOString(),coverageBasis:"completed fixtures reconciled by UTC date, home/away and score",referenceCount,failedMatches:failed,...result};
-  console.log(JSON.stringify({season,expectedMatches:result.expectedMatches,coveredMatches:result.coveredMatches,players:result.players.length,missingMinutes:result.players.filter(p=>p.minutes===null).length,missingGoals:result.players.filter(p=>p.goals===null).length,missingAssists:result.players.filter(p=>p.assists===null).length,referenceCount,playerTotalsSpotCheckRequired:true},null,2));
+  console.log(JSON.stringify({season,expectedMatches:result.expectedMatches,coveredMatches:result.coveredMatches,players:result.players.length,missingMinutes:result.players.filter(p=>p.minutes===null).length,missingGoals:result.players.filter(p=>p.goals===null).length,missingAssists:result.players.filter(p=>p.assists===null).length,referenceCount,participationVerified:result.participationVerified,unresolvedBench:result.unresolvedBench,metricsCoverage:Object.fromEntries(["appearances","starts","minutes","goals","assists","averageRating","xg","xa","saves","clearances","interceptions","touches","chancesCreated"].map(k=>[k,result.players.filter(p=>p[k]!=null).length])),playerTotalsSpotCheckRequired:true},null,2));
   if(process.argv[3])await writeFile(process.argv[3],JSON.stringify(candidate,null,2)+"\n",{flag:"wx",mode:0o600});
   if(!result.complete)process.exitCode=2;
 }
