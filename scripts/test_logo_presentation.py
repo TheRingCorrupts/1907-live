@@ -29,7 +29,11 @@ class LogoPresentationTests(unittest.TestCase):
         code=(Path(__file__).resolve().parents[1]/"iOS/Live1907/LeagueLogoCleanup.swift").read_text()
         self.assertIn("corners.allSatisfy",code)
         self.assertIn("255-matte",code)
-        self.assertIn('competition == "Serie A" ? Color.white',APP)
+        mark = APP.split("struct CompetitionMark: View",1)[1].split("struct TeamMark: View",1)[0]
+        self.assertNotIn('competition == "Serie A" ? Color.white',mark)
+        self.assertIn('darkLeagueArtwork: scheme == .dark && competition == "Serie A"',mark)
+        self.assertIn("LeagueLogoCleanup.darkAppearance(cg)",APP)
+        self.assertIn("MediaCache.darkLeagueImage(image)).renderingMode(.original)",APP)
     def test_venezia_local_asset_precedes_remote_cache(self):
         import json
         root = Path(__file__).resolve().parents[1]
