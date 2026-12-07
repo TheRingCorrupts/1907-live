@@ -31,8 +31,14 @@ if(status.unavailable)throw Error("account status rejected: "+status.unavailable
 const account=status.rows[0];
 if(account?.requests&&Number.isInteger(account.requests.limit_day)&&Number.isInteger(account.requests.current))remaining=Math.min(remaining??Infinity,account.requests.limit_day-account.requests.current);
 console.log("API_FOOTBALL_AUTHENTICATED "+JSON.stringify({calls,remaining}));
-const teams=await get("teams",{search:"Como",country:"Italy"});
-const clubs=teams.rows.filter(t=>isComo(t.team?.name)&&t.team?.national===false&&Number.isInteger(t.team.id));
+let teams=await get("teams",{search:"Como"});
+const choose=rows=>rows.filter(t=>isComo(t.team?.name)&&norm(t.team?.country)==="italy"&&t.team?.national!==true&&Number.isInteger(t.team.id));
+let clubs=choose(teams.rows);
+if(clubs.length!==1){
+ teams=await get("teams",{country:"Italy"});
+ clubs=choose(teams.rows);
+}
+console.log("API_FOOTBALL_TEAM_LOOKUP "+JSON.stringify({resultCount:teams.rows.length,errors:teams.unavailable??null,candidates:teams.rows.filter(t=>norm(t.team?.name).includes("como")).map(t=>({name:t.team.name,country:t.team.country,national:t.team.national,id:t.team.id})).slice(0,20)}));
 if(clubs.length!==1)throw Error("Como identity unresolved: "+clubs.length);
 const team=clubs[0].team.id;
 const leagues=await get("leagues",{country:"Italy"});
