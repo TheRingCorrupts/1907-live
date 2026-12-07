@@ -45,6 +45,7 @@ jobs:
           cat iOS/Live1907/PlayerStatVisibility.swift scripts/test_player_stat_visibility.swift | swift -
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
+          python3 scripts/test_coach_sync.py
           python3 scripts/test_match_centre.py
           python3 scripts/test_live_observation.py
           node --test backend/football/pitch.test.mjs
