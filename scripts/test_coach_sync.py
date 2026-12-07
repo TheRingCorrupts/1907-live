@@ -1,6 +1,7 @@
 import datetime as dt
 import unittest
-from sync_club_coaches import appointment, apply
+from sync_club_coaches import appointment, apply, named_photos, fill_missing_coach_photos
+from sync_club_rosters import refresh_photos
 
 class CoachSync(unittest.TestCase):
     def test_explicit_women(self):
@@ -28,4 +29,30 @@ class CoachSync(unittest.TestCase):
         self.assertEqual(roster["coaches"]["women"]["role"],"interim")
         self.assertEqual(roster["coachHistory"]["women"][0]["name"],"Selena Mazzantini")
         self.assertFalse(apply(roster,[(now,"https://comofootball.com/new/",body)],now))
+    def test_missing_coach_photo(self):
+        now=dt.datetime(2026,12,8,12,tzinfo=dt.timezone.utc)
+        link="https://comofootball.com/announcement/"
+        photo="https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/nils.jpg"
+        html=f'<img alt="Nils Nielsen" data-src="{photo}" src="https://example.com/placeholder.png">'
+        roster={"coaches":{"men":{"name":"Cesc Fàbregas","photoURL":"existing"},"women":{"name":"Nils Nielsen","sourceURL":link,"photoURL":None}}}
+        self.assertEqual(named_photos(html,link,"Nils Nielsen"),{photo})
+        self.assertFalse(named_photos(html,"https://example.com/", "Nils Nielsen"))
+        self.assertFalse(named_photos(html,link,"Selena Mazzantini"))
+        self.assertFalse(named_photos('<img alt="Nils Nielsen" src="https://example.com/nils.jpg">',link,"Nils Nielsen"))
+        self.assertFalse(named_photos("<blockquote>"+html+"</blockquote>",link,"Nils Nielsen"))
+        other=photo.replace("nils.jpg","different.jpg")
+        self.assertFalse(fill_missing_coach_photos(roster,[(now,link,html+html.replace(photo,other))],now,fetch=lambda url:""))
+        self.assertTrue(fill_missing_coach_photos(roster,[],now,fetch=lambda url:html if url==link else ""))
+        self.assertEqual(roster["coaches"]["women"]["photoURL"],photo)
+        self.assertFalse(fill_missing_coach_photos(roster,[],now,fetch=lambda url:html.replace(photo,other)))
+    def test_player_photo_only_refresh(self):
+        photo="https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/player.jpg"
+        player={"name":"Test Player","photoURL":None,"number":2}
+        observation=[{"name":"Test Player","photoURL":photo}]
+        self.assertFalse(refresh_photos([player],[observation]))
+        self.assertFalse(refresh_photos([player],[observation,[{"name":"Test Player","photoURL":photo.replace("player.jpg","other.jpg")}]]))
+        self.assertTrue(refresh_photos([player],[observation,observation]))
+        self.assertEqual(player["photoURL"],photo)
+        self.assertEqual(player["number"],2)
+        self.assertFalse(refresh_photos([player],[observation,observation]))
 if __name__=="__main__": unittest.main()
