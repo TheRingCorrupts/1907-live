@@ -59,7 +59,10 @@ final class ClubRosterStore: ObservableObject {
         }
         guard !Task.isCancelled, force || (lastAttempt.map({Date().timeIntervalSince($0) > 900}) ?? true) else {return}
         loading = true; lastAttempt = Date()
-        defer { loading = false; refreshCompletion.finish() }
+        defer {
+            if Task.isCancelled {lastAttempt=nil}
+            loading = false; refreshCompletion.finish()
+        }
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
@@ -71,6 +74,5 @@ final class ClubRosterStore: ObservableObject {
                 UserDefaults.standard.set(bytes,forKey:key)
             }
         } catch { /* Keep the last complete roster. */ }
-        if Task.isCancelled {lastAttempt=nil}
     }
 }
