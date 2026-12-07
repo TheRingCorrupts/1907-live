@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-179/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.4.9.5",
-      "buildVersion": "179",
-      "versionDate": "2026-12-07T19:46:30.404538+00:00",
+      "buildVersion": "177",
+      "versionDate": "2026-12-07T19:49:14.774201+00:00",
       "versionDescription": "Performance & Stability \u2014 Part III\n\n\u2022 Manual refreshes now join an existing refresh rather than ending immediately or duplicating requests.\n\u2022 Home and Squad share the same club roster and coach data.\n\u2022 Reduced unnecessary live-match polling when no match is near kickoff or in progress.\n\u2022 Moved selected data decoding and cache encoding away from the interface thread.\n\u2022 Reduced repeated news updates, status changes and cache writes when data is unchanged.\n\u2022 Refined tab reselection and removed decorative card borders from gesture hit testing.\n\u2022 Preserved the approved light and dark colour palettes and existing features.\n\u2022 Preparation for the 0.5.0 stability milestone.\n\nReal-device scrolling, memory and battery performance still require testing.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-179/1907-Live.ipa",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/1907-Live.ipa",
       "size": 2328372,
       "versions": [
+        {
+          "version": "0.4.9.5",
+          "buildVersion": "177",
+          "date": "2026-12-07T19:49:14.774201+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/1907-Live.ipa",
+          "size": 2328372,
+          "minOSVersion": "17.0",
+          "localizedDescription": "Performance & Stability \u2014 Part III\n\n\u2022 Manual refreshes now join an existing refresh rather than ending immediately or duplicating requests.\n\u2022 Home and Squad share the same club roster and coach data.\n\u2022 Reduced unnecessary live-match polling when no match is near kickoff or in progress.\n\u2022 Moved selected data decoding and cache encoding away from the interface thread.\n\u2022 Reduced repeated news updates, status changes and cache writes when data is unchanged.\n\u2022 Refined tab reselection and removed decorative card borders from gesture hit testing.\n\u2022 Preserved the approved light and dark colour palettes and existing features.\n\u2022 Preparation for the 0.5.0 stability milestone.\n\nReal-device scrolling, memory and battery performance still require testing."
+        },
         {
           "version": "0.4.9.5",
           "buildVersion": "179",
@@ -52,19 +61,10 @@
           "size": 2291391,
           "minOSVersion": "17.0",
           "localizedDescription": "0.4.9.2"
-        },
-        {
-          "version": "0.4.9.1",
-          "buildVersion": "168",
-          "date": "2026-12-07T17:09:31.769078+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.1-build-168/1907-Live.ipa",
-          "size": 2282051,
-          "minOSVersion": "17.0",
-          "localizedDescription": "0.4.9.1"
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-179/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/AppIcon.png"
 }
