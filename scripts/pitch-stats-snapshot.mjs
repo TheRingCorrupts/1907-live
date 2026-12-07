@@ -10,7 +10,7 @@ function project(records,identityRecord,roster,updated){
   const byID=new Map(),usedNames=new Set();
   for(const candidate of identityRecord.referenceIdentityCandidates){
     const matches=roster.men.filter(p=>p.name===candidate.rosterName&&(p.profile?.birthDate??null)===(candidate.birthDate??null));
-    if(matches.length!==1||(candidate.birthDate!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(candidate.birthDate))||!/^p_[A-Za-z0-9_-]+$/.test(candidate.playerId)||candidate.identityStatus!=="candidate_reference_name_and_number"||byID.has(candidate.playerId)||usedNames.has(candidate.rosterName))throw Error("ambiguous candidate identity");
+    if(matches.length!==1||(candidate.birthDate!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(candidate.birthDate))||!/^p_[A-Za-z0-9_-]+$/.test(candidate.playerId)||!["candidate_reference_name_and_number","candidate_reference_historical_match"].includes(candidate.identityStatus)||byID.has(candidate.playerId)||usedNames.has(candidate.rosterName))throw Error("ambiguous candidate identity");
     usedNames.add(candidate.rosterName);byID.set(candidate.playerId,{name:candidate.rosterName,birthDate:candidate.birthDate??null});
   }
   const metrics=(p,fields)=>Object.fromEntries(fields.map(k=>[k,typeof p[k]==="number"&&Number.isFinite(p[k])&&p[k]>=0?p[k]:null]));
