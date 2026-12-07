@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.2-build-171/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.3-build-173/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.4.9.2",
-      "buildVersion": "171",
-      "versionDate": "2026-12-07T17:51:09.610627+00:00",
-      "versionDescription": "0.4.9.2",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.2-build-171/1907-Live.ipa",
-      "size": 2291391,
+      "version": "0.4.9.3",
+      "buildVersion": "173",
+      "versionDate": "2026-12-07T18:30:47.445485+00:00",
+      "versionDescription": "0.4.9.3",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.3-build-173/1907-Live.ipa",
+      "size": 2303969,
       "versions": [
+        {
+          "version": "0.4.9.3",
+          "buildVersion": "173",
+          "date": "2026-12-07T18:30:47.445485+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.3-build-173/1907-Live.ipa",
+          "size": 2303969,
+          "minOSVersion": "17.0",
+          "localizedDescription": "0.4.9.3"
+        },
         {
           "version": "0.4.9.2",
           "buildVersion": "171",
@@ -52,19 +61,10 @@
           "size": 2282051,
           "minOSVersion": "17.0",
           "localizedDescription": "0.4.9.1"
-        },
-        {
-          "version": "0.4.9",
-          "buildVersion": "157",
-          "date": "2026-12-07T12:19:50.197618+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9-build-157/1907-Live.ipa",
-          "size": 2277164,
-          "minOSVersion": "17.0",
-          "localizedDescription": "0.4.9"
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.2-build-171/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.3-build-173/AppIcon.png"
 }
