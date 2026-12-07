@@ -1115,13 +1115,14 @@ struct CompetitionMark: View {
     }
 }
 struct TeamMark: View {
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     let team: String
     var size:CGFloat=64
     var body: some View {
         VStack(spacing: size<50 ? 3:7) {
             Crest(team: team, size: size)
-            Text(Words.team(team, lang)).font(AppFont.font(.subheadline,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(Words.team(team, lang)).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.teamText(team,scheme)).lineLimit(1).minimumScaleFactor(0.7)
         }.frame(maxWidth: .infinity)
     }
 }
@@ -1472,7 +1473,7 @@ struct MatchRow: View {
         HStack(spacing: 7) {
             Crest(team: name, size: 27)
             Text(Words.team(name, lang)).font(AppFont.font(.subheadline,weight:name == "Como" ? .bold : .medium))
-                .foregroundStyle(name == "Como" ? (Heritage.controlText(scheme)) : Color.primary)
+                .foregroundStyle(Heritage.teamText(name,scheme))
                 .lineLimit(1).minimumScaleFactor(0.75)
         }
     }
@@ -1517,7 +1518,7 @@ struct MatchDetailsSheet: View {
             Text(Words.get("Editorial match report","Resoconto redazionale",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             reportContent(report)
         } else {
-            Text(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
+            Text(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang)).font(AppFont.font(.footnote)).foregroundStyle(Heritage.muted(scheme))
             if current.score != nil {
                 Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:match.competition.contains("Women") ? WomenFootballStore.fixturesURL : Official.fixtures(lang)).font(AppFont.font(.footnote))
             }
@@ -1654,7 +1655,7 @@ struct LeagueTableView: View {
                             .foregroundStyle(.secondary)
                         HStack(spacing: 6) {
                             Crest(team: row.team, size: 24)
-                            Text(Words.team(row.team, lang)).font(AppFont.font(.subheadline,weight:row.team == "Como" ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(Words.team(row.team, lang)).font(AppFont.font(.subheadline,weight:row.team == "Como" ? .bold : .medium)).foregroundStyle(Heritage.teamText(row.team,scheme)).lineLimit(1).minimumScaleFactor(0.7)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         Text(String(row.played)).frame(width: 23)
                         Text(row.goalDifference > 0 ? "+" + String(row.goalDifference) : String(row.goalDifference)).frame(width: 30)
@@ -1691,6 +1692,7 @@ struct NewsThumbnail:View {
     }
 }
 struct ArticleRow: View {
+    @Environment(\.colorScheme) private var scheme
     let article:Article
     var featured=false
     @EnvironmentObject private var translations:NewsTranslationStore
@@ -1710,13 +1712,13 @@ struct ArticleRow: View {
     }
     private var metadata: some View {
         VStack(alignment:.leading,spacing:5) {
-            Text(NewsCategory.label(HeritageNews.topic(article),language:lang)).font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(.tint)
+            Text(NewsCategory.label(HeritageNews.topic(article),language:lang)).font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme)).padding(.horizontal,7).padding(.vertical,3).background(Heritage.selectedControl(scheme),in:Capsule())
             Text(translations.headline(article,language:lang))
                 .font(AppFont.font(featured ? .title2 : .body,weight:.semibold))
                 .foregroundStyle(.primary).multilineTextAlignment(.leading)
                 .fixedSize(horizontal:false,vertical:true)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            Text(publicationLabel).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+            Text(publicationLabel).font(AppFont.font(.caption2)).foregroundStyle(Heritage.muted(scheme))
             if translations.isTranslated(article,language:lang) {Text(Words.get("Auto-translated","Traduzione automatica",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
         }
     }
@@ -1852,7 +1854,7 @@ struct HomeView: View {
                         PlayerPortrait(player:player)
                         VStack(alignment:.leading,spacing:4) {
                             Label(Words.get("Happy birthday!","Buon compleanno!",lang),systemImage:"birthday.cake").font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
-                            Text(player.name).font(AppFont.font(.headline))
+                            Text(player.name).font(AppFont.font(.headline)).foregroundStyle(Heritage.controlText(scheme))
                         }
                         Spacer()
                         if let age=player.ageToday {Text(String(age)).font(AppFont.font(.title2,weight:.semibold)).monospacedDigit()}
@@ -1901,7 +1903,7 @@ struct HomeView: View {
                         HStack(spacing:10) {
                             Text(String(item.position)).font(AppFont.font(.caption).monospacedDigit()).frame(width:24).foregroundStyle(.secondary)
                             Crest(team:item.team,size:26)
-                            Text(Words.team(item.team,lang)).font(AppFont.font(.subheadline,weight:item.team=="Como" ? .semibold : .regular))
+                            Text(Words.team(item.team,lang)).font(AppFont.font(.subheadline,weight:item.team=="Como" ? .semibold : .regular)).foregroundStyle(Heritage.teamText(item.team,scheme))
                             Spacer()
                             Text(String(item.points)+" "+Words.get("pts","pt",lang)).font(AppFont.font(.caption).monospacedDigit())
                         }.padding(.vertical,9).padding(.horizontal,8).background(item.team=="Como" ? Heritage.controlText(scheme).opacity(scheme == .dark ? 0.17:0.10) : .clear,in:RoundedRectangle(cornerRadius:5))
@@ -2059,7 +2061,7 @@ struct NewsView: View {
                         Spacer()
                         if newsStore.loading { ProgressView().controlSize(.small) }
                         else {
-                            Button { Task { await newsStore.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise") }
+                            Button { Task { await newsStore.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44) }.foregroundStyle(Heritage.controlText(scheme))
                                 .accessibilityLabel(Words.get("Refresh news", "Aggiorna notizie", lang))
                         }
                     }
@@ -2094,7 +2096,7 @@ struct NewsView: View {
                 Picker(Words.get("Source", "Fonte", lang), selection: Binding(get:{effectivePublisher},set:{publisher=$0})) {
                     Text(Words.get("All sources", "Tutte le fonti", lang)).tag("All")
                     ForEach(publishers, id: \.self) { name in Text(name+" ("+String(sourceCounts[name] ?? 0)+")").tag(name) }
-                }.pickerStyle(.menu)
+                }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
             }
             if filter == "Tickets" {
                 Surface {
@@ -2220,7 +2222,7 @@ struct SquadView: View {
                                 Button {selectedPlayer=player} label:{
                                     HStack {
                                         Image(systemName:"birthday.cake").foregroundStyle(Heritage.controlText(scheme))
-                                        Text(player.name).foregroundStyle(.primary)
+                                        Text(player.name).foregroundStyle(Heritage.controlText(scheme))
                                         Spacer()
                                         Text(PlayerBirthday.nextLabel(player.profile?.birthDate,language:lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                                     }
@@ -2259,7 +2261,7 @@ struct SquadView: View {
                                 .background(Heritage.controlSurface(scheme))
                                 .clipShape(RoundedRectangle(cornerRadius: 10))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(coachName).font(AppFont.font(.headline))
+                                Text(coachName).font(AppFont.font(.headline)).foregroundStyle(Heritage.controlText(scheme))
                                 Text(Words.get("Source: Como 1907", "Fonte: Como 1907", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 8)
@@ -2282,7 +2284,7 @@ struct SquadView: View {
                                         PlayerPortrait(player: player)
                                         Text("\(player.number)").font(AppFont.font(.title3,weight:.semibold)).monospacedDigit().foregroundStyle(.secondary).frame(width:30)
                                         VStack(alignment:.leading,spacing:3) {
-                                            Text(player.name).font(AppFont.font(.subheadline,weight:.semibold))
+                                            Text(player.name).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
                                             Text(playerSubtitle(player)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                                         }
                                         if PlayerBirthday.daysUntil(player.profile?.birthDate)==0 {Image(systemName:"birthday.cake").foregroundStyle(Heritage.controlText(scheme))}
@@ -2403,7 +2405,7 @@ struct MoreView: View {
         }
     }
     private func link(_ title: String, _ icon: String, _ url: String) -> some View {
-        Link(destination: URL(string: url)!) { Label(title, systemImage: icon) }
+        Link(destination: URL(string: url)!) { Label(title, systemImage: icon).foregroundStyle(Heritage.controlText(scheme)) }
     }
 }
 
