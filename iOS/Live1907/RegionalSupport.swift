@@ -353,7 +353,7 @@ struct BroadcastGuide: View {
                 Label(local.region == nil ? Words.get("Confirmed for this match","Confermato per questa partita",lang) : Words.get("Regional match listing","Palinsesto regionale della partita",lang),systemImage:local.region == nil ? "checkmark.seal":"globe")
                     .font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
                 ForEach(local.services,id:\.self) { service in
-                    serviceRow(service,local.region == nil ? Words.get("Confirmed for this match","Confermato per questa partita",lang) : Words.get("Regional match listing","Palinsesto regionale della partita",lang))
+                    serviceRow(service,BroadcastService.kind(service) == "stream" ? Words.get("Streaming","Streaming",lang) : Words.get("TV / streaming","TV / streaming",lang))
                 }
                 Text(local.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; verify local availability.","Indicazione regionale; verifica la disponibilità locale.",lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.muted(scheme))
             }
