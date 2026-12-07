@@ -96,6 +96,11 @@ class InterfaceTests(unittest.TestCase):
         self.assertNotIn("NavigationStack {", reader)
         self.assertIn(".toolbar(.visible,for:.navigationBar)", reader)
         self.assertIn("CADisableMinimumFrameDurationOnPhone: true", (ROOT / "iOS/project.yml").read_text())
+        page = APP.split("struct Page<",1)[1].split("struct SnapshotNote",1)[0]
+        self.assertNotIn("@EnvironmentObject private var store",page)
+        self.assertIn(".modifier(PageRefresh(action:refreshAction))",page)
+        self.assertIn(".presentationContentInteraction(.scrolls)",APP)
+        self.assertIn("LazyVStack(spacing: 10)",APP.split("struct SquadView",1)[1])
 
 if __name__ == "__main__":
     unittest.main()
