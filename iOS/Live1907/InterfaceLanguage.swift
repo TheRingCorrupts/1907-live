@@ -156,6 +156,8 @@ enum InterfaceLanguage {
         "Statistics unavailable": ["Statistiques indisponibles", "Estadísticas no disponibles", "Statistiken nicht verfügbar", "Statistik tidak tersedia"],
         "Test image connection": ["Tester les images", "Probar conexión de imágenes", "Bildverbindung testen", "Uji koneksi gambar"],
         "Roster checked": ["Effectif vérifié", "Plantilla verificada", "Kader geprüft", "Skuad diperiksa"],
+        "Streaming": ["Streaming", "Streaming", "Streaming", "Streaming"],
+        "TV / streaming": ["TV / streaming", "TV / streaming", "TV / Streaming", "TV / streaming"],
         "Rights source": ["Source des droits", "Fuente de derechos", "Quelle der Rechte", "Sumber hak siar"],
         "Check local access": ["Vérifier l’accès local", "Comprobar acceso local", "Lokalen Zugang prüfen", "Periksa akses lokal"],
         "Official match report": ["Compte rendu officiel", "Crónica oficial", "Offizieller Spielbericht", "Laporan resmi"],
