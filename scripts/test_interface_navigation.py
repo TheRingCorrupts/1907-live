@@ -20,5 +20,47 @@ class InterfaceTests(unittest.TestCase):
             self.assertIn(key, keys)
         self.assertIn('["en","it","fr","es","de","id"]', LANG)
 
+    def test_native_tab_palette(self):
+        tab = (ROOT / "iOS/Live1907/TabNavigation.swift").read_text()
+        self.assertIn("NativeTabPalette.installDefaults()", APP)
+        self.assertIn("NativeTabTapObserver(scheme: scheme)", APP)
+        self.assertNotIn(".toolbarColorScheme(scheme, for: .tabBar)", APP)
+        self.assertIn("item.selected.iconColor = selected", tab)
+        self.assertIn("item.selected.titleTextAttributes = [.foregroundColor: selected]", tab)
+        self.assertIn("appearance.compactInlineLayoutAppearance", tab)
+        self.assertIn("bar.scrollEdgeAppearance = config", tab)
+        self.assertIn("NativeTabPalette.apply(to: tab.tabBar, scheme: scheme)", tab)
+
+    def test_primary_action_and_more_layout(self):
+        self.assertIn(".background(Heritage.controlText(scheme),in:Capsule())", APP)
+        more = APP.split("struct MoreView: View {", 1)[1]
+        self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)
+        self.assertIn(".listSectionSpacing(12)", more)
+        self.assertIn(".environment(\\.defaultMinListRowHeight,44)", more)
+
+    def test_palette_contrast_and_zone_roles(self):
+        theme = (ROOT / "iOS/Live1907/HeritageDesign.swift").read_text()
+        status = (ROOT / "iOS/Live1907/FootballStatus.swift").read_text()
+        def luminance(rgb):
+            channels = [((rgb >> shift) & 255) / 255 for shift in (16,8,0)]
+            linear = [v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in channels]
+            return sum(a*b for a,b in zip(linear,(.2126,.7152,.0722)))
+        def contrast(a,b):
+            high, low = sorted((luminance(a),luminance(b)),reverse=True)
+            return (high+.05)/(low+.05)
+        for role, light, dark in [
+            ("controlText",0x0068E8,0x459BFF),("europa",0xB45309,0xFFAD42),
+            ("positive",0x087F4B,0x39D98A),("negative",0xC92942,0xFF667D),
+            ("muted",0x626D7B,0xA6AFBD),("playoff",0x6D49C8,0xB9A1FF)
+        ]:
+            for rgb in (light,dark):
+                self.assertIn(f"0x{rgb:06X}",theme)
+            self.assertGreaterEqual(contrast(light,0xFFFFFF),4.5,role)
+            self.assertGreaterEqual(contrast(dark,0x1A1F26),4.5,role)
+            self.assertIn(f"Heritage.{role}(scheme)",status)
+        self.assertIn('case "D":return Heritage.muted(scheme)',status)
+        self.assertIn("case .europa:return Heritage.europa(scheme)",status)
+        self.assertIn("case .relegation,.eliminated:return Heritage.negative(scheme)",status)
+
 if __name__ == "__main__":
     unittest.main()
