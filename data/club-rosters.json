@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 5,
   "menChecked": "2026-12-05",
   "womenChecked": "2026-12-05",
   "men": [
@@ -729,10 +729,23 @@
       "verifiedAt": "2026-12-05"
     },
     "women": {
-      "name": "Selena Mazzantini",
-      "sourceURL": "https://comofootball.com/en/como-1907-women-announces-first-team-coaching-staff/",
-      "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg",
-      "verifiedAt": "2026-12-05"
+      "name": "Nils Nielsen",
+      "sourceURL": "https://comofootball.com/comunicato-ufficiale-del-club-3/",
+      "photoURL": null,
+      "verifiedAt": "2026-12-07",
+      "role": "interim"
     }
+  },
+  "coachHistory": {
+    "women": [
+      {
+        "name": "Selena Mazzantini",
+        "sourceURL": "https://comofootball.com/en/como-1907-women-announces-first-team-coaching-staff/",
+        "photoURL": "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg",
+        "verifiedAt": "2026-12-05",
+        "replacedOn": "2026-12-07",
+        "replacementSourceURL": "https://comofootball.com/comunicato-ufficiale-del-club-3/"
+      }
+    ]
   }
 }
