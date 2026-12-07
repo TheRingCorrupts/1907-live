@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { project } from "./pitch-stats-snapshot.mjs";
+import { freezeSeason,readFrozen,eligible as archiveEligible } from "./pitch-season-archive.mjs";
 const scopes=[["2025/2026","SA"],["2026/2027","SA"],["2026/2027","CL"]];
 const current="2026-2027-SA";
 // The official roster is refreshed independently. Accept only unique, corroborated
@@ -129,10 +130,18 @@ async function run(){
   const rosterText=await readFile(new URL("../data/club-rosters.json",import.meta.url),"utf8"), roster=JSON.parse(rosterText);
   const rosterHash=createHash("sha256").update(rosterText).digest("hex");
   let identity=prior?.identity??null, identityCheckedAt=prior?.identityCheckedAt??null;
-  const records=[], ledgers={};
+  const records=[], ledgers={...(prior?.ledgers??{})}, archives={...(prior?.archives??{})};
+  if(prior?.archives!=null&&(!prior.archives||typeof prior.archives!=="object"||Array.isArray(prior.archives)))throw Error("invalid archive registry");
   // Current league first: verify identities before the larger historical collection.
   for(const [season,competition] of [scopes[1],scopes[2],scopes[0]]){
    const id=slug(season,competition), path=join(work,id+".ledger.json");
+   if(archives[id]){
+    const frozen=readFrozen(archives[id],Date.now());
+    if(frozen.record.season!==season||competition!=="SA"||id===current)throw Error("archived scope identity mismatch");
+    records.push(frozen.record);ledgers[id]=frozen.ledger;
+    console.log("REFRESH_FROZEN_SCOPE "+JSON.stringify({id,covered:frozen.record.coveredMatches,requests:0}));
+    continue;
+   }
    if(prior?.ledgers[id])await writeFile(path,JSON.stringify(prior.ledgers[id]),{flag:"wx",mode:0o600});
    let force=id===current&&refreshIdentity(prior,rosterHash,Date.now());
    let record=await collect(season,competition,path,join(work,id+".json"),force);
@@ -147,6 +156,10 @@ async function run(){
    if(!record.complete||!record.participationVerified||record.coaching?.coverageStatus!=="complete")throw Error("incomplete scope "+id+"; last published snapshot preserved");
    console.log("REFRESH_SCOPE "+JSON.stringify({id,covered:record.coveredMatches,expected:record.expectedMatches,players:record.players.length}));
    records.push(record);ledgers[id]=JSON.parse(await readFile(path,"utf8"));
+   if(id!==current&&archiveEligible(record,Date.now())){
+    archives[id]=freezeSeason(record,ledgers[id],Date.now());
+    console.log("REFRESH_ARCHIVE_READY "+JSON.stringify({id,covered:record.coveredMatches}));
+   }
   }
   const resolved=reconcileIdentity(identity,roster,prior?.identityRegistry??[]);
   console.log("IDENTITY_REFRESH "+JSON.stringify({accepted:resolved.identity.referenceIdentityCandidates.length,retainedHistorical:resolved.registry.length,quarantined:resolved.quarantined.length}));
@@ -155,7 +168,7 @@ async function run(){
   if(!publishable(snapshot))throw Error("snapshot incomplete; last published snapshot preserved");
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
-  await kv("como-statistics:state:v1",{schema:1,ledgers,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
+  await kv("como-statistics:state:v1",{schema:1,ledgers,archives,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
   const target=stage?"como-statistics:staged:v1":"como-statistics:v1";
   await kv(target,snapshot);
   if(stage){
