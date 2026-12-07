@@ -29,7 +29,15 @@ jobs:
           CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
           CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
         run: node scripts/api-football-history-import.mjs
-      - name: Import first batch of 2022-23 Serie B
+      - name: Reconcile complete promotion-season totals
+        env:
+          HISTORY_SCOPE: '2023/2024|Serie B'
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/api-football-history-reconcile-run.mjs
+      - name: Resume 2022-23 Serie B import
         env:
           HISTORY_SCOPE: '2022/2023|Serie B'
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
