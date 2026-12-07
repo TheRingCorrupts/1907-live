@@ -65,7 +65,7 @@ func legacyMatches(_ article:Article,category:String)->Bool {
 for category in NewsCategory.all {
     let (counts,tagged,sources)=HeritageNews.index(sample,categories:NewsCategory.all,filter:category)
     let expected=sample.filter{legacyMatches($0,category:category)}
-    precondition(tagged.map(\\.title)==expected.map(\\.title))
+    precondition(tagged.map(\.title)==expected.map(\.title))
     for k in NewsCategory.all {precondition(counts[k]==sample.filter{legacyMatches($0,category:k)}.count)}
     let expectedSources=expected.reduce(into:[String:Int]()) {counts,article in
         for source in HeritageNews.sourceNames(article) {counts[source,default:0]+=1}
