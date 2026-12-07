@@ -1,0 +1,25 @@
+name: API-Football historical coverage
+on:
+  push:
+    branches: ['dev/0.4.8']
+    paths:
+      - 'scripts/api-football-history-probe.mjs'
+      - '.github/workflows/api-football-history.yml'
+permissions:
+  contents: read
+concurrency:
+  group: como-api-football-history
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe historical coverage with free-plan quota guard
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: node scripts/api-football-history-probe.mjs
