@@ -1313,13 +1313,13 @@ struct PlayerQuickView: View {
                         if let nationality = profile.nationality {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(Words.get("Nationality", "Nazionalità", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                                Text(PlayerBirthday.nationality(profile,language:lang) ?? nationality).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(scheme == .dark ? pale : blue)
+                                Text(PlayerBirthday.nationality(profile,language:lang) ?? nationality).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(Heritage.controlText(scheme))
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if let age = player.ageToday {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(Words.get("Age", "Età", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                                Text(String(age)).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(scheme == .dark ? pale : blue)
+                                Text(String(age)).font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(Heritage.controlText(scheme))
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
@@ -1352,10 +1352,10 @@ struct PlayerQuickView: View {
     }
     private func metric(_ label: String, _ value: Int?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value.map { String($0) } ?? "—").font(AppFont.font(.title2,weight:.bold)).monospacedDigit().foregroundStyle(scheme == .dark ? pale : blue)
+            Text(value.map { String($0) } ?? "—").font(AppFont.font(.title2,weight:.bold)).monospacedDigit().foregroundStyle(Heritage.controlText(scheme))
             Text(label).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
-            .background(blue.opacity(scheme == .dark ? 0.3 : 0.07), in: RoundedRectangle(cornerRadius: 10))
+            .background(Heritage.selectedControl(scheme), in: RoundedRectangle(cornerRadius: 10))
     }
     private var position: String {
         switch player.position {
@@ -1472,7 +1472,7 @@ struct MatchRow: View {
         HStack(spacing: 7) {
             Crest(team: name, size: 27)
             Text(Words.team(name, lang)).font(AppFont.font(.subheadline,weight:name == "Como" ? .bold : .medium))
-                .foregroundStyle(name == "Como" ? (scheme == .dark ? pale : blue) : Color.primary)
+                .foregroundStyle(name == "Como" ? (Heritage.controlText(scheme)) : Color.primary)
                 .lineLimit(1).minimumScaleFactor(0.75)
         }
     }
@@ -1540,7 +1540,7 @@ struct MatchDetailsSheet: View {
                                         Text(event.player).font(AppFont.font(.subheadline,weight:.semibold))
                                         Spacer()
                                         Text(Words.team(event.team, lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                                    }.foregroundStyle(event.team == "Como" ? (scheme == .dark ? pale : blue) : Color.primary)
+                                    }.foregroundStyle(event.team == "Como" ? (Heritage.controlText(scheme)) : Color.primary)
                                 }
                             }
                         }
@@ -1556,7 +1556,7 @@ struct MatchDetailsSheet: View {
                                             HStack(spacing: 9) {
                                                 PlayerPortrait(player: player, size: 33)
                                                 Text("#" + String(number)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                                                Text(player.name).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(scheme == .dark ? pale : blue)
+                                                Text(player.name).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
                                                 Spacer()
                                                 if let sub = report.substitutions.first(where: { $0.out == number }) {
                                                     Image(systemName: "arrow.left.arrow.right").foregroundStyle(.orange)
@@ -1621,13 +1621,13 @@ struct MatchDetailsSheet: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: incoming ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    .foregroundStyle(incoming ? Color.green : Color.red)
+                    .foregroundStyle(incoming ? Heritage.positive(scheme) : Heritage.negative(scheme))
                 if let player { PlayerPortrait(player: player, size: 30) }
                 Text(name).font(AppFont.font(.subheadline,weight:incoming ? .semibold : .regular)).foregroundStyle(.primary)
                 Spacer(minLength: 0)
                 if let rating = report.ratings?[String(number)], incoming { ratingChip(rating) }
                 Text(incoming ? Words.get("IN", "ENTRA", lang) : Words.get("OUT", "ESCE", lang))
-                    .font(AppFont.font(.caption2,weight:.bold)).foregroundStyle(incoming ? Color.green : Color.red)
+                    .font(AppFont.font(.caption2,weight:.bold)).foregroundStyle(incoming ? Heritage.positive(scheme) : Heritage.negative(scheme))
             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(player == nil)
     }
@@ -1790,7 +1790,7 @@ struct NewsReader: View {
                     Button { showOriginal = true } label: {
                         Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
                             .font(AppFont.font(.subheadline,weight:.bold)).frame(maxWidth: .infinity).padding(10)
-                    }.buttonStyle(.borderedProminent).tint(blue).foregroundStyle(.white)
+                    }.buttonStyle(.borderedProminent).tint(Heritage.controlText(scheme)).foregroundStyle(Heritage.buttonText(scheme))
                     Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Plus.", "Notizia originale attribuita alla fonte. Grafica di 1907 Plus.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
