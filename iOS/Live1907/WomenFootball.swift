@@ -72,7 +72,8 @@ final class WomenFootballStore:ObservableObject {
             return
         }
         guard !Task.isCancelled,force || (lastAttempt.map{Date().timeIntervalSince($0)>600} ?? true) else {return}
-        loading=true;failed=false;lastAttempt=Date()
+        refreshCompletion.begin()
+        loading=true;lastAttempt=Date()
         defer{loading=false;refreshCompletion.finish()}
         do {
             let (bytes,response)=try await URLSession.shared.data(for:URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
@@ -80,6 +81,7 @@ final class WomenFootballStore:ObservableObject {
             let next=try await Task.detached(priority:.utility) { try JSONDecoder().decode(WomenFootballPayload.self,from:bytes) }.value
             guard next.valid,next.revision >= (data?.revision ?? 0),!Task.isCancelled else{throw URLError(.cannotParseResponse)}
             if next.revision > (data?.revision ?? 0) || data == nil {data=next;UserDefaults.standard.set(bytes,forKey:key)}
+            if failed {failed=false}
         }catch{if Task.isCancelled {lastAttempt=nil} else {failed=true}}
     }
 }
