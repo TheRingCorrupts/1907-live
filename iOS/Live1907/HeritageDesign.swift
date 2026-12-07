@@ -1,24 +1,35 @@
 import SwiftUI
 
 enum Heritage {
-    static let ink=Color(red:11/255,green:46/255,blue:75/255)
-    static let actionBlue=Color(red:0/255,green:104/255,blue:232/255)
-    static let ivory=Color(red:247/255,green:248/255,blue:250/255)
+    static func rgb(_ hex:UInt32)->Color {
+        Color(red:Double((hex >> 16) & 255)/255,green:Double((hex >> 8) & 255)/255,blue:Double(hex & 255)/255)
+    }
+    static let ink=rgb(0x0B2E4B)
+    static let actionBlue=rgb(0x0068E8)
+    static let lake=rgb(0x459BFF)
+    static let ivory=rgb(0xF7F8FA)
     static let paperSurface=Color.white
-    static let lake=Color(red:69/255,green:155/255,blue:255/255)
-    static let charcoalSurface=Color(red:26/255,green:31/255,blue:38/255)
-    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:34/255,green:40/255,blue:49/255):Color(red:238/255,green:242/255,blue:247/255)}
-    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:20/255,green:45/255,blue:80/255):Color(red:229/255,green:239/255,blue:255/255)}
+    static let charcoalSurface=rgb(0x1A1F26)
+    static let night=rgb(0x101317)
+    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x222831):rgb(0xEEF2F7)}
+    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x142D50):rgb(0xE5EFFF)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
+    static func buttonText(_ scheme:ColorScheme)->Color {scheme == .dark ? night : .white}
+    static func muted(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xA6AFBD):rgb(0x626D7B)}
+    static func border(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x303844):rgb(0xDEE4EC)}
+    static func europa(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFFAD42):rgb(0xB45309)}
+    static func positive(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x39D98A):rgb(0x087F4B)}
+    static func negative(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFF667D):rgb(0xC92942)}
+    static func playoff(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xB9A1FF):rgb(0x6D49C8)}
 }
 struct HeritageMasthead:View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang="en"
     let women:Binding<Bool>?
     var body:some View {
-        VStack(spacing:12) {
+        VStack(spacing:8) {
             HStack(alignment:.center,spacing:9) {
-                Crest(team:"Como",size:37)
+                Crest(team:"Como",size:34)
                 (Text("1907").font(AppFont.font(.title2,weight:.semibold)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.title2,weight:.bold)).foregroundColor(Heritage.controlText(scheme)))
                     .lineLimit(1).minimumScaleFactor(0.75)
                     .accessibilityLabel("1907 Plus")
@@ -40,7 +51,7 @@ struct HeritageMasthead:View {
             Text(label).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .semibold : .regular))
                 .foregroundStyle(binding.wrappedValue == value ? Heritage.controlText(scheme) : Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal,9).frame(minHeight:32)
+                .padding(.horizontal,9).frame(minHeight:36)
                 .background(binding.wrappedValue == value ? Heritage.selectedControl(scheme) : .clear,in:RoundedRectangle(cornerRadius:7))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(binding.wrappedValue == value ? [.isSelected] : [])

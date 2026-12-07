@@ -45,6 +45,7 @@ jobs:
           cat iOS/Live1907/PlayerStatVisibility.swift scripts/test_player_stat_visibility.swift | swift -
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
+          python3 scripts/test_coach_sync.py
           python3 scripts/test_match_centre.py
           python3 scripts/test_live_observation.py
           node --test backend/football/pitch.test.mjs
@@ -112,7 +113,7 @@ jobs:
             "name": "1907 Plus", "bundleIdentifier": "com.theringcorrupts.live1907",
             "developerName": "1907 Plus", "subtitle": "Independent Como 1907 fan app",
             "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-            "iconURL": base + "AppIcon.png", "tintColor": "0B2E4B",
+            "iconURL": base + "AppIcon.png", "tintColor": "0068E8",
             "version": version, "buildVersion": os.environ["BUILD_VERSION"], "versionDate": date, "versionDescription": os.environ["LABEL"],
             "downloadURL": base + "1907-Live.ipa", "size": size,
             "versions": [{"version": version, "buildVersion": os.environ["BUILD_VERSION"], "date": date, "downloadURL": base + "1907-Live.ipa", "size": size, "minOSVersion": "17.0", "localizedDescription": os.environ["LABEL"]}]

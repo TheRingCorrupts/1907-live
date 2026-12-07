@@ -680,6 +680,17 @@
   ],
   "news": [
     {
+      "id": "official-women-statement-20261207",
+      "date": "2026-12-07",
+      "category": "Women",
+      "title": "Women's team: official club statement",
+      "titleIT": "Femminile: comunicato ufficiale del club",
+      "url": "https://comofootball.com/comunicato-ufficiale-del-club-3/",
+      "urlIT": "https://comofootball.com/comunicato-ufficiale-del-club-3/",
+      "publisher": "Como 1907",
+      "credit": "1907 Plus"
+    },
+    {
       "id": "women-moncalieri-20261205",
       "date": "2026-12-05",
       "category": "Women",
@@ -1327,7 +1338,7 @@
     "Coppa Italia": "https://media.api-sports.io/football/leagues/137.png"
   },
   "imageSource": "https://www.api-football.com/documentation-v3",
-  "revision": 12,
+  "revision": 13,
   "leagueTable": [
     {
       "position": 1,

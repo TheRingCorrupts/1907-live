@@ -19,10 +19,10 @@ enum NewsCategory {
         if marketSection { return "Transfers" }
         if has(["mercato","transfer","trattativ","prestito","cessione di","cessione del","cessione al","ceduto","ceduta","signing","rumour","rumor","nel mirino","occhi su","in pole","sondat","smentit","rinnovo","rinnova","recompr","buyback","buy-back","clausola resciss","scadenza di contratto","nuovo contratto","obiettivo per gennaio","rinforzare l'attacco","rinforzare l’attacco","rinforzo offensivo","caccia al centravanti","caccia dell'attaccante","caccia all'attaccante","nuovo centravanti","possibile arrivo","interesse per","interessato a","si allontana","firma con","visite mediche","in uscita","free agent","contract renewal","transfer target","loan deal","linked with","release clause","new signing","signs for"]) { return "Transfers" }
         if has(["primavera","academy","giovanil","vivaio","settore giovanile","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
-        if !ignoreWomen && has(["women","femminil","lariane","serie a femminile"]) { return "Women" }
+        if !ignoreWomen && (has(["women","femminil","lariane","serie a femminile"]) || ["women","femminil","lariane"].contains(where:{ metadata.contains($0) })) { return "Women" }
         if has(["redevelopment","riqualific","concession","progetto stadio","progetto sinigaglia","new stadium","curva ovest"]) { return "Club" }
         if has(["conferenza","press conference","match report","preview","pagelle","derby","convocat","matchday","vigilia del match","vigilia della partita","probabili formazioni","starting xi","line-up"]) { return "Matchday" }
-        if has(["hall of fame","sponsor","partnership","societa","club launches","community","comunita"]) { return "Club" }
+        if has(["hall of fame","sponsor","partnership","societa","club launches","community","comunita","comunicato ufficiale","official club statement"]) { return "Club" }
         return "Football"
     }
 }
@@ -468,8 +468,12 @@ final class ComoNewsStore: ObservableObject {
         let enabled = Set(directory.map { $0.name })
         centralArticles = centralArticles.filter { enabled.contains($0.publisher ?? "") }
         var merged = Dictionary(saved.filter { enabled.contains($0.publisher ?? "") }.map { ($0.id,$0) }, uniquingKeysWith: { first,_ in first })
-        var statuses: [String:String] = Dictionary(uniqueKeysWithValues: centralSources.map { ($0,"API") })
-        for source in centralSources {sourceLastSuccess[source]=Date()}
+        var statuses: [String:String] = Dictionary(uniqueKeysWithValues: directory.filter { $0.feed == nil && !centralSources.contains($0.name) }.map { ($0.name,"Website only") })
+        for source in centralSources { statuses[source] = "API" }
+        for source in centralSources {
+            sourceLastSuccess[source]=Date()
+            if let newest = centralArticles.filter({ $0.publisher == source }).sorted(by:NewsRules.newest).first { sourceNewest[source]=newest.date }
+        }
         for result in results {
             if let articles = result.articles {
                 sourceLastSuccess[result.source]=Date()
