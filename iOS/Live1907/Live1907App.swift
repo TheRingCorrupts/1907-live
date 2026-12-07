@@ -586,6 +586,7 @@ final class FootballStore: ObservableObject {
         guard !Task.isCancelled else {return}
         if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < (failed ? 30 : 300) { return }
         lastAttempt = Date()
+        refreshCompletion.begin()
         loading = true
         defer { loading = false; refreshCompletion.finish() }
         do {
