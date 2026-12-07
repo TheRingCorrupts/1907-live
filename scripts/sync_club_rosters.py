@@ -101,6 +101,19 @@ def merge(old,new):
         out.append(dict(number=x["number"],name=x["name"],position=x["position"],
                         photoURL=x["photoURL"] or o.get("photoURL"),profile=profile))
     return out
+def refresh_photos(current, observations):
+    """Update only a photo corroborated by at least two complete official pages."""
+    changed = False
+    indexed = [{norm(row["name"]):row for row in rows} for rows in observations]
+    for player in current:
+        key = norm(player["name"])
+        matches = [rows[key].get("photoURL") for rows in indexed if key in rows]
+        urls = [url for url in matches if url and official_photo(url)]
+        if len(urls) >= 2 and len(set(urls)) == 1 and player.get("photoURL") != urls[0]:
+            player["photoURL"] = urls[0]
+            changed = True
+    return changed
+
 def run():
     args=argparse.ArgumentParser()
     args.add_argument("--publish",action="store_true")
@@ -122,6 +135,9 @@ def run():
             if {norm(x["name"]) for x in first}&{norm(x["name"]) for x in roster[other]}:raise ValueError("cross-team roster")
             merged=merge(roster[team],first)
             if signature(roster[team])==signature(merged):
+                if refresh_photos(roster[team], observations):
+                    changed=True
+                    print(team+": verified official photo updates accepted")
                 print(team+": roster membership unchanged")
                 pending.pop(team,None)
                 continue
