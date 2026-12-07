@@ -5,11 +5,12 @@ import argparse
 import datetime as dt
 import json
 import re
+import urllib.parse
 from html.parser import HTMLParser
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
-from sync_club_rosters import ROOT, ROSTERS, get, club_url, norm
+from sync_club_rosters import ROOT, ROSTERS, SOURCES, get, club_url, norm, official_photo
 
 FEEDS = ("https://comofootball.com/feed/", "https://comofootball.com/en/feed/")
 API = "https://comofootball.com/wp-json/wp/v2/posts?per_page=20&_fields=date_gmt,link,title,content"
@@ -121,15 +122,77 @@ def apply(roster, records, now):
     if changed: roster["revision"] += 1
     return changed
 
+class NamedPhotos(HTMLParser):
+    """Only images explicitly labelled with the person's full name."""
+    def __init__(self, base, name):
+        super().__init__(convert_charrefs=True)
+        self.base = base
+        self.name = norm(name)
+        self.urls = set()
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "blockquote", "q"): self.skip += 1
+        if self.skip or tag != "img": return
+        a = dict(attrs)
+        if norm(a.get("alt") or "") != self.name: return
+        # Prefer the real lazy-load image over a placeholder.
+        for key in ("data-src", "data-lazy-src", "src"):
+            url = urllib.parse.urljoin(self.base, a.get(key) or "")
+            if official_photo(url):
+                self.urls.add(url)
+                break
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "blockquote", "q") and self.skip: self.skip -= 1
+
+def named_photos(html, url, name):
+    if not club_url(url): return set()
+    parser = NamedPhotos(url, name)
+    parser.feed(html)
+    return parser.urls
+
+def fill_missing_coach_photos(roster, records, now, fetch=get):
+    changed = False
+    for team in ("men", "women"):
+        coach = roster["coaches"][team]
+        if coach.get("photoURL"): continue
+        urls = set()
+        for date, link, body in records:
+            if date <= now:
+                urls.update(named_photos(body, link, coach["name"]))
+        pages = dict.fromkeys([coach.get("sourceURL") or "", *SOURCES[team]])
+        for page in pages:
+            if not club_url(page): continue
+            try:
+                urls.update(named_photos(fetch(page), page, coach["name"]))
+            except Exception as e:
+                print("Official photo page unavailable:", str(e)[:160])
+        # Do not guess when several distinct official images match.
+        if len(urls) != 1: continue
+        coach["photoURL"] = next(iter(urls))
+        changed = True
+        print(team + ": official labelled coach photo added:", coach["name"])
+    return changed
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--publish",action="store_true")
     args = parser.parse_args()
     roster = json.loads(ROSTERS.read_text())
-    if apply(roster,candidates(),dt.datetime.now(dt.timezone.utc)):
+    now = dt.datetime.now(dt.timezone.utc)
+    try:
+        records = candidates()
+    except RuntimeError as e:
+        print(str(e))
+        records = []
+    changed = apply(roster, records, now)
+    photos_changed = fill_missing_coach_photos(roster, records, now)
+    if photos_changed and not changed: roster["revision"] += 1
+    if changed or photos_changed:
         if args.publish:
             temp = ROSTERS.with_suffix(".tmp")
             temp.write_text(json.dumps(roster,ensure_ascii=False,indent=2)+"\n")
             temp.replace(ROSTERS)
-    else: print("No eligible new official appointment")
+    else: print("No eligible new official appointment or unambiguous coach photo")
 if __name__ == "__main__": main()
