@@ -493,6 +493,7 @@ final class FootballStore: ObservableObject {
     private let cacheKey = "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
+    private let refreshCompletion = RefreshCompletion()
     init() {
         let decoder = JSONDecoder()
         let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
@@ -576,14 +577,18 @@ final class FootballStore: ObservableObject {
         }
     }
     func refresh(force: Bool = false) async {
-        guard !loading else { return }
+        if loading {
+            if force && !Task.isCancelled { await refreshCompletion.wait() }
+            return
+        }
+        guard !Task.isCancelled else {return}
         if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < (failed ? 30 : 300) { return }
         lastAttempt = Date()
         loading = true
         failed = false
         refreshError = nil
         partialRefresh = false
-        defer { loading = false }
+        defer { loading = false; refreshCompletion.finish() }
         do {
             // The editorial snapshot supplies news, squad and cup data; a temporary
             // GitHub failure must not prevent a refresh from the football Worker.
@@ -595,7 +600,8 @@ final class FootballStore: ObservableObject {
                 let (bytes, response) = try await URLSession.shared.data(for: request)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                       http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
-                let editorial = try JSONDecoder().decode(Snapshot.self, from: bytes)
+                let editorial = try await Task.detached(priority:.utility) { try JSONDecoder().decode(Snapshot.self,from:bytes) }.value
+                try Task.checkCancellation()
                 if editorial.schema == 1, (editorial.revision ?? 0) >= (baseline?.revision ?? 0),
                    editorial.isStructurallyValid,
                    baseline == nil || (editorial.revision ?? 0) > (baseline?.revision ?? 0) ||
@@ -616,8 +622,11 @@ final class FootballStore: ObservableObject {
                 // Keep the last accepted snapshot as a baseline.
             }
             guard let baseline else { throw URLError(.cannotParseResponse) }
+            try Task.checkCancellation()
             let (next, warning) = try await WorkerFootball.refreshed(baseline)
-            let bytes = try JSONEncoder().encode(next)
+            try Task.checkCancellation()
+            let bytes = try await Task.detached(priority:.utility) { try JSONEncoder().encode(next) }.value
+            try Task.checkCancellation()
             data = next
             lastSuccessfulRefresh = Date()
             partialRefresh = warning != nil
@@ -679,11 +688,12 @@ struct Live1907App: App {
     @StateObject private var newsStore = ComoNewsStore()
     @StateObject private var translations = NewsTranslationStore()
     @StateObject private var womenStore = WomenFootballStore()
+    @StateObject private var sharedRoster = ClubRosterStore()
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("language") private var language = "en"
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore)
+            Root().environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore).environmentObject(sharedRoster)
                  .font(AppFont.font(.body))
                 .environment(\.locale, InterfaceLanguage.locale(language))
                 .task { UserDefaults.standard.removeObject(forKey:"mySubscriptions") }
@@ -708,14 +718,13 @@ struct Root: View {
     @State private var newsPath: [NewsRoute] = []
     private func resetTab(_ index: Int, animated: Bool) {
         guard scrollEvents.indices.contains(index) else { return }
-        if index == 0 { homeNewsPath.removeAll() }
-        if index == 2 { newsPath.removeAll() }
+        if index == 0 && !homeNewsPath.isEmpty { homeNewsPath.removeAll() }
+        if index == 2 && !newsPath.isEmpty { newsPath.removeAll() }
         scrollEvents[index] = TabScrollRequest(revision:scrollEvents[index].revision+1,animated:animated)
     }
     private var tabSelection: Binding<Int> {
         Binding(get: { selected }, set: { value in
-            if selected == value { resetTab(value,animated:true) }
-            else { selected = value }
+            if selected != value { selected = value }
         })
     }
     var body: some View {
@@ -784,7 +793,7 @@ struct Surface<Content: View>: View {
         content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(scheme == .dark ? nightCard : Heritage.paperSurface, in: RoundedRectangle(cornerRadius: 9))
-            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(Heritage.border(scheme), lineWidth: 1) }
+            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(Heritage.border(scheme), lineWidth: 1).allowsHitTesting(false) }
     }
 }
 
@@ -1893,7 +1902,7 @@ struct HomeView: View {
     @Binding var womenMatches:Bool
     @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
-    @StateObject private var birthdayRoster=ClubRosterStore()
+    @EnvironmentObject private var birthdayRoster:ClubRosterStore
     @Environment(\.scenePhase) private var birthdayPhase
     @State private var birthdayDay=Date()
     private var birthdayPlayers:[Player] {womenMatches ? (birthdayRoster.data?.women ?? WomenRoster.players) : (birthdayRoster.data?.men ?? store.data?.players ?? [])}
@@ -2246,7 +2255,7 @@ struct SquadView: View {
     @State private var showCoachStats = false
     @State private var sort="position"
     @Binding var women:Bool
-    @StateObject private var clubRoster = ClubRosterStore()
+    @EnvironmentObject private var clubRoster:ClubRosterStore
     private var squad:[Player] {women ? (clubRoster.data?.women ?? WomenRoster.players) : (clubRoster.data?.men ?? store.data?.players ?? [])}
     private var ages:[Int] {squad.compactMap(\.ageToday)}
     private var upcomingBirthdays:[Player] {squad.filter{(PlayerBirthday.daysUntil($0.profile?.birthDate) ?? 999)<=30}.sorted{(PlayerBirthday.daysUntil($0.profile?.birthDate) ?? 999)<(PlayerBirthday.daysUntil($1.profile?.birthDate) ?? 999)}}
@@ -2261,7 +2270,7 @@ struct SquadView: View {
     var body: some View {
         Page(masthead:$women,refreshAction: {
             await clubRoster.refresh(force:true)
-            await store.refresh(force:true)
+            if !women { await store.refresh(force:true) }
         }) {
             HeritagePageTitle(title:Words.get("Squad","Rosa",lang))
             HStack(spacing:9) {
