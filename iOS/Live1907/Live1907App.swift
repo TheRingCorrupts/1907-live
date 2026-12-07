@@ -4,13 +4,13 @@ import UIKit
 import SafariServices
 import ImageIO
 
-private let blue = Color(red: 11/255, green: 46/255, blue: 75/255)
+private let blue = Heritage.actionBlue
 private let navy = Color(red: 10/255, green: 37/255, blue: 64/255)
 private let pale = Color(red: 207/255, green: 227/255, blue: 1)
-private let nightBackground = Color(red: 18/255, green: 18/255, blue: 18/255)
-private let nightCard = Color(red: 29/255, green: 29/255, blue: 29/255)
-private let dayBackground = Color(red: 246/255, green: 242/255, blue: 232/255)
-private let nightAccent = Color(red: 134/255, green: 182/255, blue: 230/255)
+private let nightBackground = Color(red: 16/255, green: 19/255, blue: 23/255)
+private let nightCard = Heritage.charcoalSurface
+private let dayBackground = Heritage.ivory
+private let nightAccent = Heritage.lake
 
 struct Match: Codable, Identifiable {
     let id: String
@@ -703,16 +703,16 @@ struct Root: View {
     }
     var body: some View {
         TabView(selection: tabSelection) {
-            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute).environment(\.tabScrollEvent, scrollEvents[0]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
-                .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
-            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute).environment(\.tabScrollEvent, scrollEvents[0]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("Home", "Home", language), systemImage: selected == 0 ? "house.fill" : "house") }.tag(0)
+            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .id(matchesRoute)
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
-            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
-                .tabItem { Label(Words.get("News","News",language), systemImage: "newspaper") }.tag(2)
-            NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
-                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: "tshirt") }.tag(3)
-            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("News","News",language), systemImage: selected == 2 ? "newspaper.fill" : "newspaper") }.tag(2)
+            NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: selected == 3 ? "tshirt.fill" : "tshirt") }.tag(3)
+            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
         .modifier(NewsTranslationHost(articles:(selected == 0 || selected == 2) ? newsStore.articles(editorial:store.data?.news ?? [],language:language) : [],language:language))
@@ -1191,14 +1191,10 @@ private struct ComoStatisticsPanel: View {
             "appearances": tr("Appearances","Presenze","Matchs","Partidos","Einsätze","Penampilan"),
             "starts": tr("Starts","Da titolare","Titularisations","Titularidades","Startelf","Starter"),
             "minutes": tr("Minutes","Minuti","Minutes","Minutos","Minuten","Menit"),
-            "averageRating": tr("Avg. rating","Voto medio","Note moyenne","Nota media","Ø Bewertung","Rating rata-rata"),
+
             "cleanSheets": tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"),
             "goals": tr("Goals","Gol","Buts","Goles","Tore","Gol"),
-            "assists": "Assist",
-            "clearances": tr("Clearances","Rinvii","Dégagements","Despejes","Klärungen","Sapuan"),
-            "interceptions": tr("Interceptions","Intercetti","Interceptions","Intercepciones","Abgefangene Bälle","Intersepsi"),
-            "chancesCreated": tr("Chances created","Occasioni create","Occasions créées","Ocasiones creadas","Chancen kreiert","Peluang tercipta"),
-            "touches": tr("Touches","Tocchi","Touches","Toques","Ballkontakte","Sentuhan")
+            "assists": "Assist"
         ]
         return PlayerStatVisibility.keys(position: position, metrics: person.metrics).compactMap { key in
             labels[key].map { (key, $0) }
