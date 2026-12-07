@@ -1,0 +1,1003 @@
+{
+  "schema": 1,
+  "source": "OpenFootball / italy",
+  "sourceURL": "https://github.com/openfootball/italy",
+  "license": "CC0-1.0",
+  "purpose": "Reference fixtures only; not verified player or coach statistics",
+  "scopes": [
+    {
+      "season": "2022/2023",
+      "competition": "Serie B",
+      "expected": 38,
+      "sourcePath": "2022-23/2-serieb.txt",
+      "sourceBlobSHA": "5be4eb25ea531c0731345a247c23a3ad19b520c3",
+      "matches": [
+        {
+          "date": "2022-08-13",
+          "round": "Matchday 1",
+          "home": "Como 1907",
+          "away": "Cagliari Calcio",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-08-21",
+          "round": "Matchday 2",
+          "home": "Pisa SC",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2022-08-29",
+          "round": "Matchday 3",
+          "home": "Como 1907",
+          "away": "Brescia Calcio",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-09-03",
+          "round": "Matchday 4",
+          "home": "Frosinone Calcio",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2022-09-10",
+          "round": "Matchday 5",
+          "home": "Como 1907",
+          "away": "FC Südtirol",
+          "scoreHome": 0,
+          "scoreAway": 2
+        },
+        {
+          "date": "2022-09-17",
+          "round": "Matchday 6",
+          "home": "Como 1907",
+          "away": "SPAL 2013 Ferrara",
+          "scoreHome": 3,
+          "scoreAway": 3
+        },
+        {
+          "date": "2022-09-30",
+          "round": "Matchday 7",
+          "home": "Cosenza Calcio",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-10-09",
+          "round": "Matchday 8",
+          "home": "Como 1907",
+          "away": "AC Perugia Calcio",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2022-10-15",
+          "round": "Matchday 9",
+          "home": "Modena FC",
+          "away": "Como 1907",
+          "scoreHome": 5,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-10-22",
+          "round": "Matchday 10",
+          "home": "Como 1907",
+          "away": "Benevento Calcio",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-10-29",
+          "round": "Matchday 11",
+          "home": "Parma Calcio 1913",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2022-11-06",
+          "round": "Matchday 12",
+          "home": "Como 1907",
+          "away": "Venezia FC",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2022-11-13",
+          "round": "Matchday 13",
+          "home": "Genoa CFC",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-11-27",
+          "round": "Matchday 14",
+          "home": "Como 1907",
+          "away": "SSC Bari",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-12-04",
+          "round": "Matchday 15",
+          "home": "Ascoli Calcio",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 3
+        },
+        {
+          "date": "2022-12-08",
+          "round": "Matchday 16",
+          "home": "Palermo FC",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 0
+        },
+        {
+          "date": "2022-12-11",
+          "round": "Matchday 17",
+          "home": "Como 1907",
+          "away": "Reggina 1914",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2022-12-18",
+          "round": "Matchday 18",
+          "home": "Ternana Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 3
+        },
+        {
+          "date": "2022-12-26",
+          "round": "Matchday 19",
+          "home": "Como 1907",
+          "away": "AS Cittadella",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-01-14",
+          "round": "Matchday 20",
+          "home": "Cagliari Calcio",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-01-21",
+          "round": "Matchday 21",
+          "home": "Como 1907",
+          "away": "Pisa SC",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2023-01-28",
+          "round": "Matchday 22",
+          "home": "Brescia Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-02-04",
+          "round": "Matchday 23",
+          "home": "Como 1907",
+          "away": "Frosinone Calcio",
+          "scoreHome": 0,
+          "scoreAway": 2
+        },
+        {
+          "date": "2023-02-11",
+          "round": "Matchday 24",
+          "home": "FC Südtirol",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-02-18",
+          "round": "Matchday 25",
+          "home": "SPAL 2013 Ferrara",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-02-25",
+          "round": "Matchday 26",
+          "home": "Como 1907",
+          "away": "Cosenza Calcio",
+          "scoreHome": 5,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-03-01",
+          "round": "Matchday 27",
+          "home": "AC Perugia Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-03-05",
+          "round": "Matchday 28",
+          "home": "Como 1907",
+          "away": "Modena FC",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-03-11",
+          "round": "Matchday 29",
+          "home": "Benevento Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-03-18",
+          "round": "Matchday 30",
+          "home": "Como 1907",
+          "away": "Parma Calcio 1913",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-04-01",
+          "round": "Matchday 31",
+          "home": "Venezia FC",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 2
+        },
+        {
+          "date": "2023-04-10",
+          "round": "Matchday 32",
+          "home": "Como 1907",
+          "away": "Genoa CFC",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2023-04-15",
+          "round": "Matchday 33",
+          "home": "SSC Bari",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2023-04-22",
+          "round": "Matchday 34",
+          "home": "Como 1907",
+          "away": "Ascoli Calcio",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-05-01",
+          "round": "Matchday 35",
+          "home": "Como 1907",
+          "away": "Palermo FC",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-05-06",
+          "round": "Matchday 36",
+          "home": "Reggina 1914",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-05-13",
+          "round": "Matchday 37",
+          "home": "Como 1907",
+          "away": "Ternana Calcio",
+          "scoreHome": 3,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-05-19",
+          "round": "Matchday 38",
+          "home": "AS Cittadella",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 0
+        }
+      ]
+    },
+    {
+      "season": "2023/2024",
+      "competition": "Serie B",
+      "expected": 38,
+      "sourcePath": "2023-24/2-serieb.txt",
+      "sourceBlobSHA": "88a67ecd17f6c6494b16e142feb8fa82c875f7c7",
+      "matches": [
+        {
+          "date": "2023-08-20",
+          "round": "Matchday 1",
+          "home": "Venezia FC",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-08-26",
+          "round": "Matchday 2",
+          "home": "Como 1907",
+          "away": "AC Reggiana 1919",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2023-09-03",
+          "round": "Matchday 4",
+          "home": "Spezia Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-09-17",
+          "round": "Matchday 5",
+          "home": "Como 1907",
+          "away": "Ternana Calcio",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-09-24",
+          "round": "Matchday 6",
+          "home": "AS Cittadella",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 3
+        },
+        {
+          "date": "2023-09-27",
+          "round": "Matchday 7",
+          "home": "Como 1907",
+          "away": "Sampdoria",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-10-01",
+          "round": "Matchday 8",
+          "home": "SSC Bari",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-10-08",
+          "round": "Matchday 9",
+          "home": "Como 1907",
+          "away": "US Cremonese",
+          "scoreHome": 1,
+          "scoreAway": 3
+        },
+        {
+          "date": "2023-10-20",
+          "round": "Matchday 10",
+          "home": "Parma Calcio 1913",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-10-28",
+          "round": "Matchday 11",
+          "home": "Como 1907",
+          "away": "US Catanzaro",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-11-04",
+          "round": "Matchday 12",
+          "home": "Pisa SC",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-11-11",
+          "round": "Matchday 13",
+          "home": "Ascoli Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-11-25",
+          "round": "Matchday 14",
+          "home": "Como 1907",
+          "away": "Feralpisalò",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-11-28",
+          "round": "Matchday 3",
+          "home": "Como 1907",
+          "away": "Calcio Lecco 1912",
+          "scoreHome": 0,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-12-03",
+          "round": "Matchday 15",
+          "home": "FC Südtirol",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-12-10",
+          "round": "Matchday 16",
+          "home": "Como 1907",
+          "away": "Modena FC",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2023-12-16",
+          "round": "Matchday 17",
+          "home": "Brescia Calcio",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2023-12-23",
+          "round": "Matchday 18",
+          "home": "Como 1907",
+          "away": "Palermo FC",
+          "scoreHome": 3,
+          "scoreAway": 3
+        },
+        {
+          "date": "2023-12-26",
+          "round": "Matchday 19",
+          "home": "Cosenza Calcio",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-01-13",
+          "round": "Matchday 20",
+          "home": "Como 1907",
+          "away": "Spezia Calcio",
+          "scoreHome": 4,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-01-20",
+          "round": "Matchday 21",
+          "home": "AC Reggiana 1919",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-01-27",
+          "round": "Matchday 22",
+          "home": "Como 1907",
+          "away": "Ascoli Calcio",
+          "scoreHome": 0,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-02-03",
+          "round": "Matchday 23",
+          "home": "Ternana Calcio",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-02-09",
+          "round": "Matchday 24",
+          "home": "Como 1907",
+          "away": "Brescia Calcio",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-02-17",
+          "round": "Matchday 25",
+          "home": "Palermo FC",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-02-24",
+          "round": "Matchday 26",
+          "home": "Como 1907",
+          "away": "Parma Calcio 1913",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-02-27",
+          "round": "Matchday 27",
+          "home": "Calcio Lecco 1912",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 3
+        },
+        {
+          "date": "2024-03-03",
+          "round": "Matchday 28",
+          "home": "Como 1907",
+          "away": "Venezia FC",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-03-09",
+          "round": "Matchday 29",
+          "home": "US Cremonese",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-03-16",
+          "round": "Matchday 30",
+          "home": "Como 1907",
+          "away": "Pisa SC",
+          "scoreHome": 3,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-04-01",
+          "round": "Matchday 31",
+          "home": "Como 1907",
+          "away": "FC Südtirol",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-04-06",
+          "round": "Matchday 32",
+          "home": "US Catanzaro",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-04-13",
+          "round": "Matchday 33",
+          "home": "Como 1907",
+          "away": "SSC Bari",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-04-20",
+          "round": "Matchday 34",
+          "home": "Feralpisalò",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 5
+        },
+        {
+          "date": "2024-04-27",
+          "round": "Matchday 35",
+          "home": "Sampdoria",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-05-01",
+          "round": "Matchday 36",
+          "home": "Como 1907",
+          "away": "AS Cittadella",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-05-05",
+          "round": "Matchday 37",
+          "home": "Modena FC",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-05-10",
+          "round": "Matchday 38",
+          "home": "Como 1907",
+          "away": "Cosenza Calcio",
+          "scoreHome": 1,
+          "scoreAway": 1
+        }
+      ]
+    },
+    {
+      "season": "2024/2025",
+      "competition": "Serie A",
+      "expected": 38,
+      "sourcePath": "2024-25/1-seriea.txt",
+      "sourceBlobSHA": "18945c20673ca42b2d985251c2d353744c3104d7",
+      "matches": [
+        {
+          "date": "2024-08-19",
+          "round": "Matchday 1",
+          "home": "Juventus FC",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-08-26",
+          "round": "Matchday 2",
+          "home": "Cagliari Calcio",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-09-01",
+          "round": "Matchday 3",
+          "home": "Udinese Calcio",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-09-14",
+          "round": "Matchday 4",
+          "home": "Como 1907",
+          "away": "Bologna FC 1909",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-09-24",
+          "round": "Matchday 5",
+          "home": "Atalanta BC",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 3
+        },
+        {
+          "date": "2024-09-29",
+          "round": "Matchday 6",
+          "home": "Como 1907",
+          "away": "Hellas Verona FC",
+          "scoreHome": 3,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-10-04",
+          "round": "Matchday 7",
+          "home": "SSC Napoli",
+          "away": "Como 1907",
+          "scoreHome": 3,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-10-19",
+          "round": "Matchday 8",
+          "home": "Como 1907",
+          "away": "Parma Calcio 1913",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-10-25",
+          "round": "Matchday 9",
+          "home": "Torino FC",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-10-31",
+          "round": "Matchday 10",
+          "home": "Como 1907",
+          "away": "SS Lazio",
+          "scoreHome": 1,
+          "scoreAway": 5
+        },
+        {
+          "date": "2024-11-04",
+          "round": "Matchday 11",
+          "home": "Empoli FC",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-11-07",
+          "round": "Matchday 12",
+          "home": "Genoa CFC",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-11-24",
+          "round": "Matchday 13",
+          "home": "Como 1907",
+          "away": "ACF Fiorentina",
+          "scoreHome": 0,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-11-30",
+          "round": "Matchday 14",
+          "home": "Como 1907",
+          "away": "AC Monza",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2024-12-08",
+          "round": "Matchday 15",
+          "home": "Venezia FC",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 2
+        },
+        {
+          "date": "2024-12-15",
+          "round": "Matchday 16",
+          "home": "Como 1907",
+          "away": "AS Roma",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-12-23",
+          "round": "Matchday 17",
+          "home": "FC Internazionale Milano",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2024-12-30",
+          "round": "Matchday 18",
+          "home": "Como 1907",
+          "away": "US Lecce",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2025-01-10",
+          "round": "Matchday 20",
+          "home": "SS Lazio",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-01-14",
+          "round": "Matchday 19",
+          "home": "Como 1907",
+          "away": "AC Milan",
+          "scoreHome": 1,
+          "scoreAway": 2
+        },
+        {
+          "date": "2025-01-20",
+          "round": "Matchday 21",
+          "home": "Como 1907",
+          "away": "Udinese Calcio",
+          "scoreHome": 4,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-01-25",
+          "round": "Matchday 22",
+          "home": "Como 1907",
+          "away": "Atalanta BC",
+          "scoreHome": 1,
+          "scoreAway": 2
+        },
+        {
+          "date": "2025-02-01",
+          "round": "Matchday 23",
+          "home": "Bologna FC 1909",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 0
+        },
+        {
+          "date": "2025-02-07",
+          "round": "Matchday 24",
+          "home": "Como 1907",
+          "away": "Juventus FC",
+          "scoreHome": 1,
+          "scoreAway": 2
+        },
+        {
+          "date": "2025-02-16",
+          "round": "Matchday 25",
+          "home": "ACF Fiorentina",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 2
+        },
+        {
+          "date": "2025-02-23",
+          "round": "Matchday 26",
+          "home": "Como 1907",
+          "away": "SSC Napoli",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-03-02",
+          "round": "Matchday 27",
+          "home": "AS Roma",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-03-08",
+          "round": "Matchday 28",
+          "home": "Como 1907",
+          "away": "Venezia FC",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-03-15",
+          "round": "Matchday 29",
+          "home": "AC Milan",
+          "away": "Como 1907",
+          "scoreHome": 2,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-03-29",
+          "round": "Matchday 30",
+          "home": "Como 1907",
+          "away": "Empoli FC",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-04-05",
+          "round": "Matchday 31",
+          "home": "AC Monza",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 3
+        },
+        {
+          "date": "2025-04-13",
+          "round": "Matchday 32",
+          "home": "Como 1907",
+          "away": "Torino FC",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2025-04-19",
+          "round": "Matchday 33",
+          "home": "US Lecce",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 3
+        },
+        {
+          "date": "2025-04-27",
+          "round": "Matchday 34",
+          "home": "Como 1907",
+          "away": "Genoa CFC",
+          "scoreHome": 1,
+          "scoreAway": 0
+        },
+        {
+          "date": "2025-05-03",
+          "round": "Matchday 35",
+          "home": "Parma Calcio 1913",
+          "away": "Como 1907",
+          "scoreHome": 0,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-05-10",
+          "round": "Matchday 36",
+          "home": "Como 1907",
+          "away": "Cagliari Calcio",
+          "scoreHome": 3,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-05-18",
+          "round": "Matchday 37",
+          "home": "Hellas Verona FC",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1
+        },
+        {
+          "date": "2025-05-23",
+          "round": "Matchday 38",
+          "home": "Como 1907",
+          "away": "FC Internazionale Milano",
+          "scoreHome": 0,
+          "scoreAway": 2
+        }
+      ]
+    },
+    {
+      "season": "2022/2023",
+      "competition": "Coppa Italia",
+      "expected": 1,
+      "sourcePath": "2022-23/cup.txt",
+      "sourceBlobSHA": "ef6241b5a3483a4ab9f57fbdac2ed06a2e11ba69",
+      "matches": [
+        {
+          "date": "2022-08-06",
+          "round": "Round 1",
+          "home": "Spezia Calcio",
+          "away": "Como 1907",
+          "scoreHome": 5,
+          "scoreAway": 1
+        }
+      ]
+    },
+    {
+      "season": "2023/2024",
+      "competition": "Coppa Italia",
+      "expected": 1,
+      "sourcePath": "2023-24/cup.txt",
+      "sourceBlobSHA": "8f029f82b655cdb254d368de6012498a2e03ff1c",
+      "matches": [
+        {
+          "date": "2023-08-13",
+          "round": "Round 1",
+          "home": "US Lecce",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 0
+        }
+      ]
+    },
+    {
+      "season": "2024/2025",
+      "competition": "Coppa Italia",
+      "expected": 1,
+      "sourcePath": "2024-25/cup.txt",
+      "sourceBlobSHA": "afda37d4da0554f4671a5f4f15df32038f50e7cb",
+      "matches": [
+        {
+          "date": "2024-08-11",
+          "round": "Round 1",
+          "home": "Sampdoria",
+          "away": "Como 1907",
+          "scoreHome": 1,
+          "scoreAway": 1,
+          "penalties": {
+            "home": 4,
+            "away": 3
+          }
+        }
+      ]
+    }
+  ]
+}
