@@ -1,0 +1,26 @@
+name: Statistics accuracy audit
+on:
+  push:
+    branches: ['dev/0.4.8']
+    paths:
+      - 'scripts/statistics-accuracy-audit*.mjs'
+      - '.github/workflows/statistics-accuracy-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test independent calculations
+        run: node scripts/statistics-accuracy-audit.mjs --self-test
+      - name: Audit existing stored statistics without provider calls
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/statistics-accuracy-audit-run.mjs
