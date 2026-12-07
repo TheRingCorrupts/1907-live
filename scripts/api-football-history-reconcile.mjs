@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
 const int=(n,max=100000)=>Number.isInteger(n)&&n>=0&&n<=max;
+const validId=n=>Number.isSafeInteger(n)&&n>0;
 const norm=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function reconcile(candidate,rows,roster,league,year){
  if(candidate?.schema!==1||candidate.source!=="API-Football"||candidate.status!=="private_candidate_not_public"||candidate.team!==895||candidate.covered!==candidate.expected||candidate.matches?.length!==candidate.expected)throw Error("complete private season required");
@@ -10,7 +11,7 @@ function reconcile(candidate,rows,roster,league,year){
  const season=new Map();
  for(const r of rows){
   const id=r.player?.id;
-  if(!int(id)||id===0||season.has(id))throw Error("ambiguous seasonal player ID");
+  if(!validId(id)||season.has(id))throw Error("ambiguous seasonal player ID");
   const matches=(r.statistics??[]).filter(s=>s.team?.id===895&&s.league?.id===league&&s.league?.season===year);
   if(matches.length!==1)throw Error("unverified seasonal team or competition");
   season.set(id,{profile:r.player,stat:matches[0]});
@@ -19,7 +20,7 @@ function reconcile(candidate,rows,roster,league,year){
  for(const m of candidate.matches){
   if(!Array.isArray(m.players)||m.players.length<11||m.players.length>16||m.players.filter(p=>p.started).length!==11||new Set(m.players.map(p=>p.sourcePlayerId)).size!==m.players.length)throw Error("invalid match participation");
   for(const p of m.players){
-   if(!int(p.sourcePlayerId)||!p.sourcePlayerId)throw Error("invalid participant ID");
+   if(!validId(p.sourcePlayerId))throw Error("invalid participant ID");
    if(!actual.has(p.sourcePlayerId))actual.set(p.sourcePlayerId,[]);
    actual.get(p.sourcePlayerId).push(p);
   }
@@ -68,9 +69,9 @@ function reconcile(candidate,rows,roster,league,year){
  return {schema:1,status:"private_reconciled_candidate",source:"API-Football",season:candidate.season,competition:candidate.competition,covered:candidate.covered,expected:candidate.expected,players:out,coaches:[...coaches.values()],coachCoverage:[...coaches.values()].reduce((n,c)=>n+c.matches,0),blocked};
 }
 function selfTest(){
- const matches=[{sourceMatchId:101,date:"2023-08-20",goalsFor:2,goalsAgainst:0,coach:{sourceCoachId:10,name:"Coach"},players:Array.from({length:11},(_,i)=>({sourcePlayerId:i+1,started:true,minutes:90,cleanSheets:1,goals:i===0?1:null,assists:null}))}];
+ const matches=[{sourceMatchId:101,date:"2023-08-20",goalsFor:2,goalsAgainst:0,coach:{sourceCoachId:10,name:"Coach"},players:Array.from({length:11},(_,i)=>({sourcePlayerId:200001+i,started:true,minutes:90,cleanSheets:1,goals:i===0?1:null,assists:null}))}];
  const c={schema:1,status:"private_candidate_not_public",source:"API-Football",team:895,season:"2023/2024",competition:"Serie B",covered:1,expected:1,matches};
- const rows=Array.from({length:11},(_,i)=>({player:{id:i+1,name:"Player "+(i+1),birth:{date:"2000-01-01"}},statistics:[{team:{id:895},league:{id:136,season:2023},games:{appearences:1,lineups:1,minutes:90},goals:{total:i===0?1:0,assists:i===1?1:null}}]}));
+ const rows=Array.from({length:11},(_,i)=>({player:{id:200001+i,name:"Player "+(i+1),birth:{date:"2000-01-01"}},statistics:[{team:{id:895},league:{id:136,season:2023},games:{appearences:1,lineups:1,minutes:90},goals:{total:i===0?1:0,assists:i===1?1:null}}]}));
  const roster=[{name:"Player 1",profile:{birthDate:"2000-01-01"}}];
  const out=reconcile(c,rows,roster,136,2023);
  assert.equal(out.players[0].metrics.goals,1);assert.equal(out.players[1].metrics.goals,0);assert.equal(out.players[1].metrics.assists,1);assert.equal(out.players[0].metrics.assists,null);assert.equal(out.players[0].identity.name,"Player 1");assert.equal(out.coaches[0].wins,1);
