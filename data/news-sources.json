@@ -5,7 +5,7 @@
     {
       "name": "Como 1907",
       "website": "https://www.comofootball.com/en/latest-news/",
-      "feed": null,
+      "feed": "https://www.comofootball.com/en/feed/",
       "dedicated": true,
       "language": "en",
       "imageHosts": [
@@ -14,12 +14,13 @@
         "d251ktlxwvtnkw.cloudfront.net"
       ],
       "serverEnabled": false,
-      "previewMetadata": true
+      "previewMetadata": true,
+      "serverImages": false
     },
     {
       "name": "Como 1907 (IT)",
       "website": "https://www.comofootball.com/ultime-notizie/",
-      "feed": null,
+      "feed": "https://www.comofootball.com/feed/",
       "dedicated": true,
       "language": "it",
       "imageHosts": [
@@ -28,7 +29,8 @@
         "d251ktlxwvtnkw.cloudfront.net"
       ],
       "serverEnabled": false,
-      "previewMetadata": true
+      "previewMetadata": true,
+      "serverImages": false
     },
     {
       "name": "Tutto Calcio Como",
@@ -254,5 +256,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 7
+  "revision": 8
 }
