@@ -18,6 +18,7 @@ jobs:
           node scripts/pitch-stats-snapshot.mjs --self-test
           node scripts/pitch-stats-refresh.mjs --self-test
           node scripts/api-football-history-validate.mjs --self-test
+          node scripts/api-football-history-reconcile.mjs --self-test
           node --test backend/football/pitch.test.mjs
       - name: Validate clean-sheet totals across games
         run: |
