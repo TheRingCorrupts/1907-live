@@ -5,13 +5,14 @@ on:
     paths:
       - 'data/historical-como-fixtures.json'
       - 'scripts/check-historical-fixtures.mjs'
+      - 'scripts/audit-historical-player-data.py'
       - '.github/workflows/historical-data-audit.yml'
 permissions:
   contents: read
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +22,5 @@ jobs:
         run: node scripts/check-historical-fixtures.mjs
       - name: Check availability of free historical player data
         run: node scripts/check-historical-fixtures.mjs --check-provider
+      - name: Audit historical match and individual coverage
+        run: python3 scripts/audit-historical-player-data.py
