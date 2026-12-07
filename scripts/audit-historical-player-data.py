@@ -26,6 +26,8 @@ def db(name,folder,hashes):
     con.execute("PRAGMA trusted_schema=OFF")
     return con
 def audit(con,players,scope):
+    if con.execute("SELECT COUNT(*) FROM seasons WHERE season=?",(int(scope["season"][:4]),)).fetchone()[0]==0:
+        return {"season":scope["season"],"competition":scope["competition"],"expected":scope["expected"],"status":"season_not_available","matchedScores":0,"lineups":0}
     # Join team names through the public match database, not inferred player identities.
     teams=con.execute("SELECT team_id,name FROM teams").fetchall()
     como=[r["team_id"] for r in teams if normalized(r["name"]) in {"como","como1907","calciocomo","calciocomo1907","comocalcio","comocalcio1907","comofc"}]
