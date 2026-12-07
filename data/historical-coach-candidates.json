@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "status": "candidate_not_published",
+  "season": "2023/2024",
+  "competition": "Serie B",
+  "coach": "Cesc Fàbregas",
+  "coverage": "Interim spell only; not full season or all-time record. Later assistant-coach matches not counted as head-coach matches.",
+  "sources": [
+    "https://comofootball.com/en/comunicato-ufficiale-del-club-2/",
+    "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/",
+    "https://www.transfermarkt.com/cesc-fabregas/leistungsdatenDetail/trainer/117406/verein_id/1047/datum_zu/2023-11-13/datum_ab/2023-12-19",
+    "https://github.com/openfootball/italy"
+  ],
+  "matches": [
+    {
+      "date": "2023-11-25",
+      "home": "Como 1907",
+      "away": "Feralpisalò",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-11-28",
+      "home": "Como 1907",
+      "away": "Calcio Lecco 1912",
+      "scoreHome": 0,
+      "scoreAway": 0,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-03",
+      "home": "FC Südtirol",
+      "away": "Como 1907",
+      "scoreHome": 0,
+      "scoreAway": 1,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-10",
+      "home": "Como 1907",
+      "away": "Modena FC",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-16",
+      "home": "Brescia Calcio",
+      "away": "Como 1907",
+      "scoreHome": 2,
+      "scoreAway": 0,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    }
+  ]
+}
