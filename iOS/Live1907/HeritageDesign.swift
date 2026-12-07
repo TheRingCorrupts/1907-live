@@ -14,12 +14,16 @@ enum Heritage {
     static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x222831):rgb(0xEEF2F7)}
     static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x142D50):rgb(0xE5EFFF)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
+    static func teamText(_ team:String,_ scheme:ColorScheme)->Color {
+        let key = team.lowercased().trimmingCharacters(in:.whitespacesAndNewlines)
+        return ["como","como 1907","como 1907 femminile","como 1907 women","como women"].contains(key) ? controlText(scheme) : Color.primary
+    }
     static func buttonText(_ scheme:ColorScheme)->Color {scheme == .dark ? night : .white}
     static func muted(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xA6AFBD):rgb(0x626D7B)}
     static func border(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x303844):rgb(0xDEE4EC)}
-    static func europa(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFFAD42):rgb(0xB45309)}
+    static func europa(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFFAD42):rgb(0xBC4900)}
     static func positive(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x39D98A):rgb(0x087F4B)}
-    static func negative(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFF667D):rgb(0xC92942)}
+    static func negative(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFF667D):rgb(0xD01E36)}
     static func playoff(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xB9A1FF):rgb(0x6D49C8)}
 }
 struct HeritageMasthead:View {
