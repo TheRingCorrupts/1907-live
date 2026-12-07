@@ -1,7 +1,9 @@
 """Build an isolated 2024/25 candidate archive. Do not combine with live totals."""
 import hashlib, json, pathlib, sys, tempfile, re
 from collections import Counter
-from audit_historical_player_data import ROOT, db, fetch, normalized
+from runpy import run_path
+_helpers=run_path(str(pathlib.Path(__file__).with_name("audit-historical-player-data.py")))
+ROOT,db,fetch,normalized=(_helpers[k] for k in ("ROOT","db","fetch","normalized"))
 def require(condition,message):
     if not condition: raise ValueError(message)
 def candidate(con,people,scope,roster):
