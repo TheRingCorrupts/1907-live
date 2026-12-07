@@ -102,5 +102,33 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn(".presentationContentInteraction(.scrolls)",APP)
         self.assertIn("LazyVStack(spacing: 10)",APP.split("struct SquadView",1)[1])
 
+    def test_bright_indicators_and_readable_light_labels(self):
+        theme = (ROOT / "iOS/Live1907/HeritageDesign.swift").read_text()
+        status = (ROOT / "iOS/Live1907/FootballStatus.swift").read_text()
+        for role, rgb in [("europa", "FF9500"), ("positive", "28C76F"), ("negative", "FF3B30"), ("playoff", "9B73FF")]:
+            self.assertIn(f"static func {role}Accent", theme)
+            self.assertIn(f"rgb(0x{rgb})", theme)
+            self.assertIn(f"Heritage.{role}Accent(scheme)", status)
+        self.assertIn("Circle().fill(zone.accent(scheme))", status)
+        self.assertIn("Circle().fill(ResultTone.accent(result,scheme))", status)
+        self.assertIn("scheme == .dark ? zone.color(scheme) : Color.primary", status)
+        self.assertIn("scheme == .dark ? ResultTone.color(result,scheme) : Color.primary", status)
+        self.assertIn("StatusSurface(accent:zone?.accent(scheme))", APP)
+        self.assertIn("let tone=ResultTone.accent(last.result,scheme)", APP)
+        self.assertNotIn("fill(zone.color(scheme))", APP)
+
+    def test_performance_guards(self):
+        news = (ROOT / "iOS/Live1907/NewsPhoto.swift").read_text()
+        translation = (ROOT / "iOS/Live1907/NewsTranslation.swift").read_text()
+        self.assertIn("HeritageNews.index(articles,categories:categories,filter:filter)", APP)
+        self.assertIn("dayLabels.object(forKey:key)", APP)
+        self.assertIn("failures.object(forKey:url as NSURL)", APP)
+        self.assertIn("imageFailures.object(forKey:url as NSURL)", news)
+        self.assertIn("kCGImageSourceShouldCacheImmediately:true", news)
+        self.assertIn("loaded.image != nil || loaded.retryAfter > Date()", news)
+        self.assertIn("cachedKeys.contains(cacheKey(headline,target))", translation)
+        self.assertIn("onCancel:{preparation.cancel()}", translation)
+        self.assertIn("guard !changed.isEmpty else { return }", translation)
+
 if __name__ == "__main__":
     unittest.main()
