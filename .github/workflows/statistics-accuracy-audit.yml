@@ -4,6 +4,9 @@ on:
     branches: ['dev/0.4.8']
     paths:
       - 'scripts/statistics-accuracy-audit*.mjs'
+      - 'scripts/statistics-external-spot-check.mjs'
+      - 'data/statistics-spot-checks.json'
+      - 'data/historical-coach-candidates.json'
       - '.github/workflows/statistics-accuracy-audit.yml'
 permissions:
   contents: read
@@ -24,3 +27,11 @@ jobs:
           CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
           CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
         run: node scripts/statistics-accuracy-audit-run.mjs
+      - name: Verify independent player and coach reference checks
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: |
+          node scripts/statistics-external-spot-check.mjs --self-test
+          node scripts/statistics-external-spot-check.mjs
