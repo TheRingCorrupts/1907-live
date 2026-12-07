@@ -465,6 +465,7 @@ final class ComoNewsStore: ObservableObject {
         }
         guard !Task.isCancelled else {return}
         if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < 300 { return }
+        refreshCompletion.begin()
         lastAttempt = Date(); loading = true
         defer { loading = false; refreshCompletion.finish() }
         async let editorial: Void = refreshEditorial()
