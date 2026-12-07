@@ -4,13 +4,13 @@ import UIKit
 import SafariServices
 import ImageIO
 
-private let blue = Color(red: 11/255, green: 46/255, blue: 75/255)
+private let blue = Heritage.actionBlue
 private let navy = Color(red: 10/255, green: 37/255, blue: 64/255)
 private let pale = Color(red: 207/255, green: 227/255, blue: 1)
-private let nightBackground = Color(red: 18/255, green: 18/255, blue: 18/255)
-private let nightCard = Color(red: 29/255, green: 29/255, blue: 29/255)
-private let dayBackground = Color(red: 246/255, green: 242/255, blue: 232/255)
-private let nightAccent = Color(red: 134/255, green: 182/255, blue: 230/255)
+private let nightBackground = Color(red: 16/255, green: 19/255, blue: 23/255)
+private let nightCard = Heritage.charcoalSurface
+private let dayBackground = Heritage.ivory
+private let nightAccent = Heritage.lake
 
 struct Match: Codable, Identifiable {
     let id: String
@@ -703,16 +703,16 @@ struct Root: View {
     }
     var body: some View {
         TabView(selection: tabSelection) {
-            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute).environment(\.tabScrollEvent, scrollEvents[0]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
-                .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house.fill") }.tag(0)
-            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute).environment(\.tabScrollEvent, scrollEvents[0]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("Home", "Home", language), systemImage: selected == 0 ? "house.fill" : "house") }.tag(0)
+            NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .id(matchesRoute)
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
-            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
-                .tabItem { Label(Words.get("News","News",language), systemImage: "newspaper") }.tag(2)
-            NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
-                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: "tshirt") }.tag(3)
-            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("News","News",language), systemImage: selected == 2 ? "newspaper.fill" : "newspaper") }.tag(2)
+            NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
+                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: selected == 3 ? "tshirt.fill" : "tshirt") }.tag(3)
+            NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]).toolbarBackground(scheme == .dark ? nightCard : Heritage.paperSurface, for: .tabBar).toolbarBackground(.visible, for: .tabBar).toolbarColorScheme(scheme, for: .tabBar) }
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
         .modifier(NewsTranslationHost(articles:(selected == 0 || selected == 2) ? newsStore.articles(editorial:store.data?.news ?? [],language:language) : [],language:language))
@@ -1191,14 +1191,10 @@ private struct ComoStatisticsPanel: View {
             "appearances": tr("Appearances","Presenze","Matchs","Partidos","Einsätze","Penampilan"),
             "starts": tr("Starts","Da titolare","Titularisations","Titularidades","Startelf","Starter"),
             "minutes": tr("Minutes","Minuti","Minutes","Minutos","Minuten","Menit"),
-            "averageRating": tr("Avg. rating","Voto medio","Note moyenne","Nota media","Ø Bewertung","Rating rata-rata"),
+
             "cleanSheets": tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"),
             "goals": tr("Goals","Gol","Buts","Goles","Tore","Gol"),
-            "assists": "Assist",
-            "clearances": tr("Clearances","Rinvii","Dégagements","Despejes","Klärungen","Sapuan"),
-            "interceptions": tr("Interceptions","Intercetti","Interceptions","Intercepciones","Abgefangene Bälle","Intersepsi"),
-            "chancesCreated": tr("Chances created","Occasioni create","Occasions créées","Ocasiones creadas","Chancen kreiert","Peluang tercipta"),
-            "touches": tr("Touches","Tocchi","Touches","Toques","Ballkontakte","Sentuhan")
+            "assists": "Assist"
         ]
         return PlayerStatVisibility.keys(position: position, metrics: person.metrics).compactMap { key in
             labels[key].map { (key, $0) }
@@ -1227,7 +1223,10 @@ private struct ComoStatisticsPanel: View {
                 Picker(tr("Coverage","Copertura","Couverture","Cobertura","Abdeckung","Cakupan"), selection: $scopeID) {
                     ForEach(scopes) { scope in Text(label(scope)).tag(scope.id) }
                 }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
-                Text("\(selected.covered)/\(selected.expected) " + tr("matches verified","partite verificate","matchs vérifiés","partidos verificados","Spiele geprüft","laga terverifikasi")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                Text("\(selected.covered)/\(selected.expected) " + tr("fixtures checked","partite controllate","matchs contrôlés","partidos comprobados","Spiele abgeglichen","jadwal diperiksa")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                if selected.id == "history" {
+                    Text("Serie A · UEFA Champions League").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(metrics, id: \.0) { metric in
                         VStack(alignment: .leading, spacing: 4) {
@@ -1241,6 +1240,9 @@ private struct ComoStatisticsPanel: View {
                     Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
                 Text(tr("Coverage starts in","Copertura dal","Couverture depuis","Cobertura desde","Erfasste Daten seit","Cakupan sejak") + " " + coverageStart + ". " + tr("Available competitions only; not full career totals. — means unavailable.","Solo competizioni disponibili; non totali di carriera. — indica dato non disponibile.","Compétitions disponibles uniquement ; pas le total de carrière. — signifie indisponible.","Solo competiciones disponibles; no son totales de carrera. — indica dato no disponible.","Nur verfügbare Wettbewerbe; keine vollständigen Karrieredaten. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia; bukan total karier. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                if !coach && (position == "Goalkeepers" || position == "Defenders"), person != nil, !metrics.contains(where: { $0.0 == "cleanSheets" }) {
+                    Text(tr("Clean sheets not available yet.","Porte inviolate non ancora disponibili.","Clean sheets pas encore disponibles.","Porterías a cero aún no disponibles.","Zu-null-Spiele noch nicht verfügbar.","Nirbobol belum tersedia.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                }
                 if !coach && metrics.contains(where: { $0.0 == "cleanSheets" }) {
                     Text(tr("Clean sheets: 60+ minutes played in a team clean sheet.","Porte inviolate: almeno 60 minuti giocati in una partita senza gol subiti dal Como.","Clean sheets : au moins 60 minutes jouées sans but encaissé par Côme sur le match.","Porterías a cero: al menos 60 minutos jugados en un partido sin goles encajados por Como.","Zu null: mindestens 60 gespielte Minuten in einem Spiel ohne Gegentor für Como.","Nirbobol: minimal 60 menit bermain dalam laga tanpa gol kebobolan Como.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }
