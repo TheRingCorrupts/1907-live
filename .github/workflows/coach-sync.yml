@@ -1,0 +1,34 @@
+name: Official coaching updates
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: official-coach-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/test_coach_sync.py
+      - run: python3 scripts/sync_club_coaches.py --publish
+      - name: Publish only validated roster changes
+        run: |
+          set -euo pipefail
+          python3 scripts/test_squad_quality.py
+          if git diff --quiet -- data/club-rosters.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/club-rosters.json
+          git commit -m "Sync explicit official coaching appointment"
+          git push origin HEAD:main
