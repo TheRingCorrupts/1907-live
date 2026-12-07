@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { project } from "./pitch-stats-snapshot.mjs";
+import { recoverHistoricalIdentity } from "./pitch-historical-identity.mjs";
 import { audit,requireCleanAudit } from "./statistics-accuracy-audit.mjs";
 import { freezeSeason,readFrozen,eligible as archiveEligible } from "./pitch-season-archive.mjs";
 const scopes=[["2025/2026","SA"],["2026/2027","SA"],["2026/2027","CL"]];
@@ -31,7 +32,7 @@ function reconcileIdentity(identity,roster,priorRegistry=[]){
   const conflict=[...registry.values()].some(x=>x.playerId!==p.playerId&&normalized(x.rosterName)===normalized(p.rosterName)&&(!x.birthDate||!p.birthDate||x.birthDate===p.birthDate));
   let official=false;
   try{const u=new URL(entry?.profile?.sourceURL);official=u.protocol==="https:"&&["comofootball.com","www.comofootball.com"].includes(u.hostname)&&!u.username&&!u.password&&!u.port&&/^\/(?:en\/)?player\/[^/]+\/?$/.test(u.pathname);}catch{}
-  const valid=entry&&official&&p.identityStatus==="candidate_reference_name_and_number"&&/^p_[A-Za-z0-9_-]+$/.test(p.playerId)&&
+  const valid=entry&&official&&["candidate_reference_name_and_number","candidate_reference_historical_match"].includes(p.identityStatus)&&/^p_[A-Za-z0-9_-]+$/.test(p.playerId)&&
    (p.birthDate??null)===(entry.profile?.birthDate??null)&&Number.isInteger(entry.number)&&entry.number>=1&&entry.number<=99&&
    candidates.filter(x=>x.playerId===p.playerId||normalized(x.rosterName)===normalized(p.rosterName)).length===1;
   if(!valid||conflict||(previous&&(normalized(previous.rosterName)!==normalized(p.rosterName)||(previous.birthDate&&p.birthDate&&previous.birthDate!==p.birthDate)))){quarantined.push(p.rosterName);continue;}
@@ -162,7 +163,9 @@ async function run(){
     console.log("REFRESH_ARCHIVE_READY "+JSON.stringify({id,covered:record.coveredMatches}));
    }
   }
-  const resolved=reconcileIdentity(identity,roster,prior?.identityRegistry??[]);
+  const historical=recoverHistoricalIdentity(identity,ledgers,roster);
+  console.log("HISTORICAL_IDENTITY_RECOVERY "+JSON.stringify(historical.recovered));
+  const resolved=reconcileIdentity(historical.identity,roster,prior?.identityRegistry??[]);
   console.log("IDENTITY_REFRESH "+JSON.stringify({accepted:resolved.identity.referenceIdentityCandidates.length,retainedHistorical:resolved.registry.length,quarantined:resolved.quarantined.length}));
   const ordered=scopes.map(([season,competition])=>records.find(r=>r.season===season&&r.competition===(competition==="SA"?"Serie A":"Champions League")));
   const snapshot=project(ordered,resolved.identity,roster,new Date().toISOString());
