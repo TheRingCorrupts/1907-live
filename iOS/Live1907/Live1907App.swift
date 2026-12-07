@@ -1655,7 +1655,7 @@ struct LeagueTableView: View {
                             .foregroundStyle(.secondary)
                         HStack(spacing: 6) {
                             Crest(team: row.team, size: 24)
-                            Text(Words.team(row.team, lang)).font(AppFont.font(.subheadline,weight:row.team == "Como" ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(Words.team(row.team, lang)).font(AppFont.font(.subheadline,weight:row.team == "Como" ? .bold : .medium)).foregroundStyle(Heritage.teamText(row.team,scheme)).lineLimit(1).minimumScaleFactor(0.7)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         Text(String(row.played)).frame(width: 23)
                         Text(row.goalDifference > 0 ? "+" + String(row.goalDifference) : String(row.goalDifference)).frame(width: 30)
@@ -2061,7 +2061,7 @@ struct NewsView: View {
                         Spacer()
                         if newsStore.loading { ProgressView().controlSize(.small) }
                         else {
-                            Button { Task { await newsStore.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise") }
+                            Button { Task { await newsStore.refresh(force: true) } } label: { Image(systemName: "arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44) }.foregroundStyle(Heritage.controlText(scheme))
                                 .accessibilityLabel(Words.get("Refresh news", "Aggiorna notizie", lang))
                         }
                     }
@@ -2096,7 +2096,7 @@ struct NewsView: View {
                 Picker(Words.get("Source", "Fonte", lang), selection: Binding(get:{effectivePublisher},set:{publisher=$0})) {
                     Text(Words.get("All sources", "Tutte le fonti", lang)).tag("All")
                     ForEach(publishers, id: \.self) { name in Text(name+" ("+String(sourceCounts[name] ?? 0)+")").tag(name) }
-                }.pickerStyle(.menu)
+                }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
             }
             if filter == "Tickets" {
                 Surface {
