@@ -1223,7 +1223,10 @@ private struct ComoStatisticsPanel: View {
                 Picker(tr("Coverage","Copertura","Couverture","Cobertura","Abdeckung","Cakupan"), selection: $scopeID) {
                     ForEach(scopes) { scope in Text(label(scope)).tag(scope.id) }
                 }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
-                Text("\(selected.covered)/\(selected.expected) " + tr("matches verified","partite verificate","matchs vérifiés","partidos verificados","Spiele geprüft","laga terverifikasi")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                Text("\(selected.covered)/\(selected.expected) " + tr("fixtures checked","partite controllate","matchs contrôlés","partidos comprobados","Spiele abgeglichen","jadwal diperiksa")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                if selected.id == "history" {
+                    Text("Serie A · UEFA Champions League").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(metrics, id: \.0) { metric in
                         VStack(alignment: .leading, spacing: 4) {
@@ -1237,6 +1240,9 @@ private struct ComoStatisticsPanel: View {
                     Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
                 Text(tr("Coverage starts in","Copertura dal","Couverture depuis","Cobertura desde","Erfasste Daten seit","Cakupan sejak") + " " + coverageStart + ". " + tr("Available competitions only; not full career totals. — means unavailable.","Solo competizioni disponibili; non totali di carriera. — indica dato non disponibile.","Compétitions disponibles uniquement ; pas le total de carrière. — signifie indisponible.","Solo competiciones disponibles; no son totales de carrera. — indica dato no disponible.","Nur verfügbare Wettbewerbe; keine vollständigen Karrieredaten. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia; bukan total karier. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                if !coach && (position == "Goalkeepers" || position == "Defenders"), person != nil, !metrics.contains(where: { $0.0 == "cleanSheets" }) {
+                    Text(tr("Clean sheets not available yet.","Porte inviolate non ancora disponibili.","Clean sheets pas encore disponibles.","Porterías a cero aún no disponibles.","Zu-null-Spiele noch nicht verfügbar.","Nirbobol belum tersedia.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                }
                 if !coach && metrics.contains(where: { $0.0 == "cleanSheets" }) {
                     Text(tr("Clean sheets: 60+ minutes played in a team clean sheet.","Porte inviolate: almeno 60 minuti giocati in una partita senza gol subiti dal Como.","Clean sheets : au moins 60 minutes jouées sans but encaissé par Côme sur le match.","Porterías a cero: al menos 60 minutos jugados en un partido sin goles encajados por Como.","Zu null: mindestens 60 gespielte Minuten in einem Spiel ohne Gegentor für Como.","Nirbobol: minimal 60 menit bermain dalam laga tanpa gol kebobolan Como.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }
