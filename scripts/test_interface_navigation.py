@@ -130,5 +130,25 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("onCancel:{preparation.cancel()}", translation)
         self.assertIn("guard !changed.isEmpty else { return }", translation)
 
+    def test_shared_refresh_and_roster(self):
+        for name in ["Live1907App.swift","ClubRosterStore.swift","WomenFootball.swift","ComoNewsStore.swift"]:
+            code = (ROOT / "iOS/Live1907" / name).read_text()
+            self.assertIn("await refreshCompletion.wait()",code)
+            self.assertIn("refreshCompletion.begin()",code)
+            self.assertIn("refreshCompletion.finish()",code)
+        self.assertIn("@StateObject private var sharedRoster = ClubRosterStore()",APP)
+        self.assertIn(".environmentObject(sharedRoster)",APP)
+        self.assertIn("@EnvironmentObject private var birthdayRoster:ClubRosterStore",APP)
+        self.assertIn("@EnvironmentObject private var clubRoster:ClubRosterStore",APP)
+        self.assertIn("livePollDelay = candidates.isEmpty ? 60 : 15",APP)
+        self.assertIn("Task.sleep(for:.seconds(store.livePollDelay))",APP)
+        self.assertIn("else { reselectTab(value) }",APP)
+        self.assertIn("lastReselectedTab != index",APP)
+        self.assertIn(".allowsHitTesting(false)",APP.split("struct Surface<",1)[1].split("private struct DefaultPageRefresh",1)[0])
+        news = (ROOT / "iOS/Live1907/ComoNewsStore.swift").read_text()
+        self.assertIn("if nextSaved != saved",news)
+        self.assertIn("if directory != accepted",news)
+        self.assertIn("if sourceLastSuccess != success",news)
+
 if __name__ == "__main__":
     unittest.main()
