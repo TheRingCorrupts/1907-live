@@ -734,7 +734,7 @@ struct Root: View {
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
         .modifier(NewsTranslationHost(articles:(selected == 0 || selected == 2) ? newsStore.articles(editorial:store.data?.news ?? [],language:language) : [],language:language))
-         .onChange(of:selected) { _, value in resetTab(value,animated:false) }
+        .onChange(of:selected) { _, value in resetTab(value,animated:false) }
         .background(NativeTabTapObserver(scheme: scheme) { index in
             guard index == selected else { return }
             resetTab(index,animated:true)
@@ -781,10 +781,27 @@ struct Surface<Content: View>: View {
     }
 }
 
+private struct DefaultPageRefresh: ViewModifier {
+    @EnvironmentObject private var store: FootballStore
+    func body(content:Content)->some View {
+        content.refreshable { await store.refresh(force:true) }
+    }
+}
+
+private struct PageRefresh: ViewModifier {
+    let action: (() async -> Void)?
+    @ViewBuilder func body(content:Content)->some View {
+        if let action {
+            content.refreshable { await action() }
+        } else {
+            content.modifier(DefaultPageRefresh())
+        }
+    }
+}
+
 struct Page<Content: View>: View {
     var masthead:Binding<Bool>? = nil
     var refreshAction: (() async -> Void)? = nil
-    @EnvironmentObject private var store: FootballStore
     @Environment(\.colorScheme) private var scheme
     @ViewBuilder let content: Content
     @Environment(\.tabScrollEvent) private var tabScrollEvent
@@ -805,10 +822,7 @@ struct Page<Content: View>: View {
                     }.padding(.horizontal,18).padding(.bottom,20).padding(.top,5)
                 }
             }
-            .refreshable {
-                if let refreshAction { await refreshAction() }
-                else { await store.refresh(force: true) }
-            }
+            .modifier(PageRefresh(action:refreshAction))
             .scrollDismissesKeyboard(.interactively)
             .task(id:tabScrollEvent) { @MainActor in
                 let request = tabScrollEvent
@@ -2340,6 +2354,7 @@ struct SquadView: View {
             .sheet(item: $selectedPlayer) { player in
                 PlayerQuickView(player: player, women: women)
                     .presentationDetents([.large, .medium])
+                    .presentationContentInteraction(.scrolls)
                     .presentationDragIndicator(.visible)
             }
     }
