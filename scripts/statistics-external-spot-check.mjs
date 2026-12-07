@@ -1,5 +1,6 @@
 // External spot checks. Reference values are diagnostic only and never overwrite data.
 import {readFile} from "node:fs/promises";
+import {recoverHistoricalIdentity} from "./pitch-historical-identity.mjs";
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
 const norm=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -55,6 +56,9 @@ async function run(){
   read("como-statistics:history-candidate:11footy:2024-2025-SA:v1")
  ]);
  if(!state||!publicData||spec.schema!==1)throw Error("audit input unavailable");
+ const roster=JSON.parse(await readFile(new URL("../data/club-rosters.json",import.meta.url),"utf8"));
+ const recovered=recoverHistoricalIdentity(state.identity,state.ledgers,roster);
+ console.log("HISTORICAL_IDENTITY_PREVIEW "+JSON.stringify(recovered.recovered));
  const archive={"2022/2023|SB":s22,"2023/2024|SB":s23,"2024/2025|SA":s24};
  const reports=[];
  for(const ref of spec.players){
