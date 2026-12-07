@@ -49,8 +49,8 @@ class InterfaceTests(unittest.TestCase):
             high, low = sorted((luminance(a),luminance(b)),reverse=True)
             return (high+.05)/(low+.05)
         for role, light, dark in [
-            ("controlText",0x0068E8,0x459BFF),("europa",0xB45309,0xFFAD42),
-            ("positive",0x087F4B,0x39D98A),("negative",0xC92942,0xFF667D),
+            ("controlText",0x0068E8,0x459BFF),("europa",0xBC4900,0xFFAD42),
+            ("positive",0x087F4B,0x39D98A),("negative",0xD01E36,0xFF667D),
             ("muted",0x626D7B,0xA6AFBD),("playoff",0x6D49C8,0xB9A1FF)
         ]:
             for rgb in (light,dark):
@@ -61,6 +61,20 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn('case "D":return Heritage.muted(scheme)',status)
         self.assertIn("case .europa:return Heritage.europa(scheme)",status)
         self.assertIn("case .relegation,.eliminated:return Heritage.negative(scheme)",status)
+
+    def test_como_identity_and_broadcast_layout(self):
+        theme = (ROOT / "iOS/Live1907/HeritageDesign.swift").read_text()
+        broadcast = (ROOT / "iOS/Live1907/RegionalSupport.swift").read_text()
+        pitch = (ROOT / "iOS/Live1907/PitchMatchCentre.swift").read_text()
+        self.assertIn("static func teamText", theme)
+        self.assertIn("Heritage.teamText(team,scheme)", APP)
+        self.assertIn("Heritage.teamText(team,scheme)", pitch)
+        self.assertIn("Heritage.teamText(name,scheme)", APP)
+        self.assertIn("Text(coachName).font(AppFont.font(.headline)).foregroundStyle(Heritage.controlText(scheme))", APP)
+        self.assertIn("serviceRow(item.name,scope(item),source:item.source)", broadcast)
+        self.assertIn("if let source", broadcast)
+        self.assertIn("Confirmed for this match", broadcast)
+        self.assertIn("Heritage.selectedControl(scheme)", broadcast)
 
 if __name__ == "__main__":
     unittest.main()
