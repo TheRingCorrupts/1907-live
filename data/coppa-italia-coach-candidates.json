@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "status": "candidate_not_published",
+  "coverage": "Fixture scores and named coach only; player statistics and all-time coach counting convention require further verification. Shootout goals excluded from the match score.",
+  "matches": [
+    {
+      "season": "2025/2026",
+      "competition": "Coppa Italia",
+      "date": "2025-08-16",
+      "home": "Como 1907",
+      "away": "FC Südtirol",
+      "scoreHome": 3,
+      "scoreAway": 1,
+      "round": "Round of 64",
+      "coach": "Cesc Fàbregas",
+      "source": "https://comofootball.com/en/como-sudtirol-first-win-for-the-lariani/"
+    },
+    {
+      "season": "2025/2026",
+      "competition": "Coppa Italia",
+      "date": "2025-09-24",
+      "home": "Como 1907",
+      "away": "Sassuolo",
+      "scoreHome": 3,
+      "scoreAway": 0,
+      "round": "Round of 32",
+      "coach": "Cesc Fàbregas",
+      "source": "https://comofootball.com/en/como-passes-to-the-round-of-16/"
+    },
+    {
+      "season": "2025/2026",
+      "competition": "Coppa Italia",
+      "date": "2026-01-27",
+      "home": "Fiorentina",
+      "away": "Como 1907",
+      "scoreHome": 1,
+      "scoreAway": 3,
+      "round": "Round of 16",
+      "coach": "Cesc Fàbregas",
+      "source": "https://comofootball.com/en/dopo-40-anni-il-como-torna-ai-quarti-di-coppa-italia/"
+    },
+    {
+      "season": "2025/2026",
+      "competition": "Coppa Italia",
+      "date": "2026-02-10",
+      "home": "Napoli",
+      "away": "Como 1907",
+      "scoreHome": 1,
+      "scoreAway": 1,
+      "round": "Quarter-final",
+      "coach": "Cesc Fàbregas",
+      "source": "https://football-italia.net/fabregas-revealed-como-advice-penalty-napoli/",
+      "decidedBy": "penalties",
+      "winner": "Como 1907",
+      "additionalSource": "https://comofootball.com/napoli-como-match-preview-2/"
+    },
+    {
+      "season": "2025/2026",
+      "competition": "Coppa Italia",
+      "date": "2026-03-03",
+      "home": "Como 1907",
+      "away": "Inter",
+      "scoreHome": 0,
+      "scoreAway": 0,
+      "round": "Semi-final first leg",
+      "coach": "Cesc Fàbregas",
+      "source": "https://comofootball.com/en/goalless-draw-between-como-and-inter/"
+    },
+    {
+      "season": "2025/2026",
+      "competition": "Coppa Italia",
+      "date": "2026-04-21",
+      "home": "Inter",
+      "away": "Como 1907",
+      "scoreHome": 3,
+      "scoreAway": 2,
+      "round": "Semi-final second leg",
+      "coach": "Cesc Fàbregas",
+      "source": "https://comofootball.com/en/inter-como-match-report/"
+    },
+    {
+      "season": "2026/2027",
+      "competition": "Coppa Italia",
+      "date": "2026-12-02",
+      "home": "Como 1907",
+      "away": "Cremonese",
+      "scoreHome": 0,
+      "scoreAway": 2,
+      "round": "Round of 16",
+      "coach": "Cesc Fàbregas",
+      "source": "https://www.comofootball.com/en/como-1907-cremonese-0-2-match-report-coppa-italia/"
+    }
+  ],
+  "officialMilestoneEvidence": [
+    {
+      "date": "2025-09-24",
+      "coach": "Cesc Fàbregas",
+      "matches": 50,
+      "scope": "Club-reported games in charge",
+      "source": "https://comofootball.com/en/como-passes-to-the-round-of-16/",
+      "note": "Anchor for reconciling coach totals, not a substitute for missing individual match assignments."
+    }
+  ]
+}

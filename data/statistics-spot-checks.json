@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "purpose": "Independent spot-check references for audit only, not a production data source. Club/competition-specific Opta career records; minutes and assists may differ by definition. Starts derived from appearances minus substitutions on. Completed seasons, and five-match 2026/27 Champions League window only.",
+  "checked": "2026-12-07",
+  "players": [
+    {
+      "name": "Lucas Da Cunha",
+      "aliases": [
+        "L. da Cunha"
+      ],
+      "season": "2022/2023",
+      "code": "SB",
+      "metrics": {
+        "appearances": 14,
+        "starts": 8,
+        "minutes": 694,
+        "goals": 2,
+        "assists": 2
+      },
+      "source": "https://theanalyst.com/players/4594/lucas-da-cunha/career"
+    },
+    {
+      "name": "Lucas Da Cunha",
+      "aliases": [
+        "L. da Cunha"
+      ],
+      "season": "2023/2024",
+      "code": "SB",
+      "metrics": {
+        "appearances": 35,
+        "starts": 32,
+        "minutes": 2626,
+        "goals": 7,
+        "assists": 6
+      },
+      "source": "https://theanalyst.com/players/4594/lucas-da-cunha/career"
+    },
+    {
+      "name": "Lucas Da Cunha",
+      "aliases": [
+        "L. da Cunha"
+      ],
+      "season": "2024/2025",
+      "code": "SA",
+      "metrics": {
+        "appearances": 36,
+        "starts": 30,
+        "minutes": 2623,
+        "goals": 3,
+        "assists": 2
+      },
+      "source": "https://theanalyst.com/players/4594/lucas-da-cunha/career"
+    },
+    {
+      "name": "Lucas Da Cunha",
+      "aliases": [
+        "L. da Cunha"
+      ],
+      "season": "2025/2026",
+      "code": "SA",
+      "metrics": {
+        "appearances": 36,
+        "starts": 31,
+        "minutes": 2747,
+        "goals": 6,
+        "assists": 4
+      },
+      "source": "https://theanalyst.com/players/4594/lucas-da-cunha/career"
+    },
+    {
+      "name": "Mauro Vigorito",
+      "aliases": [
+        "M. Vigorito"
+      ],
+      "season": "2022/2023",
+      "code": "SB",
+      "metrics": {
+        "appearances": 4,
+        "starts": 4,
+        "minutes": 316,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4602/mauro-vigorito/career"
+    },
+    {
+      "name": "Mauro Vigorito",
+      "aliases": [
+        "M. Vigorito"
+      ],
+      "season": "2023/2024",
+      "code": "SB",
+      "metrics": {
+        "appearances": 1,
+        "starts": 0,
+        "minutes": 21,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4602/mauro-vigorito/career"
+    },
+    {
+      "name": "Mauro Vigorito",
+      "aliases": [
+        "M. Vigorito"
+      ],
+      "season": "2024/2025",
+      "code": "SA",
+      "metrics": {
+        "appearances": 0,
+        "starts": 0,
+        "minutes": 0,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4602/mauro-vigorito/career"
+    },
+    {
+      "name": "Mauro Vigorito",
+      "aliases": [
+        "M. Vigorito"
+      ],
+      "season": "2025/2026",
+      "code": "SA",
+      "metrics": {
+        "appearances": 0,
+        "starts": 0,
+        "minutes": 0,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4602/mauro-vigorito/career"
+    },
+    {
+      "name": "Edoardo Goldaniga",
+      "aliases": [
+        "E. Goldaniga"
+      ],
+      "season": "2023/2024",
+      "code": "SB",
+      "metrics": {
+        "appearances": 16,
+        "starts": 16,
+        "minutes": 1440,
+        "goals": 2,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4592/edoardo-goldaniga/career"
+    },
+    {
+      "name": "Edoardo Goldaniga",
+      "aliases": [
+        "E. Goldaniga"
+      ],
+      "season": "2024/2025",
+      "code": "SA",
+      "metrics": {
+        "appearances": 32,
+        "starts": 28,
+        "minutes": 2531,
+        "goals": 1,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4592/edoardo-goldaniga/career"
+    },
+    {
+      "name": "Edoardo Goldaniga",
+      "aliases": [
+        "E. Goldaniga"
+      ],
+      "season": "2025/2026",
+      "code": "SA",
+      "metrics": {
+        "appearances": 2,
+        "starts": 0,
+        "minutes": 13,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4592/edoardo-goldaniga/career"
+    },
+    {
+      "name": "Alberto Dossena",
+      "aliases": [
+        "A. Dossena"
+      ],
+      "season": "2024/2025",
+      "code": "SA",
+      "metrics": {
+        "appearances": 23,
+        "starts": 20,
+        "minutes": 1827,
+        "goals": 0,
+        "assists": 2
+      },
+      "source": "https://theanalyst.com/players/4576/alberto-dossena/career"
+    },
+    {
+      "name": "Alberto Dossena",
+      "aliases": [
+        "A. Dossena"
+      ],
+      "season": "2025/2026",
+      "code": "SA",
+      "metrics": {
+        "appearances": 0,
+        "starts": 0,
+        "minutes": 0,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4576/alberto-dossena/career"
+    },
+    {
+      "name": "Nicolás Paz",
+      "aliases": [
+        "Nico Paz",
+        "N. Paz"
+      ],
+      "season": "2024/2025",
+      "code": "SA",
+      "metrics": {
+        "appearances": 35,
+        "starts": 30,
+        "minutes": 2695,
+        "goals": 6,
+        "assists": 8
+      },
+      "source": "https://theanalyst.com/players/4596/nico-paz/career"
+    },
+    {
+      "name": "Nicolás Paz",
+      "aliases": [
+        "Nico Paz",
+        "N. Paz"
+      ],
+      "season": "2025/2026",
+      "code": "SA",
+      "metrics": {
+        "appearances": 35,
+        "starts": 33,
+        "minutes": 2885,
+        "goals": 12,
+        "assists": 6
+      },
+      "source": "https://theanalyst.com/players/4596/nico-paz/career"
+    },
+    {
+      "name": "Nicolás Paz",
+      "aliases": [
+        "Nico Paz",
+        "N. Paz"
+      ],
+      "season": "2026/2027",
+      "code": "CL",
+      "metrics": {
+        "appearances": 5,
+        "starts": 5,
+        "minutes": 408,
+        "goals": 3,
+        "assists": 5
+      },
+      "source": "https://theanalyst.com/players/4596/nico-paz/career",
+      "expectedMatches": 5
+    },
+    {
+      "name": "Jean Butez",
+      "aliases": [
+        "J. Butez"
+      ],
+      "season": "2024/2025",
+      "code": "SA",
+      "metrics": {
+        "appearances": 19,
+        "starts": 18,
+        "minutes": 1665,
+        "goals": 0,
+        "assists": 0
+      },
+      "source": "https://theanalyst.com/players/4612/jean-butez/career"
+    },
+    {
+      "name": "Jean Butez",
+      "aliases": [
+        "J. Butez"
+      ],
+      "season": "2025/2026",
+      "code": "SA",
+      "metrics": {
+        "appearances": 38,
+        "starts": 38,
+        "minutes": 3420,
+        "goals": 0,
+        "assists": 1
+      },
+      "source": "https://theanalyst.com/players/4612/jean-butez/career"
+    }
+  ],
+  "teamChecks": [
+    {
+      "season": "2023/2024",
+      "code": "SB",
+      "matches": 38,
+      "appearances": 602,
+      "goalsFor": 58,
+      "goalsAgainst": 40,
+      "source": "https://www.museodelcomo.it/2023-2024-serie-b/"
+    }
+  ]
+}

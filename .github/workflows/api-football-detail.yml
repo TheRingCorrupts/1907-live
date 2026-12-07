@@ -1,0 +1,25 @@
+name: API-Football detail verification
+on:
+  push:
+    branches: ['dev/0.4.8']
+    paths:
+      - 'scripts/api-football-detail-probe.mjs'
+      - '.github/workflows/api-football-detail.yml'
+permissions:
+  contents: read
+concurrency:
+  group: como-api-football-history
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test historical player and coach endpoints
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: node scripts/api-football-detail-probe.mjs

@@ -1,0 +1,30 @@
+name: Historical candidate import
+on:
+  push:
+    branches: ['dev/0.4.8']
+    paths:
+      - 'scripts/import-historical-candidate.py'
+      - 'scripts/stage-historical-candidate.py'
+      - '.github/workflows/historical-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: como-private-historical-candidate
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract historical player records
+        run: python3 scripts/import-historical-candidate.py "$RUNNER_TEMP/como-history.json"
+      - name: Store private candidate only
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: python3 scripts/stage-historical-candidate.py "$RUNNER_TEMP/como-history.json"
+      - name: Delete temporary records
+        if: always()
+        run: rm -f "$RUNNER_TEMP/como-history.json"

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "status": "candidate_not_published",
+  "season": "2023/2024",
+  "competition": "Serie B",
+  "coach": "Cesc Fàbregas",
+  "coverage": "Six interim league matches through 23 December 2023, independently checked against match records; not full club career. Appointment announcement on 20 December did not end match responsibility immediately. Later assistant matches excluded.",
+  "sources": [
+    "https://www.palermofc.com/it/news/como-palermo-le-formazioni-ufficiali-2",
+    "https://www.laprovinciadicomo.it/stories/premium/sport/calcio/como-calcio/succede-tutto-al-sinigaglia-como-palermo-e-3-3-o_1903103_11/",
+    "https://www.museodelcomo.it/2023-2024-serie-b/",
+    "https://sport.sky.it/calcio/serie-b/2023/12/20/como-allenatore-fabregas-roberts-news",
+    "https://github.com/openfootball/italy"
+  ],
+  "matches": [
+    {
+      "date": "2023-11-25",
+      "home": "Como 1907",
+      "away": "Feralpisalò",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-11-28",
+      "home": "Como 1907",
+      "away": "Calcio Lecco 1912",
+      "scoreHome": 0,
+      "scoreAway": 0,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-03",
+      "home": "FC Südtirol",
+      "away": "Como 1907",
+      "scoreHome": 0,
+      "scoreAway": 1,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-10",
+      "home": "Como 1907",
+      "away": "Modena FC",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-16",
+      "home": "Brescia Calcio",
+      "away": "Como 1907",
+      "scoreHome": 2,
+      "scoreAway": 0,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-23",
+      "home": "Como 1907",
+      "away": "Palermo FC",
+      "scoreHome": 3,
+      "scoreAway": 3,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    }
+  ]
+}

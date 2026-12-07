@@ -1,0 +1,37 @@
+name: Clean sheet verification
+on:
+  push:
+    branches: ['dev/0.4.8']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/pitch-season-stats.mjs --self-test
+          node scripts/pitch-career-stats.mjs --self-test
+          node scripts/pitch-stats-snapshot.mjs --self-test
+          node scripts/pitch-stats-refresh.mjs --self-test
+          node scripts/api-football-history-validate.mjs --self-test
+          node scripts/api-football-history-reconcile.mjs --self-test
+          node scripts/pitch-season-archive.mjs --self-test
+          node scripts/statistics-accuracy-audit.mjs --self-test
+          node scripts/pitch-historical-identity.mjs --self-test
+          node --test backend/football/pitch.test.mjs
+      - name: Validate clean-sheet totals across games
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import {aggregate} from "./scripts/pitch-season-stats.mjs";
+          const p={id:"p_1",name:"Test",started:true,minutes:90};
+          const matches=[{id:"m_a",goalsAgainst:0,players:[p]},{id:"m_b",goalsAgainst:1,players:[p]},{id:"m_c",goalsAgainst:0,players:[{...p,minutes:59}]}];
+          assert.equal(aggregate(matches.map(m=>m.id),matches).players[0].cleanSheets,1);
+          assert.equal(aggregate(["m_a"],[{...matches[0],goalsAgainst:null}]).players[0].cleanSheets,null);
+          assert.equal(aggregate(["m_a","m_b"],[matches[0]]).players[0].cleanSheets,null);
+          console.log("Clean-sheet totals passed");
+          JS

@@ -1,0 +1,47 @@
+name: API-Football private historical import
+on:
+  push:
+    branches: ['dev/0.4.8']
+    paths:
+      - '.github/workflows/api-football-import.yml'
+      - 'scripts/api-football-history-import.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: como-api-football-history
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate historical collector
+        run: node scripts/api-football-history-validate.mjs --self-test
+      - name: Resume private Serie B promotion-season import
+        env:
+          HISTORY_SCOPE: '2023/2024|Serie B'
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/api-football-history-import.mjs
+      - name: Reconcile complete promotion-season totals
+        env:
+          HISTORY_SCOPE: '2023/2024|Serie B'
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/api-football-history-reconcile-run.mjs
+      - name: Resume 2022-23 Serie B import
+        env:
+          HISTORY_SCOPE: '2022/2023|Serie B'
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/api-football-history-import.mjs

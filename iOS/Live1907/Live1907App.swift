@@ -1186,15 +1186,32 @@ private struct ComoStatisticsPanel: View {
         if coach {
             return [("matches",tr("Matches","Partite","Matchs","Partidos","Spiele","Laga")),("wins",tr("Wins","Vittorie","Victoires","Victorias","Siege","Menang")),("draws",tr("Draws","Pareggi","Nuls","Empates","Remis","Seri")),("losses",tr("Losses","Sconfitte","Défaites","Derrotas","Niederlagen","Kalah")),("winRate",tr("Win rate","% vittorie","% victoires","% victorias","Siegquote","% menang")),("pointsPerLeagueMatch",tr("League pts/game","Punti/partita","Pts/match","Pts/partido","Pkt./Spiel","Poin/laga")),("goalsFor",tr("Goals for","Gol fatti","Buts marqués","Goles a favor","Tore","Gol cetak")),("goalsAgainst",tr("Goals against","Gol subiti","Buts encaissés","Goles en contra","Gegentore","Gol kebobolan")),("cleanSheets",tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"))]
         }
-        var result = [("appearances",tr("Appearances","Presenze","Matchs","Partidos","Einsätze","Penampilan")),("starts",tr("Starts","Da titolare","Titularisations","Titularidades","Startelf","Starter")),("minutes",tr("Minutes","Minuti","Minutes","Minutos","Minuten","Menit")),("averageRating",tr("Avg. rating","Voto medio","Note moyenne","Nota media","Ø Bewertung","Rating rata-rata"))]
-        if position == "Goalkeepers" { result += [("saves",tr("Saves","Parate","Arrêts","Paradas","Paraden","Penyelamatan"))] }
-        else { result += [("goals",tr("Goals","Gol","Buts","Goles","Tore","Gol")),("assists","Assist")] }
-        if position == "Defenders" { result += [("clearances",tr("Clearances","Rinvii","Dégagements","Despejes","Klärungen","Sapuan")),("interceptions",tr("Interceptions","Intercetti","Interceptions","Intercepciones","Abgefangene Bälle","Intersepsi"))] }
-        if position == "Midfielders" { result += [("chancesCreated",tr("Chances created","Occasioni create","Occasions créées","Ocasiones creadas","Chancen kreiert","Peluang tercipta")),("touches",tr("Touches","Tocchi","Touches","Toques","Ballkontakte","Sentuhan"))] }
-        return result
+        guard let person else { return [] }
+        let labels = [
+            "appearances": tr("Appearances","Presenze","Matchs","Partidos","Einsätze","Penampilan"),
+            "starts": tr("Starts","Da titolare","Titularisations","Titularidades","Startelf","Starter"),
+            "minutes": tr("Minutes","Minuti","Minutes","Minutos","Minuten","Menit"),
+            "averageRating": tr("Avg. rating","Voto medio","Note moyenne","Nota media","Ø Bewertung","Rating rata-rata"),
+            "cleanSheets": tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"),
+            "goals": tr("Goals","Gol","Buts","Goles","Tore","Gol"),
+            "assists": "Assist",
+            "clearances": tr("Clearances","Rinvii","Dégagements","Despejes","Klärungen","Sapuan"),
+            "interceptions": tr("Interceptions","Intercetti","Interceptions","Intercepciones","Abgefangene Bälle","Intersepsi"),
+            "chancesCreated": tr("Chances created","Occasioni create","Occasions créées","Ocasiones creadas","Chancen kreiert","Peluang tercipta"),
+            "touches": tr("Touches","Tocchi","Touches","Toques","Ballkontakte","Sentuhan")
+        ]
+        return PlayerStatVisibility.keys(position: position, metrics: person.metrics).compactMap { key in
+            labels[key].map { (key, $0) }
+        }
     }
     private func label(_ scope: ComoStatsScope) -> String {
-        scope.id == "history" ? tr("Available history","Storico disponibile","Historique disponible","Historial disponible","Verfügbare Historie","Riwayat tersedia") : scope.season + " · " + scope.competition
+        guard scope.id == "history" else { return scope.season + " · " + scope.competition }
+        return tr("Since","Dal","Depuis","Desde","Seit","Sejak") + " " + coverageStart
+    }
+    private var coverageStart: String {
+        let start = scopes.filter { $0.id != "history" }.map(\.season).filter { $0.range(of: #"^\d{4}/\d{4}$"#, options: .regularExpression) != nil }.sorted().first
+        guard let start else { return "2025/26" }
+        return String(start.prefix(4)) + "/" + String(start.suffix(2))
     }
     private func value(_ key: String) -> String {
         guard let raw = person?.metrics[key], let v = raw, v.isFinite, v >= 0 else { return "—" }
@@ -1220,10 +1237,14 @@ private struct ComoStatisticsPanel: View {
                             .background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:10))
                     }
                 }
-                if !selected.complete || person == nil {
+                if !selected.complete || person == nil || metrics.isEmpty {
                     Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
-                Text(tr("Available competition records only. — means unavailable.","Solo competizioni disponibili. — indica dato non disponibile.","Compétitions disponibles uniquement. — signifie indisponible.","Solo competiciones disponibles. — indica dato no disponible.","Nur verfügbare Wettbewerbe. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                Text(tr("Coverage starts in","Copertura dal","Couverture depuis","Cobertura desde","Erfasste Daten seit","Cakupan sejak") + " " + coverageStart + ". " + tr("Available competitions only; not full career totals. — means unavailable.","Solo competizioni disponibili; non totali di carriera. — indica dato non disponibile.","Compétitions disponibles uniquement ; pas le total de carrière. — signifie indisponible.","Solo competiciones disponibles; no son totales de carrera. — indica dato no disponible.","Nur verfügbare Wettbewerbe; keine vollständigen Karrieredaten. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia; bukan total karier. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                if !coach && metrics.contains(where: { $0.0 == "cleanSheets" }) {
+                    Text(tr("Clean sheets: 60+ minutes played in a team clean sheet.","Porte inviolate: almeno 60 minuti giocati in una partita senza gol subiti dal Como.","Clean sheets : au moins 60 minutes jouées sans but encaissé par Côme sur le match.","Porterías a cero: al menos 60 minutos jugados en un partido sin goles encajados por Como.","Zu null: mindestens 60 gespielte Minuten in einem Spiel ohne Gegentor für Como.","Nirbobol: minimal 60 menit bermain dalam laga tanpa gol kebobolan Como.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                }
+                Text("PitchAPI · football-data.org").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 if let date = response?.updated { Text(date.prefix(10)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
             } else {
                 Text(tr("Verified statistics are not available yet.","Statistiche verificate non ancora disponibili.","Statistiques vérifiées pas encore disponibles.","Estadísticas verificadas aún no disponibles.","Verifizierte Statistiken noch nicht verfügbar.","Statistik terverifikasi belum tersedia.")).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
@@ -1306,10 +1327,10 @@ struct PlayerQuickView: View {
                     Text("Serie A · 2026/27").font(AppFont.font(.headline))
                     if let checked=profile.statsChecked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+Words.date(checked,lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        metric(Words.get("Appearances", "Presenze", lang), profile.appearances)
-                        metric(Words.get("Minutes", "Minuti", lang), profile.minutes)
-                        metric(Words.get("Starts", "Titolare", lang), profile.starts)
-                        if player.position != "Goalkeepers" { metric(Words.get("Goals", "Gol", lang), profile.goals) }
+                        if PlayerStatVisibility.shows("appearances", value: profile.appearances.map(Double.init)) { metric(Words.get("Appearances", "Presenze", lang), profile.appearances) }
+                        if PlayerStatVisibility.shows("minutes", value: profile.minutes.map(Double.init)) { metric(Words.get("Minutes", "Minuti", lang), profile.minutes) }
+                        if PlayerStatVisibility.shows("starts", value: profile.starts.map(Double.init)) { metric(Words.get("Starts", "Titolare", lang), profile.starts) }
+                        if PlayerStatVisibility.shows("goals", value: profile.goals.map(Double.init)) { metric(Words.get("Goals", "Gol", lang), profile.goals) }
                     }
                     Text(Words.get("Club profile snapshot; figures may be behind the latest matchday. — means unavailable.", "Dati del profilo ufficiale; possono non includere le ultime giornate. — indica dato non disponibile.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                     } else {
@@ -1756,7 +1777,7 @@ struct NewsReader: View {
                             Text(Words.get("Transfer reporting is not an official confirmation.", "Le indiscrezioni di mercato non sono conferme ufficiali.", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                         }
                     } else {
-                        Text(Words.get("1907 Live summary", "Sintesi di 1907 Live", lang)).font(AppFont.font(.caption,weight:.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
+                        Text(Words.get("1907 Plus summary", "Sintesi di 1907 Plus", lang)).font(AppFont.font(.caption,weight:.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
                         if let summary = originalText ? NewsTranslationStore.baseSummary(article,language:lang) : translations.summary(article,language:lang) {
                             Text(summary).font(AppFont.font(.body)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
                         } else {
@@ -1767,7 +1788,7 @@ struct NewsReader: View {
                         Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
                             .font(AppFont.font(.subheadline,weight:.bold)).frame(maxWidth: .infinity).padding(10)
                     }.buttonStyle(.borderedProminent).tint(blue).foregroundStyle(.white)
-                    Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Live.", "Notizia originale attribuita alla fonte. Grafica di 1907 Live.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                    Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Plus.", "Notizia originale attribuita alla fonte. Grafica di 1907 Plus.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
                 .navigationTitle(Words.get("News","Notizie",lang)).navigationBarTitleDisplayMode(.inline)

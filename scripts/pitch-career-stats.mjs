@@ -1,7 +1,7 @@
 // Private, coverage-bounded career aggregation. Never publishes candidate data.
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-const fields=["appearances","starts","minutes","goals","assists","xg","xa","saves","clearances","interceptions","touches","chancesCreated","ratingSum","ratedMatches"];
+const fields=["appearances","starts","minutes","goals","assists","xg","xa","saves","clearances","interceptions","touches","chancesCreated","cleanSheets","ratingSum","ratedMatches"];
 const coachFields=["matches","wins","draws","losses","goalsFor","goalsAgainst","cleanSheets"];
 const key=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function combine(records){
