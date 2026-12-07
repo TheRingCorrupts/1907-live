@@ -21,7 +21,7 @@ function validateCompleted(record,ledger,now){
  if(!Array.isArray(record.players)||record.players.length!==calculated.players.length||new Set(record.players.map(p=>p.id)).size!==record.players.length)throw Error("archive player coverage invalid");
  for(const p of calculated.players){
   const stored=record.players.find(q=>q.id===p.id);
-  if(!stored||fields.some(k=>(disputed.has(p.id+"|"+k)?null:p[k])!==stored[k]))throw Error("archive player totals differ from ledger");
+  if(!stored||fields.some(k=>{const expected=disputed.has(p.id+"|"+k)?null:p[k];return k==="ratingSum"&&typeof expected==="number"&&typeof stored[k]==="number"?Math.abs(expected-stored[k])>1e-8:expected!==stored[k];}))throw Error("archive player totals differ from ledger");
  }
  const coaches=coachTotals(matches,"SA",true);
  const coachFields=["matches","wins","draws","losses","goalsFor","goalsAgainst","cleanSheets"];
