@@ -21,6 +21,7 @@ jobs:
           node scripts/api-football-history-reconcile.mjs --self-test
           node scripts/pitch-season-archive.mjs --self-test
           node scripts/statistics-accuracy-audit.mjs --self-test
+          node scripts/pitch-historical-identity.mjs --self-test
           node --test backend/football/pitch.test.mjs
       - name: Validate clean-sheet totals across games
         run: |
