@@ -54,7 +54,26 @@ merged.feedPublishers=["Calcio Como · Transfers"]
 precondition(HeritageNews.matches(merged,category:"Transfers"))
 precondition(!HeritageNews.matches(merged,category:"Football"))
 precondition(HeritageNews.sourceNames(merged)==Set(["Calcio Como"]))
-print("Team, topic and publisher regression tests passed")
+let sample=[friendly,transfer,feed,clubMen,academy,men,official,merged]
+func legacyMatches(_ article:Article,category:String)->Bool {
+    if category=="All" {return true}
+    if category=="Women" {return HeritageNews.isWomen(article)}
+    let tags=Set((article.feedCategories ?? [])+[HeritageNews.topic(article)]).subtracting(["Women","All"])
+    if category=="Football" {return tags.subtracting(["Football"]).isEmpty}
+    return tags.contains(category)
+}
+for category in NewsCategory.all {
+    let (counts,tagged,sources)=HeritageNews.index(sample,categories:NewsCategory.all,filter:category)
+    let expected=sample.filter{legacyMatches($0,category:category)}
+    precondition(tagged.map(\\.title)==expected.map(\\.title))
+    for k in NewsCategory.all {precondition(counts[k]==sample.filter{legacyMatches($0,category:k)}.count)}
+    let expectedSources=expected.reduce(into:[String:Int]()) {counts,article in
+        for source in HeritageNews.sourceNames(article) {counts[source,default:0]+=1}
+    }
+    precondition(sources==expectedSources)
+}
+precondition(Words.date("2026-12-07","it")==Words.date("2026-12-07","it"))
+print("Team, topic, publisher and single-pass index regression tests passed")
 '''
 # Verify the real bundled dataset still surfaces transfer, match, youth and ticket stories.
 snapshot=json.loads((root/"data/snapshot.json").read_text())
