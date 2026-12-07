@@ -118,7 +118,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                     Label(Words.get("Some data unavailable","Alcuni dati non disponibili",lang),systemImage:"info.circle").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if loading {ProgressView().controlSize(.small)}
-                Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").frame(width:30,height:30)}
+                Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44)}
                     .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
                     .accessibilityLabel(Words.get("Refresh data","Aggiorna dati",lang))
             }
@@ -259,7 +259,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             VStack(alignment:.leading,spacing:10) {
                 HStack {
                     Crest(team:team,size:30)
-                    Text(Words.team(team,lang)).font(AppFont.font(.headline))
+                    Text(Words.team(team,lang)).font(AppFont.font(.headline)).foregroundStyle(Heritage.teamText(team,scheme))
                     Spacer()
                     if let formation=lineup.formation {Text(formation).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()}
                 }
@@ -300,7 +300,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             }
             Text(player.number ?? "—").font(AppFont.font(.caption)).monospacedDigit().foregroundStyle(.secondary).frame(width:24,alignment:.leading)
             VStack(alignment:.leading,spacing:2) {
-                Text(player.name).font(AppFont.font(.subheadline)).foregroundStyle(.primary)
+                Text(player.name).font(AppFont.font(.subheadline)).foregroundStyle(Heritage.teamText(team,scheme))
                 if showRating,let minutes=player.minutes {Text(String(minutes)+"′").font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             }
             if player.captain {Text("C").font(AppFont.font(.caption2,weight:.bold)).foregroundStyle(.secondary)}
@@ -355,7 +355,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             SectionHeading(title:Words.get("Match statistics","Statistiche partita",lang))
             Surface {
                 VStack(spacing:12) {
-                    HStack {Crest(team:match.home,size:26);Text(Words.team(match.home,lang)).font(AppFont.font(.caption));Spacer();Text(Words.team(match.away,lang)).font(AppFont.font(.caption));Crest(team:match.away,size:26)}
+                    HStack {Crest(team:match.home,size:26);Text(Words.team(match.home,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.home,scheme));Spacer();Text(Words.team(match.away,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.away,scheme));Crest(team:match.away,size:26)}
                     ForEach(stats,id:\.key) {stat in
                         VStack(spacing:5) {
                             HStack {
