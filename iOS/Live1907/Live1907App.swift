@@ -488,6 +488,7 @@ final class FootballStore: ObservableObject {
     @Published private(set) var lastSuccessfulRefresh: Date?
     let liveUpdates=LiveMatchUpdates()
     private var liveLoading=false
+    private(set) var livePollDelay:Double=15
     private var liveLastAttempt:Date?
     private var fallbackLastAttempt:Date?
     private let cacheKey = "1907.snapshot.v7"
@@ -523,6 +524,7 @@ final class FootballStore: ObservableObject {
                 if newlyFinished {lastAttempt=nil}
             }
         }
+        livePollDelay = candidates.isEmpty ? 60 : 15
         guard !candidates.isEmpty else{return}
         liveLoading=true;liveLastAttempt=now
         defer{liveLoading=false}
@@ -585,9 +587,6 @@ final class FootballStore: ObservableObject {
         if !force, let lastAttempt, Date().timeIntervalSince(lastAttempt) < (failed ? 30 : 300) { return }
         lastAttempt = Date()
         loading = true
-        failed = false
-        refreshError = nil
-        partialRefresh = false
         defer { loading = false; refreshCompletion.finish() }
         do {
             // The editorial snapshot supplies news, squad and cup data; a temporary
@@ -629,9 +628,9 @@ final class FootballStore: ObservableObject {
             try Task.checkCancellation()
             data = next
             lastSuccessfulRefresh = Date()
-            partialRefresh = warning != nil
-            refreshError = warning
-            failed = warning != nil
+            if partialRefresh != (warning != nil) {partialRefresh = warning != nil}
+            if refreshError != warning {refreshError = warning}
+            if failed != (warning != nil) {failed = warning != nil}
             UserDefaults.standard.set(bytes, forKey: cacheKey)
         } catch {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
@@ -716,6 +715,14 @@ struct Root: View {
     @State private var scrollEvents = Array(repeating:TabScrollRequest(),count:5)
     @State private var homeNewsPath: [NewsRoute] = []
     @State private var newsPath: [NewsRoute] = []
+    @State private var lastReselectedTab: Int?
+    @State private var lastReselection = Date.distantPast
+    private func reselectTab(_ index:Int) {
+        let now=Date()
+        guard lastReselectedTab != index || now.timeIntervalSince(lastReselection) > 0.15 else {return}
+        lastReselectedTab=index;lastReselection=now
+        resetTab(index,animated:true)
+    }
     private func resetTab(_ index: Int, animated: Bool) {
         guard scrollEvents.indices.contains(index) else { return }
         if index == 0 && !homeNewsPath.isEmpty { homeNewsPath.removeAll() }
@@ -725,6 +732,7 @@ struct Root: View {
     private var tabSelection: Binding<Int> {
         Binding(get: { selected }, set: { value in
             if selected != value { selected = value }
+            else { reselectTab(value) }
         })
     }
     var body: some View {
@@ -753,7 +761,7 @@ struct Root: View {
         .onChange(of:selected) { _, value in resetTab(value,animated:false) }
         .background(NativeTabTapObserver(scheme: scheme) { index in
             guard index == selected else { return }
-            resetTab(index,animated:true)
+            reselectTab(index)
         }.frame(width:0,height:0))
         .tint(scheme == .dark ? nightAccent : blue)
         .task {
@@ -780,7 +788,7 @@ struct Root: View {
             guard phase == .active else{return}
             while !Task.isCancelled {
                 await store.refreshLive()
-                do {try await Task.sleep(for:.seconds(15))} catch{return}
+                do {try await Task.sleep(for:.seconds(store.livePollDelay))} catch{return}
             }
         }
     }
