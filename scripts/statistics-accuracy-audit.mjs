@@ -89,12 +89,25 @@ function audit(state,snapshot,roster){
  }
  return {results,mappingConflicts};
 }
+function requireCleanAudit(result){
+ if(!Array.isArray(result?.results)||result.results.length===0||result.mappingConflicts?.length)throw Error("statistics accuracy audit failed identity validation");
+ for(const scope of result.results){
+  if(scope.status!=="compared"||scope.discrepancies?.length||scope.unmapped?.length||scope.issues?.length)throw Error("statistics accuracy audit blocked scope "+scope.scope);
+ }
+ return true;
+}
 function selfTest(){
  const rows=[{started:true,minutes:60,against:0,goals:0,assists:null,rating:7},{started:false,minutes:30,against:0,goals:1,assists:1,rating:9},{started:true,minutes:90,against:1,goals:0,assists:0,rating:null}];
  const p=playerTotals(rows);
  assert.equal(p.appearances,3);assert.equal(p.starts,2);assert.equal(p.minutes,180);assert.equal(p.goals,1);assert.equal(p.assists,null);assert.equal(p.cleanSheets,1);assert.equal(p.averageRating,8);
  assert.equal(playerTotals([{...rows[0],minutes:null}]).cleanSheets,null);
- console.log("Independent accuracy arithmetic checks passed");
+ const clean={results:[{scope:"history",status:"compared",discrepancies:[],unmapped:[],issues:[]}],mappingConflicts:[]};
+ assert(requireCleanAudit(clean));
+ assert.throws(()=>requireCleanAudit({...clean,mappingConflicts:["Duplicate"]}));
+ assert.throws(()=>requireCleanAudit({results:[{...clean.results[0],status:"coverage_mismatch"}],mappingConflicts:[]}));
+ assert.throws(()=>requireCleanAudit({results:[{...clean.results[0],discrepancies:[{field:"appearances"}]}],mappingConflicts:[]}));
+ assert.throws(()=>requireCleanAudit({results:[{...clean.results[0],issues:[{kind:"player_goals_exceed_team_score"}]}],mappingConflicts:[]}));
+ console.log("Independent accuracy arithmetic and publication guard checks passed");
 }
-export {audit,playerTotals,selfTest};
+export {audit,requireCleanAudit,playerTotals,selfTest};
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href&&process.argv.includes("--self-test"))selfTest();
