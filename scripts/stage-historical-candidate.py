@@ -21,10 +21,11 @@ def main():
     if old is not None and json.loads(old)!=candidate:raise ValueError("existing candidate differs; refusing overwrite")
     if old is None:
         if not json.loads(request("PUT",data)).get("success"):raise ValueError("KV write not confirmed")
-    for i in range(6):
+    for i in range(13):
         actual=request()
+        if actual is not None and json.loads(actual)!=candidate:raise ValueError("different candidate readback; refusing overwrite")
         if actual is not None and json.loads(actual)==candidate:
             print("PRIVATE_HISTORY_STAGED "+json.dumps({"covered":38,"players":len(candidate["players"]),"mapped":len(candidate["rosterCandidates"]),"sha256":hashlib.sha256(data).hexdigest(),"publicWrites":0}));return
-        if i<5:time.sleep(5)
+        if i<12:time.sleep(8)
     raise ValueError("candidate readback not confirmed")
 if __name__=="__main__":main()
