@@ -2247,7 +2247,7 @@ struct SquadView: View {
                 if let day = clubRoster.data?.menChecked { Text(Words.get("Roster checked","Rosa verificata",lang) + " · " + Words.date(day,lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary) }
             }
             if query.isEmpty || coachName.localizedCaseInsensitiveContains(query) {
-                SectionHeading(title: Words.get("Head coach", women ? "Allenatrice" : "Allenatore", lang))
+                SectionHeading(title: coachRoleTitle)
                 Surface {
                     Button {
                         if women { UIApplication.shared.open(coachSource) } else { showCoachStats = true }
@@ -2317,14 +2317,20 @@ struct SquadView: View {
         return parts.joined(separator:" · ")
     }
     private var currentCoach:ClubCoach? {clubRoster.data?.coaches?[women ? "women" : "men"]}
-    private var coachName: String { currentCoach?.name ?? (women ? "Selena Mazzantini" : "Cesc Fàbregas") }
+    private var coachName: String { currentCoach?.name ?? (women ? "Nils Nielsen" : "Cesc Fàbregas") }
+    private var coachRoleTitle:String {
+        if currentCoach?.role == "interim" || (currentCoach == nil && women) {
+            return ["it":"Allenatore ad interim","fr":"Entraîneur par intérim","es":"Entrenador interino","de":"Interimstrainer","id":"Pelatih sementara"][lang] ?? "Interim head coach"
+        }
+        return Words.get("Head coach", women ? "Allenatore" : "Allenatore", lang)
+    }
     private var coachPhoto: URL? {
         if let currentCoach {return currentCoach.photoURL}
-        return URL(string: women ? "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2025/07/selena-web.jpg" : "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2024/07/Marbella-106-2.jpg")
+        return women ? nil : URL(string: "https://d251ktlxwvtnkw.cloudfront.net/wp-content/uploads/2024/07/Marbella-106-2.jpg")
     }
     private var coachSource: URL {
         if let currentCoach {return currentCoach.sourceURL}
-        return URL(string: women ? "https://comofootball.com/en/selena-mazzantini-appointed-head-coach-of-como-1907-womens-first-team/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
+        return URL(string: women ? "https://comofootball.com/comunicato-ufficiale-del-club-3/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
     }
     private func title(_ position: String) -> String {
         let italian = (women ? ["Goalkeepers":"Portiere", "Defenders":"Difensore", "Midfielders":"Centrocampiste", "Forwards":"Attaccanti"] : ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"])[position] ?? position
