@@ -74,8 +74,16 @@ def main():
         players=db("players.db.xz",folder,hashes)
         for league,asset in [("Serie B","italy.serie-b.db.xz"),("Serie A","italy.serie-a.db.xz")]:
             con=db(asset,folder,hashes)
+            for label, conn in [(league,con),("players",players)]:
+                tables=conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()
+                schema={t[0]:[x[1] for x in conn.execute('PRAGMA table_info("'+t[0].replace('"','""')+'")')] for t in tables}
+                print("HISTORY_SCHEMA "+json.dumps({"db":label,"tables":schema}),flush=True)
+            print("COMO_TEAM_CANDIDATES "+json.dumps({"league":league,"teams":[dict(t) for t in con.execute("SELECT team_id,name FROM teams WHERE lower(name) LIKE '%como%'")]}),flush=True)
+            print("HISTORY_SEASONS "+json.dumps({"league":league,"rows":[dict(s) for s in con.execute("SELECT * FROM seasons LIMIT 50")]}),flush=True)
             for scope in archive["scopes"]:
-                if scope["competition"]==league:print("PLAYER_HISTORY_AUDIT "+json.dumps(audit(con,players,scope)),flush=True)
+                if scope["competition"]==league:
+                    try:print("PLAYER_HISTORY_AUDIT "+json.dumps(audit(con,players,scope)),flush=True)
+                    except (ValueError,sqlite3.Error,IndexError) as e:print("HISTORY_AUDIT_BLOCKED "+json.dumps({"season":scope["season"],"league":league,"reason":str(e)}),flush=True)
             con.close()
         players.close()
 if __name__=="__main__":main()
