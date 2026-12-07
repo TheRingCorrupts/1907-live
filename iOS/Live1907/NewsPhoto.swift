@@ -8,6 +8,9 @@ private actor NewsPhotoCache {
         let c = NSCache<NSURL, UIImage>(); c.totalCostLimit = 40 * 1024 * 1024; return c
     }()
     private var inFlight: [URL:Task<UIImage?,Never>] = [:]
+    private let imageFailures: NSCache<NSURL,NSDate> = {
+        let c = NSCache<NSURL,NSDate>(); c.countLimit = 400; return c
+    }()
     private var previews: [URL:URL] = [:]
     private var attempts: [URL:Date] = [:]
     private var previewTasks: [URL:Task<URL?,Never>] = [:]
@@ -66,7 +69,8 @@ private actor NewsPhotoCache {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil else { return nil }
         if let cached = memory.object(forKey:url as NSURL) { return cached }
         if let task = inFlight[url] { return await task.value }
-        let task = Task<UIImage?,Never> {
+        if let retryAfter = imageFailures.object(forKey:url as NSURL), retryAfter.timeIntervalSinceNow > 0 { return nil }
+        let task = Task<UIImage?,Never>(priority:.utility) {
             do {
                 var request = URLRequest(url:url,cachePolicy:.useProtocolCachePolicy,timeoutInterval:12)
                 request.setValue("image/avif,image/webp,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField:"Accept")
@@ -83,6 +87,7 @@ private actor NewsPhotoCache {
                       let cg = CGImageSourceCreateThumbnailAtIndex(src,0,[
                         kCGImageSourceCreateThumbnailFromImageAlways:true,
                         kCGImageSourceThumbnailMaxPixelSize:960,
+                        kCGImageSourceShouldCacheImmediately:true,
                         kCGImageSourceCreateThumbnailWithTransform:true
                       ] as CFDictionary) else { return nil }
                 return UIImage(cgImage:cg)
@@ -91,7 +96,12 @@ private actor NewsPhotoCache {
         inFlight[url] = task
         let result = await task.value
         inFlight[url] = nil
-        if let result { memory.setObject(result,forKey:url as NSURL,cost:(result.cgImage?.bytesPerRow ?? 0)*(result.cgImage?.height ?? 0)) }
+        if let result {
+            imageFailures.removeObject(forKey:url as NSURL)
+            memory.setObject(result,forKey:url as NSURL,cost:(result.cgImage?.bytesPerRow ?? 0)*(result.cgImage?.height ?? 0))
+        } else {
+            imageFailures.setObject(Date().addingTimeInterval(60) as NSDate,forKey:url as NSURL)
+        }
         return result
     }
 }
@@ -111,13 +121,19 @@ struct NewsImageContent<Content:View>:View {
     let articleURL:URL
     let allowedHosts:[String]
     @ViewBuilder let content:(UIImage?)->Content
-    @State private var bitmap:UIImage?
-    @State private var loadedKey:String?
+    private struct LoadedPhoto {
+        let key:String
+        let image:UIImage?
+        let retryAfter:Date
+    }
+    @State private var loaded:LoadedPhoto?
     private var key:String {articleURL.absoluteString+"|"+(url?.absoluteString ?? "")+"|"+allowedHosts.joined(separator:",")}
     var body:some View {
-        content(loadedKey == key ? bitmap : nil)
+        content(loaded?.key == key ? loaded?.image : nil)
             .task(id:key) {
                 let current=key
+                if let loaded,loaded.key == current,
+                   loaded.image != nil || loaded.retryAfter > Date() { return }
                 var result:UIImage?
                 if let url {result=await NewsPhotoCache.shared.image(url)}
                 if result == nil,!Task.isCancelled,
@@ -125,8 +141,7 @@ struct NewsImageContent<Content:View>:View {
                     result=await NewsPhotoCache.shared.image(preview)
                 }
                 guard !Task.isCancelled else{return}
-                loadedKey=current
-                bitmap=result
+                loaded=LoadedPhoto(key:current,image:result,retryAfter:Date().addingTimeInterval(60))
             }
     }
 }
