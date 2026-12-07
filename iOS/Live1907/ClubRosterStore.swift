@@ -46,23 +46,34 @@ final class ClubRosterStore: ObservableObject {
     private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/club-rosters.json")!
     private var lastAttempt: Date?
     private var loading = false
+    private let refreshCompletion = RefreshCompletion()
     init() {
         let local = UserDefaults.standard.data(forKey:key)
         let bundled = Bundle.main.url(forResource:"club-rosters",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
         data = [local,bundled].compactMap { $0 }.compactMap { try? JSONDecoder().decode(ClubRosterPayload.self,from:$0) }.filter { $0.valid }.max { $0.revision < $1.revision }
     }
     func refresh(force: Bool = false) async {
-        guard !loading, force || lastAttempt.map({Date().timeIntervalSince($0) > 900}) ?? true else { return }
+        if loading {
+            if force && !Task.isCancelled { await refreshCompletion.wait() }
+            return
+        }
+        guard !Task.isCancelled, force || (lastAttempt.map({Date().timeIntervalSince($0) > 900}) ?? true) else {return}
+        refreshCompletion.begin()
         loading = true; lastAttempt = Date()
-        defer { loading = false }
+        defer {
+            if Task.isCancelled {lastAttempt=nil}
+            loading = false; refreshCompletion.finish()
+        }
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                   http.url?.host == endpoint.host, bytes.count < 250_000 else { return }
-            let candidate = try JSONDecoder().decode(ClubRosterPayload.self,from:bytes)
+            let candidate = try await Task.detached(priority:.utility) { try JSONDecoder().decode(ClubRosterPayload.self,from:bytes) }.value
             guard candidate.valid, candidate.revision >= (data?.revision ?? 0), !Task.isCancelled else { return }
-            data = candidate
-            UserDefaults.standard.set(bytes,forKey:key)
+            if candidate.revision > (data?.revision ?? 0) || data == nil {
+                data = candidate
+                UserDefaults.standard.set(bytes,forKey:key)
+            }
         } catch { /* Keep the last complete roster. */ }
     }
 }
