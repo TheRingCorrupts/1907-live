@@ -1,5 +1,6 @@
 name: Build 1907 Plus
 on:
+  # A release can be retried manually on main without modifying the app version.
   workflow_dispatch:
   pull_request:
     branches: [main]
