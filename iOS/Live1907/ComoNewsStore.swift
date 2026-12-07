@@ -315,8 +315,13 @@ final class ComoNewsStore: ObservableObject {
         } catch { configIsCached = true; return acceptedConfig }
     }
     private func refreshCentral(_ config: RemoteConfiguration?) async -> Set<String> {
-        backendActive = false
-        centralSourceCount = 0
+        var received = false
+        defer {
+            if !received && !Task.isCancelled {
+                if backendActive {backendActive=false}
+                if centralSourceCount != 0 {centralSourceCount=0}
+            }
+        }
         guard let config, let url = config.newsEndpoint, url.scheme == "https",
               url.host == "1907-live-news.ekowasamoa.workers.dev", url.path == "/news", url.query == nil else { return [] }
         do {
@@ -343,8 +348,10 @@ final class ComoNewsStore: ObservableObject {
                 centralArticles = next
                 if let cache = try? await Task.detached(priority:.utility,operation:{try JSONEncoder().encode(next)}).value {UserDefaults.standard.set(cache,forKey:centralKey)}
             }
-            backendActive = true
-            centralSourceCount = active.count
+            guard !Task.isCancelled else {return []}
+            received=true
+            if !backendActive {backendActive=true}
+            if centralSourceCount != active.count {centralSourceCount=active.count}
             return active
         } catch { return [] }
     }
