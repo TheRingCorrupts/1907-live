@@ -4,11 +4,12 @@
   "season": "2023/2024",
   "competition": "Serie B",
   "coach": "Cesc Fàbregas",
-  "coverage": "Interim spell only; not full season or all-time record. Later assistant-coach matches not counted as head-coach matches.",
+  "coverage": "Six interim league matches through 23 December 2023, independently checked against match records; not full club career. Appointment announcement on 20 December did not end match responsibility immediately. Later assistant matches excluded.",
   "sources": [
-    "https://comofootball.com/en/comunicato-ufficiale-del-club-2/",
-    "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/",
-    "https://www.transfermarkt.com/cesc-fabregas/leistungsdatenDetail/trainer/117406/verein_id/1047/datum_zu/2023-11-13/datum_ab/2023-12-19",
+    "https://www.palermofc.com/it/news/como-palermo-le-formazioni-ufficiali-2",
+    "https://www.laprovinciadicomo.it/stories/premium/sport/calcio/como-calcio/succede-tutto-al-sinigaglia-como-palermo-e-3-3-o_1903103_11/",
+    "https://www.museodelcomo.it/2023-2024-serie-b/",
+    "https://sport.sky.it/calcio/serie-b/2023/12/20/como-allenatore-fabregas-roberts-news",
     "https://github.com/openfootball/italy"
   ],
   "matches": [
@@ -54,6 +55,15 @@
       "away": "Como 1907",
       "scoreHome": 2,
       "scoreAway": 0,
+      "coach": "Cesc Fàbregas",
+      "role": "interim head coach"
+    },
+    {
+      "date": "2023-12-23",
+      "home": "Como 1907",
+      "away": "Palermo FC",
+      "scoreHome": 3,
+      "scoreAway": 3,
       "coach": "Cesc Fàbregas",
       "role": "interim head coach"
     }
