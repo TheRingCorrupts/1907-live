@@ -99,7 +99,10 @@ jobs:
           ICON="iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           export VERSION LABEL TAG IPA
           export BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Plus $LABEL (build $GITHUB_RUN_NUMBER)" --notes "1907 Plus: updated navigation, interface and football presentation. See the commit history for changes." --prerelease
+          NOTES="1907 Plus: updated navigation, interface and football presentation. See the commit history for changes."
+          if [ -f "release-notes/$VERSION.md" ]; then NOTES="$(cat "release-notes/$VERSION.md")"; fi
+          export RELEASE_NOTES="$NOTES"
+          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Plus $LABEL (build $GITHUB_RUN_NUMBER)" --notes "$RELEASE_NOTES" --prerelease
           git fetch origin main
           git checkout -B main origin/main
           python3 - <<'PY'
@@ -115,9 +118,9 @@ jobs:
             "developerName": "1907 Plus", "subtitle": "Independent Como 1907 fan app",
             "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
             "iconURL": base + "AppIcon.png", "tintColor": "0068E8",
-            "version": version, "buildVersion": os.environ["BUILD_VERSION"], "versionDate": date, "versionDescription": os.environ["LABEL"],
+            "version": version, "buildVersion": os.environ["BUILD_VERSION"], "versionDate": date, "versionDescription": os.environ["RELEASE_NOTES"],
             "downloadURL": base + "1907-Live.ipa", "size": size,
-            "versions": [{"version": version, "buildVersion": os.environ["BUILD_VERSION"], "date": date, "downloadURL": base + "1907-Live.ipa", "size": size, "minOSVersion": "17.0", "localizedDescription": os.environ["LABEL"]}]
+            "versions": [{"version": version, "buildVersion": os.environ["BUILD_VERSION"], "date": date, "downloadURL": base + "1907-Live.ipa", "size": size, "minOSVersion": "17.0", "localizedDescription": os.environ["RELEASE_NOTES"]}]
           }
           previous = next((a for a in source.get("apps",[]) if a.get("bundleIdentifier") == app["bundleIdentifier"]), {})
           history = previous.get("versions", [])
