@@ -2,13 +2,14 @@ import SwiftUI
 
 enum Heritage {
     static let ink=Color(red:11/255,green:46/255,blue:75/255)
-    static let ivory=Color(red:246/255,green:242/255,blue:232/255)
-    static let paperSurface=Color(red:239/255,green:235/255,blue:226/255)
-    static let lake=Color(red:134/255,green:182/255,blue:230/255)
-    static let charcoalSurface=Color(red:29/255,green:29/255,blue:29/255)
-    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:36/255,green:36/255,blue:36/255):Color(red:234/255,green:229/255,blue:218/255)}
-    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:45/255,green:52/255,blue:60/255):Color(red:226/255,green:221/255,blue:211/255)}
-    static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : ink}
+    static let actionBlue=Color(red:0/255,green:104/255,blue:232/255)
+    static let ivory=Color(red:247/255,green:248/255,blue:250/255)
+    static let paperSurface=Color.white
+    static let lake=Color(red:69/255,green:155/255,blue:255/255)
+    static let charcoalSurface=Color(red:26/255,green:31/255,blue:38/255)
+    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:34/255,green:40/255,blue:49/255):Color(red:238/255,green:242/255,blue:247/255)}
+    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? Color(red:20/255,green:45/255,blue:80/255):Color(red:229/255,green:239/255,blue:255/255)}
+    static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
 }
 struct HeritageMasthead:View {
     @Environment(\.colorScheme) private var scheme
@@ -18,10 +19,9 @@ struct HeritageMasthead:View {
         VStack(spacing:12) {
             HStack(alignment:.center,spacing:9) {
                 Crest(team:"Como",size:37)
-                (Text("1907 ").font(AppFont.font(.title2,weight:.semibold)) + Text("Live").font(.system(.title2,design:.serif).italic()))
-                    .foregroundStyle(scheme == .dark ? Color.white : Heritage.ink)
+                (Text("1907").font(AppFont.font(.title2,weight:.semibold)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.title2,weight:.bold)).foregroundColor(Heritage.controlText(scheme)))
                     .lineLimit(1).minimumScaleFactor(0.75)
-                    .accessibilityLabel("1907 Live")
+                    .accessibilityLabel("1907 Plus")
                 Spacer(minLength:6)
                 if let women {
                     HStack(spacing:3) {
