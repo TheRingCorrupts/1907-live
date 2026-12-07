@@ -76,5 +76,31 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("Confirmed for this match", broadcast)
         self.assertIn("Heritage.selectedControl(scheme)", broadcast)
 
+    def test_tab_reset_requests_and_native_back(self):
+        tab = (ROOT / "iOS/Live1907/TabNavigation.swift").read_text()
+        self.assertIn("struct TabScrollRequest: Equatable", tab)
+        self.assertIn("transaction.disablesAnimations = true", tab)
+        self.assertIn("tap.cancelsTouchesInView = false", tab)
+        self.assertIn("tap.delaysTouchesEnded = false", tab)
+        self.assertIn(".onChange(of:selected) { _, value in resetTab(value,animated:false) }", APP)
+        self.assertIn("resetTab(index,animated:true)", APP)
+        self.assertIn("scrollEvents.indices.contains(index)", APP)
+        self.assertIn('Color.clear.frame(height:1).id("tab-top")', APP)
+        self.assertNotIn('.background(alignment:.top) {Color.clear.frame(height:1).id("tab-top")', APP)
+        self.assertIn('request.perform(proxy,to:"tab-top",reduceMotion:reduceMotion)', APP)
+        self.assertIn('request.perform(proxy,to:"more-top",reduceMotion:reduceMotion)', APP)
+        self.assertIn("NavigationStack(path:$homeNewsPath)", APP)
+        self.assertIn("NavigationStack(path:$newsPath)", APP)
+        self.assertIn("NavigationLink(value:NewsRoute(article:article))", APP)
+        reader = APP.split("struct NewsReader: View",1)[1].split("struct HomeView: View",1)[0]
+        self.assertNotIn("NavigationStack {", reader)
+        self.assertIn(".toolbar(.visible,for:.navigationBar)", reader)
+        self.assertIn("CADisableMinimumFrameDurationOnPhone: true", (ROOT / "iOS/project.yml").read_text())
+        page = APP.split("struct Page<",1)[1].split("struct SnapshotNote",1)[0]
+        self.assertNotIn("@EnvironmentObject private var store",page)
+        self.assertIn(".modifier(PageRefresh(action:refreshAction))",page)
+        self.assertIn(".presentationContentInteraction(.scrolls)",APP)
+        self.assertIn("LazyVStack(spacing: 10)",APP.split("struct SquadView",1)[1])
+
 if __name__ == "__main__":
     unittest.main()

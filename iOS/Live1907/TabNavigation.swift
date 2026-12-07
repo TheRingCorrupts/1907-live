@@ -1,11 +1,26 @@
 import SwiftUI
 import UIKit
 
+struct TabScrollRequest: Equatable {
+    var revision = 0
+    var animated = false
+
+    @MainActor func perform(_ proxy: ScrollViewProxy, to id: String, reduceMotion: Bool) {
+        if animated && !reduceMotion {
+            withAnimation(.easeOut(duration:0.22)) { proxy.scrollTo(id,anchor:.top) }
+        } else {
+            var transaction = Transaction(animation:nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { proxy.scrollTo(id,anchor:.top) }
+        }
+    }
+}
+
 private struct TabScrollEventKey: EnvironmentKey {
-    static let defaultValue = 0
+    static let defaultValue = TabScrollRequest()
 }
 extension EnvironmentValues {
-    var tabScrollEvent: Int {
+    var tabScrollEvent: TabScrollRequest {
         get { self[TabScrollEventKey.self] }
         set { self[TabScrollEventKey.self] = newValue }
     }
@@ -30,11 +45,16 @@ struct NativeTabTapObserver: UIViewControllerRepresentable {
     static func dismantleUIViewController(_ controller: Probe, coordinator: Coordinator) { coordinator.detach() }
     final class Probe: UIViewController {
         weak var coordinator: Coordinator?
+        private var installPending = false
         override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); install() }
         override func didMove(toParent parent: UIViewController?) { super.didMove(toParent:parent); install() }
         func install() {
+            guard !installPending else { return }
+            installPending = true
             DispatchQueue.main.async { [weak self] in
-                guard let self, let coordinator = self.coordinator else { return }
+                guard let self else { return }
+                self.installPending = false
+                guard let coordinator = self.coordinator else { return }
                 if let tab = self.tabBarController { coordinator.attach(tab); return }
                 func locate(_ vc: UIViewController?) -> UITabBarController? {
                     guard let vc else { return nil }
@@ -60,6 +80,8 @@ struct NativeTabTapObserver: UIViewControllerRepresentable {
             controller = tab
             let tap = UITapGestureRecognizer(target:self,action:#selector(tapped))
             tap.cancelsTouchesInView = false
+            tap.delaysTouchesBegan = false
+            tap.delaysTouchesEnded = false
             tap.delegate = self
             tab.tabBar.addGestureRecognizer(tap)
             gesture = tap
@@ -67,14 +89,16 @@ struct NativeTabTapObserver: UIViewControllerRepresentable {
         func detach() {
             if let gesture { gesture.view?.removeGestureRecognizer(gesture) }
             gesture = nil
+            selectedAtTouch = nil
             controller = nil
         }
         @objc private func tapped() {
+            let previousSelection = selectedAtTouch
+            selectedAtTouch = nil
             DispatchQueue.main.async { [weak self] in
                 guard let self, let controller = self.controller else { return }
-                if self.selectedAtTouch == controller.selectedIndex {self.onTap(controller.selectedIndex)}
+                if previousSelection == controller.selectedIndex { self.onTap(controller.selectedIndex) }
                 NativeTabPalette.apply(to: controller.tabBar, scheme: self.scheme)
-                self.selectedAtTouch=nil
             }
         }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -119,13 +143,14 @@ enum NativeTabPalette {
         let inactive = UIColor(Heritage.muted(scheme))
         let background = UIColor(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface)
         let border = UIColor(Heritage.border(scheme))
-        bar.tintColor = selected
-        bar.unselectedItemTintColor = inactive
         let current = bar.standardAppearance
-        if current.stackedLayoutAppearance.selected.iconColor == selected,
+        if bar.tintColor == selected, bar.unselectedItemTintColor == inactive,
+           current.stackedLayoutAppearance.selected.iconColor == selected,
            current.stackedLayoutAppearance.selected.titleTextAttributes[.foregroundColor] as? UIColor == selected,
            current.backgroundColor == background,
            bar.scrollEdgeAppearance?.stackedLayoutAppearance.selected.iconColor == selected { return }
+        bar.tintColor = selected
+        bar.unselectedItemTintColor = inactive
         let config = appearance(selected: selected, inactive: inactive, background: background, border: border)
         bar.standardAppearance = config
         bar.scrollEdgeAppearance = config

@@ -696,20 +696,37 @@ struct Root: View {
     @State private var matchesRoute = 0
     @AppStorage("preferredWomenTeam") private var womenMatches = false
     @State private var tableCompetition = 0
-    @State private var scrollEvents = [0,0,0,0,0]
+    @State private var scrollEvents = Array(repeating:TabScrollRequest(),count:5)
+    @State private var homeNewsPath: [NewsRoute] = []
+    @State private var newsPath: [NewsRoute] = []
+    private func resetTab(_ index: Int, animated: Bool) {
+        guard scrollEvents.indices.contains(index) else { return }
+        if index == 0 { homeNewsPath.removeAll() }
+        if index == 2 { newsPath.removeAll() }
+        scrollEvents[index] = TabScrollRequest(revision:scrollEvents[index].revision+1,animated:animated)
+    }
     private var tabSelection: Binding<Int> {
         Binding(get: { selected }, set: { value in
-            selected = value
+            if selected == value { resetTab(value,animated:true) }
+            else { selected = value }
         })
     }
     var body: some View {
         TabView(selection: tabSelection) {
-            NavigationStack { HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute).environment(\.tabScrollEvent, scrollEvents[0]) }
+            NavigationStack(path:$homeNewsPath) {
+                HomeView(selection: $selected, matchMode: $matchMode, tableCompetition: $tableCompetition, womenMatches: $womenMatches, matchesRoute: $matchesRoute)
+                    .environment(\.tabScrollEvent, scrollEvents[0])
+                    .navigationDestination(for:NewsRoute.self) { NewsReader(article:$0.article) }
+            }
                 .tabItem { Label(Words.get("Home", "Home", language), systemImage: selected == 0 ? "house.fill" : "house") }.tag(0)
             NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]) }
                 .id(matchesRoute)
                 .tabItem { Label(Words.get("Matches", "Partite", language), systemImage: "calendar") }.tag(1)
-            NavigationStack { NewsView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[2]) }
+            NavigationStack(path:$newsPath) {
+                NewsView(women: $womenMatches)
+                    .environment(\.tabScrollEvent, scrollEvents[2])
+                    .navigationDestination(for:NewsRoute.self) { NewsReader(article:$0.article) }
+            }
                 .tabItem { Label(Words.get("News","News",language), systemImage: selected == 2 ? "newspaper.fill" : "newspaper") }.tag(2)
             NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]) }
                 .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: selected == 3 ? "tshirt.fill" : "tshirt") }.tag(3)
@@ -717,8 +734,10 @@ struct Root: View {
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
         }
         .modifier(NewsTranslationHost(articles:(selected == 0 || selected == 2) ? newsStore.articles(editorial:store.data?.news ?? [],language:language) : [],language:language))
+        .onChange(of:selected) { _, value in resetTab(value,animated:false) }
         .background(NativeTabTapObserver(scheme: scheme) { index in
-            if (0..<scrollEvents.count).contains(index) { scrollEvents[index] += 1 }
+            guard index == selected else { return }
+            resetTab(index,animated:true)
         }.frame(width:0,height:0))
         .tint(scheme == .dark ? nightAccent : blue)
         .task {
@@ -762,13 +781,32 @@ struct Surface<Content: View>: View {
     }
 }
 
+private struct DefaultPageRefresh: ViewModifier {
+    @EnvironmentObject private var store: FootballStore
+    func body(content:Content)->some View {
+        content.refreshable { await store.refresh(force:true) }
+    }
+}
+
+private struct PageRefresh: ViewModifier {
+    let action: (() async -> Void)?
+    @ViewBuilder func body(content:Content)->some View {
+        if let action {
+            content.refreshable { await action() }
+        } else {
+            content.modifier(DefaultPageRefresh())
+        }
+    }
+}
+
 struct Page<Content: View>: View {
     var masthead:Binding<Bool>? = nil
     var refreshAction: (() async -> Void)? = nil
-    @EnvironmentObject private var store: FootballStore
     @Environment(\.colorScheme) private var scheme
     @ViewBuilder let content: Content
     @Environment(\.tabScrollEvent) private var tabScrollEvent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appliedScrollRevision = 0
     var body: some View {
         VStack(spacing:0) {
         if let masthead {
@@ -777,17 +815,22 @@ struct Page<Content: View>: View {
         }
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 15) {
-                    content
-                }.padding(.horizontal,18).padding(.bottom,20).padding(.top,6)
-                    .background(alignment:.top) {Color.clear.frame(height:1).id("tab-top").accessibilityHidden(true)}
+                VStack(alignment:.leading,spacing:0) {
+                    Color.clear.frame(height:1).id("tab-top").accessibilityHidden(true)
+                    LazyVStack(alignment: .leading, spacing: 15) {
+                        content
+                    }.padding(.horizontal,18).padding(.bottom,20).padding(.top,5)
+                }
             }
-            .refreshable {
-                if let refreshAction { await refreshAction() }
-                else { await store.refresh(force: true) }
-            }
-            .onChange(of:tabScrollEvent) { _,_ in
-                withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("tab-top",anchor:.top) }
+            .modifier(PageRefresh(action:refreshAction))
+            .scrollDismissesKeyboard(.interactively)
+            .task(id:tabScrollEvent) { @MainActor in
+                let request = tabScrollEvent
+                guard request.revision != appliedScrollRevision else { return }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                request.perform(proxy,to:"tab-top",reduceMotion:reduceMotion)
+                appliedScrollRevision = request.revision
             }
         }
         }
@@ -1691,6 +1734,11 @@ struct NewsThumbnail:View {
         }
     }
 }
+struct NewsRoute: Hashable {
+    let article: Article
+    static func == (lhs:Self,rhs:Self) -> Bool { lhs.article.id == rhs.article.id }
+    func hash(into hasher:inout Hasher) { hasher.combine(article.id) }
+}
 struct ArticleRow: View {
     @Environment(\.colorScheme) private var scheme
     let article:Article
@@ -1698,7 +1746,6 @@ struct ArticleRow: View {
     @EnvironmentObject private var translations:NewsTranslationStore
     @EnvironmentObject private var newsStore:ComoNewsStore
     @AppStorage("language") private var lang="en"
-    @State private var show=false
     private var publicationLabel: String {
         let publisher=HeritageNews.publisherName(article.publisher)
         let day=Words.date(article.date,lang)
@@ -1724,7 +1771,7 @@ struct ArticleRow: View {
     }
     var body:some View {
         NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article)) {bitmap in
-            Button {show=true} label:{
+            NavigationLink(value:NewsRoute(article:article)) {
                 if featured,let bitmap {
                     VStack(alignment:.leading,spacing:10) {
                         NewsImageView(bitmap:bitmap,hero:true)
@@ -1738,7 +1785,7 @@ struct ArticleRow: View {
                     }
                 }
             }.buttonStyle(.plain).frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
-        }.sheet(isPresented:$show) {NewsReader(article:article)}
+        }
     }
 }
 struct OriginalArticleBrowser: UIViewControllerRepresentable {
@@ -1754,12 +1801,10 @@ struct NewsReader: View {
     @State private var originalText = false
     @AppStorage("language") private var lang = "en"
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dismiss) private var dismiss
     @State private var showOriginal = false
     private var title: String { originalText ? NewsTranslationStore.baseHeadline(article,language:lang) : translations.headline(article,language:lang) }
     private var original: URL { lang == "it" ? article.urlIT : article.url }
     var body: some View {
-        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
                     NewsThumbnail(article: article, hero: true)
@@ -1797,14 +1842,14 @@ struct NewsReader: View {
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
                 .navigationTitle(Words.get("News","Notizie",lang)).navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible,for:.navigationBar)
                 .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(scheme, for: .navigationBar)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button(Words.get("Done", "Fine", lang)) { dismiss() }.foregroundStyle(.tint) }
                     ToolbarItem(placement: .primaryAction) { ShareLink(item: original).foregroundStyle(.tint) }
                 }
-        }.sheet(isPresented: $showOriginal) { OriginalArticleBrowser(url: original).ignoresSafeArea() }
+        .sheet(isPresented: $showOriginal) { OriginalArticleBrowser(url: original).ignoresSafeArea() }
     }
 }
 
@@ -2275,7 +2320,7 @@ struct SquadView: View {
                 if !players.isEmpty {
                     SectionHeading(title: position == "all" ? Words.get("Players",women ? "Giocatrici":"Giocatori",lang) : title(position))
                     Surface {
-                        VStack(spacing: 10) {
+                        LazyVStack(spacing: 10) {
                             ForEach(players) { player in
                                 Button {
                                     selectedPlayer = player
@@ -2309,6 +2354,7 @@ struct SquadView: View {
             .sheet(item: $selectedPlayer) { player in
                 PlayerQuickView(player: player, women: women)
                     .presentationDetents([.large, .medium])
+                    .presentationContentInteraction(.scrolls)
                     .presentationDragIndicator(.visible)
             }
     }
@@ -2346,6 +2392,8 @@ struct MoreView: View {
     @AppStorage("language") private var lang = "en"
     @AppStorage("appearance") private var appearance = "system"
     @Environment(\.tabScrollEvent) private var tabScrollEvent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appliedScrollRevision = 0
     var body: some View {
         VStack(alignment:.leading, spacing:0) {
         HeritageMasthead(women:nil).padding(.horizontal,18).padding(.top,4).padding(.bottom,5)
@@ -2388,8 +2436,13 @@ struct MoreView: View {
         .listSectionSpacing(12)
         .contentMargins(.top,0,for:.scrollContent)
         .environment(\.defaultMinListRowHeight,44)
-        .onChange(of:tabScrollEvent) { _,_ in
-            withAnimation(.easeOut(duration:0.18)) { proxy.scrollTo("more-top",anchor:.top) }
+        .task(id:tabScrollEvent) { @MainActor in
+            let request = tabScrollEvent
+            guard request.revision != appliedScrollRevision else { return }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            request.perform(proxy,to:"more-top",reduceMotion:reduceMotion)
+            appliedScrollRevision = request.revision
         }
         }.scrollContentBackground(.hidden)
         }

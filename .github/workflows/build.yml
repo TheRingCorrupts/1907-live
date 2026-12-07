@@ -73,6 +73,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/live1907-build/Build/Products/Release-iphoneos/Live1907.app" "$RUNNER_TEMP/ipa/Payload/"
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/snapshot.json"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CADisableMinimumFrameDurationOnPhone' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")" = true
           for face in Regular Medium SemiBold Bold; do
             test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/Inter-$face.ttf"
           done
