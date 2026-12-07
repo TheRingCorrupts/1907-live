@@ -1194,7 +1194,13 @@ private struct ComoStatisticsPanel: View {
         return result
     }
     private func label(_ scope: ComoStatsScope) -> String {
-        scope.id == "history" ? tr("Available history","Storico disponibile","Historique disponible","Historial disponible","Verfügbare Historie","Riwayat tersedia") : scope.season + " · " + scope.competition
+        guard scope.id == "history" else { return scope.season + " · " + scope.competition }
+        return tr("Since","Dal","Depuis","Desde","Seit","Sejak") + " " + coverageStart
+    }
+    private var coverageStart: String {
+        let start = scopes.filter { $0.id != "history" }.map(\.season).filter { $0.range(of: #"^\d{4}/\d{4}$"#, options: .regularExpression) != nil }.sorted().first
+        guard let start else { return "2025/26" }
+        return String(start.prefix(4)) + "/" + String(start.suffix(2))
     }
     private func value(_ key: String) -> String {
         guard let raw = person?.metrics[key], let v = raw, v.isFinite, v >= 0 else { return "—" }
@@ -1223,7 +1229,7 @@ private struct ComoStatisticsPanel: View {
                 if !selected.complete || person == nil {
                     Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
-                Text(tr("Available competition records only. — means unavailable.","Solo competizioni disponibili. — indica dato non disponibile.","Compétitions disponibles uniquement. — signifie indisponible.","Solo competiciones disponibles. — indica dato no disponible.","Nur verfügbare Wettbewerbe. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                Text(tr("Coverage starts in","Copertura dal","Couverture depuis","Cobertura desde","Erfasste Daten seit","Cakupan sejak") + " " + coverageStart + ". " + tr("Available competitions only; not full career totals. — means unavailable.","Solo competizioni disponibili; non totali di carriera. — indica dato non disponibile.","Compétitions disponibles uniquement ; pas le total de carrière. — signifie indisponible.","Solo competiciones disponibles; no son totales de carrera. — indica dato no disponible.","Nur verfügbare Wettbewerbe; keine vollständigen Karrieredaten. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia; bukan total karier. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 if !coach && (position == "Goalkeepers" || position == "Defenders") {
                     Text(tr("Clean sheets: 60+ minutes played in a team clean sheet.","Porte inviolate: almeno 60 minuti giocati in una partita senza gol subiti dal Como.","Clean sheets : au moins 60 minutes jouées sans but encaissé par Côme sur le match.","Porterías a cero: al menos 60 minutos jugados en un partido sin goles encajados por Como.","Zu null: mindestens 60 gespielte Minuten in einem Spiel ohne Gegentor für Como.","Nirbobol: minimal 60 menit bermain dalam laga tanpa gol kebobolan Como.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }
@@ -1760,7 +1766,7 @@ struct NewsReader: View {
                             Text(Words.get("Transfer reporting is not an official confirmation.", "Le indiscrezioni di mercato non sono conferme ufficiali.", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                         }
                     } else {
-                        Text(Words.get("1907 Live summary", "Sintesi di 1907 Live", lang)).font(AppFont.font(.caption,weight:.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
+                        Text(Words.get("1907 Plus summary", "Sintesi di 1907 Plus", lang)).font(AppFont.font(.caption,weight:.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
                         if let summary = originalText ? NewsTranslationStore.baseSummary(article,language:lang) : translations.summary(article,language:lang) {
                             Text(summary).font(AppFont.font(.body)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
                         } else {
@@ -1771,7 +1777,7 @@ struct NewsReader: View {
                         Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
                             .font(AppFont.font(.subheadline,weight:.bold)).frame(maxWidth: .infinity).padding(10)
                     }.buttonStyle(.borderedProminent).tint(blue).foregroundStyle(.white)
-                    Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Live.", "Notizia originale attribuita alla fonte. Grafica di 1907 Live.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                    Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Plus.", "Notizia originale attribuita alla fonte. Grafica di 1907 Plus.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
                 .navigationTitle(Words.get("News","Notizie",lang)).navigationBarTitleDisplayMode(.inline)
