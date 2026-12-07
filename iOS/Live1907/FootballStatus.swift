@@ -31,6 +31,15 @@ extension FootballZone {
         case .relegation,.eliminated:return Heritage.negative(scheme)
         }
     }
+    func accent(_ scheme:ColorScheme)->Color {
+        switch self {
+        case .champions,.womenChampions:return Heritage.controlText(scheme)
+        case .europa:return Heritage.europaAccent(scheme)
+        case .roundOf16,.conference:return Heritage.positiveAccent(scheme)
+        case .playoff:return Heritage.playoffAccent(scheme)
+        case .relegation,.eliminated:return Heritage.negativeAccent(scheme)
+        }
+    }
     func label(_ lang:String)->String {
         switch self {
         case .champions:return Words.get("Champions League zone","Zona Champions League",lang)
@@ -50,9 +59,9 @@ struct LeagueZoneLabel:View {
     @Environment(\.colorScheme) private var scheme
     var body:some View {
         HStack(alignment:.top,spacing:5) {
-            Circle().fill(zone.color(scheme)).frame(width:8,height:8).padding(.top,3)
+            Circle().fill(zone.accent(scheme)).frame(width:8,height:8).padding(.top,3)
             Text(zone.label(lang)).fixedSize(horizontal:false,vertical:true)
-        }.font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(zone.color(scheme))
+        }.font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(scheme == .dark ? zone.color(scheme) : Color.primary)
     }
 }
 enum ResultTone {
@@ -62,6 +71,13 @@ enum ResultTone {
         case "D":return Heritage.muted(scheme)
         case "L":return Heritage.negative(scheme)
         default:return .primary
+        }
+    }
+    static func accent(_ result:String?,_ scheme:ColorScheme)->Color {
+        switch result {
+        case "W":return Heritage.positiveAccent(scheme)
+        case "L":return Heritage.negativeAccent(scheme)
+        default:return color(result,scheme)
         }
     }
     static func label(_ result:String?,_ lang:String)->String {
@@ -79,8 +95,8 @@ struct ResultIndicator:View {
     @Environment(\.colorScheme) private var scheme
     var body:some View {
         HStack(spacing:5) {
-            Circle().fill(ResultTone.color(result,scheme)).frame(width:8,height:8)
-            Text(ResultTone.label(result,lang)).foregroundStyle(ResultTone.color(result,scheme))
+            Circle().fill(ResultTone.accent(result,scheme)).frame(width:8,height:8)
+            Text(ResultTone.label(result,lang)).foregroundStyle(scheme == .dark ? ResultTone.color(result,scheme) : Color.primary)
         }.font(AppFont.font(.caption2,weight:.medium))
     }
 }

@@ -644,7 +644,12 @@ struct Words {
         if language == "it" { return italian }
         return InterfaceLanguage.translate(english, language: language)
     }
+    private static let dayLabels: NSCache<NSString,NSString> = {
+        let cache=NSCache<NSString,NSString>(); cache.countLimit=512; return cache
+    }()
     static func date(_ raw: String, _ language: String) -> String {
+        let key = (language+"|"+raw) as NSString
+        if let cached=dayLabels.object(forKey:key) {return cached as String}
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.timeZone = TimeZone(identifier: "Europe/Rome")
@@ -652,7 +657,9 @@ struct Words {
         guard let date = parser.date(from: raw) else { return raw }
         parser.locale = InterfaceLanguage.locale(language)
         parser.dateFormat = "EEE d MMM"
-        return parser.string(from: date)
+        let label=parser.string(from:date)
+        dayLabels.setObject(label as NSString,forKey:key)
+        return label
     }
 }
 enum Official {
@@ -909,6 +916,9 @@ private enum MediaCache {
         return cache
     }()
     private static var inFlight: [URL: Task<UIImage, Error>] = [:]
+    private static let failures: NSCache<NSURL,NSDate> = {
+        let c = NSCache<NSURL,NSDate>(); c.countLimit = 200; return c
+    }()
     private static let darkLeagueMemory=NSCache<UIImage,UIImage>()
     static func darkLeagueImage(_ image:UIImage)->UIImage {
         if let cached=darkLeagueMemory.object(forKey:image) {return cached}
@@ -928,17 +938,34 @@ private enum MediaCache {
         config.urlCache = URLCache(memoryCapacity: 12 * 1024 * 1024, diskCapacity: 48 * 1024 * 1024, diskPath: "1907-media-v2")
         config.requestCachePolicy = .useProtocolCachePolicy
         config.timeoutIntervalForRequest = 20
+        config.httpMaximumConnectionsPerHost = 4
         return URLSession(configuration: config)
     }()
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
         guard allowed(url) else { throw URLError(.unsupportedURL) }
         if !fresh, let image = cached(url) { return image }
         if !fresh, let task = inFlight[url] { return try await task.value }
-        if fresh { return try await download(url, fresh: true) }
-        let task = Task { try await download(url, fresh: false) }
+        if fresh {
+            let image = try await download(url, fresh: true)
+            failures.removeObject(forKey:url as NSURL)
+            return image
+        }
+        if let retryAfter = failures.object(forKey:url as NSURL), retryAfter.timeIntervalSinceNow > 0 {
+            throw URLError(.resourceUnavailable)
+        }
+        let task = Task(priority:.utility) { try await download(url, fresh: false) }
         inFlight[url] = task
         defer { inFlight[url] = nil }
-        return try await task.value
+        do {
+            let image = try await task.value
+            failures.removeObject(forKey:url as NSURL)
+            return image
+        } catch {
+            if !(error is CancellationError) && (error as? URLError)?.code != .cancelled {
+                failures.setObject(Date().addingTimeInterval(30) as NSDate,forKey:url as NSURL)
+            }
+            throw error
+        }
     }
     static func preload(_ urls: [URL]) async {
         // Limit speculative downloads so visible rows and the football API remain responsive.
@@ -1009,7 +1036,7 @@ struct CachedMedia<Placeholder: View>: View {
     private var identity: String { stableIdentity ?? url?.absoluteString ?? "" }
     var body: some View {
         ZStack {
-            if let bitmap, loadedIdentity == identity {
+            if let bitmap, loadedIdentity == identity, let loadedURL,candidates.contains(loadedURL) {
                 renderedImage(bitmap)
             } else if let cached = candidates.lazy.compactMap({MediaCache.cached($0)}).first {
                 renderedImage(cached)
@@ -1500,7 +1527,7 @@ struct MatchRow: View {
                             Text(lang == "it" ? (result == "W" ? "V" : result == "D" ? "P" : "S") : result)
                                 .font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(ResultTone.color(result,scheme))
                                 .frame(width: 24, height: 24)
-                                .background(ResultTone.color(result,scheme).opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
+                                .background(ResultTone.accent(result,scheme).opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
                                 .accessibilityLabel(ResultTone.label(result,lang))
                         }
                     } else {
@@ -1705,7 +1732,7 @@ struct LeagueTableView: View {
                         Text(String(row.points)).bold().frame(width: 30)
                     }.font(AppFont.font(.caption)).monospacedDigit().foregroundStyle(Color.primary).padding(.vertical, 9)
                         .background(row.team == "Como" ? Heritage.controlText(scheme).opacity(scheme == .dark ? 0.17:0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-                        .overlay(alignment:.leading) { if let zone=zone(row.position) { RoundedRectangle(cornerRadius:1).fill(zone.color(scheme)).frame(width:3).padding(.vertical,5) } }
+                        .overlay(alignment:.leading) { if let zone=zone(row.position) { RoundedRectangle(cornerRadius:1).fill(zone.accent(scheme)).frame(width:3).padding(.vertical,5) } }
                     Divider()
                 }
             }
@@ -1917,7 +1944,7 @@ struct HomeView: View {
                     leagueCard(position:standing.position,points:standing.points,played:standing.played,goalDifference:nil)
                 }
                 if let last {
-                    let tone=ResultTone.color(last.result,scheme)
+                    let tone=ResultTone.accent(last.result,scheme)
                     Button {selectedMatch=last} label:{
                         StatusSurface(accent:last.result == nil ? nil : tone) {
                             VStack(alignment:.leading,spacing:8) {
@@ -1952,7 +1979,7 @@ struct HomeView: View {
                             Spacer()
                             Text(String(item.points)+" "+Words.get("pts","pt",lang)).font(AppFont.font(.caption).monospacedDigit())
                         }.padding(.vertical,9).padding(.horizontal,8).background(item.team=="Como" ? Heritage.controlText(scheme).opacity(scheme == .dark ? 0.17:0.10) : .clear,in:RoundedRectangle(cornerRadius:5))
-                        .overlay(alignment:.leading) {if let zone=FootballZone.domestic(item.position,women:womenMatches) {RoundedRectangle(cornerRadius:1).fill(zone.color(scheme)).frame(width:3).padding(.vertical,5)}}
+                        .overlay(alignment:.leading) {if let zone=FootballZone.domestic(item.position,women:womenMatches) {RoundedRectangle(cornerRadius:1).fill(zone.accent(scheme)).frame(width:3).padding(.vertical,5)}}
                         Divider()
                     }
                 }
@@ -1970,7 +1997,7 @@ struct HomeView: View {
     private func leagueCard(position:Int,points:Int,played:Int,goalDifference:Int?)->some View {
         let zone=FootballZone.domestic(position,women:womenMatches)
         return Button {openMatches(2)} label:{
-            StatusSurface(accent:zone?.color(scheme)) {
+            StatusSurface(accent:zone?.accent(scheme)) {
                 VStack(alignment:.leading,spacing:8) {
                     Text(Words.get("League position","Posizione",lang)).font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
                     Text("#"+String(position)).font(AppFont.font(.largeTitle,weight:.semibold)).monospacedDigit().foregroundStyle(.primary)
@@ -2072,11 +2099,7 @@ struct NewsView: View {
     var body: some View {
         let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang).filter { HeritageNews.includes($0,women:women) }
         let categories=NewsCategory.all.filter{$0 != "Women" || women}
-        let categoryCounts=Dictionary(uniqueKeysWithValues:categories.map { category in (category,articles.filter{HeritageNews.matches($0,category:category)}.count) })
-        let tagged=articles.filter{HeritageNews.matches($0,category:filter)}
-        let sourceCounts=tagged.reduce(into:[String:Int]()) {counts,article in
-            for source in HeritageNews.sourceNames(article) {counts[source,default:0]+=1}
-        }
+        let (categoryCounts,tagged,sourceCounts) = HeritageNews.index(articles,categories:categories,filter:filter)
         let publishers=sourceCounts.keys.sorted()
         let effectivePublisher=publishers.contains(publisher) ? publisher : "All"
         let visible=tagged.filter {article in

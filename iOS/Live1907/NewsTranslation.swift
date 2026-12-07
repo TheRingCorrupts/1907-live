@@ -32,14 +32,15 @@ final class NewsTranslationStore: ObservableObject {
         if article.url.path.hasPrefix("/en/") || article.publisher == "Como 1907" { return "en" }
         return "it"
     }
-    nonisolated static func candidates(_ articles:[Article], target:String, source:String)->[String] {
+    nonisolated static func candidates(_ articles:[Article], target:String, source:String, cachedKeys:Set<String> = [])->[String] {
         var seen=Set<String>()
         var result:[String]=[]
         guard InterfaceLanguage.codes.contains(target),target != source else { return [] }
         for a in articles.prefix(160) {
+            if Task.isCancelled {break}
             let headline=baseHeadline(a,language:target)
-            if headline.count >= 4, headline.count <= 2000, sourceLanguage(headline,article:a,target:target,summary:false)==source,seen.insert(headline).inserted { result.append(headline) }
-            if let s=baseSummary(a,language:target),s.count >= 4,s.count <= 4000,sourceLanguage(s,article:a,target:target,summary:true)==source,seen.insert(s).inserted { result.append(s) }
+            if headline.count >= 4, headline.count <= 2000, !cachedKeys.contains(cacheKey(headline,target)),!seen.contains(headline), sourceLanguage(headline,article:a,target:target,summary:false)==source,seen.insert(headline).inserted { result.append(headline) }
+            if let s=baseSummary(a,language:target),s.count >= 4,s.count <= 4000,!cachedKeys.contains(cacheKey(s,target)),!seen.contains(s),sourceLanguage(s,article:a,target:target,summary:true)==source,seen.insert(s).inserted { result.append(s) }
         }
         return result
     }
@@ -56,10 +57,14 @@ final class NewsTranslationStore: ObservableObject {
         summary(article,language:language) != Self.baseSummary(article,language:language)
     }
     func store(_ updates:[String:String]) {
-        guard !updates.isEmpty else { return }
+        let changed=updates.filter { values[$0.key] != $0.value }
+        guard !changed.isEmpty else { return }
         var next=values
-        if next.count + updates.count > 5000 { next.removeAll(keepingCapacity:true) }
-        next.merge(updates){_,new in new}
+        next.merge(changed){_,new in new}
+        if next.count > 5000 {
+            let removable=next.keys.filter{changed[$0] == nil}.sorted()
+            for key in removable.prefix(next.count-5000) {next.removeValue(forKey:key)}
+        }
         values=next
         UserDefaults.standard.set(next,forKey:key)
     }
@@ -117,9 +122,11 @@ private struct TranslationDriver: ViewModifier {
             config=nil
             guard workKey != "off",!articles.isEmpty else {pending=[];return}
             let input=articles,target=language,origin=source
-            let candidates=await Task.detached(priority:.utility) {
-                NewsTranslationStore.candidates(input,target:target,source:origin)
-            }.value
+            let cachedKeys=Set(store.values.keys)
+            let preparation=Task.detached(priority:.utility) {
+                NewsTranslationStore.candidates(input,target:target,source:origin,cachedKeys:cachedKeys)
+            }
+            let candidates=await withTaskCancellationHandler(operation:{await preparation.value},onCancel:{preparation.cancel()})
             guard !Task.isCancelled,store.enabled else{return}
             pending=candidates.filter{store.values[NewsTranslationStore.cacheKey($0,target)] == nil}
             guard !pending.isEmpty else{return}
@@ -136,7 +143,7 @@ private struct TranslationDriver: ViewModifier {
                 do {
                     let result=try await session.translate(text)
                     if !Task.isCancelled && !result.targetText.isEmpty {updates[NewsTranslationStore.cacheKey(text,target)]=result.targetText}
-                    if updates.count>=12 {store.store(updates);updates.removeAll(keepingCapacity:true);await Task.yield()}
+                    if updates.count>=24 {store.store(updates);updates.removeAll(keepingCapacity:true);await Task.yield()}
                 } catch {break}
             }
             if !Task.isCancelled {store.store(updates)}
