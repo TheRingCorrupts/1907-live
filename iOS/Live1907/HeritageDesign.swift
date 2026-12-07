@@ -97,12 +97,30 @@ enum HeritageNews {
         if lower.range(of:#"\b(friendly|friendlies|amichevol\w*|match|partit\w*|gara|gare|fixture\w*|kick.off|calendario|risultat\w*|victory|vittori\w*|draw|pareggi\w*|sconfitt\w*|highlights|full.time|preview|report|convocat\w*)\b"#,options:.regularExpression) != nil {return "Matchday"}
         return "Football"
     }
-    static func matches(_ article:Article,category:String)->Bool {
-        if category=="All" {return true}
-        if category=="Women" {return isWomen(article)}
+    static func matchingCategories(_ article:Article)->Set<String> {
         let primary=topic(article)
         let tags=Set((article.feedCategories ?? [])+[primary]).subtracting(["Women","All"])
-        if category=="Football" {return tags.subtracting(["Football"]).isEmpty}
-        return tags.contains(category)
+        var result=tags.subtracting(["Football"])
+        if result.isEmpty {result.insert("Football")}
+        result.insert("All")
+        if isWomen(article) {result.insert("Women")}
+        return result
+    }
+    static func matches(_ article:Article,category:String)->Bool {
+        matchingCategories(article).contains(category)
+    }
+    static func index(_ articles:[Article],categories:[String],filter:String)->([String:Int],[Article],[String:Int]) {
+        var categoryCounts = Dictionary(uniqueKeysWithValues:categories.map { ($0,0) })
+        var tagged = [Article]()
+        var sourceCounts = [String:Int]()
+        for article in articles {
+            let matching = matchingCategories(article)
+            for category in categories where matching.contains(category) { categoryCounts[category,default:0] += 1 }
+            if matching.contains(filter) {
+                tagged.append(article)
+                for source in sourceNames(article) { sourceCounts[source,default:0] += 1 }
+            }
+        }
+        return (categoryCounts,tagged,sourceCounts)
     }
 }
