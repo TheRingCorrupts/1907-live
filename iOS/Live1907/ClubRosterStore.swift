@@ -6,8 +6,9 @@ struct ClubCoach: Codable {
     let sourceURL:URL
     let photoURL:URL?
     let verifiedAt:String
+    var role:String? = nil
     var valid:Bool {
-        !name.isEmpty && name.count < 90 && sourceURL.scheme == "https" &&
+        (role == nil || ["interim","head"].contains(role!)) && !name.isEmpty && name.count < 90 && sourceURL.scheme == "https" &&
         ["comofootball.com","www.comofootball.com"].contains(sourceURL.host ?? "") &&
         sourceURL.user == nil && sourceURL.password == nil && sourceURL.port == nil &&
         (photoURL == nil || (photoURL?.scheme == "https" && photoURL?.host == "d251ktlxwvtnkw.cloudfront.net"))
