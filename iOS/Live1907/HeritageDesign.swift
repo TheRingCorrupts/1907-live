@@ -24,6 +24,11 @@ enum Heritage {
     static func europa(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFFAD42):rgb(0xBC4900)}
     static func positive(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x39D98A):rgb(0x087F4B)}
     static func negative(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFF667D):rgb(0xD01E36)}
+    // Text colours remain contrast-safe; decorative indicators use brighter pigments.
+    static func europaAccent(_ scheme:ColorScheme)->Color {scheme == .dark ? europa(scheme):rgb(0xFF9500)}
+    static func positiveAccent(_ scheme:ColorScheme)->Color {scheme == .dark ? positive(scheme):rgb(0x28C76F)}
+    static func negativeAccent(_ scheme:ColorScheme)->Color {scheme == .dark ? negative(scheme):rgb(0xFF3B30)}
+    static func playoffAccent(_ scheme:ColorScheme)->Color {scheme == .dark ? playoff(scheme):rgb(0x9B73FF)}
     static func playoff(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xB9A1FF):rgb(0x6D49C8)}
 }
 struct HeritageMasthead:View {
