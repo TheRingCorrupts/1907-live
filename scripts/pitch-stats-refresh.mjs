@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { project } from "./pitch-stats-snapshot.mjs";
+import { audit,requireCleanAudit } from "./statistics-accuracy-audit.mjs";
 import { freezeSeason,readFrozen,eligible as archiveEligible } from "./pitch-season-archive.mjs";
 const scopes=[["2025/2026","SA"],["2026/2027","SA"],["2026/2027","CL"]];
 const current="2026-2027-SA";
@@ -166,6 +167,8 @@ async function run(){
   const ordered=scopes.map(([season,competition])=>records.find(r=>r.season===season&&r.competition===(competition==="SA"?"Serie A":"Champions League")));
   const snapshot=project(ordered,resolved.identity,roster,new Date().toISOString());
   if(!publishable(snapshot))throw Error("snapshot incomplete; last published snapshot preserved");
+  requireCleanAudit(audit({schema:1,ledgers,identity:resolved.identity},snapshot,roster));
+  console.log("PUBLICATION_ACCURACY_GUARD passed");
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
   await kv("como-statistics:state:v1",{schema:1,ledgers,archives,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
