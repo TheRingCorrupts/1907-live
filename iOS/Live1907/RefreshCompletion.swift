@@ -5,10 +5,16 @@ import Foundation
 @MainActor
 final class RefreshCompletion {
     private var waiters: [CheckedContinuation<Void,Never>] = []
+    private var active=false
+    func begin() {active=true}
     func wait() async {
-        await withCheckedContinuation { waiters.append($0) }
+        guard active else {return}
+        await withCheckedContinuation { continuation in
+            if active {waiters.append(continuation)} else {continuation.resume()}
+        }
     }
     func finish() {
+        active=false
         let pending = waiters
         waiters.removeAll(keepingCapacity:true)
         for waiter in pending { waiter.resume() }
