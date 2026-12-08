@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-187/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-189/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.4.9.7",
-      "buildVersion": "187",
-      "versionDate": "2026-12-08T08:55:25.046009+00:00",
+      "buildVersion": "189",
+      "versionDate": "2026-12-08T09:24:39.248498+00:00",
       "versionDescription": "1907+ 0.4.9.7 \u2014 Football statistics reliability\n\n- Shared, coalesced player and coach statistics retrieval with a five-minute in-memory cache and last verified response fallback.\n- Validate scope coverage, player identity uniqueness and impossible counts; withhold invalid metrics rather than invent values.\n- Open an available verified player scope when the combined record is unavailable. Derive coverage labels from the actual response.\n- Extend the private API-Football import and reconciliation workflow to referenced Serie B, Serie A and Coppa Italia seasons. Existing provider request caps and private storage are preserved.\n- Add a read-only historical accuracy audit against fixture references and independent statistical spot checks, without consuming provider requests.\n- Add regression tests for statistics coverage, identity and metric safeguards.\n\nHistorical API-Football candidates remain private and are not represented as public career totals. Publication requires independent data reconciliation and confirmed redistribution permissions. No new provider subscription or palette changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-187/1907-Live.ipa",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-189/1907-Live.ipa",
       "size": 2355520,
       "versions": [
+        {
+          "version": "0.4.9.7",
+          "buildVersion": "189",
+          "date": "2026-12-08T09:24:39.248498+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-189/1907-Live.ipa",
+          "size": 2355520,
+          "minOSVersion": "17.0",
+          "localizedDescription": "1907+ 0.4.9.7 \u2014 Football statistics reliability\n\n- Shared, coalesced player and coach statistics retrieval with a five-minute in-memory cache and last verified response fallback.\n- Validate scope coverage, player identity uniqueness and impossible counts; withhold invalid metrics rather than invent values.\n- Open an available verified player scope when the combined record is unavailable. Derive coverage labels from the actual response.\n- Extend the private API-Football import and reconciliation workflow to referenced Serie B, Serie A and Coppa Italia seasons. Existing provider request caps and private storage are preserved.\n- Add a read-only historical accuracy audit against fixture references and independent statistical spot checks, without consuming provider requests.\n- Add regression tests for statistics coverage, identity and metric safeguards.\n\nHistorical API-Football candidates remain private and are not represented as public career totals. Publication requires independent data reconciliation and confirmed redistribution permissions. No new provider subscription or palette changes."
+        },
         {
           "version": "0.4.9.7",
           "buildVersion": "187",
@@ -52,19 +61,10 @@
           "size": 2328372,
           "minOSVersion": "17.0",
           "localizedDescription": "Performance & Stability \u2014 Part III\n\n\u2022 Manual refreshes now join an existing refresh rather than ending immediately or duplicating requests.\n\u2022 Home and Squad share the same club roster and coach data.\n\u2022 Reduced unnecessary live-match polling when no match is near kickoff or in progress.\n\u2022 Moved selected data decoding and cache encoding away from the interface thread.\n\u2022 Reduced repeated news updates, status changes and cache writes when data is unchanged.\n\u2022 Refined tab reselection and removed decorative card borders from gesture hit testing.\n\u2022 Preserved the approved light and dark colour palettes and existing features.\n\u2022 Preparation for the 0.5.0 stability milestone.\n\nReal-device scrolling, memory and battery performance still require testing."
-        },
-        {
-          "version": "0.4.9.4",
-          "buildVersion": "175",
-          "date": "2026-12-07T18:56:25.249460+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.4-build-175/1907-Live.ipa",
-          "size": 2311827,
-          "minOSVersion": "17.0",
-          "localizedDescription": "Performance & Stability \u2014 Part II\n\n\u2022 Brighter orange, red, green and purple status indicators in light mode, with readable neutral labels and the existing dark-mode palette.\n\u2022 Consistent qualification bars and result markers across Home and standings.\n\u2022 Fewer repeated image requests and predecoded news thumbnails.\n\u2022 More efficient news category and source filtering.\n\u2022 Less repeated date formatting and translation work; cached translations retained.\n\u2022 Existing native navigation, scroll-to-top and ProMotion settings preserved.\n\u2022 No new features; this release focuses on visual consistency and responsiveness."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-187/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-189/AppIcon.png"
 }
