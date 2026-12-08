@@ -8,6 +8,29 @@ enum InterfaceLanguage {
     static func locale(_ language: String) -> Locale {
         Locale(identifier: ["en":"en_GB","it":"it_IT","fr":"fr_FR","es":"es_ES","de":"de_DE","id":"id_ID"][language] ?? "en_GB")
     }
+    static func rankLabel(_ rank: Int, language: String) -> String {
+        guard rank > 0 else { return "—" }
+        switch language {
+        case "it": return "\(rank)° posto"
+        case "fr": return rank == 1 ? "1re place" : "\(rank)e place"
+        case "es": return "\(rank).º puesto"
+        case "de": return "\(rank). Platz"
+        case "id": return "Peringkat \(rank)"
+        default:
+            let lastTwo = rank % 100
+            let suffix: String
+            if (11...13).contains(lastTwo) { suffix = "th" }
+            else {
+                switch rank % 10 {
+                case 1: suffix = "st"
+                case 2: suffix = "nd"
+                case 3: suffix = "rd"
+                default: suffix = "th"
+                }
+            }
+            return "\(rank)\(suffix) place"
+        }
+    }
     static func translate(_ english: String, language: String) -> String {
         if language == "en" {
             return ["SA / UCL sync":"Serie A / Champions League sync","Editorial snapshot":"Editorial data","League position":"League position","Full table":"Full standings","Matchday":"Matchday","pts":"pts","Showing last saved data":"Showing saved data","No matches in snapshot":"No matches available","Full table unavailable. Refresh data.":"Standings unavailable. Refresh to try again.","Not a real-time feed":"Data may be delayed","Editorial match record":"Match record","Last device refresh: ":"Last updated on this device: "][english] ?? english
@@ -28,6 +51,10 @@ enum InterfaceLanguage {
         "Men": ["Hommes", "Masculin", "Herren", "Putra"],
         "Women": ["Femmes", "Femenino", "Frauen", "Putri"],
         "Next match": ["Prochain match", "Próximo partido", "Nächstes Spiel", "Laga berikutnya"],
+        "Recent form": ["Forme récente", "Forma reciente", "Aktuelle Form", "Performa terkini"],
+        "FT": ["FIN", "FIN", "Ende", "FT"],
+        "Champions League": ["Ligue des champions", "Champions League", "Champions League", "Liga Champions"],
+        "Coppa Italia": ["Coupe d’Italie", "Copa de Italia", "Italienischer Pokal", "Coppa Italia"],
         "Last result": ["Dernier résultat", "Último resultado", "Letztes Ergebnis", "Hasil terakhir"],
         "Latest news": ["Dernières actualités", "Últimas noticias", "Neueste Meldungen", "Berita terbaru"],
         "See all": ["Tout voir", "Ver todo", "Alle anzeigen", "Lihat semua"],
