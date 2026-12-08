@@ -4,7 +4,7 @@
   "sources": [
     {
       "name": "Como 1907",
-      "website": "https://www.comofootball.com/en/latest-news/",
+      "website": "https://comofootball.com/en/latest-news/",
       "feed": "https://www.comofootball.com/en/feed/",
       "dedicated": true,
       "language": "en",
@@ -19,7 +19,7 @@
     },
     {
       "name": "Como 1907 (IT)",
-      "website": "https://www.comofootball.com/ultime-notizie/",
+      "website": "https://comofootball.com/ultime-notizie/",
       "feed": "https://www.comofootball.com/feed/",
       "dedicated": true,
       "language": "it",
@@ -256,5 +256,5 @@
       "serverEnabled": false
     }
   ],
-  "revision": 8
+  "revision": 9
 }
