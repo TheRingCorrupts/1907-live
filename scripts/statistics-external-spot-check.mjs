@@ -57,6 +57,24 @@ async function run(){
  ]);
  if(!state||!publicData||spec.schema!==1)throw Error("audit input unavailable");
  const roster=JSON.parse(await readFile(new URL("../data/club-rosters.json",import.meta.url),"utf8"));
+ // Diagnose all missing roster identities and the reported Dossena CL appearance.
+ const rosterNames=roster.men.map(p=>({name:p.name,birth:p.profile?.birthDate??null}));
+ const published=publicData.scopes.find(s=>s.id==="history")?.players??[];
+ const missing=rosterNames.filter(p=>!published.some(q=>norm(q.name)===norm(p.name)&&q.birthDate===p.birth));
+ console.log("PUBLIC_ROSTER_GAPS "+JSON.stringify(missing.map(p=>p.name)));
+ const alias=new Set(["albertodossena","adossena","dossena"]);
+ for(const [scope,ledger] of Object.entries(state.ledgers)){
+  const rows=ledger.entries.flatMap(e=>e.match.players.filter(p=>alias.has(norm(p.name))).map(p=>({date:e.fixture.time_utc.slice(0,10),started:p.started,minutes:p.minutes,goals:p.goals,assists:p.assists,name:p.name})));
+  const matches=ledger.entries.flatMap(e=>e.match.players.filter(p=>alias.has(norm(p.name))));
+  const candidateIDs=new Set(matches.map(p=>p.id));
+  const mapped=(state.identity?.referenceIdentityCandidates??[]).filter(p=>candidateIDs.has(p.playerId)||norm(p.rosterName)==="albertodossena");
+  console.log("DOSSENA_SCOPE "+JSON.stringify({scope,covered:ledger.entries.length,rows,uniqueIDs:candidateIDs.size,mapped:mapped.map(p=>p.rosterName),publicPlayers:publicData.scopes.find(s=>s.id===scope)?.players.filter(p=>norm(p.name)==="albertodossena").map(p=>({name:p.name,birthDate:p.birthDate,metrics:p.metrics}))??[]}));
+ }
+ const apiArchive=await read("como-statistics:history-candidate:api-football:2024-135:v1");
+ if(apiArchive){
+  const found=matchRows(apiArchive.matches,{name:"Alberto Dossena",aliases:["A. Dossena","Dossena"]});
+  console.log("DOSSENA_PRIVATE_2024 "+JSON.stringify({covered:apiArchive.covered,expected:apiArchive.expected,...found,publicWrites:0}));
+ }
  const recovered=recoverHistoricalIdentity(state.identity,state.ledgers,roster);
  console.log("HISTORICAL_IDENTITY_PREVIEW "+JSON.stringify(recovered.recovered));
  const archive={"2022/2023|SB":s22,"2023/2024|SB":s23,"2024/2025|SA":s24};
