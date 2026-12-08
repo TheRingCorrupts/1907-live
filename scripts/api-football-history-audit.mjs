@@ -18,7 +18,7 @@ function audit(ref,candidate,reconciled,spot={}){
  let gf=0,ga=0;
  for(const m of candidate.matches){
   const r=refs.get(m.date),home=r?.home==="Como 1907";
-  if(!r||!count(m.sourceMatchId)||!m.sourceMatchId||dates.has(m.date)||ids.has(m.sourceMatchId)||m.home!==home||m.goalsFor!==(home?r.scoreHome:r.scoreAway)||m.goalsAgainst!==(home?r.scoreAway:r.scoreHome)){issues.push("fixture_identity_or_score");continue;}
+  if(!r||!Number.isSafeInteger(m.sourceMatchId)||m.sourceMatchId<=0||dates.has(m.date)||ids.has(m.sourceMatchId)||m.home!==home||m.goalsFor!==(home?r.scoreHome:r.scoreAway)||m.goalsAgainst!==(home?r.scoreAway:r.scoreHome)){issues.push("fixture_identity_or_score");continue;}
   dates.add(m.date);ids.add(m.sourceMatchId);gf+=m.goalsFor;ga+=m.goalsAgainst;
   const ps=m.players;
   if(!Array.isArray(ps)||ps.length<11||ps.length>16||ps.filter(p=>p.started===true).length!==11||new Set(ps.map(p=>p.sourcePlayerId)).size!==ps.length){issues.push("participation");continue;}
