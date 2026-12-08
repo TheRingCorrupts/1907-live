@@ -32,7 +32,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("NativeTabPalette.apply(to: tab.tabBar, scheme: scheme)", tab)
 
     def test_primary_action_and_more_layout(self):
-        self.assertIn(".background(Heritage.controlText(scheme),in:Capsule())", APP)
+        self.assertIn("actionLayout.foregroundStyle(Heritage.controlText(scheme))", APP)
         more = APP.split("struct MoreView: View {", 1)[1]
         self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)
         self.assertIn(".listSectionSpacing(12)", more)
@@ -113,8 +113,14 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("Circle().fill(ResultTone.accent(result,scheme))", status)
         self.assertIn("scheme == .dark ? zone.color(scheme) : Color.primary", status)
         self.assertIn("scheme == .dark ? ResultTone.color(result,scheme) : Color.primary", status)
-        self.assertIn("StatusSurface(accent:zone?.accent(scheme))", APP)
-        self.assertIn("let tone=ResultTone.accent(last.result,scheme)", APP)
+        self.assertIn("LeagueZoneLabel(zone:zone,lang:lang)", APP)
+        self.assertIn("ResultIndicator(result:result,lang:lang)", APP)
+        self.assertIn("ForEach(recentForm)", APP)
+        self.assertIn("lastResultCard(last)", APP)
+        self.assertIn("formLetter(result)", APP)
+        self.assertIn("liveUpdates.observation(for:m) == nil", APP)
+        self.assertIn(".suffix(5)", APP)
+        self.assertIn("Button {selectedMatch=match}", APP)
         self.assertNotIn("fill(zone.color(scheme))", APP)
 
     def test_performance_guards(self):
