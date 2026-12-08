@@ -9,6 +9,8 @@ on:
       - 'backend/news/**'
       - 'data/news-sources.json'
       - 'scripts/probe_news_feeds.py'
+      - 'scripts/news_gap_diagnostics.py'
+      - 'scripts/test_news_gap_diagnostics.py'
       - '.github/workflows/news-checks.yml'
   push:
     branches: [main]
@@ -16,6 +18,8 @@ on:
       - 'backend/news/**'
       - 'data/news-sources.json'
       - 'scripts/probe_news_feeds.py'
+      - 'scripts/news_gap_diagnostics.py'
+      - 'scripts/test_news_gap_diagnostics.py'
       - '.github/workflows/news-checks.yml'
 permissions:
   contents: read
@@ -30,6 +34,8 @@ jobs:
           node-version: '22'
       - name: Validate manifest
         run: python3 -m json.tool data/news-sources.json >/dev/null
+      - name: Ticket coverage fixture tests
+        run: python3 scripts/test_news_gap_diagnostics.py
       - name: Backend fixture tests
         working-directory: backend/news
         run: |
