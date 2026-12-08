@@ -12,10 +12,10 @@ class Tests(unittest.TestCase):
                     self.assertTrue(1956<=date.year<=2012)
                     self.assertTrue(profile["birthSource"].startswith("https://"))
                     self.assertEqual(len(profile["countryCode"]),2)
-    def test_birthday_and_crest_ui(self):
+    def test_birthday_and_rights_first_ui(self):
         app=(ROOT/"iOS/Live1907/Live1907App.swift").read_text()
         self.assertIn("PlayerBirthday.daysUntil",app)
         self.assertIn("birthdayRoster.refresh",app)
-        self.assertIn('Image("Venezia2026")',app)
+        self.assertNotIn('Image("Venezia2026")',app)
         self.assertIn("sortedPlayers(filtered",app)
 if __name__=="__main__":unittest.main()
