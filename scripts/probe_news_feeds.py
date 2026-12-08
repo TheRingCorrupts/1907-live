@@ -5,6 +5,8 @@ import pathlib
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +32,27 @@ def get(url, website):
         return data
 
 def local(tag): return tag.split("}")[-1].lower()
+
+def entry_date(entry):
+    for child in entry:
+        if local(child.tag) not in {"pubdate","published","updated","date"} or not child.text:
+            continue
+        try:
+            stamp = parsedate_to_datetime(child.text)
+        except (ValueError, TypeError, OverflowError):
+            try: stamp = datetime.fromisoformat(child.text.replace("Z","+00:00"))
+            except ValueError: continue
+        if stamp.tzinfo is None: stamp = stamp.replace(tzinfo=timezone.utc)
+        return stamp.astimezone(timezone.utc)
+    return None
+
+def freshness(entries, now=None):
+    now = now or datetime.now(timezone.utc)
+    dates = [d for e in entries if (d:=entry_date(e)) is not None and d <= now]
+    if not dates: return "EMPTY" if not entries else "NO_VALID_DATE"
+    newest = max(dates)
+    return ("STALE" if (now-newest).total_seconds()>72*3600 else "FRESH") + " newest=" + newest.isoformat()
+
 
 class Links(HTMLParser):
     def __init__(self):
@@ -61,13 +84,15 @@ def inspect(source):
         required=source.get("requiredSection")
         if required and sections.get(required,0)==0:
             return name, f"section NOT verified: expected {required}; observed {sections}"
-        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images; sections {sections}"
+        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images; sections {sections}; {freshness(entries)}"
     except Exception as exc:
         return name, f"not verified ({type(exc).__name__}: {str(exc)[:120]})"
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
     for name,result in pool.map(inspect,CONFIG["sources"]):
         print(f"{name}: {result}")
+        if name in {"Como 1907","Como 1907 (IT)"} and ("FRESH newest=" not in result):
+            print(f"::warning title=Official news feed freshness::{name}: {result}")
 # Discover only advertised feed links, not content. These are candidates requiring validation.
 for website,page in [
     ("https://www.tuttocalciocomo.it/","https://www.tuttocalciocomo.it/info_rss/"),

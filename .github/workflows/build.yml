@@ -37,6 +37,7 @@ jobs:
           python3 scripts/test_knockout_sync.py
           python3 scripts/test_news_classifier.py
           python3 scripts/test_news_filters.py
+          python3 scripts/test_release_order.py
           python3 scripts/test_broadcast_rights.py
           python3 scripts/test_broadcasts.py
           python3 scripts/test_football_zones.py
@@ -103,39 +104,33 @@ jobs:
           NOTES="1907 Plus: updated navigation, interface and football presentation. See the commit history for changes."
           if [ -f "release-notes/$VERSION.md" ]; then NOTES="$(cat "release-notes/$VERSION.md")"; fi
           export RELEASE_NOTES="$NOTES"
-          gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Plus $LABEL (build $GITHUB_RUN_NUMBER)" --notes "$RELEASE_NOTES" --prerelease
-          git fetch origin main
-          git checkout -B main origin/main
-          python3 - <<'PY'
-          import json, os, datetime, pathlib
-          p = pathlib.Path("source.json")
-          source = json.loads(p.read_text())
-          base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/download/" + os.environ["TAG"] + "/"
-          version = os.environ["VERSION"]
-          date = datetime.datetime.now(datetime.timezone.utc).isoformat()
-          size = pathlib.Path(os.environ["IPA"]).stat().st_size
-          app = {
-            "name": "1907 Plus", "bundleIdentifier": "com.theringcorrupts.live1907",
-            "developerName": "1907 Plus", "subtitle": "Independent Como 1907 fan app",
-            "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-            "iconURL": base + "AppIcon.png", "tintColor": "0068E8",
-            "version": version, "buildVersion": os.environ["BUILD_VERSION"], "versionDate": date, "versionDescription": os.environ["RELEASE_NOTES"],
-            "downloadURL": base + "1907-Live.ipa", "size": size,
-            "versions": [{"version": version, "buildVersion": os.environ["BUILD_VERSION"], "date": date, "downloadURL": base + "1907-Live.ipa", "size": size, "minOSVersion": "17.0", "localizedDescription": os.environ["RELEASE_NOTES"]}]
-          }
-          previous = next((a for a in source.get("apps",[]) if a.get("bundleIdentifier") == app["bundleIdentifier"]), {})
-          history = previous.get("versions", [])
-          for entry in history:
-              if entry.get("version") == "0.2.6" and not entry.get("buildVersion") and "build-18/" in entry.get("downloadURL", ""):
-                  entry["buildVersion"] = "18"
-          app["versions"] += [entry for entry in history if entry.get("downloadURL") != app["downloadURL"]][:4]
-          source["name"] = "1907 Plus"
-          source["iconURL"] = app["iconURL"]
-          source["apps"] = [app]
-          p.write_text(json.dumps(source, indent=2) + "\n")
-          PY
+          # Preserve the built revision's publisher scripts across checkout.
+          cp scripts/publish_source.py scripts/release_order.py "$RUNNER_TEMP/"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # A rerun can recover a listing after the release was already uploaded.
+            gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq '1907-Live.ipa'
+            gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq 'AppIcon.png'
+            gh release download "$TAG" --pattern '1907-Live.ipa' --dir "$RUNNER_TEMP/release-retry" --clobber
+            export IPA="$RUNNER_TEMP/release-retry/1907-Live.ipa"
+          else
+            gh release create "$TAG" "$IPA" "$ICON" --target "$GITHUB_SHA" --title "1907 Plus $LABEL (build $GITHUB_RUN_NUMBER)" --notes "$RELEASE_NOTES" --prerelease
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add source.json
-          git commit -m "Publish 1907 Plus $LABEL source listing"
-          git push origin main
+          # Other scheduled data jobs may advance main while we build.
+          # Re-read the current listing on every attempt; never force-push.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            python3 "$RUNNER_TEMP/publish_source.py"
+            if git diff --quiet -- source.json; then
+              echo "No source update needed."
+              exit 0
+            fi
+            git add source.json
+            git commit -m "Publish 1907 Plus $LABEL source listing"
+            if git push origin main; then exit 0; fi
+            sleep "$attempt"
+          done
+          echo "Could not publish source after three attempts" >&2
+          exit 1

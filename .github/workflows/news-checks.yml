@@ -1,6 +1,15 @@
 name: News service checks
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/news/**'
+      - 'data/news-sources.json'
+      - 'scripts/probe_news_feeds.py'
+      - '.github/workflows/news-checks.yml'
   push:
     branches: [main]
     paths:
@@ -28,4 +37,5 @@ jobs:
           npm test
       - name: Read-only publisher feed diagnostics
         if: always()
-        run: python3 scripts/probe_news_feeds.py
+        run: |
+          python3 scripts/probe_news_feeds.py | tee -a "$GITHUB_STEP_SUMMARY"
