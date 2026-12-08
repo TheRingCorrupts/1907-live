@@ -1958,18 +1958,26 @@ struct HomeView: View {
     private var formButtons:some View {
         HStack(spacing:5) {
             ForEach(recentForm) { match in
-                if let result=match.result {
-                    Button {selectedMatch=match} label:{
-                        Text(formLetter(result))
-                            .font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(ResultTone.color(result,scheme))
-                            .frame(width:26,height:26)
-                            .background(ResultTone.color(result,scheme).opacity(0.13),in:RoundedRectangle(cornerRadius:6))
-                            .frame(minWidth:44,minHeight:44).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    .accessibilityLabel(Words.team(match.home,lang)+" – "+Words.team(match.away,lang)+", "+(match.score ?? "")+", "+ResultTone.label(result,lang))
-                }
+                if let result=match.result {formButton(match,result:result)}
             }
         }
+    }
+    private func formButton(_ match:Match,result:String)->some View {
+        let home=Words.team(match.home,lang)
+        let away=Words.team(match.away,lang)
+        let outcome=ResultTone.label(result,lang)
+        let label=[home,away,match.score ?? "",outcome].joined(separator:", ")
+        let tone=ResultTone.color(result,scheme)
+        return Button {selectedMatch=match} label:{
+            Text(formLetter(result))
+                .font(AppFont.font(.caption,weight:.semibold))
+                .foregroundStyle(tone)
+                .frame(width:26,height:26)
+                .background(tone.opacity(0.13),in:RoundedRectangle(cornerRadius:6))
+                .frame(minWidth:44,minHeight:44)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
     private func formLetter(_ result:String)->String {
         let letters:[String:[String:String]] = [
@@ -1985,7 +1993,7 @@ struct HomeView: View {
                 HStack(spacing:3) {
                     Text(Words.get("Last result","Ultimo risultato",lang)).font(AppFont.font(.caption,weight:.medium))
                     Spacer(minLength:0)
-                    Text(Words.get("FT","FT",lang)).font(AppFont.font(.caption2))
+                    Text("FT").font(AppFont.font(.caption2)).accessibilityLabel(Words.get("Full time","Finale",lang))
                 }.foregroundStyle(.secondary)
                 resultTeam(last.home,score:last.homeScore)
                 resultTeam(last.away,score:last.awayScore)
