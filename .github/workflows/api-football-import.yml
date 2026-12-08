@@ -13,7 +13,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,27 +21,21 @@ jobs:
           node-version: '22'
       - name: Validate historical collector
         run: node scripts/api-football-history-validate.mjs --self-test
-      - name: Resume private Serie B promotion-season import
+      - name: Validate season reconciliation
+        run: node scripts/api-football-history-reconcile.mjs --self-test
+      - name: Resume private historical import and reconcile complete scopes
         env:
-          HISTORY_SCOPE: '2023/2024|Serie B'
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
           CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
           CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
-        run: node scripts/api-football-history-import.mjs
-      - name: Reconcile complete promotion-season totals
-        env:
-          HISTORY_SCOPE: '2023/2024|Serie B'
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
-          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
-          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
-        run: node scripts/api-football-history-reconcile-run.mjs
-      - name: Resume 2022-23 Serie B import
-        env:
-          HISTORY_SCOPE: '2022/2023|Serie B'
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
-          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
-          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
-        run: node scripts/api-football-history-import.mjs
+        run: |
+          set -euo pipefail
+          for scope in '2022/2023|Serie B' '2023/2024|Serie B' '2024/2025|Serie A' '2022/2023|Coppa Italia' '2023/2024|Coppa Italia' '2024/2025|Coppa Italia'; do
+            export HISTORY_SCOPE="$scope"
+            echo "Checking $scope"
+            node scripts/api-football-history-import.mjs
+            sleep 7
+            node scripts/api-football-history-reconcile-run.mjs
+            sleep 7
+          done
