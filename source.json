@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.6-build-182/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.4.9.5",
-      "buildVersion": "177",
-      "versionDate": "2026-12-07T19:49:14.774201+00:00",
-      "versionDescription": "Performance & Stability \u2014 Part III\n\n\u2022 Manual refreshes now join an existing refresh rather than ending immediately or duplicating requests.\n\u2022 Home and Squad share the same club roster and coach data.\n\u2022 Reduced unnecessary live-match polling when no match is near kickoff or in progress.\n\u2022 Moved selected data decoding and cache encoding away from the interface thread.\n\u2022 Reduced repeated news updates, status changes and cache writes when data is unchanged.\n\u2022 Refined tab reselection and removed decorative card borders from gesture hit testing.\n\u2022 Preserved the approved light and dark colour palettes and existing features.\n\u2022 Preparation for the 0.5.0 stability milestone.\n\nReal-device scrolling, memory and battery performance still require testing.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/1907-Live.ipa",
-      "size": 2328372,
+      "version": "0.4.9.6",
+      "buildVersion": "182",
+      "versionDate": "2026-12-08T07:35:10.640811+00:00",
+      "versionDescription": "1907+ 0.4.9.6 \u2014 Reliability update\n\n- Improved ticket classification for Christmas/Autumn packs and ticket-category metadata, in iOS and the news Worker.\n- If an official RSS feed fails or is empty/stale, iOS can try one explicitly advertised same-language RSS/Atom alternative, rate-limited to once per 30 minutes. Existing cached headlines remain available.\n- Read-only feed diagnostics report recent publication dates and flag stale or unavailable official feeds. Scheduled every six hours, including a read-only comparison of official ticket article links against RSS and editorial data.\n- Added a monotonic SideStore version/build publication guard and retry handling for competing changes to main.\n- Added regression coverage for ticket classifications, official feed advertisements and release ordering.\n\nNo UI palette changes. No additional publishers enabled on the server. An alternative official feed is not guaranteed to exist; live coverage, device performance and publisher permissions still require verification.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.6-build-182/1907-Live.ipa",
+      "size": 2337191,
       "versions": [
+        {
+          "version": "0.4.9.6",
+          "buildVersion": "182",
+          "date": "2026-12-08T07:35:10.640811+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.6-build-182/1907-Live.ipa",
+          "size": 2337191,
+          "minOSVersion": "17.0",
+          "localizedDescription": "1907+ 0.4.9.6 \u2014 Reliability update\n\n- Improved ticket classification for Christmas/Autumn packs and ticket-category metadata, in iOS and the news Worker.\n- If an official RSS feed fails or is empty/stale, iOS can try one explicitly advertised same-language RSS/Atom alternative, rate-limited to once per 30 minutes. Existing cached headlines remain available.\n- Read-only feed diagnostics report recent publication dates and flag stale or unavailable official feeds. Scheduled every six hours, including a read-only comparison of official ticket article links against RSS and editorial data.\n- Added a monotonic SideStore version/build publication guard and retry handling for competing changes to main.\n- Added regression coverage for ticket classifications, official feed advertisements and release ordering.\n\nNo UI palette changes. No additional publishers enabled on the server. An alternative official feed is not guaranteed to exist; live coverage, device performance and publisher permissions still require verification."
+        },
         {
           "version": "0.4.9.5",
           "buildVersion": "177",
@@ -52,19 +61,10 @@
           "size": 2303969,
           "minOSVersion": "17.0",
           "localizedDescription": "0.4.9.3"
-        },
-        {
-          "version": "0.4.9.2",
-          "buildVersion": "171",
-          "date": "2026-12-07T17:51:09.610627+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.2-build-171/1907-Live.ipa",
-          "size": 2291391,
-          "minOSVersion": "17.0",
-          "localizedDescription": "0.4.9.2"
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.5-build-177/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.6-build-182/AppIcon.png"
 }
