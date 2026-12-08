@@ -1832,6 +1832,7 @@ struct HomeView: View {
     @Binding var womenMatches:Bool
     @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
+    @Environment(\.dynamicTypeSize) private var homeTextSize
     @EnvironmentObject private var birthdayRoster:ClubRosterStore
     @Environment(\.scenePhase) private var birthdayPhase
     @State private var birthdayDay=Date()
@@ -1876,7 +1877,8 @@ struct HomeView: View {
             if let current=liveMatch {MatchCard(match:current,onOpen:{selectedMatch=current})}
             else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}) }
             else { Surface { Text(Words.get("No upcoming fixture available","Nessuna prossima gara disponibile",lang)).foregroundStyle(.secondary); Button(Words.get("View fixtures","Calendario",lang)){openMatches(0)} } }
-            HStack(alignment:.top,spacing:10) {
+            let summaryLayout = homeTextSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:8)) : AnyLayout(HStackLayout(alignment:.top,spacing:10))
+            summaryLayout {
                 if let row=rows.first(where:{$0.team=="Como"}) {
                     leagueCard(position:row.position,points:row.points,played:row.played,goalDifference:row.goalDifference)
                 } else if !womenMatches,let standing=store.data?.standing {

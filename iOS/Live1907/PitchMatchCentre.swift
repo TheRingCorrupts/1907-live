@@ -235,7 +235,10 @@ struct PitchMatchCentre<Fallback:View>:View {
                                 } else if let player=event.player {Text(player).font(AppFont.font(.subheadline,weight:.semibold))}
                             }
                             Spacer(minLength:4)
-                            if let side=event.side {Crest(team:side=="home" ? match.home:match.away,size:24)}
+                            if let side=event.side, ["home","away"].contains(side) {
+                                let team = side == "home" ? match.home : match.away
+                                Text(Words.team(team,lang)).font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(Heritage.teamText(team,scheme)).multilineTextAlignment(.trailing).frame(maxWidth:100,alignment:.trailing)
+                            }
                         }
                     }
                 }
@@ -258,7 +261,6 @@ struct PitchMatchCentre<Fallback:View>:View {
         Surface {
             VStack(alignment:.leading,spacing:10) {
                 HStack {
-                    Crest(team:team,size:30)
                     Text(Words.team(team,lang)).font(AppFont.font(.headline)).foregroundStyle(Heritage.teamText(team,scheme))
                     Spacer()
                     if let formation=lineup.formation {Text(formation).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()}
@@ -355,7 +357,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             SectionHeading(title:Words.get("Match statistics","Statistiche partita",lang))
             Surface {
                 VStack(spacing:12) {
-                    HStack {Crest(team:match.home,size:26);Text(Words.team(match.home,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.home,scheme));Spacer();Text(Words.team(match.away,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.away,scheme));Crest(team:match.away,size:26)}
+                    HStack {Text(Words.team(match.home,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.home,scheme));Spacer();Text(Words.team(match.away,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.away,scheme))}
                     ForEach(stats,id:\.key) {stat in
                         VStack(spacing:5) {
                             HStack {
