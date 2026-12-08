@@ -1149,58 +1149,9 @@ enum CrestPresentation {
     }
 }
 struct Crest: View {
-    @Environment(\.colorScheme) private var scheme
-    @EnvironmentObject private var store: FootballStore
     let team: String
     var size: CGFloat = 40
-    private var crestURLs: [URL] {
-        let key = CrestCatalog.key(team)
-        let rows = (store.data?.leagueTable ?? []) + (store.data?.championsTable ?? [])
-        let provider = rows.first(where: { CrestCatalog.key($0.team) == key })?.crestURL
-        let saved = store.data?.teamCrests?.first(where: { CrestCatalog.key($0.key) == key })?.value
-        let raster = provider.flatMap { url in
-            ["png","jpg","jpeg","webp"].contains(url.pathExtension.lowercased()) ? url : nil
-        }
-        return [WomenMedia.crests[key],saved,CrestCatalog.fallback(key),raster].compactMap{$0}
-    }
-    // A crisp silhouette edge only for crests with dark outer artwork.
-    // Keep the original club colours, without a rectangle or blurred glow.
-    private var edgeContrast: Color? {
-        guard scheme == .dark else { return nil }
-        return CrestPresentation.edge(for:team)
-    }
-    var body: some View {
-        Group {
-            if CrestCatalog.key(team) == "venezia" {
-                // Local artwork takes precedence over every remote or cached provider crest.
-                Image("Venezia2026")
-                    .renderingMode(.original)
-                    .resizable().interpolation(.high).scaledToFit()
-                    .accessibilityHidden(true)
-            } else {
-                CachedMedia(url: crestURLs.first, alternateURLs: Array(crestURLs.dropFirst()), stableIdentity: "crest:"+CrestCatalog.key(team), logoTint: CrestCatalog.key(team) == "juventus" || CrestCatalog.key(team) == "comowomen" ? (scheme == .dark ? Color.white : Color.black) : nil, logoOutline:edgeContrast) {
-                    Text(team == "Como" ? "1907" : String(team.prefix(3)).uppercased())
-                        .font(AppFont.fixed(size*0.26,weight:.bold))
-                        .foregroundStyle(Heritage.controlText(scheme))
-                }
-            }
-        }
-        .padding(size * 0.045)
-        .frame(width: size, height: size)
-    }
-}
-struct CompetitionMark: View {
-    @Environment(\.colorScheme) private var scheme
-    @EnvironmentObject private var store: FootballStore
-    let competition: String
-    var body: some View {
-        CachedMedia(url: store.data?.competitionLogos?[competition] ?? WomenMedia.competitionLogo(competition),
-                    logoTint: scheme == .dark && competition == "UEFA Champions League" ? Color.white : nil,
-                    logoOutline: scheme == .dark && competition != "UEFA Champions League" && competition != "Serie A" ? Color.white.opacity(0.22) : nil,
-                    darkLeagueArtwork: scheme == .dark && competition == "Serie A") {
-            Image(systemName: "trophy").font(AppFont.font(.caption2)).foregroundStyle(Heritage.controlText(scheme))
-        }.padding(1).frame(width:27,height:27)
-    }
+    var body: some View { EmptyView() }
 }
 struct TeamMark: View {
     @Environment(\.colorScheme) private var scheme
@@ -1209,8 +1160,7 @@ struct TeamMark: View {
     var size:CGFloat=64
     var body: some View {
         VStack(spacing: size<50 ? 3:7) {
-            Crest(team: team, size: size)
-            Text(Words.team(team, lang)).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.teamText(team,scheme)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(Words.team(team, lang)).font(AppFont.font(size < 50 ? .subheadline : .title3,weight:.semibold)).foregroundStyle(Heritage.teamText(team,scheme)).lineLimit(1).minimumScaleFactor(0.7)
         }.frame(maxWidth: .infinity)
     }
 }
@@ -1219,13 +1169,12 @@ struct PlayerPortrait: View {
     let player: Player
     var size: CGFloat = 52
     var body: some View {
-        CachedMedia(url: player.photoURL, fill: player.photoURL?.host == "d251ktlxwvtnkw.cloudfront.net") {
-            Image(systemName: "person.crop.circle.fill")
-                .resizable().scaledToFit().padding(size * 0.17)
-                .foregroundStyle(Heritage.controlText(scheme).opacity(0.7))
-        }.frame(width: size, height: size)
-            .background(scheme == .dark ? Heritage.controlSurface(scheme) : Color(red: 0.87, green: 0.92, blue: 0.98), in: RoundedRectangle(cornerRadius: size * 0.18))
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.18))
+        Text(player.number > 0 ? String(player.number) : "—")
+            .font(AppFont.fixed(size * 0.48,weight:.bold))
+            .monospacedDigit()
+            .foregroundStyle(Heritage.controlText(scheme))
+            .frame(width: size * 0.78, height: size * 0.78)
+            .accessibilityHidden(true)
     }
 }
 
@@ -1368,7 +1317,6 @@ struct PlayerQuickView: View {
                         Text(player.name).font(AppFont.font(.title2,weight:.bold))
                         Text(position + " · #" + String(player.number)).font(AppFont.font(.subheadline)).foregroundStyle(pale)
                         HStack(spacing: 5) {
-                            Crest(team: "Como", size: 24)
                             Text(women ? "Como 1907 Femminile" : "Como 1907").font(AppFont.font(.caption,weight:.semibold))
                         }
                     }
@@ -1458,7 +1406,6 @@ struct MatchCard: View {
         VStack(spacing:compact ? 6:9) {
             if let live {LiveMatchLabel(observation:live,lang:lang,showSource:false)}
             HStack(spacing:6) {
-                CompetitionMark(competition:match.competition)
                 Text(match.competition).font(AppFont.font(.caption,weight:.medium))
                 if let round=match.matchday { Text("· "+Words.get("MD","G",lang)+" "+String(round)).font(AppFont.font(.caption2)) }
                 else if let knockoutLabel {Text("· "+knockoutLabel).font(AppFont.font(.caption2))}
@@ -1504,7 +1451,6 @@ struct MatchRow: View {
         Button { showDetails = true } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 5) {
-                    CompetitionMark(competition: match.competition)
                     Text(match.competition).lineLimit(1)
                     Spacer(minLength: 4)
                     Text(Words.date(match.localDay(), lang)).lineLimit(1)
@@ -1537,7 +1483,6 @@ struct MatchRow: View {
     }
     private func team(_ name: String) -> some View {
         HStack(spacing: 7) {
-            Crest(team: name, size: 27)
             Text(Words.team(name, lang)).font(AppFont.font(.subheadline,weight:name == "Como" ? .bold : .medium))
                 .foregroundStyle(Heritage.teamText(name,scheme))
                 .lineLimit(1).minimumScaleFactor(0.75)
@@ -1720,7 +1665,6 @@ struct LeagueTableView: View {
                         Text(String(row.position)).font(AppFont.font(.caption,weight:.semibold)).frame(width: 21)
                             .foregroundStyle(.secondary)
                         HStack(spacing: 6) {
-                            Crest(team: row.team, size: 24)
                             Text(Words.team(row.team, lang)).font(AppFont.font(.subheadline,weight:row.team == "Como" ? .bold : .medium)).foregroundStyle(Heritage.teamText(row.team,scheme)).lineLimit(1).minimumScaleFactor(0.7)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         Text(String(row.played)).frame(width: 23)
@@ -1837,7 +1781,6 @@ struct NewsReader: View {
                     Text(title).font(AppFont.font(.largeTitle,weight:.semibold)).foregroundStyle(.primary)
                     if translations.isTranslated(article,language:lang) { Button(originalText ? Words.get("Show translation","Mostra traduzione",lang) : Words.get("Show original text","Mostra testo originale",lang)) { originalText.toggle() }.font(AppFont.font(.caption)) }
                     HStack(spacing: 8) {
-                        Crest(team: "Como", size: 33)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(article.publisher ?? "Como 1907").font(AppFont.font(.subheadline,weight:.bold)).foregroundStyle(scheme == .dark ? nightAccent : blue)
                             Text(Words.date(article.date, lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
@@ -1946,9 +1889,7 @@ struct HomeView: View {
                             VStack(alignment:.leading,spacing:8) {
                                 Text(Words.get("Last result","Ultimo risultato",lang)).font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
                                 HStack(spacing:5) {
-                                    Crest(team:last.home,size:25)
                                     Text(last.score ?? "—").font(AppFont.font(.title2,weight:.semibold)).monospacedDigit().foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.65)
-                                    Crest(team:last.away,size:25)
                                 }.frame(maxWidth:.infinity)
                                 if let result=last.result {ResultIndicator(result:result,lang:lang)}
                                 Text(Words.date(last.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
@@ -1970,7 +1911,6 @@ struct HomeView: View {
                     ForEach(rows.filter{abs($0.position-row.position)<=1}) {item in
                         HStack(spacing:10) {
                             Text(String(item.position)).font(AppFont.font(.caption).monospacedDigit()).frame(width:24).foregroundStyle(.secondary)
-                            Crest(team:item.team,size:26)
                             Text(Words.team(item.team,lang)).font(AppFont.font(.subheadline,weight:item.team=="Como" ? .semibold : .regular)).foregroundStyle(Heritage.teamText(item.team,scheme))
                             Spacer()
                             Text(String(item.points)+" "+Words.get("pts","pt",lang)).font(AppFont.font(.caption).monospacedDigit())
@@ -2319,11 +2259,6 @@ struct SquadView: View {
                         if women { UIApplication.shared.open(coachSource) } else { showCoachStats = true }
                     } label: {
                         HStack(spacing: 12) {
-                            CachedMedia(url: coachPhoto, fill: true) {
-                                Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().padding(10).foregroundStyle(blue.opacity(0.65))
-                            }.frame(width: 64, height: 64)
-                                .background(Heritage.controlSurface(scheme))
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(coachName).font(AppFont.font(.headline)).foregroundStyle(Heritage.controlText(scheme))
                                 Text(Words.get("Source: Como 1907", "Fonte: Como 1907", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
@@ -2345,7 +2280,6 @@ struct SquadView: View {
                                     selectedPlayer = player
                                 } label: {
                                     HStack(spacing: 12) {
-                                        PlayerPortrait(player: player)
                                         Text("\(player.number)").font(AppFont.font(.title3,weight:.semibold)).monospacedDigit().foregroundStyle(.secondary).frame(width:30)
                                         VStack(alignment:.leading,spacing:3) {
                                             Text(player.name).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
@@ -2441,7 +2375,6 @@ struct MoreView: View {
                 NewsTranslationSettings()
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()
-                ImageConnectionTest()
                 DataStatusView()
             }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
             Section(Words.get("About", "Informazioni", lang)) {

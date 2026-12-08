@@ -1,0 +1,2 @@
+# Rights-first visual design
+First pass: remove competition marks and club crest rendering, use descriptive team names and player numbers, remove coach photo and image diagnostic UI. No fake badges. Preserve palette and navigation. Pending: review every remaining image path including news, bundled assets and caches; inspect match event attribution after crest removal; check accessibility, six languages, iPad and physical device layouts. Do not release until these checks and CI pass. Authorised imagery may be added later with documented rights. No claim of full clearance.
