@@ -1,0 +1,38 @@
+name: Squad statistics completeness
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/test-squad-statistics-publication.mjs'
+      - 'scripts/pitch-stats-snapshot.mjs'
+      - 'scripts/statistics-accuracy-audit.mjs'
+      - '.github/workflows/squad-statistics-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'release/0.4.9.7.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test projection and audit
+        run: |
+          node scripts/pitch-stats-snapshot.mjs --self-test
+          node scripts/statistics-accuracy-audit.mjs --self-test
+          node scripts/pitch-stats-refresh.mjs --self-test
+      - name: Replay saved verified statistics
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/test-squad-statistics-publication.mjs
+      - name: Recheck historical readiness without spending provider quota
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/api-football-history-audit.mjs
