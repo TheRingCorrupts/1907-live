@@ -48,6 +48,7 @@ struct HeritageMasthead:View {
                         teamButton(Words.get("Men","Uomini",lang),false,women)
                         teamButton(Words.get("Women","Donne",lang),true,women)
                     }.padding(3).background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:9))
+                        .sensoryFeedback(.selection,trigger:women.wrappedValue)
                 }
             }
             Divider()

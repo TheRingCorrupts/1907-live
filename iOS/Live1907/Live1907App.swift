@@ -1174,6 +1174,7 @@ struct PlayerPortrait: View {
             .monospacedDigit()
             .foregroundStyle(Heritage.controlText(scheme))
             .frame(width: size * 0.78, height: size * 0.78)
+            .background(Heritage.selectedControl(scheme),in:RoundedRectangle(cornerRadius:size*0.17))
             .accessibilityHidden(true)
     }
 }
@@ -1315,14 +1316,14 @@ struct PlayerQuickView: View {
                     PlayerPortrait(player: player, size: 95)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(player.name).font(AppFont.font(.title2,weight:.bold))
-                        Text(position + " · #" + String(player.number)).font(AppFont.font(.subheadline)).foregroundStyle(pale)
+                        Text(position).font(AppFont.font(.subheadline)).foregroundStyle(.secondary)
                         HStack(spacing: 5) {
-                            Text(women ? "Como 1907 Femminile" : "Como 1907").font(AppFont.font(.caption,weight:.semibold))
+                            Text(women ? "Como 1907 Femminile" : "Como 1907").font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
                         }
                     }
                     Spacer(minLength: 0)
-                }.padding(16).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LinearGradient(colors: [blue, navy], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 16))
+                }.padding(16).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(scheme == .dark ? nightCard : Heritage.paperSurface, in: RoundedRectangle(cornerRadius: 14))
                 if let profile = player.profile {
                     HStack(spacing: 10) {
                         if let nationality = profile.nationality {
@@ -1406,11 +1407,11 @@ struct MatchCard: View {
         VStack(spacing:compact ? 8:12) {
             if let live {LiveMatchLabel(observation:live,lang:lang,showSource:false)}
             HStack(spacing:4) {
-                Text(match.competition).font(AppFont.font(.caption,weight:.medium))
+                Text(match.competition == "UEFA Champions League" ? "Champions League" : match.competition).font(AppFont.font(.caption,weight:.medium))
                 if let round=match.matchday { Text("· "+Words.get("MD","G",lang)+" "+String(round)).font(AppFont.font(.caption2)) }
                 else if let knockoutLabel {Text("· "+knockoutLabel).font(AppFont.font(.caption2))}
                 Spacer(minLength:4)
-                Text(Words.date(match.localDay(),lang)).font(AppFont.font(.caption2))
+                Text(Words.date(match.localDay(),lang)).font(AppFont.font(.caption2)).fixedSize()
             }.foregroundStyle(.secondary)
             HStack(alignment:.center,spacing:10) {
                 TeamMark(team:match.home,size:compact ? 43:56)
@@ -1437,7 +1438,7 @@ struct MatchCard: View {
                 let actionLayout = ViewThatFits(in:.horizontal) {
                     HStack(spacing:8) {
                         if resolved.score == nil && !match.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
-                            Button(action:onOpen) {Label(Words.get("Where to watch","Dove vederla",lang),systemImage:"tv").font(AppFont.font(.caption,weight:.medium)).frame(minHeight:44)}.buttonStyle(.plain)
+                            Button(action:onOpen) {Label(Words.get("Where to watch","Dove vederla",lang),systemImage:"tv").font(AppFont.font(.caption,weight:.medium)).frame(minHeight:44).contentShape(Rectangle())}.buttonStyle(.plain)
                         }
                         Spacer(minLength:4)
                         Button(action:onOpen) {HStack(spacing:5) {Text(Words.get("Match centre","Centro partita",lang));Image(systemName:"chevron.right")}.font(AppFont.font(.caption,weight:.semibold)).frame(minHeight:44)}.buttonStyle(.plain)
@@ -1585,7 +1586,6 @@ struct MatchDetailsSheet: View {
                                         Button { selectedPlayer = player } label: {
                                             HStack(spacing: 9) {
                                                 PlayerPortrait(player: player, size: 33)
-                                                Text("#" + String(number)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                                                 Text(player.name).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
                                                 Spacer()
                                                 if let sub = report.substitutions.first(where: { $0.out == number }) {
@@ -1863,7 +1863,7 @@ struct HomeView: View {
         }.sorted{$0.date == $1.date ? $0.time < $1.time : $0.date < $1.date}
     }
     private var liveMatch:Match? {matches.first{liveUpdates.observation(for:$0) != nil}}
-    private var last:Match? {matches.filter{$0.score != nil}.max{$0.date < $1.date}}
+    private var last:Match? {recentForm.last}
     private var articles:[Article] {
         newsStore.articles(editorial:store.data?.news ?? [],language:lang).filter { HeritageNews.includes($0,women:womenMatches) }
     }
@@ -1896,47 +1896,23 @@ struct HomeView: View {
             else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}) }
             else { Surface { Text(Words.get("No upcoming fixture available","Nessuna prossima gara disponibile",lang)).foregroundStyle(.secondary); Button(Words.get("View fixtures","Calendario",lang)){openMatches(0)} } }
             if rows.contains(where:{$0.team=="Como"}) || (!womenMatches && store.data?.standing != nil) || last != nil {
-                VStack(alignment:.leading,spacing:12) {
-                    let summaryLayout = homeTextSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:12)) : AnyLayout(HStackLayout(alignment:.top,spacing:12))
-                    summaryLayout {
-                        if let row=rows.first(where:{$0.team=="Como"}) {
-                            leagueCard(position:row.position,points:row.points,played:row.played,goalDifference:row.goalDifference)
-                        } else if !womenMatches,let standing=store.data?.standing {
-                            leagueCard(position:standing.position,points:standing.points,played:standing.played,goalDifference:nil)
-                        }
-                        if let last {
-                            if rows.contains(where:{$0.team=="Como"}) || (!womenMatches && store.data?.standing != nil) {
-                                if homeTextSize.isAccessibilitySize {Divider()} else {Divider().fixedSize(horizontal:true,vertical:false)}
-                            }
-                            Button {selectedMatch=last} label:{
-                                VStack(alignment:.leading,spacing:7) {
-                                    Text(Words.get("Last result","Ultimo risultato",lang)).font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
-                                    resultTeam(last.home,score:last.homeScore)
-                                    resultTeam(last.away,score:last.awayScore)
-                                    ViewThatFits(in:.horizontal) {
-                                        HStack(spacing:4) {
-                                            if let result=last.result {ResultIndicator(result:result,lang:lang)}
-                                            Spacer(minLength:2)
-                                            Text(Words.date(last.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-                                        }
-                                        VStack(alignment:.leading,spacing:3) {
-                                            if let result=last.result {ResultIndicator(result:result,lang:lang)}
-                                            Text(Words.date(last.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-                                        }
-                                    }
-                                }.frame(maxWidth:.infinity,alignment:.leading).foregroundStyle(.primary)
-                            }.buttonStyle(.plain)
-                        }
-                    }.fixedSize(horizontal:false,vertical:true)
-                    if !recentForm.isEmpty {
-                        Divider()
-                        ViewThatFits(in:.horizontal) {
-                            HStack(spacing:8) {formLabel;Spacer(minLength:4);formButtons}
-                            VStack(alignment:.leading,spacing:4) {formLabel;formButtons}
-                        }
+                let summaryLayout = homeTextSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:10)) : AnyLayout(HStackLayout(alignment:.top,spacing:8))
+                summaryLayout {
+                    if let row=rows.first(where:{$0.team=="Como"}) {
+                        leagueCard(position:row.position,points:row.points,played:row.played,goalDifference:row.goalDifference)
+                    } else if !womenMatches,let standing=store.data?.standing {
+                        leagueCard(position:standing.position,points:standing.points,played:standing.played,goalDifference:nil)
                     }
-                }.padding(12).frame(maxWidth:.infinity,alignment:.leading)
-                .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:12))
+                    if let last {lastResultCard(last)}
+                }.fixedSize(horizontal:false,vertical:true)
+            }
+            if !recentForm.isEmpty {
+                ViewThatFits(in:.horizontal) {
+                    HStack(spacing:4) {formLabel;Spacer(minLength:2);formButtons}
+                    VStack(alignment:.leading,spacing:4) {formLabel;ScrollView(.horizontal,showsIndicators:false){formButtons}}
+                }.padding(.horizontal,12).padding(.vertical,4)
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:14))
             }
             SectionHeading(title:Words.get("Latest news","Ultime notizie",lang),action:Words.get("See all","Tutte",lang)){selection=2}
             if let first=articles.first {ArticleRow(article:first)}
@@ -1984,7 +1960,7 @@ struct HomeView: View {
             ForEach(recentForm) { match in
                 if let result=match.result {
                     Button {selectedMatch=match} label:{
-                        Text(String(ResultTone.label(result,lang).prefix(1)).uppercased())
+                        Text(formLetter(result))
                             .font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(ResultTone.color(result,scheme))
                             .frame(width:26,height:26)
                             .background(ResultTone.color(result,scheme).opacity(0.13),in:RoundedRectangle(cornerRadius:6))
@@ -1994,6 +1970,43 @@ struct HomeView: View {
                 }
             }
         }
+    }
+    private func formLetter(_ result:String)->String {
+        let letters:[String:[String:String]] = [
+            "it":["W":"V","D":"P","L":"S"],"fr":["W":"V","D":"N","L":"D"],
+            "es":["W":"V","D":"E","L":"D"],"de":["W":"S","D":"U","L":"N"],
+            "id":["W":"M","D":"S","L":"K"]
+        ]
+        return letters[lang]?[result] ?? result
+    }
+    private func lastResultCard(_ last:Match)->some View {
+        Button {selectedMatch=last} label:{
+            VStack(alignment:.leading,spacing:8) {
+                HStack(spacing:3) {
+                    Text(Words.get("Last result","Ultimo risultato",lang)).font(AppFont.font(.caption,weight:.medium))
+                    Spacer(minLength:0)
+                    Text(Words.get("FT","FT",lang)).font(AppFont.font(.caption2))
+                }.foregroundStyle(.secondary)
+                resultTeam(last.home,score:last.homeScore)
+                resultTeam(last.away,score:last.awayScore)
+                Divider()
+                ViewThatFits(in:.horizontal) {
+                    HStack(spacing:3) {
+                        if let result=last.result {ResultIndicator(result:result,lang:lang)}
+                        Spacer(minLength:0)
+                        Text(Words.date(last.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary).fixedSize()
+                    }
+                    VStack(alignment:.leading,spacing:3) {
+                        if let result=last.result {ResultIndicator(result:result,lang:lang)}
+                        Text(Words.date(last.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                    }
+                }
+            }.padding(12)
+            .frame(maxWidth:.infinity,maxHeight:homeTextSize.isAccessibilitySize ? nil : .infinity,alignment:.topLeading)
+            .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:14))
+            .foregroundStyle(.primary)
+        }.buttonStyle(.plain)
+        .accessibilityHint(last.competition)
     }
     private func resultTeam(_ team:String,score:Int?)->some View {
         HStack(spacing:5) {
@@ -2005,21 +2018,27 @@ struct HomeView: View {
     private func leagueCard(position:Int,points:Int,played:Int,goalDifference:Int?)->some View {
         let zone=FootballZone.domestic(position,women:womenMatches)
         return Button {openMatches(2)} label:{
-            VStack(alignment:.leading,spacing:7) {
-                Text(Words.get("League position","Posizione",lang)).font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
+            VStack(alignment:.leading,spacing:8) {
+                Text(womenMatches ? Words.get("League position","Posizione",lang) : "Serie A · "+Words.get("Standings","Classifica",lang))
+                    .font(AppFont.font(.caption,weight:.medium)).foregroundStyle(.secondary)
                 HStack(alignment:.center,spacing:8) {
-                    Text("#"+String(position)).font(AppFont.font(.title,weight:.semibold)).monospacedDigit()
+                    Text(String(position)).font(AppFont.font(.largeTitle,weight:.semibold)).monospacedDigit().foregroundStyle(.primary)
+                        .accessibilityLabel(Words.get("League position","Posizione",lang)+" "+String(position))
                     VStack(alignment:.leading,spacing:2) {
                         Text(String(points)+" "+Words.get("pts","punti",lang)).font(AppFont.font(.subheadline,weight:.semibold))
                         Text(String(played)+" "+Words.get("played","giocate",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                     }.lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength:0)
                 }
+                Divider()
+                if let zone {LeagueZoneLabel(zone:zone,lang:lang)}
                 if let goalDifference {
                     Text(Words.get("GD","DR",lang)+" "+(goalDifference>0 ? "+" : "")+String(goalDifference)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }
-                if let zone {LeagueZoneLabel(zone:zone,lang:lang)}
-            }.frame(maxWidth:.infinity,alignment:.leading).foregroundStyle(.primary)
+            }.padding(12)
+            .frame(maxWidth:.infinity,maxHeight:homeTextSize.isAccessibilitySize ? nil : .infinity,alignment:.topLeading)
+            .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:14))
+            .foregroundStyle(.primary)
         }.buttonStyle(.plain)
     }
 }

@@ -68,6 +68,7 @@ struct PitchDetail:Codable {
 struct PitchMatchCentre<Fallback:View>:View {
     let match:Match
     @ViewBuilder let fallback:Fallback
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang="en"
@@ -135,11 +136,26 @@ struct PitchMatchCentre<Fallback:View>:View {
                     if let lastChecked {Text("· "+lastChecked.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(InterfaceLanguage.locale(lang))))}
                 }.font(AppFont.font(.caption2)).foregroundStyle(.secondary)
             } else if loading {
-                HStack(spacing:8) {ProgressView().controlSize(.small);Text(Words.get("Updating football data…","Aggiornamento dati calcio…",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
+                VStack(alignment:.leading,spacing:10) {
+                    HStack(spacing:8) {ProgressView().controlSize(.small);Text(Words.get("Updating football data…","Aggiornamento dati calcio…",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
+                    VStack(alignment:.leading,spacing:10) {
+                        ForEach(0..<3,id:\.self) { index in
+                            HStack(spacing:10) {
+                                RoundedRectangle(cornerRadius:5).frame(width:34,height:24)
+                                RoundedRectangle(cornerRadius:4).frame(height:12)
+                                Spacer(minLength:CGFloat(index+1)*16)
+                            }
+                        }
+                    }.foregroundStyle(Heritage.controlSurface(scheme)).accessibilityHidden(true)
+                }.padding(12).background(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:12))
             } else {
                 fallback
             }
         }
+        .sensoryFeedback(.selection,trigger:tab)
+        .sensoryFeedback(.selection,trigger:teamSide)
+        .sensoryFeedback(.selection,trigger:showPitch)
+        .animation(reduceMotion ? nil : .easeInOut(duration:0.16),value:tab)
         .onAppear {teamSide=match.away=="Como" ? "away":"home"}
         .task {await roster.refresh()}
         .onChange(of:tabs,initial:true) { _,next in if !next.contains(tab) {tab=next.first ?? "overview"} }
@@ -223,7 +239,8 @@ struct PitchMatchCentre<Fallback:View>:View {
             SectionHeading(title:Words.get("Match timeline","Cronologia partita",lang))
             Surface {
                 VStack(spacing:10) {
-                    ForEach(Array(detail.events.enumerated()),id:\.offset) { _,event in
+                    ForEach(Array(detail.events.enumerated()),id:\.offset) { index,event in
+                        if index>0 {Divider()}
                         HStack(alignment:.top,spacing:9) {
                             Text(String(event.minute)+(event.added>0 ? "+"+String(event.added):"")+"′").font(AppFont.font(.caption,weight:.semibold)).monospacedDigit().frame(width:43,alignment:.leading)
                             Image(systemName:eventIcon(event.type)).foregroundStyle(event.type=="yellow_card" ? Color(red:0.80,green:0.60,blue:0.08) : ["red_card","second_yellow"].contains(event.type) ? Color.red : Color.secondary)
