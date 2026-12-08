@@ -17,7 +17,7 @@ class Tests(unittest.TestCase):
         self.assertIn("lineup.confirmed",centre)
         self.assertIn("guard phase == .active",centre)
         self.assertIn("Task.isCancelled",centre)
-        self.assertIn('Image("Venezia2026")',app)
+        self.assertNotIn('Image("Venezia2026")',app)
         self.assertIn("var body: some View { EmptyView() }",app)
         sheet=app.split("struct MatchDetailsSheet: View",1)[1].split("@ViewBuilder private func editorialFallback",1)[0]
         self.assertIn("MatchCard(match: current,compact:true)",sheet)
