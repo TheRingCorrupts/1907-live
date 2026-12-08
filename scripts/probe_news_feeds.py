@@ -5,7 +5,10 @@ import pathlib
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+from news_gap_diagnostics import missing_ticket_links
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "data/news-sources.json").read_text())
@@ -31,6 +34,27 @@ def get(url, website):
 
 def local(tag): return tag.split("}")[-1].lower()
 
+def entry_date(entry):
+    for child in entry:
+        if local(child.tag) not in {"pubdate","published","updated","date"} or not child.text:
+            continue
+        try:
+            stamp = parsedate_to_datetime(child.text)
+        except (ValueError, TypeError, OverflowError):
+            try: stamp = datetime.fromisoformat(child.text.replace("Z","+00:00"))
+            except ValueError: continue
+        if stamp.tzinfo is None: stamp = stamp.replace(tzinfo=timezone.utc)
+        return stamp.astimezone(timezone.utc)
+    return None
+
+def freshness(entries, now=None):
+    now = now or datetime.now(timezone.utc)
+    dates = [d for e in entries if (d:=entry_date(e)) is not None and d <= now]
+    if not dates: return "EMPTY" if not entries else "NO_VALID_DATE"
+    newest = max(dates)
+    return ("STALE" if (now-newest).total_seconds()>72*3600 else "FRESH") + " newest=" + newest.isoformat()
+
+
 class Links(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -45,7 +69,7 @@ class Links(HTMLParser):
 
 def inspect(source):
     name, website, feed = source["name"], source["website"], source.get("feed")
-    if not feed: return name, "website only"
+    if not feed: return name, "website only", []
     try:
         data = get(feed,website)
         if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper(): raise ValueError("DTD blocked")
@@ -54,20 +78,42 @@ def inspect(source):
         entries=[e for e in root.iter() if local(e.tag) in {"item","entry"}]
         images=sum(any(local(c.tag) in {"thumbnail","content","enclosure"} and c.get("url") and (local(c.tag)=="thumbnail" or c.get("medium")=="image" or c.get("type","").startswith("image/")) for c in e.iter()) for e in entries)
         sections = {}
+        article_links = []
         for e in entries:
             link = next((c.text or c.get("href","") for c in e if local(c.tag)=="link"), "")
+            if link: article_links.append(link)
             section = next(iter(filter(None, urllib.parse.urlsplit(link).path.split("/"))), "")
             sections[section] = sections.get(section,0)+1
         required=source.get("requiredSection")
         if required and sections.get(required,0)==0:
-            return name, f"section NOT verified: expected {required}; observed {sections}"
-        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images; sections {sections}"
+            return name, f"section NOT verified: expected {required}; observed {sections}", []
+        return name, f"RSS/Atom OK: {len(entries)} entries, {images} with declared images; sections {sections}; {freshness(entries)}", article_links
     except Exception as exc:
-        return name, f"not verified ({type(exc).__name__}: {str(exc)[:120]})"
+        return name, f"not verified ({type(exc).__name__}: {str(exc)[:120]})", []
 
+official_links = []
 with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-    for name,result in pool.map(inspect,CONFIG["sources"]):
+    for name,result,links in pool.map(inspect,CONFIG["sources"]):
+        if name in {"Como 1907","Como 1907 (IT)"}: official_links.extend(links)
         print(f"{name}: {result}")
+        if name in {"Como 1907","Como 1907 (IT)"} and ("FRESH newest=" not in result):
+            print(f"::warning title=Official news feed freshness::{name}: {result}")
+# Compare official ticket article links with configured RSS and the editorial snapshot.
+# This reports candidate gaps only; nothing is copied into or published by the app.
+try:
+    snapshot = json.loads((ROOT / "data/snapshot.json").read_text())
+    known_links = official_links + [a[key] for a in snapshot.get("news",[]) for key in ("url","urlIT") if a.get(key)]
+    for page in ("https://www.comofootball.com/en/latest-news/", "https://www.comofootball.com/ultime-notizie/"):
+        try:
+            html = get(page,page).decode("utf-8","replace")
+            missing = missing_ticket_links(html,page,known_links)
+            print(f"Official ticket link coverage: {page}: {len(missing)} candidate gaps")
+            for link in missing[:15]: print(f"::warning title=Possible official ticket news gap::{link}")
+        except Exception as exc:
+            print("Official ticket coverage unavailable:",page,type(exc).__name__)
+except Exception as exc:
+    print("Snapshot comparison unavailable:",type(exc).__name__)
+
 # Discover only advertised feed links, not content. These are candidates requiring validation.
 for website,page in [
     ("https://www.tuttocalciocomo.it/","https://www.tuttocalciocomo.it/info_rss/"),
@@ -91,7 +137,7 @@ try:
         if host(urllib.parse.urljoin(website,x)) == host(website)
         and urllib.parse.parse_qs(urllib.parse.urlsplit(x).query).get("section")})
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        for name,result in pool.map(inspect,[{"name":url,"website":website,"feed":url} for url in section_feeds]):
+        for name,result,_ in pool.map(inspect,[{"name":url,"website":website,"feed":url} for url in section_feeds]):
             print("Section mapping:",name,result)
 except Exception as exc:
     print("Section mapping unavailable:",type(exc).__name__)
