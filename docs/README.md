@@ -1,0 +1,2 @@
+# Website foundation
+Static GitHub Pages site. Configure Settings > Pages > Deploy from a branch > main > /docs after merging. No app build required for site changes in principle; existing workflow triggers may still run. Legal pages are explicitly preliminary; do not submit their URLs as final policies until audit, controller/contact details, translations and rights review are complete. English first with brief Italian notices; full six-language localisation pending.
