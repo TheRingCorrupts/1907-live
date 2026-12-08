@@ -1252,7 +1252,6 @@ private struct ComoStatisticsPanel: View {
         if coach {
             return [("matches",tr("Matches","Partite","Matchs","Partidos","Spiele","Laga")),("wins",tr("Wins","Vittorie","Victoires","Victorias","Siege","Menang")),("draws",tr("Draws","Pareggi","Nuls","Empates","Remis","Seri")),("losses",tr("Losses","Sconfitte","Défaites","Derrotas","Niederlagen","Kalah")),("winRate",tr("Win rate","% vittorie","% victoires","% victorias","Siegquote","% menang")),("pointsPerLeagueMatch",tr("League pts/game","Punti/partita","Pts/match","Pts/partido","Pkt./Spiel","Poin/laga")),("goalsFor",tr("Goals for","Gol fatti","Buts marqués","Goles a favor","Tore","Gol cetak")),("goalsAgainst",tr("Goals against","Gol subiti","Buts encaissés","Goles en contra","Gegentore","Gol kebobolan")),("cleanSheets",tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"))]
         }
-        guard let person else { return [] }
         let labels = [
             "appearances": tr("Appearances","Presenze","Matchs","Partidos","Einsätze","Penampilan"),
             "starts": tr("Starts","Da titolare","Titularisations","Titularidades","Startelf","Starter"),
@@ -1260,9 +1259,9 @@ private struct ComoStatisticsPanel: View {
 
             "cleanSheets": tr("Clean sheets","Porte inviolate","Clean sheets","Porterías a cero","Zu null","Nirbobol"),
             "goals": tr("Goals","Gol","Buts","Goles","Tore","Gol"),
-            "assists": "Assist"
+            "assists": tr("Assists","Assist","Passes décisives","Asistencias","Vorlagen","Asis")
         ]
-        return PlayerStatVisibility.keys(position: position, metrics: person.metrics).compactMap { key in
+        return PlayerStatVisibility.keys(position: position, metrics: person?.metrics ?? [:]).compactMap { key in
             labels[key].map { (key, $0) }
         }
     }
@@ -1271,7 +1270,7 @@ private struct ComoStatisticsPanel: View {
         return tr("Available records","Dati disponibili","Données disponibles","Datos disponibles","Verfügbare Daten","Data tersedia")
     }
     private var coverageStart: String? {
-        guard let start = response?.firstSeason else { return nil }
+        guard let start = response?.firstSeason(name:name,birthDate:birthDate,coach:coach) else { return nil }
         return String(start.prefix(4)) + "/" + String(start.suffix(2))
     }
     private func value(_ key: String) -> String {
@@ -1288,9 +1287,19 @@ private struct ComoStatisticsPanel: View {
                 Picker(tr("Coverage","Copertura","Couverture","Cobertura","Abdeckung","Cakupan"), selection: $scopeID) {
                     ForEach(scopes) { scope in Text(label(scope)).tag(scope.id) }
                 }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
-                Text("\(selected.covered)/\(selected.expected) " + tr("fixtures checked","partite controllate","matchs contrôlés","partidos comprobados","Spiele abgeglichen","jadwal diperiksa")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                if let played = person?.metrics[coach ? "matches" : "appearances"] ?? nil {
+                    Text(value(coach ? "matches" : "appearances") + " " + (coach ? tr("matches coached","partite allenate","matchs dirigés","partidos dirigidos","betreute Spiele","laga dilatih") : tr("player appearances","presenze del giocatore","apparitions du joueur","apariciones del jugador","Spielereinsätze","penampilan pemain")))
+                        .font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(.primary)
+                    if played == 0 && !coach {
+                        Text(tr("No appearances in the checked Como fixtures.","Nessuna presenza nelle partite del Como controllate.","Aucune apparition dans les matchs de Côme vérifiés.","Sin apariciones en los partidos comprobados del Como.","Keine Einsätze in den geprüften Como-Spielen.","Tidak tampil dalam laga Como yang diperiksa.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                    }
+                }
+                Text("\(selected.covered)/\(selected.expected) " + tr("team fixtures checked","partite della squadra controllate","matchs de l’équipe contrôlés","partidos del equipo comprobados","Mannschaftsspiele abgeglichen","jadwal tim diperiksa")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 if selected.id == "history" {
-                    Text((response?.competitions ?? []).joined(separator:" · ")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                    let competitions = response?.competitions(name:name,birthDate:birthDate,coach:coach) ?? []
+                    if !competitions.isEmpty {
+                        Text(competitions.joined(separator:" · ")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                    }
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(metrics, id: \.0) { metric in
@@ -1301,7 +1310,7 @@ private struct ComoStatisticsPanel: View {
                             .background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:10))
                     }
                 }
-                if !selected.complete || person == nil || metrics.isEmpty {
+                if !selected.complete || person == nil {
                     Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
                 if let coverageStart {
@@ -1311,10 +1320,10 @@ private struct ComoStatisticsPanel: View {
                 if showingCachedStatistics {
                     Text(tr("Showing last verified snapshot.","Ultimi dati verificati salvati.","Dernières données vérifiées enregistrées.","Últimos datos verificados guardados.","Letzte geprüfte Daten.","Data terverifikasi terakhir.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
-                if !coach && (position == "Goalkeepers" || position == "Defenders"), person != nil, !metrics.contains(where: { $0.0 == "cleanSheets" }) {
+                if !coach && (position == "Goalkeepers" || position == "Defenders"), person != nil, (person?.metrics["cleanSheets"] ?? nil) == nil {
                     Text(tr("Clean sheets not available yet.","Porte inviolate non ancora disponibili.","Clean sheets pas encore disponibles.","Porterías a cero aún no disponibles.","Zu-null-Spiele noch nicht verfügbar.","Nirbobol belum tersedia.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
-                if !coach && metrics.contains(where: { $0.0 == "cleanSheets" }) {
+                if !coach && metrics.contains(where: { $0.0 == "cleanSheets" }), (person?.metrics["cleanSheets"] ?? nil) != nil {
                     Text(tr("Clean sheets: 60+ minutes played in a team clean sheet.","Porte inviolate: almeno 60 minuti giocati in una partita senza gol subiti dal Como.","Clean sheets : au moins 60 minutes jouées sans but encaissé par Côme sur le match.","Porterías a cero: al menos 60 minutos jugados en un partido sin goles encajados por Como.","Zu null: mindestens 60 gespielte Minuten in einem Spiel ohne Gegentor für Como.","Nirbobol: minimal 60 menit bermain dalam laga tanpa gol kebobolan Como.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }
                 Text("PitchAPI · football-data.org").font(AppFont.font(.caption2)).foregroundStyle(.secondary)

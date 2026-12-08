@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/pitch-historical-identity.mjs'
+      - 'scripts/pitch-stats-snapshot.mjs'
+      - 'scripts/pitch-stats-refresh.mjs'
+      - 'scripts/statistics-accuracy-audit.mjs'
   schedule:
     - cron: '17 3,15 * * *'
 permissions:

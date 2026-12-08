@@ -49,6 +49,9 @@ jobs:
           node scripts/api-football-history-validate.mjs --self-test
           node scripts/api-football-history-reconcile.mjs --self-test
           node scripts/api-football-history-audit.mjs --self-test
+          node scripts/pitch-stats-snapshot.mjs --self-test
+          node scripts/statistics-accuracy-audit.mjs --self-test
+          node scripts/pitch-stats-refresh.mjs --self-test
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
           python3 scripts/test_coach_sync.py
