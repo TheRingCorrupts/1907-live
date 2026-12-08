@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-198/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-200/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.4.9.8",
-      "buildVersion": "198",
-      "versionDate": "2026-12-08T15:20:56.393736+00:00",
-      "versionDescription": "1907 Plus: updated navigation, interface and football presentation. See the commit history for changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-198/1907-Live.ipa",
-      "size": 2312248,
+      "buildVersion": "200",
+      "versionDate": "2026-12-08T16:29:30.848971+00:00",
+      "versionDescription": "Compact score and fixture cards, consistent lineup markers, improved pitch markings and Como-coloured statistics bars. News and navigation unchanged.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-200/1907-Live.ipa",
+      "size": 2313693,
       "versions": [
+        {
+          "version": "0.4.9.8",
+          "buildVersion": "200",
+          "date": "2026-12-08T16:29:30.848971+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-200/1907-Live.ipa",
+          "size": 2313693,
+          "minOSVersion": "17.0",
+          "localizedDescription": "Compact score and fixture cards, consistent lineup markers, improved pitch markings and Como-coloured statistics bars. News and navigation unchanged."
+        },
         {
           "version": "0.4.9.8",
           "buildVersion": "198",
@@ -52,19 +61,10 @@
           "size": 2355520,
           "minOSVersion": "17.0",
           "localizedDescription": "1907+ 0.4.9.7 \u2014 Football statistics reliability\n\n- Shared, coalesced player and coach statistics retrieval with a five-minute in-memory cache and last verified response fallback.\n- Validate scope coverage, player identity uniqueness and impossible counts; withhold invalid metrics rather than invent values.\n- Open an available verified player scope when the combined record is unavailable. Derive coverage labels from the actual response.\n- Extend the private API-Football import and reconciliation workflow to referenced Serie B, Serie A and Coppa Italia seasons. Existing provider request caps and private storage are preserved.\n- Add a read-only historical accuracy audit against fixture references and independent statistical spot checks, without consuming provider requests.\n- Add regression tests for statistics coverage, identity and metric safeguards.\n\nHistorical API-Football candidates remain private and are not represented as public career totals. Publication requires independent data reconciliation and confirmed redistribution permissions. No new provider subscription or palette changes."
-        },
-        {
-          "version": "0.4.9.6",
-          "buildVersion": "182",
-          "date": "2026-12-08T07:35:10.640811+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.6-build-182/1907-Live.ipa",
-          "size": 2337191,
-          "minOSVersion": "17.0",
-          "localizedDescription": "1907+ 0.4.9.6 \u2014 Reliability update\n\n- Improved ticket classification for Christmas/Autumn packs and ticket-category metadata, in iOS and the news Worker.\n- If an official RSS feed fails or is empty/stale, iOS can try one explicitly advertised same-language RSS/Atom alternative, rate-limited to once per 30 minutes. Existing cached headlines remain available.\n- Read-only feed diagnostics report recent publication dates and flag stale or unavailable official feeds. Scheduled every six hours, including a read-only comparison of official ticket article links against RSS and editorial data.\n- Added a monotonic SideStore version/build publication guard and retry handling for competing changes to main.\n- Added regression coverage for ticket classifications, official feed advertisements and release ordering.\n\nNo UI palette changes. No additional publishers enabled on the server. An alternative official feed is not guaranteed to exist; live coverage, device performance and publisher permissions still require verification."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-198/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-200/AppIcon.png"
 }
