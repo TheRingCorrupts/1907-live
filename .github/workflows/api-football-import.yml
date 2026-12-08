@@ -40,3 +40,12 @@ jobs:
             node scripts/api-football-history-reconcile-run.mjs
             sleep 7
           done
+      - name: Audit saved historical candidates
+        if: always()
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: |
+          node scripts/api-football-history-audit.mjs --self-test
+          node scripts/api-football-history-audit.mjs
