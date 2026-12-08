@@ -247,7 +247,6 @@ struct PitchMatchCentre<Fallback:View>:View {
     }
     private func lineupSection(_ detail:PitchDetail)->some View {
         VStack(alignment:.leading,spacing:8) {
-            SectionHeading(title:Words.get("Lineups","Formazioni",lang))
             if detail.homeLineup != nil && detail.awayLineup != nil {
                 HeritageSegments(selection:Binding(get:{teamSide=="home" ? 0:1},set:{teamSide=$0==0 ? "home":"away"}),options:[Words.team(match.home,lang),Words.team(match.away,lang)],label:Words.get("Lineups","Formazioni",lang))
                 .onChange(of:teamSide) { _,_ in showBench=false }
@@ -259,14 +258,13 @@ struct PitchMatchCentre<Fallback:View>:View {
     }
     private func teamLineup(_ lineup:PitchDetail.Lineup,team:String)->some View {
         Surface {
-            VStack(alignment:.leading,spacing:10) {
+            VStack(alignment:.leading,spacing:6) {
                 HStack {
                     Text(Words.team(team,lang)).font(AppFont.font(.headline)).foregroundStyle(Heritage.teamText(team,scheme))
                     Spacer()
                     if let formation=lineup.formation {Text(formation).font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit()}
                 }
                 Text(lineup.confirmed ? Words.get("Confirmed lineup","Formazione ufficiale",lang):Words.get("Predicted lineup","Formazione prevista",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-                Text(Words.get("Starting XI","Titolari",lang)).font(AppFont.font(.caption,weight:.semibold))
                 if let points=formationPoints(lineup) {
                     HeritageSegments(selection:Binding(get:{showPitch ? 0:1},set:{showPitch=$0==0}),options:[Words.get("Pitch","Campo",lang),Words.get("List","Elenco",lang)],label:Words.get("Lineups","Formazioni",lang))
                     if showPitch {formationView(lineup,points:points,team:team)}
@@ -296,10 +294,6 @@ struct PitchMatchCentre<Fallback:View>:View {
     private func person(_ player:PitchDetail.Person,showRating:Bool,team:String)->some View {
         let local=localPlayer(player,team:team)
         return HStack(spacing:8) {
-            if team=="Como" {
-                if let local {PlayerPortrait(player:local,size:32)}
-                else {Image(systemName:"person.crop.circle").font(.title2).foregroundStyle(.secondary).frame(width:32,height:32)}
-            }
             Text(player.number ?? "—").font(AppFont.font(.caption)).monospacedDigit().foregroundStyle(.secondary).frame(width:24,alignment:.leading)
             VStack(alignment:.leading,spacing:2) {
                 Text(player.name).font(AppFont.font(.subheadline)).foregroundStyle(Heritage.teamText(team,scheme))
@@ -338,11 +332,13 @@ struct PitchMatchCentre<Fallback:View>:View {
                 RoundedRectangle(cornerRadius:2).stroke(Color.white.opacity(0.35),lineWidth:1).padding(10)
                 Rectangle().fill(Color.white.opacity(0.35)).frame(height:1).padding(.horizontal,10)
                 Circle().stroke(Color.white.opacity(0.35),lineWidth:1).frame(width:64,height:64)
+                ForEach([0,1],id:\.self) { end in
+                    Rectangle().stroke(Color.white.opacity(0.35),lineWidth:1).frame(width:g.size.width*0.52,height:46).position(x:g.size.width/2,y:end==0 ? 33:g.size.height-33)
+                    Rectangle().stroke(Color.white.opacity(0.35),lineWidth:1).frame(width:g.size.width*0.24,height:18).position(x:g.size.width/2,y:end==0 ? 19:g.size.height-19)
+                }
                 ForEach(Array(lineup.starters.enumerated()),id:\.offset) { i,p in
-                    let local=localPlayer(p,team:team)
-                    VStack(spacing:3) {
-                        if let local {PlayerPortrait(player:local,size:32)}
-                        else {Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).frame(width:32,height:32).background(Color.black.opacity(0.35),in:Circle())}
+                    VStack(spacing:2) {
+                        Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).monospacedDigit().frame(width:26,height:26).background(Color.black.opacity(0.45),in:Circle())
                         Text(p.name.split(separator:" ").last.map(String.init) ?? p.name).font(AppFont.font(.caption2,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         if lineup.confirmed,detail?.status != "not_started",let rating=p.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Color.black.opacity(0.5),in:Capsule())}
                     }.foregroundStyle(.white).frame(width:62)
@@ -350,7 +346,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                     .accessibilityLabel(p.name)
                 }
             }
-        }.frame(height:370)
+        }.frame(height:420)
     }
     private func statSection()->some View {
         VStack(alignment:.leading,spacing:8) {
@@ -370,8 +366,8 @@ struct PitchMatchCentre<Fallback:View>:View {
                             if let home=number(stat.home),let away=number(stat.away),home+away>0 {
                                 GeometryReader {g in
                                     HStack(spacing:2) {
-                                        Capsule().fill(Heritage.controlText(scheme)).frame(width:max(0,(g.size.width-2)*CGFloat(home/(home+away))))
-                                        Capsule().fill(Color.secondary.opacity(0.45))
+                                        Capsule().fill(match.home=="Como" ? Heritage.controlText(scheme):Color.secondary.opacity(0.45)).frame(width:max(0,(g.size.width-2)*CGFloat(home/(home+away))))
+                                        Capsule().fill(match.away=="Como" ? Heritage.controlText(scheme):Color.secondary.opacity(0.45))
                                     }
                                 }.frame(height:4)
                             }
