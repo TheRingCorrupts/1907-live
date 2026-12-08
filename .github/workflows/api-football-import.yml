@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/api-football-import.yml'
       - 'scripts/api-football-history-import.mjs'
+      - 'scripts/api-football-history-reconcile-run.mjs'
 permissions:
   contents: read
 concurrency:
@@ -23,7 +24,7 @@ jobs:
         run: node scripts/api-football-history-validate.mjs --self-test
       - name: Validate season reconciliation
         run: node scripts/api-football-history-reconcile.mjs --self-test
-      - name: Resume private historical import and reconcile complete scopes
+      - name: Diagnose and reconcile completed Serie A scope
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
@@ -34,8 +35,6 @@ jobs:
           for scope in '2024/2025|Serie A'; do
             export HISTORY_SCOPE="$scope"
             echo "Checking $scope"
-            node scripts/api-football-history-import.mjs
-            sleep 7
             node scripts/api-football-history-reconcile-run.mjs
             sleep 7
           done
