@@ -38,7 +38,15 @@ async function get(path,params={}){
  const h=res.headers.get("x-ratelimit-requests-remaining");if(h!==null&&/^\d+$/.test(h))remaining=Math.min(remaining??Infinity,Number(h));
  if(!res.ok)throw Error("provider HTTP "+res.status);
  const b=await res.json();
- if(Object.keys(b.errors??{}).length)throw Error("provider rejected seasonal request");
+ if(Object.keys(b.errors??{}).length){
+  // Report only a bounded, allowlisted diagnosis; never log raw provider errors or credentials.
+  const allowed=new Set(["plan","season","requests","rateLimit","rate_limit","token","league","team","page","access","endpoint","parameter","parameters","bug","time","api"]);
+  const keys=Object.keys(b.errors).map(k=>allowed.has(k)?k:"other");
+  const descriptions=Object.values(b.errors).filter(v=>typeof v==="string").join(" ").toLowerCase();
+  const reason=/subscription|free plan|your plan|upgrade|not available on|not have access/.test(descriptions)?"plan_or_access":/rate limit|too many requests|per minute/.test(descriptions)?"rate_limit":/daily|quota|request limit/.test(descriptions)?"quota":/season/.test(descriptions)?"season_restriction":/pagination|page/.test(descriptions)?"pagination":/maintenance|try again|temporar/.test(descriptions)?"temporary": "unclassified";
+  console.log("SEASON_PROVIDER_REJECTION "+JSON.stringify({scope,endpoint:path,keys:[...new Set(keys)],reason,calls,remaining}));
+  throw Error("provider rejected seasonal request: "+reason);
+ }
  return b;
 }
 const status=(await get("status")).response;
