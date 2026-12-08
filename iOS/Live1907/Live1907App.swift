@@ -1229,26 +1229,6 @@ struct PlayerPortrait: View {
     }
 }
 
-private struct ComoStatsEnvelope: Decodable {
-    let schema: Int
-    let updated: String
-    let scopes: [ComoStatsScope]
-}
-private struct ComoStatsScope: Decodable, Identifiable {
-    let id: String
-    let season: String
-    let competition: String
-    let covered: Int
-    let expected: Int
-    let complete: Bool
-    let players: [ComoStatsPerson]
-    let coaches: [ComoStatsPerson]
-}
-private struct ComoStatsPerson: Decodable {
-    let name: String
-    let birthDate: String?
-    let metrics: [String: Double?]
-}
 private struct ComoStatisticsPanel: View {
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
@@ -1257,17 +1237,13 @@ private struct ComoStatisticsPanel: View {
     var position: String? = nil
     var coach = false
     @State private var response: ComoStatsEnvelope?
+    @State private var showingCachedStatistics = false
     @State private var scopeID = "history"
     @State private var loading = true
     private var scopes: [ComoStatsScope] { response?.scopes ?? [] }
     private var selected: ComoStatsScope? { scopes.first { $0.id == scopeID } ?? scopes.first }
     private var person: ComoStatsPerson? {
-        guard let selected, selected.complete else { return nil }
-        let candidates = (coach ? selected.coaches : selected.players).filter {
-            $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame &&
-            (coach || $0.birthDate == birthDate)
-        }
-        return candidates.count == 1 ? candidates.first : nil
+        selected?.person(name:name,birthDate:birthDate,coach:coach)
     }
     private func tr(_ en: String, _ it: String, _ fr: String, _ es: String, _ de: String, _ id: String) -> String {
         ["it":it,"fr":fr,"es":es,"de":de,"id":id][lang] ?? en
@@ -1292,11 +1268,10 @@ private struct ComoStatisticsPanel: View {
     }
     private func label(_ scope: ComoStatsScope) -> String {
         guard scope.id == "history" else { return scope.season + " · " + scope.competition }
-        return tr("Since","Dal","Depuis","Desde","Seit","Sejak") + " " + coverageStart
+        return tr("Available records","Dati disponibili","Données disponibles","Datos disponibles","Verfügbare Daten","Data tersedia")
     }
-    private var coverageStart: String {
-        let start = scopes.filter { $0.id != "history" }.map(\.season).filter { $0.range(of: #"^\d{4}/\d{4}$"#, options: .regularExpression) != nil }.sorted().first
-        guard let start else { return "2025/26" }
+    private var coverageStart: String? {
+        guard let start = response?.firstSeason else { return nil }
         return String(start.prefix(4)) + "/" + String(start.suffix(2))
     }
     private func value(_ key: String) -> String {
@@ -1315,7 +1290,7 @@ private struct ComoStatisticsPanel: View {
                 }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
                 Text("\(selected.covered)/\(selected.expected) " + tr("fixtures checked","partite controllate","matchs contrôlés","partidos comprobados","Spiele abgeglichen","jadwal diperiksa")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 if selected.id == "history" {
-                    Text("Serie A · UEFA Champions League").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                    Text((response?.competitions ?? []).joined(separator:" · ")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(metrics, id: \.0) { metric in
@@ -1329,7 +1304,13 @@ private struct ComoStatisticsPanel: View {
                 if !selected.complete || person == nil || metrics.isEmpty {
                     Text(tr("Verified statistics unavailable for this selection.","Statistiche verificate non disponibili per questa selezione.","Statistiques vérifiées indisponibles pour cette sélection.","Estadísticas verificadas no disponibles para esta selección.","Keine verifizierten Statistiken für diese Auswahl.","Statistik terverifikasi belum tersedia untuk pilihan ini.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
-                Text(tr("Coverage starts in","Copertura dal","Couverture depuis","Cobertura desde","Erfasste Daten seit","Cakupan sejak") + " " + coverageStart + ". " + tr("Available competitions only; not full career totals. — means unavailable.","Solo competizioni disponibili; non totali di carriera. — indica dato non disponibile.","Compétitions disponibles uniquement ; pas le total de carrière. — signifie indisponible.","Solo competiciones disponibles; no son totales de carrera. — indica dato no disponible.","Nur verfügbare Wettbewerbe; keine vollständigen Karrieredaten. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia; bukan total karier. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                if let coverageStart {
+                    Text(tr("Coverage starts in","Copertura dal","Couverture depuis","Cobertura desde","Erfasste Daten seit","Cakupan sejak") + " " + coverageStart + ".").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                }
+                Text(tr("Available competitions only; not full career totals. — means unavailable.","Solo competizioni disponibili; non totali di carriera. — indica dato non disponibile.","Compétitions disponibles uniquement ; pas le total de carrière. — signifie indisponible.","Solo competiciones disponibles; no son totales de carrera. — indica dato no disponible.","Nur verfügbare Wettbewerbe; keine vollständigen Karrieredaten. — bedeutet nicht verfügbar.","Hanya kompetisi yang tersedia; bukan total karier. — berarti tidak tersedia.")).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                if showingCachedStatistics {
+                    Text(tr("Showing last verified snapshot.","Ultimi dati verificati salvati.","Dernières données vérifiées enregistrées.","Últimos datos verificados guardados.","Letzte geprüfte Daten.","Data terverifikasi terakhir.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                }
                 if !coach && (position == "Goalkeepers" || position == "Defenders"), person != nil, !metrics.contains(where: { $0.0 == "cleanSheets" }) {
                     Text(tr("Clean sheets not available yet.","Porte inviolate non ancora disponibili.","Clean sheets pas encore disponibles.","Porterías a cero aún no disponibles.","Zu-null-Spiele noch nicht verfügbar.","Nirbobol belum tersedia.")).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                 }
@@ -1342,16 +1323,13 @@ private struct ComoStatisticsPanel: View {
                 Text(tr("Verified statistics are not available yet.","Statistiche verificate non ancora disponibili.","Statistiques vérifiées pas encore disponibles.","Estadísticas verificadas aún no disponibles.","Verifizierte Statistiken noch nicht verfügbar.","Statistik terverifikasi belum tersedia.")).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
             }
         }.task {
-            guard let url = URL(string: "https://1907-live-api.ekowasamoa.workers.dev/pitch/como-statistics") else { loading = false; return }
             defer { loading = false }
             do {
-                var request = URLRequest(url:url); request.timeoutInterval = 10
-                let (data, result) = try await URLSession.shared.data(for:request)
-                guard (result as? HTTPURLResponse)?.statusCode == 200, data.count <= 1_000_000 else { return }
-                let decoded = try JSONDecoder().decode(ComoStatsEnvelope.self, from:data)
-                guard decoded.schema == 1, !decoded.scopes.isEmpty, Set(decoded.scopes.map(\.id)).count == decoded.scopes.count else { return }
-                response = decoded
-                scopeID = decoded.scopes.first(where: { $0.id == "history" })?.id ?? decoded.scopes[0].id
+                let result = try await ComoStatisticsCache.shared.load()
+                guard !Task.isCancelled else { return }
+                response = result.snapshot
+                showingCachedStatistics = result.isCached
+                scopeID = result.snapshot.bestScope(name:name,birthDate:birthDate,coach:coach) ?? "history"
             } catch { }
         }
     }

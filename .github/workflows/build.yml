@@ -45,6 +45,9 @@ jobs:
           python3 scripts/test_logo_presentation.py
           cat iOS/Live1907/LeagueLogoCleanup.swift scripts/test_logo_pixels.swift | swift -
           cat iOS/Live1907/PlayerStatVisibility.swift scripts/test_player_stat_visibility.swift | swift -
+          cat iOS/Live1907/ComoStatisticsData.swift scripts/test_como_statistics_data.swift | swift -
+          node scripts/api-football-history-validate.mjs --self-test
+          node scripts/api-football-history-reconcile.mjs --self-test
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
           python3 scripts/test_coach_sync.py
