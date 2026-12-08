@@ -23,6 +23,25 @@ enum PreviewMarkup {
         let ns = html as NSString
         return re.matches(in:html,range:NSRange(location:0,length:ns.length)).prefix(150).map { attributes(ns.substring(with:$0.range)) }
     }
+    static func advertisedFeeds(_ html: String, base: URL, language: String) -> [URL] {
+        guard let host = base.host?.lowercased(), ["comofootball.com","www.comofootball.com"].contains(host) else { return [] }
+        var seen = Set<URL>()
+        return tags(html,pattern:#"<link\b[^>]*>"#).compactMap { a in
+            let rel = (a["rel"] ?? "").lowercased().split(whereSeparator:{ $0.isWhitespace })
+            let type = (a["type"] ?? "").lowercased()
+            guard rel.contains("alternate"), ["application/rss+xml","application/atom+xml"].contains(type),
+                  let href = a["href"], let url = URL(string:href,relativeTo:base)?.absoluteURL,
+                  url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
+                  url.fragment == nil, let destination = url.host?.lowercased(),
+                  ["comofootball.com","www.comofootball.com"].contains(destination) else { return nil }
+            let segments = url.path.lowercased().split(separator:"/")
+            let explicitLanguage = URLComponents(url:url,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name == "lang"})?.value?.lowercased()
+            let english = segments.first == "en" || explicitLanguage == "en"
+            guard explicitLanguage == nil || explicitLanguage == language,
+                  english == (language == "en"), seen.insert(url).inserted else { return nil }
+            return url
+        }
+    }
     static func rssImage(_ html: String) -> String? {
         for a in tags(html,pattern:#"<img\b[^>]*>"#) {
             if let src = a["src"], !src.isEmpty { return src }

@@ -6,6 +6,10 @@ test("classifies stadium, transfer and ticket headlines",()=>{
  assert.equal(classify("Progetto Sinigaglia: nuova concessione"),"Club");
  assert.equal(classify("Ludi parla del futuro","Calciomercato"),"Transfers");
  assert.equal(classify("Monza: divieto di vendita nel settore ospiti","Mercato"),"Tickets");
+ assert.equal(classify("SEMM CUMASCH – CHRISTMAS PACK ‘26"),"Tickets");
+ assert.equal(classify("SEMM CUMASCH - AUTUMN PACK 2026"),"Tickets");
+ assert.equal(classify("Priority sale","Tickets"),"Tickets");
+ assert.notEqual(classify("Christmas shirt launch"),"Tickets");
 });
 test("RSS date, thumbnail and destination validation",()=>{
  const now=Date.parse("2026-12-05T10:00:00Z");

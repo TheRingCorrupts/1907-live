@@ -11,7 +11,7 @@ const valid=(u,source,image=false)=>{
 };
 export function classify(title,meta="",forced=""){
  const t=fold(title),m=fold(meta);
- if(/bigliett|ticket|abbonament|settore ospiti|divieto di vendita|away sector/.test(t))return "Tickets";
+ if(/bigliett|ticket|abbonament|settore ospiti|divieto di vendita|away sector|away stand|away trip ban|christmas pack|autumn pack|mini season pass|mini season ticket/.test(t)||/bigliett|ticket/.test(m))return "Tickets";
  if(forced&&["Transfers","Academy","Women","Club","Matchday","Football"].includes(forced))return forced;
  if(/calciomercato|\bmercato\b|transfer/.test(m)||/mercato|transfer|trattativ|prestito|cessione di|cessione del|ceduto|signing|rumou?r|nel mirino|occhi su|sondat|rinnovo|obiettivo per gennaio|interessato a|visite mediche|linked with|release clause/.test(t))return "Transfers";
  if(/primavera|academy|giovanil|under [0-9]+|\bu[0-9]+\b|youth/.test(t))return "Academy";

@@ -15,7 +15,7 @@ enum NewsCategory {
         let section = url?.path.lowercased().split(separator: "/").first.map(String.init) ?? ""
         let marketSection = metadata.range(of: #"\b(calciomercato|mercato|transfers?)\b"#, options: .regularExpression) != nil || ["mercato","calciomercato","transfers"].contains(section)
         func has(_ terms: [String]) -> Bool { terms.contains { s.contains($0) } }
-        if has(["bigliett","ticket","abbonament","settore ospiti","divieto di vendita","away sector","away stand","away trip ban"]) { return "Tickets" }
+        if has(["bigliett","ticket","abbonament","settore ospiti","divieto di vendita","away sector","away stand","away trip ban","christmas pack","autumn pack","mini season pass","mini season ticket"]) || ["bigliett","ticket"].contains(where:{metadata.contains($0)}) { return "Tickets" }
         if marketSection { return "Transfers" }
         if has(["mercato","transfer","trattativ","prestito","cessione di","cessione del","cessione al","ceduto","ceduta","signing","rumour","rumor","nel mirino","occhi su","in pole","sondat","smentit","rinnovo","rinnova","recompr","buyback","buy-back","clausola resciss","scadenza di contratto","nuovo contratto","obiettivo per gennaio","rinforzare l'attacco","rinforzare l’attacco","rinforzo offensivo","caccia al centravanti","caccia dell'attaccante","caccia all'attaccante","nuovo centravanti","possibile arrivo","interesse per","interessato a","si allontana","firma con","visite mediche","in uscita","free agent","contract renewal","transfer target","loan deal","linked with","release clause","new signing","signs for"]) { return "Transfers" }
         if has(["primavera","academy","giovanil","vivaio","settore giovanile","under 15","under 16","under 17","under 18","under 19","under 20","u15","u16","u17","u18","u19","u20","youth"]) { return "Academy" }
@@ -140,7 +140,7 @@ enum NewsRules {
         return c.string ?? url.absoluteString
     }
     static func allowed(_ link: URL, source: ComoNewsSource) -> Bool {
-        guard link.scheme?.lowercased() == "https", link.user == nil, link.password == nil,
+        guard link.scheme?.lowercased() == "https", link.user == nil, link.password == nil, link.port == nil,
               let host = link.host?.lowercased(), let original = source.website.host?.lowercased() else { return false }
         let base = original.hasPrefix("www.") ? String(original.dropFirst(4)) : original
         return host == base || host.hasSuffix("." + base)
@@ -171,6 +171,15 @@ enum NewsRules {
         if a.date != b.date {return a.date > b.date}
         if a.publishedAt != b.publishedAt {return (a.publishedAt ?? .distantPast) > (b.publishedAt ?? .distantPast)}
         return a.id < b.id
+    }
+    static func isOfficial(_ source: ComoNewsSource) -> Bool {
+        guard let host = source.website.host?.lowercased() else { return false }
+        return ["comofootball.com","www.comofootball.com"].contains(host)
+            && ["Como 1907","Como 1907 (IT)"].contains(source.name)
+    }
+    static func feedNeedsDiscovery(_ articles: [Article]?, now: Date = Date()) -> Bool {
+        guard let latest = articles?.compactMap(\.publishedAt).max() else { return true }
+        return now.timeIntervalSince(latest) > 72 * 3600
     }
     static func digest(_ key: String) -> String { SHA256.hash(data: Data(key.utf8)).map { String(format:"%02x",$0) }.joined() }
     static func read(_ data: Data, source: ComoNewsSource, now: Date = Date()) throws -> [Article] {
@@ -262,6 +271,7 @@ final class ComoNewsStore: ObservableObject {
     @Published private(set) var sourceNewest:[String:String]=[:]
     private let cacheKey = "1907.news.rss.v1"
     private var lastAttempt: Date?
+    private var lastDiscoveryAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
         let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
@@ -444,19 +454,45 @@ final class ComoNewsStore: ObservableObject {
         let source: String
         let articles: [Article]?
     }
-    nonisolated private static func fetch(_ source: ComoNewsSource) async -> ResultItem {
-        guard let url = source.feed else { return ResultItem(source: source.name, articles: nil) }
+    nonisolated private static func fetchFeed(_ url: URL, source: ComoNewsSource, timeout: TimeInterval = 15) async throws -> [Article] {
+        guard NewsRules.allowed(url,source:source) else { throw URLError(.badURL) }
+        var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:timeout)
+        request.setValue("no-cache",forHTTPHeaderField:"Cache-Control")
+        request.setValue("no-cache",forHTTPHeaderField:"Pragma")
+        request.setValue("application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9", forHTTPHeaderField:"Accept")
+        let (bytes,response) = try await URLSession.shared.data(for:request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+              bytes.count <= 2_000_000, let finalURL = http.url,
+              NewsRules.allowed(finalURL, source: source) else { throw URLError(.badServerResponse) }
+        return try NewsRules.read(bytes, source:source)
+    }
+    // Only follow explicit official RSS/Atom advertisements; no article-body scraping.
+    nonisolated private static func discoverFeed(_ source: ComoNewsSource, primary: URL) async -> URL? {
+        guard NewsRules.isOfficial(source), !Task.isCancelled else { return nil }
         do {
-            var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:15)
-            request.setValue("no-cache",forHTTPHeaderField:"Cache-Control")
-            request.setValue("no-cache",forHTTPHeaderField:"Pragma")
-            request.setValue("application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9", forHTTPHeaderField:"Accept")
+            var request = URLRequest(url:source.website,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:6)
+            request.setValue("text/html",forHTTPHeaderField:"Accept")
             let (bytes,response) = try await URLSession.shared.data(for:request)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                  bytes.count <= 2_000_000, let finalURL = http.url,
-                  NewsRules.allowed(finalURL, source: source) else { throw URLError(.badServerResponse) }
-            return ResultItem(source: source.name, articles: try NewsRules.read(bytes, source:source))
-        } catch { return ResultItem(source: source.name, articles:nil) }
+            guard !Task.isCancelled, let http = response as? HTTPURLResponse,
+                  (200..<300).contains(http.statusCode), bytes.count <= 2_000_000,
+                  let finalURL = http.url, NewsRules.allowed(finalURL,source:source),
+                  let html = String(data:bytes,encoding:.utf8) else { return nil }
+            return PreviewMarkup.advertisedFeeds(html,base:finalURL,language:source.language).first {
+                NewsRules.allowed($0,source:source) && NewsRules.canonical($0) != NewsRules.canonical(primary)
+            }
+        } catch { return nil }
+    }
+    nonisolated private static func fetch(_ source: ComoNewsSource, allowDiscovery: Bool) async -> ResultItem {
+        guard let url = source.feed else { return ResultItem(source: source.name, articles: nil) }
+        let primary = try? await fetchFeed(url,source:source)
+        guard allowDiscovery, NewsRules.isOfficial(source), NewsRules.feedNeedsDiscovery(primary),
+              !Task.isCancelled, let alternate = await discoverFeed(source,primary:url),
+              let extra = try? await fetchFeed(alternate,source:source,timeout:6) else {
+            return ResultItem(source:source.name,articles:primary)
+        }
+        var seen = Set<String>()
+        let merged = (primary ?? []) + extra
+        return ResultItem(source:source.name,articles:merged.filter{seen.insert(NewsRules.canonical($0.url)).inserted}.sorted(by:NewsRules.newest))
     }
     func refresh(force: Bool = false) async {
         if loading {
@@ -473,8 +509,10 @@ final class ComoNewsStore: ObservableObject {
         async let centralRequest=refreshCentral(config)
         // Central results supplement direct RSS rather than suppressing it.
         let sources = directory.filter { $0.feed != nil }
+        let allowDiscovery = lastDiscoveryAttempt.map { Date().timeIntervalSince($0) >= 1800 } ?? true
+        if allowDiscovery { lastDiscoveryAttempt = Date() }
         let results = await withTaskGroup(of: ResultItem.self, returning: [ResultItem].self) { group in
-            for source in sources { group.addTask { await Self.fetch(source) } }
+            for source in sources { group.addTask { await Self.fetch(source,allowDiscovery:allowDiscovery) } }
             var output: [ResultItem] = []
             for await result in group { output.append(result) }
             return output

@@ -9,7 +9,12 @@ precondition(PreviewMarkup.image(html,base:base,allowedHosts:hosts)?.absoluteStr
 precondition(PreviewMarkup.image("<meta name='twitter:image' content='/pic.jpg'>",base:base,allowedHosts:hosts)?.absoluteString == "https://www.example.com/pic.jpg")
 precondition(PreviewMarkup.image("<meta property='og:image' content='https://evil.example/photo.jpg'>",base:base,allowedHosts:hosts) == nil)
 precondition(PreviewMarkup.rssImage("<p><img src='https://www.example.com/a.jpg'></p>") == "https://www.example.com/a.jpg")
-print("Preview metadata fixture tests passed")
+let official = URL(string:"https://www.comofootball.com/en/latest-news/")!
+let feeds = "<link rel='alternate' type='application/rss+xml' href='/en/football/feed/'><link rel='alternate' type='application/rss+xml' href='/feed/'><link rel='alternate' type='application/rss+xml' href='https://evil.example/en/feed/'><link rel='canonical' type='application/rss+xml' href='/en/fake/'><link rel='alternate' type='application/atom+xml' href='/en/football/feed/'>"
+precondition(PreviewMarkup.advertisedFeeds(feeds,base:official,language:"en").map{ $0.absoluteString } == ["https://www.comofootball.com/en/football/feed/"])
+precondition(PreviewMarkup.advertisedFeeds(feeds,base:official,language:"it").map{ $0.absoluteString } == ["https://www.comofootball.com/feed/"])
+precondition(PreviewMarkup.advertisedFeeds(feeds,base:base,language:"en").isEmpty)
+print("Preview metadata and feed discovery fixture tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     p=pathlib.Path(tmp)/"test.swift"
