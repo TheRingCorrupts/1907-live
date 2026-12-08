@@ -1412,18 +1412,31 @@ struct MatchCard: View {
             }.foregroundStyle(.secondary)
             HStack(alignment:.center,spacing:10) {
                 TeamMark(team:match.home,size:compact ? 43:56)
-                VStack(spacing:5) {
+                VStack(spacing:2) {
                     Text(live?.score ?? resolved.score ?? (live != nil || match.awaitingFinal ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime()))
                         .font(AppFont.font(.title,weight:.semibold)).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1).foregroundStyle(.primary)
-                    if live == nil {Text(resolved.score != nil ? Words.get("Full time","Finale",lang) : match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()).font(AppFont.font(.caption2)).foregroundStyle(.secondary).multilineTextAlignment(.center)}
+
                 }.frame(minWidth:80)
                 TeamMark(team:match.away,size:compact ? 43:56)
             }
-            if let result=resolved.result {ResultIndicator(result:result,lang:lang)}
-            Text(Words.date(match.localDay(),lang)+(match.venue.isEmpty ? "" : " · "+match.venue)).font(AppFont.font(.caption)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            ViewThatFits(in:.horizontal) {
+                HStack(spacing:8) {
+                    if live == nil {Text(resolved.score != nil ? Words.get("Full time","Finale",lang) : match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()).font(AppFont.font(.caption2)).foregroundStyle(.secondary).multilineTextAlignment(.center)}
+                    if let result=resolved.result {ResultIndicator(result:result,lang:lang)}
+                    Text(Words.date(match.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                }
+                VStack(spacing:3) {
+                    if live == nil {Text(resolved.score != nil ? Words.get("Full time","Finale",lang) : match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()).font(AppFont.font(.caption2)).foregroundStyle(.secondary).multilineTextAlignment(.center)}
+                    if let result=resolved.result {ResultIndicator(result:result,lang:lang)}
+                    Text(Words.date(match.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                }
+            }
+            if !match.venue.isEmpty {Text(match.venue).font(AppFont.font(.caption2)).foregroundStyle(.secondary)}
             if let onOpen {
+                ViewThatFits(in:.horizontal) {
+                HStack(spacing:12) {
                 if resolved.score == nil && !match.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
-                    Button(action:onOpen) {Label(Words.get("Where to watch","Dove vederla",lang),systemImage:"tv").font(AppFont.font(.caption,weight:.medium)).foregroundStyle(Heritage.controlText(scheme)).padding(.vertical,4)}.buttonStyle(.plain)
+                    Button(action:onOpen) {Label(Words.get("Where to watch","Dove vederla",lang),systemImage:"tv").font(AppFont.font(.caption,weight:.medium)).foregroundStyle(Heritage.controlText(scheme)).frame(minHeight:44)}.buttonStyle(.plain)
                 }
                 Button(action:onOpen) {
                     HStack(spacing:8) { Text(Words.get("Match centre","Centro partita",lang)); Image(systemName:"arrow.right").font(AppFont.font(.caption)) }
@@ -1431,6 +1444,9 @@ struct MatchCard: View {
                         .foregroundStyle(Heritage.buttonText(scheme))
                         .background(Heritage.controlText(scheme),in:Capsule())
                 }.buttonStyle(.plain)
+                }
+                Button(action:onOpen) {Text(Words.get("Match centre","Centro partita",lang)).font(AppFont.font(.subheadline,weight:.medium)).frame(minHeight:44)}.buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme))
+                }
             }
             if let live {LiveSourceCaption(observation:live,lang:lang)}
         }.padding(compact ? 9:10).frame(maxWidth:.infinity)
@@ -1898,8 +1914,7 @@ struct HomeView: View {
                                     }.frame(maxWidth:.infinity,alignment:.leading)
                                 }.frame(maxWidth:.infinity)
                                 if let result=last.result {ResultIndicator(result:result,lang:lang)}
-                                Text(Words.date(last.localDay(),lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-                                Text(last.competition).font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+                                Text(Words.date(last.localDay(),lang)+" · "+last.competition).font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }.foregroundStyle(.primary)
                     }.buttonStyle(.plain)
@@ -1942,7 +1957,7 @@ struct HomeView: View {
             StatusSurface(accent:zone?.accent(scheme)) {
                 VStack(alignment:.leading,spacing:4) {
                     Text(Words.get("League position","Posizione",lang)).font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
-                    Text("#"+String(position)).font(AppFont.font(.largeTitle,weight:.semibold)).monospacedDigit().foregroundStyle(.primary)
+                    Text("#"+String(position)).font(AppFont.font(.title2,weight:.semibold)).monospacedDigit().foregroundStyle(.primary)
                     Text(String(points)+" "+Words.get("pts","punti",lang)+" · "+String(played)+" "+Words.get("played","giocate",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
                     if let goalDifference {
                         Text(Words.get("GD","DR",lang)+" "+(goalDifference>0 ? "+" : "")+String(goalDifference)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
