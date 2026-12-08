@@ -24,12 +24,20 @@ final class NewsTranslationStore: ObservableObject {
         if summary {
             if let en=article.summary, let it=article.summaryIT, en != it { return target == "it" ? "it" : "en" }
         } else if article.title != article.titleIT { return target == "it" ? "it" : "en" }
+        // For duplicate official RSS fields, the feed edition is a stronger signal
+        // than language recognition on short headlines containing player names.
+        if article.publisher == "Como 1907 (IT)" { return "it" }
+        if article.url.path.hasPrefix("/en/") { return "en" }
+        if article.publisher == "Como 1907",
+           article.url.host?.lowercased().hasSuffix("comofootball.com") == true {
+            return "it"
+        }
         let recognizer=NLLanguageRecognizer()
         recognizer.languageConstraints=[.english,.italian]
         recognizer.processString(text)
         let probabilities=recognizer.languageHypotheses(withMaximum:2)
         if let source=recognizer.dominantLanguage, (probabilities[source] ?? 0) >= 0.65 { return source.rawValue }
-        if article.url.path.hasPrefix("/en/") || article.publisher == "Como 1907" { return "en" }
+        if article.publisher == "Como 1907" { return "en" }
         return "it"
     }
     nonisolated static func candidates(_ articles:[Article], target:String, source:String, cachedKeys:Set<String> = [])->[String] {

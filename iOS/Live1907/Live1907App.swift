@@ -649,6 +649,13 @@ struct Words {
         guard language == "it" else { return name }
         return ["Barcelona":"Barcellona", "Bayern Munich":"Bayern Monaco", "RB Leipzig":"Lipsia", "AEK Athens":"AEK Atene", "Slavia Prague":"Slavia Praga", "Real Betis":"Betis Siviglia", "Stuttgart":"Stoccarda", "Inter Milan":"Inter"].first(where: { $0.key == name })?.value ?? name
     }
+    static func competition(_ name: String, _ language: String) -> String {
+        switch name {
+        case "UEFA Champions League", "Champions League": return get("Champions League", "Champions League", language)
+        case "Coppa Italia": return get("Coppa Italia", "Coppa Italia", language)
+        default: return name
+        }
+    }
     static func get(_ english: String, _ italian: String, _ language: String) -> String {
         if language == "it" { return italian }
         return InterfaceLanguage.translate(english, language: language)
@@ -1407,7 +1414,7 @@ struct MatchCard: View {
         VStack(spacing:compact ? 8:12) {
             if let live {LiveMatchLabel(observation:live,lang:lang,showSource:false)}
             HStack(spacing:4) {
-                Text(match.competition == "UEFA Champions League" ? "Champions League" : match.competition).font(AppFont.font(.caption,weight:.medium))
+                Text(Words.competition(match.competition,lang)).font(AppFont.font(.caption,weight:.medium))
                 if let round=match.matchday { Text("· "+Words.get("MD","G",lang)+" "+String(round)).font(AppFont.font(.caption2)) }
                 else if let knockoutLabel {Text("· "+knockoutLabel).font(AppFont.font(.caption2))}
                 Spacer(minLength:4)
@@ -1470,7 +1477,7 @@ struct MatchRow: View {
         Button { showDetails = true } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 5) {
-                    Text(match.competition).lineLimit(1)
+                    Text(Words.competition(match.competition,lang)).lineLimit(1)
                     Spacer(minLength: 4)
                     Text(Words.date(match.localDay(), lang)).lineLimit(1)
                 }.font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
@@ -1953,7 +1960,7 @@ struct HomeView: View {
         }.sorted { ($0.date,$0.time,$0.id) < ($1.date,$1.time,$1.id) }.suffix(5))
     }
     private var formLabel:some View {
-        Text(["it":"Forma recente","fr":"Forme récente","es":"Forma reciente","de":"Aktuelle Form","id":"Performa terkini"][lang] ?? "Recent form").font(AppFont.font(.caption,weight:.medium))
+        Text(Words.get("Recent form","Forma recente",lang)).font(AppFont.font(.caption,weight:.medium))
     }
     private var formButtons:some View {
         HStack(spacing:5) {
@@ -1993,7 +2000,7 @@ struct HomeView: View {
                 HStack(spacing:3) {
                     Text(Words.get("Last result","Ultimo risultato",lang)).font(AppFont.font(.caption,weight:.medium))
                     Spacer(minLength:0)
-                    Text("FT").font(AppFont.font(.caption2)).accessibilityLabel(Words.get("Full time","Finale",lang))
+                    Text(Words.get("FT","FIN",lang)).font(AppFont.font(.caption2)).accessibilityLabel(Words.get("Full time","Finale",lang))
                 }.foregroundStyle(.secondary)
                 resultTeam(last.home,score:last.homeScore)
                 resultTeam(last.away,score:last.awayScore)
@@ -2014,7 +2021,7 @@ struct HomeView: View {
             .background(scheme == .dark ? nightCard : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:14))
             .foregroundStyle(.primary)
         }.buttonStyle(.plain)
-        .accessibilityHint(last.competition)
+        .accessibilityHint(Words.competition(last.competition,lang))
     }
     private func resultTeam(_ team:String,score:Int?)->some View {
         HStack(spacing:5) {
@@ -2029,14 +2036,22 @@ struct HomeView: View {
             VStack(alignment:.leading,spacing:8) {
                 Text(womenMatches ? Words.get("League position","Posizione",lang) : "Serie A · "+Words.get("Standings","Classifica",lang))
                     .font(AppFont.font(.caption,weight:.medium)).foregroundStyle(.secondary)
-                HStack(alignment:.center,spacing:8) {
-                    Text(String(position)).font(AppFont.font(.largeTitle,weight:.semibold)).monospacedDigit().foregroundStyle(.primary)
-                        .accessibilityLabel(Words.get("League position","Posizione",lang)+" "+String(position))
-                    VStack(alignment:.leading,spacing:2) {
-                        Text(String(points)+" "+Words.get("pts","punti",lang)).font(AppFont.font(.subheadline,weight:.semibold))
-                        Text(String(played)+" "+Words.get("played","giocate",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-                    }.lineLimit(1).minimumScaleFactor(0.7)
-                    Spacer(minLength:0)
+                VStack(alignment:.leading,spacing:4) {
+                    Text(InterfaceLanguage.rankLabel(position,language:lang))
+                        .font(AppFont.font(.title2,weight:.semibold))
+                        .monospacedDigit().foregroundStyle(.primary)
+                        .lineLimit(homeTextSize.isAccessibilitySize ? nil : 2)
+                        .minimumScaleFactor(homeTextSize.isAccessibilitySize ? 1 : 0.8)
+                    ViewThatFits(in:.horizontal) {
+                        HStack(spacing:6) {
+                            Text(String(points)+" "+Words.get("pts","punti",lang)).font(AppFont.font(.subheadline,weight:.semibold))
+                            Text(String(played)+" "+Words.get("played","giocate",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                        }.fixedSize(horizontal:true,vertical:false)
+                        VStack(alignment:.leading,spacing:2) {
+                            Text(String(points)+" "+Words.get("pts","punti",lang)).font(AppFont.font(.subheadline,weight:.semibold))
+                            Text(String(played)+" "+Words.get("played","giocate",lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 Divider()
                 if let zone {LeagueZoneLabel(zone:zone,lang:lang)}
@@ -2075,8 +2090,8 @@ struct MatchesView: View {
             HeritageSegments(selection:$mode,options:[Words.get("Fixtures","Calendario",lang),Words.get("Results","Risultati",lang),Words.get("Table","Classifica",lang)],label:Words.get("Match view","Vista partite",lang))
             if women { WomenMatchesContent(mode:mode) } else if let data = store.data {
                 if mode == 2 {
-                    HeritageSegments(selection:$tableCompetition,options:["Serie A","Champions League"],label:Words.get("Competition","Competizione",lang))
-                    SectionHeading(title: (tableCompetition == 0 ? "Serie A" : "Champions League") + " · " + data.season)
+                    HeritageSegments(selection:$tableCompetition,options:["Serie A",Words.competition("UEFA Champions League",lang)],label:Words.get("Competition","Competizione",lang))
+                    SectionHeading(title: (tableCompetition == 0 ? "Serie A" : Words.competition("UEFA Champions League",lang)) + " · " + data.season)
                     if tableCompetition == 1, let date = data.championsTableAsOf {
                         Text(Words.get("Table date · ", "Data classifica · ", lang) + Words.date(date, lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
                     }
@@ -2088,8 +2103,8 @@ struct MatchesView: View {
                     Picker(Words.get("Competition", "Competizione", lang), selection: $competition) {
                         Text(Words.get("All competitions", "Tutte le competizioni", lang)).tag("All")
                         Text("Serie A").tag("Serie A")
-                        Text("Champions League").tag("UEFA Champions League")
-                        Text("Coppa Italia").tag("Coppa Italia")
+                        Text(Words.competition("UEFA Champions League",lang)).tag("UEFA Champions League")
+                        Text(Words.competition("Coppa Italia",lang)).tag("Coppa Italia")
                     }.pickerStyle(.menu).tint(Heritage.controlText(scheme))
                     if mode == 1 {
                         ResultsLegend(lang:lang)

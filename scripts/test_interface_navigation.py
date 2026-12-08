@@ -20,6 +20,17 @@ class InterfaceTests(unittest.TestCase):
             self.assertIn(key, keys)
         self.assertIn('["en","it","fr","es","de","id"]', LANG)
 
+    def test_localized_home_rank_and_competitions(self):
+        for key in ["Recent form", "FT", "Champions League", "Coppa Italia"]:
+            self.assertIn(f'"{key}": [', LANG)
+        self.assertIn("InterfaceLanguage.rankLabel(position,language:lang)", APP)
+        self.assertIn("Words.competition(match.competition,lang)", APP)
+        self.assertIn("Words.get(\"Recent form\",\"Forma recente\",lang)", APP)
+        self.assertIn('if (11...13).contains(lastTwo)', LANG)
+        self.assertIn('case "id": return "Peringkat', LANG)
+        translation = (ROOT / "iOS/Live1907/NewsTranslation.swift").read_text()
+        self.assertIn('if article.publisher == "Como 1907 (IT)" { return "it" }', translation)
+
     def test_native_tab_palette(self):
         tab = (ROOT / "iOS/Live1907/TabNavigation.swift").read_text()
         self.assertIn("NativeTabPalette.installDefaults()", APP)
