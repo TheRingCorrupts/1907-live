@@ -23,6 +23,22 @@ struct ComoStatsEnvelope: Decodable, Sendable {
             .sorted().first
     }
 
+    func playedScopes(name: String, birthDate: String?, coach: Bool) -> [ComoStatsScope] {
+        individualScopes.filter { scope in
+            guard let person = scope.person(name:name,birthDate:birthDate,coach:coach),
+                  let appearances = person.metrics[coach ? "matches" : "appearances"] ?? nil else { return false }
+            return appearances > 0
+        }
+    }
+    func firstSeason(name: String, birthDate: String?, coach: Bool) -> String? {
+        playedScopes(name:name,birthDate:birthDate,coach:coach).map(\.season)
+            .filter { $0.range(of: #"^\d{4}/\d{4}$"#, options: .regularExpression) != nil }
+            .sorted().first
+    }
+    func competitions(name: String, birthDate: String?, coach: Bool) -> [String] {
+        Array(Set(playedScopes(name:name,birthDate:birthDate,coach:coach).map(\.competition))).sorted()
+    }
+
     func validated(now: Date = Date()) throws -> ComoStatsEnvelope {
         guard schema == 1, let timestamp, timestamp <= now.addingTimeInterval(3600),
               !scopes.isEmpty, scopes.count <= 40,
@@ -49,8 +65,10 @@ struct ComoStatsEnvelope: Decodable, Sendable {
             if lhs.season != rhs.season { return lhs.season > rhs.season }
             return lhs.id < rhs.id
         }
-        return ordered.first { $0.person(name:name,birthDate:birthDate,coach:coach) != nil }?.id
-            ?? ordered.first?.id
+        return ordered.first {
+            guard let person = $0.person(name:name,birthDate:birthDate,coach:coach) else { return false }
+            return ((person.metrics[coach ? "matches" : "appearances"] ?? nil) ?? 0) > 0
+        }?.id ?? ordered.first { $0.person(name:name,birthDate:birthDate,coach:coach) != nil }?.id ?? ordered.first?.id
     }
 }
 struct ComoStatsScope: Decodable, Identifiable, Sendable {
@@ -106,6 +124,11 @@ struct ComoStatsPerson: Decodable, Sendable {
         if let value = metrics["winRate"] ?? nil, value > 100 { withhold("winRate") }
         if let value = metrics["pointsPerLeagueMatch"] ?? nil, value > 3 { withhold("pointsPerLeagueMatch") }
         if let value = metrics["averageRating"] ?? nil, value > 10 { withhold("averageRating") }
+        if total == 0 {
+            for key in ["starts","minutes","goals","assists","cleanSheets","wins","draws","losses","goalsFor","goalsAgainst"] {
+                if let value = count(key), value != 0 { withhold(key) }
+            }
+        }
         return ComoStatsPerson(name:name,birthDate:birthDate,metrics:result)
     }
 }

@@ -17,10 +17,18 @@ function project(records,identityRecord,roster,updated){
   const players=list=>list.flatMap(p=>byID.has(p.id)?[{...byID.get(p.id),metrics:metrics(p,playerFields)}]:[]);
   const coaches=list=>list.map(c=>({name:c.name,birthDate:null,metrics:metrics({...c,pointsPerLeagueMatch:c.pointsPerLeagueMatch??c.pointsPerGame},coachFields)}));
   const history=combine(records);
+  // Only independently mapped participants may receive zeroes in a different
+  // complete scope with no appearances for their verified provider identity.
+  const verifiedParticipants=new Set(history.players.filter(p=>Number.isInteger(p.appearances)&&p.appearances>0&&byID.has(p.id)).map(p=>p.id));
+  const zeroMetrics=()=>Object.fromEntries(playerFields.map(k=>[k,["appearances","starts","minutes","goals","assists","cleanSheets"].includes(k)?0:null]));
+  const scopePlayers=record=>{
+    const present=new Set(record.players.map(p=>p.id));
+    return [...players(record.players),...[...verifiedParticipants].filter(id=>!present.has(id)).map(id=>({...byID.get(id),metrics:zeroMetrics()}))];
+  };
   const scopes=[{id:"history",season:"Available history",competition:"Available competitions",covered:history.coveredMatches,expected:history.coverage.reduce((n,c)=>n+c.expected,0),complete:history.completeForListedScopes,players:history.completeForListedScopes?players(history.players):[],coaches:history.coachesComplete?coaches(history.coaches):[]}];
   for(const record of records){
     const complete=record.complete===true&&record.participationVerified===true&&record.expectedMatches===record.coveredMatches;
-    scopes.push({id:record.season.replace("/","-")+"-"+(record.competition==="Serie A"?"SA":"CL"),season:record.season,competition:record.competition,covered:record.coveredMatches,expected:record.expectedMatches,complete,players:complete?players(record.players):[],coaches:complete&&record.coaching?.coverageStatus==="complete"?coaches(record.coaching.coaches):[]});
+    scopes.push({id:record.season.replace("/","-")+"-"+(record.competition==="Serie A"?"SA":"CL"),season:record.season,competition:record.competition,covered:record.coveredMatches,expected:record.expectedMatches,complete,players:complete&&history.completeForListedScopes?scopePlayers(record):complete?players(record.players):[],coaches:complete&&record.coaching?.coverageStatus==="complete"?coaches(record.coaching.coaches):[]});
   }
   return {schema:1,updated,scopes};
 }
@@ -42,7 +50,12 @@ function selfTest(){
  const newRoster={men:[{name:"Roster Name",profile:{}}]};
  const signing=project([record],{...record,referenceIdentityCandidates:[{...record.referenceIdentityCandidates[0],birthDate:null}]},newRoster,"2026-12-06T00:00:00Z");
  assert(signing.scopes[0].players[0].birthDate===null);
- return 8;
+ const second={...record,season:"2025/2026",verifiedMatchIds:["m_b"],players:[{...player,id:"p_2"}]};
+ const combined=project([record,second],record,roster,"2026-12-06T00:00:00Z");
+ const zero=combined.scopes[2].players.find(p=>p.name==="Roster Name");
+ assert(zero.metrics.appearances===0&&zero.metrics.goals===0&&zero.metrics.assists===0&&zero.metrics.averageRating===null);
+ assert(!project([record,{...second,complete:false}],record,roster,"2026-12-06T00:00:00Z").scopes[2].players.length);
+ return 10;
 }
 export {project,selfTest};
 async function run(){

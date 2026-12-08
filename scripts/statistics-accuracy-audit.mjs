@@ -49,6 +49,9 @@ function audit(state,snapshot,roster){
  }
  const results=[];
  const scopes=snapshot.scopes.filter(s=>s.id!=="history");
+ const allLedgers=scopes.map(s=>ledgerByScope.get(s.id));
+ const allParticipatingIDs=new Set(allLedgers.filter(Boolean).flatMap(l=>l.entries.flatMap(e=>e.match.players.map(p=>p.id))));
+ const zeroFields=new Set(["appearances","starts","minutes","goals","assists","cleanSheets"]);
  for(const scope of snapshot.scopes){
   const ledgers=scope.id==="history"?scopes.map(s=>ledgerByScope.get(s.id)):[ledgerByScope.get(scope.id)];
   const base={scope:scope.id,publishedMatches:scope.covered,publishedPlayers:scope.players?.length??0};
@@ -61,7 +64,11 @@ function audit(state,snapshot,roster){
    const k=norm(p.name)+"|"+(p.birthDate??"");
    if(seen.has(k))throw Error("duplicate published player");
    seen.add(k);
-   const id=mapping.get(k),a=actual.players.get(id);
+   const id=mapping.get(k);
+   let a=actual.players.get(id);
+   if(!a&&scope.id!=="history"&&scope.complete&&scope.covered===scope.expected&&allLedgers.every(Boolean)&&allParticipatingIDs.has(id)){
+    a=Object.fromEntries([...core,...advanced].map(field=>[field,zeroFields.has(field)?0:null]));
+   }
    if(!a||mappedIds.has(id)){unmapped.push(p.name);continue;}
    mappedIds.add(id);
    for(const field of [...core,...advanced]){
@@ -85,7 +92,17 @@ function audit(state,snapshot,roster){
    }
   }
   const rosterMissing=roster.men.filter(p=>!seen.has(norm(p.name)+"|"+(p.profile?.birthDate??""))).map(p=>p.name);
-  results.push({...base,status:"compared",compared,withheld,discrepancies,unmapped,rosterMissing,unpublishedLedgerPlayers:actual.players.size-mappedIds.size,issues:actual.issues});
+  const squadGaps=roster.men.flatMap(p=>{
+   const k=norm(p.name)+"|"+(p.profile?.birthDate??"");
+   const id=mapping.get(k),row=actual.players.get(id);
+   if(!id)return [{name:p.name,reason:"identity_unresolved"}];
+   if(row&&!seen.has(k))return [{name:p.name,reason:"verified_participant_omitted"}];
+   if(scope.id!=="history"&&scope.complete&&allParticipatingIDs.has(id)&&!row&&!seen.has(k))return [{name:p.name,reason:"verified_zero_omitted"}];
+   return [];
+  });
+  const requiredGaps=squadGaps.filter(p=>p.reason==="verified_participant_omitted"||p.reason==="verified_zero_omitted");
+  const publishedParticipating=[...mappedIds].filter(id=>actual.players.has(id)).length;
+  results.push({...base,status:"compared",compared,withheld,discrepancies,unmapped,rosterMissing,squadGaps,unpublishedLedgerPlayers:actual.players.size-publishedParticipating,issues:[...actual.issues,...requiredGaps.map(g=>({kind:g.reason,name:g.name}))]});
  }
  return {results,mappingConflicts};
 }

@@ -170,11 +170,23 @@ async function run(){
   const ordered=scopes.map(([season,competition])=>records.find(r=>r.season===season&&r.competition===(competition==="SA"?"Serie A":"Champions League")));
   const snapshot=project(ordered,resolved.identity,roster,new Date().toISOString());
   if(!publishable(snapshot))throw Error("snapshot incomplete; last published snapshot preserved");
-  requireCleanAudit(audit({schema:1,ledgers,identity:resolved.identity},snapshot,roster));
+  const coverageAudit=audit({schema:1,ledgers,identity:resolved.identity},snapshot,roster);
+  for(const scope of coverageAudit.results)console.log("SQUAD_STATISTICS_COVERAGE "+JSON.stringify({scope:scope.scope,players:scope.publishedPlayers,rosterMissing:scope.rosterMissing,squadGaps:scope.squadGaps,withheld:scope.withheld}));
+  requireCleanAudit(coverageAudit);
   console.log("PUBLICATION_ACCURACY_GUARD passed");
   const old=await kv("como-statistics:v1");
   if(old!==null&&(!Array.isArray(old.scopes)||old.schema!==1||old.scopes.some(s=>!snapshot.scopes.some(n=>n.id===s.id&&n.covered>=s.covered))))throw Error("refusing to reduce previously published coverage");
-  await kv("como-statistics:state:v1",{schema:1,ledgers,archives,identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
+  if(old){
+   const currentRoster=new Set(roster.men.map(p=>normalized(p.name)+"|"+(p.profile?.birthDate??"")));
+   for(const priorScope of old.scopes){
+    const next=snapshot.scopes.find(s=>s.id===priorScope.id);
+    for(const p of priorScope.players??[]){
+     const key=normalized(p.name)+"|"+(p.birthDate??"");
+     if(currentRoster.has(key)&&!next?.players.some(q=>normalized(q.name)+"|"+(q.birthDate??"")===key))throw Error("refusing to lose previously published roster player");
+    }
+   }
+  }
+  await kv("como-statistics:state:v1",{schema:1,ledgers,archives,identity:resolved.identity,identityCheckedAt,rosterHash,identityRegistry:resolved.registry});
   const target=stage?"como-statistics:staged:v1":"como-statistics:v1";
   await kv(target,snapshot);
   if(stage){
