@@ -1,0 +1,52 @@
+name: Historical statistics readiness
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/api-football-history-audit.mjs'
+      - '.github/workflows/historical-readiness.yml'
+      - 'iOS/Live1907/ComoStatisticsData.swift'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'release/0.4.9.7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check audit safeguards
+        run: node scripts/api-football-history-audit.mjs --self-test
+      - name: Review privately stored candidates
+        env:
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_PLAYER_STATS_NAMESPACE_ID: ${{ vars.CF_PLAYER_STATS_NAMESPACE_ID }}
+          CF_PLAYER_STATS_TOKEN: ${{ secrets.CF_PLAYER_STATS_TOKEN }}
+        run: node scripts/api-football-history-audit.mjs
+      - name: Check production statistics contract
+        run: |
+          curl --fail --silent --show-error --max-time 20 https://1907-live-api.ekowasamoa.workers.dev/pitch/como-statistics -o "$RUNNER_TEMP/como-stats.json"
+          python3 - "$RUNNER_TEMP/como-stats.json" <<'PY'
+          import json, sys, datetime
+          data=json.load(open(sys.argv[1]))
+          assert data["schema"]==1
+          stamp=datetime.datetime.fromisoformat(data["updated"].replace("Z","+00:00"))
+          assert stamp <= datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=1)
+          scopes=data["scopes"]
+          assert 0<len(scopes)<=40 and len({s["id"] for s in scopes})==len(scopes)
+          for s in scopes:
+              assert 0<=s["covered"]<=s["expected"]<=10000
+              assert not s["complete"] or s["covered"]==s["expected"]
+              assert len(s["players"])<=300 and len(s["coaches"])<=100
+          history=next((s for s in scopes if s["id"]=="history"),None)
+          parts=[s for s in scopes if s["id"]!="history"]
+          if history:
+              assert parts and history["covered"]==sum(s["covered"] for s in parts)
+              assert history["expected"]==sum(s["expected"] for s in parts)
+              assert not history["complete"] or all(s["complete"] for s in parts)
+          print("Production statistics coverage contract passed; scopes:",len(scopes))
+          PY

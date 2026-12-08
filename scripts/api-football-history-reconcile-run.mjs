@@ -4,8 +4,11 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {createHash} from "node:crypto";
 import {reconcile} from "./api-football-history-reconcile.mjs";
 const scope=process.env.HISTORY_SCOPE;
-if(!["2023/2024|Serie B","2022/2023|Serie B"].includes(scope))throw Error("unsupported scope");
-const year=Number(scope.slice(0,4)),league=136;
+const archive=JSON.parse(await readFile(new URL("../data/historical-como-fixtures.json",import.meta.url),"utf8"));
+const reference=archive.scopes.find(s=>s.season+"|"+s.competition===scope);
+const league=({"Serie B":136,"Serie A":135,"Coppa Italia":137})[reference?.competition];
+if(!reference||!league||!Number.isInteger(reference.expected)||reference.expected<1)throw Error("unsupported reference scope");
+const year=Number(reference.season.slice(0,4));
 const account=process.env.CF_ACCOUNT_ID,ns=process.env.CF_PLAYER_STATS_NAMESPACE_ID,cf=process.env.CF_PLAYER_STATS_TOKEN,token=process.env.API_FOOTBALL_KEY;
 if(!token||!cf||!/^\w{32}$/.test(account??"")||!/^\w{32}$/.test(ns??""))throw Error("private credentials unavailable");
 const base="https://api.cloudflare.com/client/v4/accounts/"+account+"/storage/kv/namespaces/"+ns+"/values/";
@@ -20,7 +23,7 @@ async function kv(key,value){
  return result;
 }
 const candidate=await kv(source);
-if(!candidate||candidate.covered!==38||candidate.expected!==38||candidate.matches?.length!==38||candidate.season!==scope.split("|")[0]){console.log("SEASON_RECONCILIATION_SKIPPED incomplete archive");process.exit(0);}
+if(!candidate||candidate.covered!==reference.expected||candidate.expected!==reference.expected||candidate.matches?.length!==reference.expected||candidate.season!==reference.season||candidate.competition!==reference.competition||candidate.referenceBlobSHA!==reference.sourceBlobSHA){console.log("SEASON_RECONCILIATION_SKIPPED incomplete archive");process.exit(0);}
 const hash=createHash("sha256").update(JSON.stringify(candidate)).digest("hex");
 const old=await kv(destination);
 if(old){if(old.sourceHash!==hash||old.status!=="private_reconciled_candidate")throw Error("existing reconciled candidate differs");console.log("SEASON_RECONCILIATION_ALREADY_STAGED "+JSON.stringify({season:old.season,covered:old.covered,mapped:old.players.filter(p=>p.identity).length}));process.exit(0);}
