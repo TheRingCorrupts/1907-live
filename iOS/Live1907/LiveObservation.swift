@@ -121,12 +121,14 @@ final class LiveMatchUpdates:ObservableObject {
         guard detail.matches(match),!detail.stale,detail.status != "not_started" else{return}
         let final=resolved(match)
         let live=observation(for:match)
-        guard let home=live?.home ?? final.homeScore,let away=live?.away ?? final.awayScore,home+away>0,
-              let goals=MatchGoal.validated(detail.events.compactMap{event in
-                  guard ["goal","own_goal","penalty"].contains(event.type),
-                        let player=event.player,let side=event.side else{return nil}
-                  return MatchGoal(player:player,minute:event.minute,added:event.added,side:side,type:event.type)
-              },home:home,away:away) else{return}
+        guard let home=live?.home ?? final.homeScore,let away=live?.away ?? final.awayScore,
+              (0...30).contains(home),(0...30).contains(away),home+away>0 else{return}
+        let events:[MatchGoal]=detail.events.compactMap{event -> MatchGoal? in
+            guard ["goal","own_goal","penalty"].contains(event.type),
+                  let player=event.player,let side=event.side else{return nil}
+            return MatchGoal(player:player,minute:event.minute,added:event.added,side:side,type:event.type)
+        }
+        guard let goals=MatchGoal.validated(events,home:home,away:away) else{return}
         let key=LiveObservation.key(match)
         let entry=Scorers(score:"\(home) – \(away)",goals:goals)
         guard scorerCache[key] != entry else{return}
@@ -138,17 +140,20 @@ final class LiveMatchUpdates:ObservableObject {
               let kickoff=match.kickoff,Date().timeIntervalSince(kickoff)>=0,
               Date().timeIntervalSince(kickoff)<6*3600 else{return}
         let final=resolved(match),live=observation(for:match)
-        guard let home=live?.home ?? final.homeScore,let away=live?.away ?? final.awayScore,home+away>0 else{return}
+        guard let home=live?.home ?? final.homeScore,let away=live?.away ?? final.awayScore,
+              (0...30).contains(home),(0...30).contains(away),home+away>0 else{return}
         let key=LiveObservation.key(match)
-        guard !scorerLoading.contains(key),
-              scorerAttempts[key].map({Date().timeIntervalSince($0)>=30}) ?? true else{return}
+        let retryInterval:TimeInterval=30
+        let attemptedRecently=scorerAttempts[key].map{Date().timeIntervalSince($0)<retryInterval} ?? false
+        guard !scorerLoading.contains(key),!attemptedRecently else{return}
         if scorerAttempts.count>48 {scorerAttempts=scorerAttempts.filter{Date().timeIntervalSince($0.value)<6*3600}}
         scorerAttempts[key]=Date();scorerLoading.insert(key)
         defer {scorerLoading.remove(key)}
         let date=String(ISO8601DateFormatter().string(from:kickoff).prefix(10))
         do {
             let payload=try await WorkerFootball.fetch("pitch/details/"+date,as:PitchDetail.Payload.self)
-            guard !Task.isCancelled,payload.provider=="PitchAPI" else{return}
+            guard !Task.isCancelled else{scorerAttempts.removeValue(forKey:key);return}
+            guard payload.provider=="PitchAPI" else{return}
             let entries=payload.matches.filter{$0.matches(match)}
             if entries.count==1,let detail=entries.first {acceptScorers(detail,for:match)}
         } catch {if Task.isCancelled {scorerAttempts.removeValue(forKey:key)}}
@@ -214,9 +219,10 @@ struct LiveMatchLabel:View {
 struct LiveSourceCaption:View {
     let observation:LiveObservation
     let lang:String
+    var onBlue=false
     var body:some View {
         Text((observation.source=="PitchAPI" ? "PitchAPI" : Words.get("Delayed · Football-Data.org","Differita · Football-Data.org",lang))+" · "+observation.checked.formatted(date:.omitted,time:.shortened))
-            .font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+            .font(AppFont.font(.caption2)).foregroundStyle(onBlue ? MatchdayEdition.onBlueSecondary:Color.secondary)
     }
 }
 
