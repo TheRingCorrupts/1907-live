@@ -153,7 +153,7 @@ struct NewsImageView:View {
             Image(uiImage:bitmap).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height).clipped()
         }.frame(width:hero ? nil : 104,height:hero ? 208 : 82)
             .frame(maxWidth:hero ? .infinity : nil)
-            .clipShape(RoundedRectangle(cornerRadius:8))
+            .clipped()
             .accessibilityHidden(true)
     }
 }
