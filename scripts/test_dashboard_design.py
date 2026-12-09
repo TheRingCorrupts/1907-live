@@ -35,7 +35,8 @@ class DashboardDesignTests(unittest.TestCase):
         workflow=(ROOT/".github/workflows/build.yml").read_text()
         project=(ROOT/"iOS/project.yml").read_text()
         self.assertIn(".system(style,design:.default).weight(resolved)",font)
-        self.assertIn(".width(.condensed).monospacedDigit()",font)
+        self.assertIn(".system(style,design:.default).weight(weight).monospacedDigit()",font)
+        self.assertNotIn(".width(",font)
         self.assertNotIn(".custom(",font)
         self.assertNotIn("CTFontManagerRegisterFontsForURL",font)
         self.assertNotIn("Live1907Sans-",font)
@@ -45,7 +46,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.5.2"',project)
+        self.assertIn('MARKETING_VERSION: "0.5.3"',project)
 
 
 if __name__=="__main__":
