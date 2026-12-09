@@ -7,10 +7,10 @@ enum Heritage {
     static let ink=rgb(0x0B2E4B)
     static let actionBlue=rgb(0x0068E8)
     static let lake=rgb(0x459BFF)
-    static let ivory=rgb(0xEDEEF1)
+    static let ivory=rgb(0xF5F5F2)
     static let paperSurface=Color.white
-    static let charcoalSurface=rgb(0x1D1D20)
-    static let night=rgb(0x111113)
+    static let charcoalSurface=rgb(0x17191E)
+    static let night=rgb(0x0C0D10)
     static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x262629):rgb(0xE0E3E9)}
     static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x19374D):rgb(0xBDD8FF)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
@@ -38,8 +38,7 @@ struct HeritageMasthead:View {
     var body:some View {
         VStack(spacing:8) {
             HStack(alignment:.center,spacing:9) {
-                Crest(team:"Como",size:34)
-                (Text("1907").font(AppFont.font(.title2,weight:.semibold)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.title2,weight:.bold)).foregroundColor(Heritage.controlText(scheme)))
+                (Text("1907").font(AppFont.font(.largeTitle,weight:.black)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.largeTitle,weight:.black)).foregroundColor(Heritage.controlText(scheme)))
                     .lineLimit(1).minimumScaleFactor(0.75)
                     .accessibilityLabel("1907 Plus")
                 Spacer(minLength:6)
@@ -47,7 +46,7 @@ struct HeritageMasthead:View {
                     HStack(spacing:3) {
                         teamButton(Words.get("Men","Uomini",lang),false,women)
                         teamButton(Words.get("Women","Donne",lang),true,women)
-                    }.padding(3).background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:9))
+                    }
                         .sensoryFeedback(.selection,trigger:women.wrappedValue)
                 }
             }
@@ -58,11 +57,11 @@ struct HeritageMasthead:View {
         Button {
             binding.wrappedValue=value
         } label:{
-            Text(label).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .semibold : .regular))
+            Text(label.uppercased()).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .bold : .medium))
                 .foregroundStyle(binding.wrappedValue == value ? Heritage.controlText(scheme) : Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal,9).frame(minHeight:36)
-                .background(binding.wrappedValue == value ? Heritage.selectedControl(scheme) : .clear,in:RoundedRectangle(cornerRadius:7))
+                .padding(.horizontal,9).frame(minHeight:44)
+                .overlay(alignment:.bottom) {Rectangle().fill(binding.wrappedValue == value ? Heritage.controlText(scheme):Color.clear).frame(height:3)}
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(binding.wrappedValue == value ? [.isSelected] : [])
     }
