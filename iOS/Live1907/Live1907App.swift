@@ -2498,6 +2498,9 @@ struct MoreView: View {
                 LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent(Words.get("Build","Build",lang), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
+                NavigationLink(destination:ArchiveLocalDataView()) {
+                    Label(ClubArchiveLabels.text("localData",lang),systemImage:"internaldrive").foregroundStyle(Heritage.controlText(scheme))
+                }
                 link(ClubArchiveLabels.text("privacy",lang), "hand.raised", legalURL("privacy"))
                 link(ClubArchiveLabels.text("terms",lang), "doc.text", legalURL("terms"))
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
