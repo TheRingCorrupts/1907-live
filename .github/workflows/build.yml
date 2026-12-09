@@ -25,11 +25,19 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-15
+    # Use the standard Intel pool while ARM64 runner acquisition is unreliable.
+    # Xcode still targets arm64 iPhone hardware, independent of host architecture.
+    runs-on: macos-15-intel
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Record build environment
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          swift --version
       - name: Validate data
         run: |
           python3 -m json.tool data/snapshot.json >/dev/null
