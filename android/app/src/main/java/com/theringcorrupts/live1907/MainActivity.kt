@@ -181,20 +181,17 @@ private fun JSONObject.result(): String {
     val theirs = if (str("home") == "Como") away else home
     return when { ours > theirs -> "Win"; ours < theirs -> "Defeat"; else -> "Draw" }
 }
-private fun openLink(context: Context, link: String) {
+private fun openLink(context: Context, link: String): Boolean {
     val uri = Uri.parse(link)
-    if (uri.scheme == "https" && !uri.host.isNullOrBlank()) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.onFailure {
-            android.widget.Toast.makeText(context,"Could not open link",android.widget.Toast.LENGTH_SHORT).show()
-        }
+    if (uri.scheme != "https" || uri.host.isNullOrBlank()) return false
+    return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)); true }.getOrElse {
+        android.widget.Toast.makeText(context,"Could not open link",android.widget.Toast.LENGTH_SHORT).show()
+        false
     }
 }
 
 private fun downloadUpdate(context: Context, update: SharedBackend.Update): Boolean {
-    if(update.development) {
-        openLink(context,update.url)
-        return true
-    }
+    if(update.development) return openLink(context,update.url)
     val expected="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+update.versionCode+"/1907-plus-android.apk"
     if(update.url!=expected) return false
     return runCatching {
@@ -924,7 +921,7 @@ private fun EditionScoreboard(match:JSONObject,onOpen:(()->Unit)?=null) {
                             if(obs?.playing==true && obs.status!="PAUSED") Box(Modifier.size(8.dp).background(if(obs.fresh(now)) Color(0xFFFF626E) else Color(0xFFFFB45C),RoundedCornerShape(50)))
                             Text(status.uppercase(Locale.ROOT),color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)
                         }
-                        obs?.displayMinute(now)?.let { Text(it,color=Color.White,fontSize=24.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black) }
+                        if(status=="In play") obs?.displayMinute(now)?.let { Text(it,color=Color.White,fontSize=24.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black) }
                         if(obs!=null && !obs.fresh(now)) Text("Last check may be stale",color=OnEditionBlue,fontSize=11.sp,textAlign=TextAlign.End)
                     }
                 }
