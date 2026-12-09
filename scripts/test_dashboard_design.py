@@ -13,10 +13,16 @@ class DashboardDesignTests(unittest.TestCase):
             self.assertIn(marker,palette)
         self.assertIn("DashboardPalette.outcome(last.result,scheme)",home)
         self.assertIn("DashboardPalette.zone(zone,scheme)",home)
-        self.assertIn("MatchAtmosphere(home:match.home,away:match.away)",app)
+        self.assertIn(".background {EditionBackdrop()}",app)
+        self.assertIn("EditionTabBar(selection:tabSelection,language:language)",app)
+        self.assertIn("MatchdayEdition.isComo(name) ? comoSize:opponentSize",app)
+        self.assertIn("MatchCard(match:next,onOpen:{selectedMatch=next}).padding(.horizontal,-18)",home)
+        self.assertIn("MatchdayEdition.resultBackground(last.result,scheme)",home)
         score=home.split("private func resultTeam",1)[1].split("private func leagueCard",1)[0]
-        self.assertLess(score.index("Words.team(team,lang)"),score.index("score.map"))
-        self.assertIn("AppFont.number",score)
+        self.assertIn("Words.team(team,lang).uppercased()",score)
+        self.assertIn("MatchdayEdition.isComo(team) ? .title2:.subheadline",score)
+        self.assertIn('Text(last.score ?? "—")',home)
+        self.assertIn("seasonMetric(String(points)",home)
         self.assertNotIn("ResultIndicator(",home)
         self.assertNotIn("Text(Words.get(\"GD\"",home)
         self.assertIn("Button {selectedMatch=last}",home)
@@ -46,7 +52,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.5.3"',project)
+        self.assertIn('MARKETING_VERSION: "0.6.0"',project)
 
 
 if __name__=="__main__":
