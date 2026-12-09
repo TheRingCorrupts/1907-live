@@ -27,6 +27,27 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("Text(Words.get(\"GD\"",home)
         self.assertIn("Button {selectedMatch=last}",home)
         self.assertIn("Button {openMatches(2)}",home)
+    def test_design_fidelity(self):
+        app=(IOS/"Live1907App.swift").read_text()
+        shared=(IOS/"MatchdayEdition.swift").read_text()
+        club=(IOS/"ClubArchiveViews.swift").read_text()
+        news=app.split("struct NewsView: View",1)[1].split("struct SquadView: View",1)[0]
+        squad=app.split("struct SquadView: View",1)[1].split("struct MoreView: View",1)[0]
+        more=app.split("struct MoreView: View",1)[1].split("struct SettingsMenu",1)[0]
+        self.assertIn(".safeAreaInset(edge:.bottom,spacing:0)",app)
+        self.assertIn(".subheadline.weight(index == selection",shared)
+        self.assertIn("minHeight:48",shared)
+        self.assertIn("EditionSearchField",news)
+        self.assertNotIn("in:Capsule()",news)
+        self.assertIn("filter == category ? Heritage.controlText(scheme):Color.clear",news)
+        self.assertIn("ArticleRow(article:first,featured:true)",news)
+        self.assertIn("EditionSectionLabel",squad)
+        self.assertIn("selectedPlayer=featured",squad)
+        self.assertIn("LazyVStack(spacing:0)",squad)
+        self.assertNotIn("Surface {",squad)
+        self.assertNotIn("List {",more)
+        self.assertIn('Text("Como 1907")',more)
+        self.assertIn('Text("Como 1907")',club.split("struct TheClubView: View",1)[1])
     def test_colour_contrast(self):
         def luminance(rgb):
             values=[((rgb>>shift)&255)/255 for shift in (16,8,0)]
@@ -52,7 +73,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.6.0"',project)
+        self.assertIn('MARKETING_VERSION: "0.6.1"',project)
 
 
 if __name__=="__main__":
