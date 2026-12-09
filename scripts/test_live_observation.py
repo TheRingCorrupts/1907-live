@@ -41,7 +41,39 @@ precondition(!MatchdaySelection.pending(kickoff:now,now:now,score:"2 – 1",stat
 precondition(!MatchdaySelection.pending(kickoff:now,now:now,score:nil,status:"POSTPONED"))
 precondition(!MatchdaySelection.pending(kickoff:now,now:now,score:nil,status:"TIMED",observationStatus:"CANCELLED"))
 precondition(!MatchdaySelection.pending(kickoff:now.addingTimeInterval(-7*3600),now:now,score:nil,status:"TIMED"))
-print("Live observation and kickoff-gap transition tests passed")
+// Simulated match clock: confirmed kickoff, running, delayed updates,
+// added time, halftime, second half, stale data and confirmed final.
+let origin=Date(timeIntervalSince1970:1_800_000_000)
+func observation(_ status:String,_ minute:Int,_ clock:String?=nil,source:String="PitchAPI",stale:Bool=false)->LiveObservation {
+    LiveObservation(status:status,home:1,away:0,minute:minute,checked:origin,updated:origin,source:source,stale:stale,clock:clock)
+}
+let ticking=observation("IN_PLAY",57)
+precondition(ticking.displayMinute(at:origin)=="57′")
+precondition(ticking.displayMinute(at:origin.addingTimeInterval(59))=="57′")
+precondition(ticking.displayMinute(at:origin.addingTimeInterval(60))=="≈58′")
+precondition(ticking.displayMinute(at:origin.addingTimeInterval(91))=="57′")
+precondition(ticking.isOutdated(at:origin.addingTimeInterval(91)))
+precondition(observation("PAUSED",45).displayMinute(at:origin.addingTimeInterval(65))=="45′")
+precondition(observation("IN_PLAY",45,"45+2′").displayMinute(at:origin.addingTimeInterval(65))=="45+2′")
+precondition(observation("IN_PLAY",90).displayMinute(at:origin.addingTimeInterval(65))=="90′")
+precondition(observation("IN_PLAY",57,source:"Football-Data.org").displayMinute(at:origin.addingTimeInterval(65))=="57′")
+precondition(observation("IN_PLAY",57,stale:true).displayMinute(at:origin.addingTimeInterval(65))=="57′")
+precondition(observation("IN_PLAY",46).displayMinute(at:origin.addingTimeInterval(60))=="≈47′")
+precondition(observation("FINISHED",90).displayMinute(at:origin.addingTimeInterval(65))=="90′")
+let g1=MatchGoal(player:"Example A",minute:23,added:0,side:"home",type:"goal")
+let g2=MatchGoal(player:"Example B",minute:45,added:2,side:"away",type:"penalty")
+let g3=MatchGoal(player:"Example C",minute:89,added:0,side:"home",type:"goal")
+precondition(g2.minuteLabel=="45+2′")
+precondition(MatchGoal.validated([g2,g1,g1],home:1,away:1)==[g1,g2])
+precondition(MatchGoal.validated([g1,g2],home:2,away:1)==nil)
+precondition(MatchGoal.validated([g1,g2],home:2,away:0)==nil)
+precondition(MatchGoal.validated([g3,g2,g1],home:2,away:1)==[g1,g2,g3])
+let own=MatchGoal(player:"Example D",minute:77,added:0,side:"away",type:"own_goal")
+precondition(MatchGoal.validated([own,g1],home:2,away:0) != nil)
+precondition(MatchGoal.validated([g1],home:0,away:0)==nil) // a VAR reversal must hide an old scorer
+let cancelled=MatchGoal(player:"Example E",minute:56,added:0,side:"away",type:"yellow_card")
+precondition(MatchGoal.validated([cancelled],home:0,away:1)==nil)
+print("Live observation, kickoff, clock and scorer simulation tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)/"live.swift"
