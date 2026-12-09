@@ -772,12 +772,6 @@ struct Root: View {
             reselectTab(index)
         }.frame(width:0,height:0))
         .tint(scheme == .dark ? nightAccent : blue)
-        .task {
-            let urls = store.data?.teamCrests ?? [:]
-            let preferred = ["Como", "Inter", "Milan", "Juventus", "Napoli", "Roma"].compactMap { urls[$0] }
-            // Warm only the most visible crests; lazy rows load the rest on demand.
-            await MediaCache.preload(preferred)
-        }
         .task(id: phase) {
             guard phase == .active else { return }
             while !Task.isCancelled {
@@ -1537,6 +1531,7 @@ struct MatchDetailsSheet: View {
                     if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
                         Surface { BroadcastGuide(match: current) }
                     }
+                    ClubArchiveMatchLinks(match:current)
                     if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
                     if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote(compact:true)}
                 }.padding(12)
@@ -1925,6 +1920,7 @@ struct HomeView: View {
             if let first=articles.first {ArticleRow(article:first)}
             ForEach(Array(articles.dropFirst().prefix(2))) {article in Divider();ArticleRow(article:article)}
             if articles.isEmpty {Text(Words.get("No matching news available","Nessuna notizia disponibile",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
+            ClubArchiveHomeCards()
             SectionHeading(title:Words.get("Upcoming fixtures","Calendario",lang),action:Words.get("See all","Tutte",lang)){openMatches(0)}
             ForEach(Array((liveMatch == nil ? Array(upcoming.dropFirst()):upcoming.filter{$0.id != liveMatch?.id}).prefix(3))) {match in MatchRow(match:match);Divider()}
             if let row=rows.first(where:{$0.team=="Como"}) {
@@ -2473,7 +2469,10 @@ struct MoreView: View {
         ScrollViewReader { proxy in
         List {
             Section(Words.get("Club", "Club", lang)) {
-                link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/").id("more-top")
+                NavigationLink(destination:TheClubView()) {
+                    Label(ClubArchiveLabels.text("club",lang),systemImage:"books.vertical").foregroundStyle(Heritage.controlText(scheme))
+                }.id("more-top")
+                link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/")
                 link("Como TV", "play.rectangle", "https://tv.comofootball.com/")
                 link(Words.get("Official website", "Sito ufficiale", lang), "globe", lang == "it" ? "https://comofootball.com/" : "https://comofootball.com/en/")
                 link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
@@ -2499,7 +2498,13 @@ struct MoreView: View {
                 LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent(Words.get("Build","Build",lang), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
-                link(Words.get("Image source: API-Football", "Fonte immagini: API-Football", lang), "photo", "https://www.api-football.com/")
+                NavigationLink(destination:ArchiveLocalDataView()) {
+                    Label(ClubArchiveLabels.text("localData",lang),systemImage:"internaldrive").foregroundStyle(Heritage.controlText(scheme))
+                }
+                link(ClubArchiveLabels.text("privacy",lang), "hand.raised", legalURL("privacy"))
+                link(ClubArchiveLabels.text("terms",lang), "doc.text", legalURL("terms"))
+                link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
+                link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
         }.listStyle(.insetGrouped)
@@ -2519,6 +2524,9 @@ struct MoreView: View {
             .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
             .tint(scheme == .dark ? nightAccent : blue)
             .toolbar(.hidden,for:.navigationBar)
+    }
+    private func legalURL(_ page:String)->String {
+        "https://theringcorrupts.github.io/1907-live/" + (lang == "it" ? "" : "en/") + page + ".html"
     }
     private func appearanceName(_ value:String)->String {
         switch value {

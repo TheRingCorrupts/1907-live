@@ -1,0 +1,593 @@
+[
+  {
+    "id": "before-1907",
+    "category": "origins",
+    "year": 1906,
+    "date": null,
+    "sources": [
+      {
+        "name": "Como 1907 — Origins",
+        "url": "https://comofootball.com/en/linizio-della-bellezza-le-origini-del-como-1907/"
+      },
+      {
+        "name": "Como 1907 — History",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "Football before the club",
+      "it": "Il calcio prima del club",
+      "fr": "Le football avant le club",
+      "es": "El fútbol antes del club",
+      "de": "Fußball vor der Vereinsgründung",
+      "id": "Sepak bola sebelum klub berdiri"
+    },
+    "bodies": {
+      "en": "In 1906, a team connected to Canottieri Lario played members of Buffalo Bill’s travelling show. The encounter took place near the future site of the Sinigaglia. It is an unusual starting point for the city's football story, a year before the formal foundation of the club.",
+      "it": "Nel 1906 una squadra legata alla Canottieri Lario affrontò alcuni membri dello spettacolo itinerante di Buffalo Bill. L'incontro si svolse vicino al futuro Sinigaglia. È un curioso inizio della storia calcistica cittadina, un anno prima della fondazione del club.",
+      "fr": "En 1906, une équipe liée au Canottieri Lario affronta des membres du spectacle itinérant de Buffalo Bill, près du futur Sinigaglia. Cet épisode insolite précède d'un an la fondation du club.",
+      "es": "En 1906, un equipo vinculado al Canottieri Lario se enfrentó a miembros del espectáculo itinerante de Buffalo Bill, cerca del futuro Sinigaglia. Este curioso episodio precedió en un año a la fundación del club.",
+      "de": "1906 spielte eine Mannschaft aus dem Umfeld des Canottieri Lario gegen Mitglieder von Buffalo Bills Wandershow. Die Begegnung fand nahe dem späteren Sinigaglia statt, ein Jahr vor der Vereinsgründung.",
+      "id": "Pada 1906, tim yang terkait dengan Canottieri Lario menghadapi anggota pertunjukan keliling Buffalo Bill di dekat lokasi Sinigaglia kelak. Pertandingan unik itu terjadi setahun sebelum klub didirikan."
+    },
+    "opponents": []
+  },
+  {
+    "id": "foundation",
+    "category": "origins",
+    "year": 1907,
+    "date": "1907-05-25",
+    "sources": [
+      {
+        "name": "Como 1907 — Historical feature",
+        "url": "https://comofootball.com/en/from-santanna-to-the-gatto-nero/"
+      },
+      {
+        "name": "Como 1907 — History",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "The beginning of Como",
+      "it": "La nascita del Como",
+      "fr": "La naissance de Como",
+      "es": "El nacimiento del Como",
+      "de": "Die Gründung von Como",
+      "id": "Awal berdirinya Como"
+    },
+    "bodies": {
+      "en": "On 25 May 1907, local football enthusiasts established Como Football Club at Bar Taroni. The date became the reference point for the identity of a club whose fortunes would change many times, but whose connection to the city endured.",
+      "it": "Il 25 maggio 1907 alcuni appassionati locali fondarono il Como Football Club al bar Taroni. La data divenne un riferimento per l'identità di una società destinata a vivere molte trasformazioni, mantenendo il legame con la città.",
+      "fr": "Le 25 mai 1907, des passionnés fondèrent le Como Football Club au bar Taroni. Cette date reste un repère pour un club dont le destin a souvent changé, mais dont le lien avec la ville perdure.",
+      "es": "El 25 de mayo de 1907, aficionados locales fundaron el Como Football Club en el bar Taroni. La fecha sigue siendo una referencia para un club que ha cambiado mucho sin perder su vínculo con la ciudad.",
+      "de": "Am 25. Mai 1907 gründeten Fußballbegeisterte im Bar Taroni den Como Football Club. Das Datum steht für einen Verein mit wechselvoller Geschichte und dauerhafter Verbindung zur Stadt.",
+      "id": "Pada 25 Mei 1907, para penggemar sepak bola mendirikan Como Football Club di Bar Taroni. Tanggal itu menjadi bagian identitas klub yang mengalami banyak perubahan, tetapi tetap terkait dengan kotanya."
+    },
+    "opponents": []
+  },
+  {
+    "id": "first-ground",
+    "category": "origins",
+    "year": 1911,
+    "date": "1911-10-01",
+    "sources": [
+      {
+        "name": "Como 1907 — History",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "A ground of its own",
+      "it": "Un campo tutto suo",
+      "fr": "Un terrain à soi",
+      "es": "Un campo propio",
+      "de": "Ein eigener Platz",
+      "id": "Lapangan sendiri"
+    },
+    "bodies": {
+      "en": "On 1 October 1911, Como opened its first official playing ground on Via dei Mille. Having a dedicated venue with a stand was an important step towards organised league football. The club's story began to move beyond informal local encounters.",
+      "it": "Il 1° ottobre 1911 il Como inaugurò il primo campo ufficiale in via dei Mille. Disporre di un impianto con tribuna fu un passo importante verso il calcio organizzato, oltre gli incontri informali.",
+      "fr": "Le 1er octobre 1911, Como inaugura son premier terrain officiel, via dei Mille. Une enceinte avec tribune ouvrit la voie aux compétitions organisées, au-delà des rencontres informelles.",
+      "es": "El 1 de octubre de 1911, el Como inauguró su primer campo oficial en Via dei Mille. Contar con una tribuna facilitó su paso hacia las competiciones organizadas.",
+      "de": "Am 1. Oktober 1911 eröffnete Como seinen ersten offiziellen Fußballplatz an der Via dei Mille. Eine eigene Anlage mit Tribüne war ein Schritt in Richtung geregelter Ligawettbewerbe.",
+      "id": "Pada 1 Oktober 1911, Como membuka lapangan resmi pertamanya di Via dei Mille. Fasilitas dengan tribune menjadi langkah penting menuju kompetisi liga yang terorganisasi."
+    },
+    "opponents": []
+  },
+  {
+    "id": "sinigaglia",
+    "category": "stadium",
+    "year": 1927,
+    "date": "1927-07-30",
+    "sources": [
+      {
+        "name": "Como 1907 — 1925–1945",
+        "url": "https://comofootball.com/en/the-history-of-como-1907-part-two-1925-1945/"
+      }
+    ],
+    "titles": {
+      "en": "The Sinigaglia opens",
+      "it": "L'apertura del Sinigaglia",
+      "fr": "L'ouverture du Sinigaglia",
+      "es": "La apertura del Sinigaglia",
+      "de": "Das Sinigaglia wird eröffnet",
+      "id": "Sinigaglia dibuka"
+    },
+    "bodies": {
+      "en": "The Stadio Giuseppe Sinigaglia was inaugurated on 30 July 1927. The venue connected the city's sporting district with its growing football club. Generations of supporters have since experienced promotions, relegations and new beginnings there.",
+      "it": "Lo stadio Giuseppe Sinigaglia fu inaugurato il 30 luglio 1927. L'impianto legò la zona sportiva cittadina alla società calcistica in crescita. Da allora generazioni di tifosi vi hanno vissuto promozioni, retrocessioni e ripartenze.",
+      "fr": "Le stade Giuseppe Sinigaglia fut inauguré le 30 juillet 1927. Il relia le quartier sportif de la ville à son club en plein développement. Des générations de supporters y ont vécu montées, descentes et nouveaux départs.",
+      "es": "El estadio Giuseppe Sinigaglia se inauguró el 30 de julio de 1927. Unió el distrito deportivo de la ciudad con su club en crecimiento. Allí, generaciones de aficionados han vivido ascensos, descensos y nuevos comienzos.",
+      "de": "Das Stadio Giuseppe Sinigaglia wurde am 30. Juli 1927 eingeweiht. Es verband das Sportviertel der Stadt mit dem wachsenden Fußballverein. Generationen von Fans erlebten dort Aufstiege, Abstiege und Neuanfänge.",
+      "id": "Stadion Giuseppe Sinigaglia diresmikan pada 30 Juli 1927. Stadion itu menghubungkan kawasan olahraga kota dengan klub yang sedang berkembang. Berbagai generasi suporter menyaksikan promosi, degradasi, dan awal baru di sana."
+    },
+    "opponents": []
+  },
+  {
+    "id": "giuseppe",
+    "category": "people",
+    "year": 1927,
+    "date": null,
+    "sources": [
+      {
+        "name": "Como 1907 — Giuseppe Sinigaglia",
+        "url": "https://comofootball.com/en/giuseppe-sinigaglia-campione-e-eroe-di-guerra/"
+      }
+    ],
+    "titles": {
+      "en": "The name behind the stadium",
+      "it": "Il nome dello stadio",
+      "fr": "Le nom du stade",
+      "es": "El nombre del estadio",
+      "de": "Der Name des Stadions",
+      "id": "Nama di balik stadion"
+    },
+    "bodies": {
+      "en": "Giuseppe Sinigaglia was a rower associated with Canottieri Lario, rather than a footballer. The name of Como's home ground therefore connects football to the city's wider sporting heritage.",
+      "it": "Giuseppe Sinigaglia fu un canottiere legato alla Canottieri Lario, non un calciatore. Il nome dello stadio collega quindi il calcio alla più ampia tradizione sportiva cittadina.",
+      "fr": "Giuseppe Sinigaglia était un rameur lié au Canottieri Lario, et non un footballeur. Le nom du stade rattache ainsi le football à l'ensemble du patrimoine sportif de la ville.",
+      "es": "Giuseppe Sinigaglia fue un remero vinculado al Canottieri Lario, no un futbolista. El nombre del estadio conecta así al fútbol con el patrimonio deportivo de la ciudad.",
+      "de": "Giuseppe Sinigaglia war Ruderer beim Canottieri Lario, kein Fußballspieler. Der Stadionname verbindet den Fußball mit der breiteren Sportgeschichte der Stadt.",
+      "id": "Giuseppe Sinigaglia adalah atlet dayung yang terkait dengan Canottieri Lario, bukan pesepak bola. Nama stadion menghubungkan sepak bola dengan warisan olahraga kota."
+    },
+    "opponents": []
+  },
+  {
+    "id": "tardelli",
+    "category": "people",
+    "year": 1975,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Former Como players",
+        "url": "https://www.legab.it/news/i-calciatori-iconici-che-hanno-vestito-la-maglia-del-como"
+      }
+    ],
+    "titles": {
+      "en": "Before the World Cup: Tardelli",
+      "it": "Prima del Mondiale: Tardelli",
+      "fr": "Avant le Mondial : Tardelli",
+      "es": "Antes del Mundial: Tardelli",
+      "de": "Vor dem WM-Titel: Tardelli",
+      "id": "Sebelum Piala Dunia: Tardelli"
+    },
+    "bodies": {
+      "en": "Marco Tardelli spent the 1974/75 season at Como before moving to Juventus. His later World Cup triumph with Italy in 1982 gives that earlier chapter particular significance: Como was part of the development of a future world champion.",
+      "it": "Marco Tardelli trascorse la stagione 1974/75 al Como prima di passare alla Juventus. Il successivo trionfo mondiale con l'Italia nel 1982 rende significativo quel capitolo: Como contribuì al percorso di un futuro campione del mondo.",
+      "fr": "Marco Tardelli passa la saison 1974/75 à Como avant de rejoindre la Juventus. Son titre mondial avec l'Italie en 1982 donne un relief particulier à cette étape de sa formation.",
+      "es": "Marco Tardelli disputó la temporada 1974/75 en el Como antes de fichar por la Juventus. Su título mundial con Italia en 1982 da especial relevancia a aquella etapa de su carrera.",
+      "de": "Marco Tardelli spielte 1974/75 in Como, bevor er zu Juventus wechselte. Sein späterer WM-Titel mit Italien 1982 macht diese Station in seiner Entwicklung besonders bemerkenswert.",
+      "id": "Marco Tardelli bermain untuk Como pada musim 1974/75 sebelum pindah ke Juventus. Keberhasilannya menjuarai Piala Dunia 1982 bersama Italia membuat babak awal karier itu istimewa."
+    },
+    "opponents": []
+  },
+  {
+    "id": "milan-1985",
+    "category": "matches",
+    "year": 1985,
+    "date": "1985-01-13",
+    "sources": [
+      {
+        "name": "Como 1907 — Milan match history",
+        "url": "https://comofootball.com/en/como-milan-fabregas-como-prepares-for-a-tough-test-against-milan/"
+      }
+    ],
+    "titles": {
+      "en": "Victory in the snow",
+      "it": "Una vittoria nella neve",
+      "fr": "Une victoire dans la neige",
+      "es": "Victoria bajo la nieve",
+      "de": "Ein Sieg im Schnee",
+      "id": "Kemenangan di tengah salju"
+    },
+    "bodies": {
+      "en": "On 13 January 1985, Como defeated Milan at a snow-covered San Siro. The occasion stands out among the meetings with the Rossoneri, an away victory that still offers a historical reference point for the fixture.",
+      "it": "Il 13 gennaio 1985 il Como sconfisse il Milan a San Siro, coperto di neve. Quel successo in trasferta rimane un riferimento storico nelle sfide con i rossoneri.",
+      "fr": "Le 13 janvier 1985, Como battit l'AC Milan sur la pelouse enneigée de San Siro. Cette victoire à l'extérieur reste un souvenir marquant des confrontations avec les Rossoneri.",
+      "es": "El 13 de enero de 1985, el Como derrotó al Milan en un San Siro cubierto de nieve. Aquella victoria a domicilio sigue siendo una referencia histórica del duelo.",
+      "de": "Am 13. Januar 1985 besiegte Como Milan im verschneiten San Siro. Dieser Auswärtssieg ist ein historischer Bezugspunkt der Begegnungen mit den Rossoneri.",
+      "id": "Pada 13 Januari 1985, Como mengalahkan Milan di San Siro yang tertutup salju. Kemenangan tandang itu menjadi salah satu momen bersejarah dalam pertemuan kedua klub."
+    },
+    "opponents": [
+      "Milan",
+      "AC Milan"
+    ]
+  },
+  {
+    "id": "zambrotta",
+    "category": "people",
+    "year": 1997,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Former Como players",
+        "url": "https://www.legab.it/news/i-calciatori-iconici-che-hanno-vestito-la-maglia-del-como"
+      }
+    ],
+    "titles": {
+      "en": "A local future world champion",
+      "it": "Un futuro campione del mondo di casa",
+      "fr": "Un futur champion du monde de la région",
+      "es": "Un futuro campeón del mundo local",
+      "de": "Ein späterer Weltmeister aus der Region",
+      "id": "Calon juara dunia asal Como"
+    },
+    "bodies": {
+      "en": "Gianluca Zambrotta represented Como from 1994 to 1997 before joining Bari. The local player's career eventually reached its highest international point with Italy's World Cup victory in 2006.",
+      "it": "Gianluca Zambrotta vestì la maglia del Como dal 1994 al 1997 prima di trasferirsi al Bari. Il calciatore comasco raggiunse il vertice internazionale con il Mondiale vinto dall'Italia nel 2006.",
+      "fr": "Gianluca Zambrotta évolua à Como de 1994 à 1997 avant de rejoindre Bari. Le joueur originaire de la région atteignit le sommet international avec l'Italie en 2006.",
+      "es": "Gianluca Zambrotta jugó en el Como entre 1994 y 1997 antes de pasar al Bari. El futbolista local alcanzó la cima internacional al ganar el Mundial de 2006 con Italia.",
+      "de": "Gianluca Zambrotta spielte von 1994 bis 1997 für Como, bevor er nach Bari wechselte. Der Spieler aus Como erreichte 2006 mit Italiens WM-Sieg seinen internationalen Höhepunkt.",
+      "id": "Gianluca Zambrotta membela Como pada 1994–1997 sebelum bergabung dengan Bari. Pemain asal Como itu mencapai puncak internasional saat Italia menjuarai Piala Dunia 2006."
+    },
+    "opponents": []
+  },
+  {
+    "id": "restart",
+    "category": "origins",
+    "year": 2017,
+    "date": null,
+    "sources": [
+      {
+        "name": "Como 1907 — History",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "Rebuilding from Serie D",
+      "it": "Ripartire dalla Serie D",
+      "fr": "Repartir de Serie D",
+      "es": "Volver a empezar en Serie D",
+      "de": "Neuanfang in der Serie D",
+      "id": "Bangkit dari Serie D"
+    },
+    "bodies": {
+      "en": "The 2017/18 campaign began in Serie D after another financial and organisational crisis. Understanding that setback makes the later rise more meaningful: the route to the top was not a straight line.",
+      "it": "La stagione 2017/18 cominciò in Serie D dopo un'altra crisi finanziaria e societaria. Comprendere quella battuta d'arresto dà maggiore significato alla successiva risalita: il percorso verso il vertice non fu lineare.",
+      "fr": "La saison 2017/18 débuta en Serie D après une nouvelle crise financière et organisationnelle. Ce revers donne tout son sens à la remontée ultérieure : le chemin vers l'élite n'a pas été linéaire.",
+      "es": "La temporada 2017/18 comenzó en Serie D tras otra crisis económica y organizativa. Aquel retroceso ayuda a entender el ascenso posterior: el camino a la élite no fue lineal.",
+      "de": "Nach einer weiteren finanziellen und organisatorischen Krise begann die Saison 2017/18 in der Serie D. Dieser Rückschlag verdeutlicht, dass der spätere Aufstieg keineswegs geradlinig verlief.",
+      "id": "Musim 2017/18 dimulai di Serie D setelah krisis keuangan dan organisasi. Kemunduran itu memperjelas arti kebangkitan berikutnya: jalan menuju kasta tertinggi tidak selalu mulus."
+    },
+    "opponents": []
+  },
+  {
+    "id": "ownership",
+    "category": "origins",
+    "year": 2019,
+    "date": "2019-04-04",
+    "sources": [
+      {
+        "name": "Como 1907 — History",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "A new ownership chapter",
+      "it": "Un nuovo capitolo societario",
+      "fr": "Un nouveau chapitre pour le club",
+      "es": "Una nueva etapa societaria",
+      "de": "Ein neues Kapitel der Vereinsführung",
+      "id": "Babak baru kepemilikan"
+    },
+    "bodies": {
+      "en": "On 4 April 2019, SENT Entertainment acquired the club. The Serie D campaign ended in promotion, setting up the next stage of Como's climb through the Italian divisions.",
+      "it": "Il 4 aprile 2019 SENT Entertainment acquisì il club. La stagione di Serie D si concluse con la promozione, aprendo la tappa successiva della risalita nelle categorie italiane.",
+      "fr": "Le 4 avril 2019, SENT Entertainment acquit le club. La saison de Serie D se termina par une montée, ouvrant une nouvelle étape de l'ascension de Como.",
+      "es": "El 4 de abril de 2019, SENT Entertainment adquirió el club. La temporada en Serie D terminó con el ascenso, dando paso a otra etapa de la escalada.",
+      "de": "Am 4. April 2019 übernahm SENT Entertainment den Verein. Die Serie-D-Saison endete mit dem Aufstieg und leitete die nächste Etappe in Comos Rückkehr ein.",
+      "id": "Pada 4 April 2019, SENT Entertainment mengakuisisi klub. Musim Serie D berakhir dengan promosi, membuka tahap berikutnya dalam perjalanan Como."
+    },
+    "opponents": []
+  },
+  {
+    "id": "serie-b-2021",
+    "category": "honours",
+    "year": 2021,
+    "date": null,
+    "sources": [
+      {
+        "name": "Como 1907 — About",
+        "url": "https://comofootball.com/chi-siamo/"
+      },
+      {
+        "name": "Como 1907 — Bellemo interview",
+        "url": "https://comofootball.com/en/alessandro-bellemo-the-interview/"
+      }
+    ],
+    "titles": {
+      "en": "Back to Serie B",
+      "it": "Il ritorno in Serie B",
+      "fr": "Le retour en Serie B",
+      "es": "El regreso a la Serie B",
+      "de": "Zurück in der Serie B",
+      "id": "Kembali ke Serie B"
+    },
+    "bodies": {
+      "en": "Como won its Serie C championship in 2020/21. The decisive victory against Alessandria was remembered by midfielder Alessandro Bellemo as a highlight of his years at the club. The achievement returned Como to the second tier.",
+      "it": "Il Como vinse il campionato di Serie C 2020/21. Il centrocampista Alessandro Bellemo ricordò la vittoria decisiva contro l'Alessandria tra i momenti più importanti dei suoi anni al club. Il traguardo riportò il Como nella seconda serie.",
+      "fr": "Como remporta son championnat de Serie C en 2020/21. Le milieu Alessandro Bellemo évoqua la victoire décisive face à Alessandria parmi ses grands souvenirs au club. Cette réussite ramena Como au deuxième niveau.",
+      "es": "El Como ganó su campeonato de Serie C en 2020/21. El centrocampista Alessandro Bellemo recordó el triunfo decisivo ante el Alessandria como uno de sus mejores momentos. El club regresó a la segunda categoría.",
+      "de": "Como gewann 2020/21 seine Serie-C-Meisterschaft. Mittelfeldspieler Alessandro Bellemo erinnerte sich an den entscheidenden Sieg gegen Alessandria als Höhepunkt seiner Vereinszeit. Damit kehrte Como in die zweite Liga zurück.",
+      "id": "Como menjuarai Serie C pada 2020/21. Gelandang Alessandro Bellemo mengenang kemenangan penentu melawan Alessandria sebagai momen penting selama di klub. Como pun kembali ke kasta kedua."
+    },
+    "opponents": [
+      "Alessandria"
+    ]
+  },
+  {
+    "id": "promotion-2024",
+    "category": "honours",
+    "year": 2024,
+    "date": "2024-05-10",
+    "sources": [
+      {
+        "name": "Reuters — Promotion report",
+        "url": "https://www.reuters.com/sports/soccer/parma-como-promoted-serie-2024-05-10/"
+      },
+      {
+        "name": "Como 1907 — History",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "The return to Serie A",
+      "it": "Il ritorno in Serie A",
+      "fr": "Le retour en Serie A",
+      "es": "El regreso a la Serie A",
+      "de": "Zurück in der Serie A",
+      "id": "Kembali ke Serie A"
+    },
+    "bodies": {
+      "en": "On 10 May 2024, a draw with Cosenza secured second place in Serie B and automatic promotion. After 21 years outside the top division, Como returned to Serie A. The result capped a journey that had started several tiers below.",
+      "it": "Il 10 maggio 2024 un pareggio con il Cosenza assicurò il secondo posto in Serie B e la promozione diretta. Dopo 21 anni lontano dalla massima serie, il Como tornò in Serie A, coronando una risalita iniziata diverse categorie più in basso.",
+      "fr": "Le 10 mai 2024, un nul face à Cosenza assura la deuxième place de Serie B et la montée directe. Après 21 ans d'absence, Como retrouva l'élite italienne, au terme d'une ascension depuis les divisions inférieures.",
+      "es": "El 10 de mayo de 2024, un empate con el Cosenza aseguró la segunda plaza de Serie B y el ascenso directo. Tras 21 años fuera de la élite, el Como regresó a la Serie A, culminando una larga escalada.",
+      "de": "Am 10. Mai 2024 sicherte ein Unentschieden gegen Cosenza den zweiten Platz in der Serie B und den direkten Aufstieg. Nach 21 Jahren außerhalb der höchsten Liga kehrte Como in die Serie A zurück.",
+      "id": "Pada 10 Mei 2024, hasil imbang melawan Cosenza memastikan posisi kedua Serie B dan promosi otomatis. Setelah 21 tahun di luar kasta tertinggi, Como kembali ke Serie A, menuntaskan perjalanan dari divisi bawah."
+    },
+    "opponents": [
+      "Cosenza"
+    ]
+  },
+  {
+    "id": "women-2026",
+    "category": "women",
+    "year": 2026,
+    "date": "2026-04-26",
+    "sources": [
+      {
+        "name": "FIGC — Promotion report",
+        "url": "https://www.figc.it/it/serie-b-femminile/news/como-1907-nella-storia-il-poker-contro-il-trastevere-vale-la-promozione-in-serie-a-b6h3gs3u"
+      },
+      {
+        "name": "Como 1907 — Women's promotion",
+        "url": "https://comofootball.com/en/como-1907-femminile-wins-serie-b-and-advances-to-serie-a-women/"
+      }
+    ],
+    "titles": {
+      "en": "The Lariane reach the top flight",
+      "it": "Le Lariane in massima serie",
+      "fr": "Les Lariane accèdent à l'élite",
+      "es": "Las Lariane llegan a la élite",
+      "de": "Die Lariane steigen auf",
+      "id": "Lariane mencapai kasta tertinggi"
+    },
+    "bodies": {
+      "en": "On 26 April 2026, Como 1907's women's first team sealed promotion by beating Trastevere in Rome. Three rounds remained. It was the team's first promotion to Serie A Women, a milestone distinct from the men's club history.",
+      "it": "Il 26 aprile 2026 la prima squadra femminile del Como 1907 conquistò la promozione battendo il Trastevere a Roma, con tre giornate ancora da giocare. Fu il primo accesso alla Serie A Women, un traguardo autonomo rispetto alla storia maschile.",
+      "fr": "Le 26 avril 2026, l'équipe féminine de Como 1907 valida sa montée en battant Trastevere à Rome, à trois journées de la fin. C'était sa première accession à la Serie A Women.",
+      "es": "El 26 de abril de 2026, el primer equipo femenino del Como 1907 selló el ascenso al vencer al Trastevere en Roma, a tres jornadas del final. Fue su primer ascenso a la Serie A Women.",
+      "de": "Am 26. April 2026 sicherte sich Comos Frauenmannschaft mit einem Sieg gegen Trastevere in Rom den Aufstieg, drei Spieltage vor Saisonende. Es war ihr erster Aufstieg in die Serie A Women.",
+      "id": "Pada 26 April 2026, tim putri Como 1907 memastikan promosi setelah mengalahkan Trastevere di Roma, dengan tiga laga tersisa. Ini merupakan promosi pertama mereka ke Serie A Women."
+    },
+    "opponents": [
+      "Trastevere"
+    ]
+  },
+  {
+    "id": "europe-2026",
+    "category": "honours",
+    "year": 2026,
+    "date": "2026-05-10",
+    "sources": [
+      {
+        "name": "Como 1907 — European qualification",
+        "url": "https://comofootball.com/en/in-europa-semm-cumasch/"
+      }
+    ],
+    "titles": {
+      "en": "A European first",
+      "it": "La prima qualificazione europea",
+      "fr": "Une première européenne",
+      "es": "Una primera europea",
+      "de": "Erstmals in Europa",
+      "id": "Pertama kali ke Eropa"
+    },
+    "bodies": {
+      "en": "On 10 May 2026, Como secured European qualification for the first time in its history. The milestone fell exactly two years after the return to Serie A. It added a new chapter to the long sequence of rebuilding and promotions.",
+      "it": "Il 10 maggio 2026 il Como conquistò per la prima volta nella sua storia la qualificazione europea, esattamente due anni dopo il ritorno in Serie A. Fu un nuovo capitolo dopo un lungo percorso di ricostruzione e promozioni.",
+      "fr": "Le 10 mai 2026, Como assura sa première qualification européenne, exactement deux ans après son retour en Serie A. Une nouvelle page s'ouvrit après une longue période de reconstruction.",
+      "es": "El 10 de mayo de 2026, el Como aseguró su primera clasificación europea, exactamente dos años después de regresar a la Serie A. Fue un nuevo capítulo tras una larga reconstrucción.",
+      "de": "Am 10. Mai 2026 sicherte sich Como erstmals die Teilnahme an einem europäischen Wettbewerb, genau zwei Jahre nach der Rückkehr in die Serie A. Ein neues Kapitel nach Jahren des Wiederaufbaus.",
+      "id": "Pada 10 Mei 2026, Como memastikan kualifikasi Eropa untuk pertama kalinya, tepat dua tahun setelah kembali ke Serie A. Ini menjadi babak baru setelah perjalanan panjang membangun kembali klub."
+    },
+    "opponents": [
+      "Hellas Verona",
+      "Verona"
+    ]
+  },
+  {
+    "id": "first-serie-a",
+    "category": "honours",
+    "year": 1949,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Historical club profile",
+        "url": "https://www.legab.it/seriebkt/le-squadre-della-serie-bkt-2022-23"
+      },
+      {
+        "name": "Goal Italia — Historical Serie A seasons",
+        "url": "https://www.goal.com/it/liste/il-como-in-serie-a-13-stagioni-e-un-6-posto-all-esordio-nel-1949-50/blt07503f5165252528"
+      }
+    ],
+    "titles": {
+      "en": "The first Serie A season",
+      "it": "La prima Serie A",
+      "fr": "La première Serie A",
+      "es": "La primera Serie A",
+      "de": "Die erste Serie-A-Saison",
+      "id": "Musim Serie A pertama"
+    },
+    "bodies": {
+      "en": "Como won Serie B in 1948/49 and reached the modern Serie A for the first time. The debut season in 1949/50 ended in sixth place, a remarkable introduction to the national top division.",
+      "it": "Il Como vinse la Serie B 1948/49 e raggiunse per la prima volta la Serie A a girone unico. La stagione d'esordio 1949/50 si concluse al sesto posto, un risultato notevole.",
+      "fr": "Como remporta la Serie B en 1948/49 et accéda pour la première fois à la Serie A moderne. Sa saison inaugurale 1949/50 se termina à la sixième place.",
+      "es": "El Como ganó la Serie B en 1948/49 y llegó por primera vez a la Serie A moderna. Terminó sexto en su debut de 1949/50, un logro notable.",
+      "de": "Como gewann 1948/49 die Serie B und erreichte erstmals die moderne Serie A. Die erste Saison 1949/50 endete auf Platz sechs.",
+      "id": "Como menjuarai Serie B 1948/49 dan untuk pertama kalinya mencapai Serie A modern. Pada musim debut 1949/50, Como finis di peringkat keenam."
+    },
+    "opponents": []
+  },
+  {
+    "id": "double-rise-1980",
+    "category": "honours",
+    "year": 1980,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Historical club profile",
+        "url": "https://www.legab.it/seriebkt/le-squadre-della-serie-bkt-2022-23"
+      }
+    ],
+    "titles": {
+      "en": "Two promotions in succession",
+      "it": "Due promozioni consecutive",
+      "fr": "Deux montées successives",
+      "es": "Dos ascensos consecutivos",
+      "de": "Zwei Aufstiege in Folge",
+      "id": "Dua promosi beruntun"
+    },
+    "bodies": {
+      "en": "Como's promotion in 1979/80 was the culmination of a two-season climb from the third division to Serie A. Long before the modern revival, the club had already demonstrated how quickly a successful sporting cycle could transform its fortunes.",
+      "it": "La promozione del 1979/80 coronò una risalita in due stagioni dalla terza serie alla Serie A. Ben prima della rinascita moderna, il Como aveva già mostrato quanto rapidamente potesse cambiare il proprio destino sportivo.",
+      "fr": "La montée de 1979/80 couronna deux saisons d'ascension du troisième niveau à la Serie A. Bien avant le renouveau moderne, Como avait déjà connu une transformation rapide.",
+      "es": "El ascenso de 1979/80 culminó una escalada de dos temporadas desde la tercera categoría hasta la Serie A. Mucho antes del renacimiento actual, el club ya había transformado su destino deportivo.",
+      "de": "Der Aufstieg 1979/80 krönte einen zweijährigen Durchmarsch von der dritten Liga in die Serie A. Schon lange vor dem modernen Aufschwung gelang Como eine schnelle sportliche Wende.",
+      "id": "Promosi pada 1979/80 menuntaskan perjalanan dua musim dari kasta ketiga ke Serie A. Jauh sebelum kebangkitan modern, Como telah menunjukkan betapa cepat nasib olahraga bisa berubah."
+    },
+    "opponents": []
+  },
+  {
+    "id": "cup-1986",
+    "category": "matches",
+    "year": 1986,
+    "date": null,
+    "sources": [
+      {
+        "name": "SportMediaset — 1986 cup retrospective",
+        "url": "https://www.sportmediaset.mediaset.it/calcio/coppa-italia/il-como-e-quella-semifinale-di-coppa-italia-il-rigore-l-arbitro-e-la-monetina-correva-l-anno-1986_109578689-202602k.shtml"
+      }
+    ],
+    "titles": {
+      "en": "A cup run to remember",
+      "it": "Una Coppa Italia da ricordare",
+      "fr": "Un parcours en coupe mémorable",
+      "es": "Una Copa para el recuerdo",
+      "de": "Ein bemerkenswerter Pokallauf",
+      "id": "Perjalanan piala yang dikenang"
+    },
+    "bodies": {
+      "en": "In 1985/86, Rino Marchesi's Como eliminated Juventus and reigning Italian champions Verona on the way to the Coppa Italia semi-finals. The run is a reminder that the club's history includes more than league promotions.",
+      "it": "Nel 1985/86 il Como di Rino Marchesi eliminò Juventus e Verona campione d'Italia in carica, raggiungendo la semifinale di Coppa Italia. La storia lariana comprende anche grandi imprese in coppa.",
+      "fr": "En 1985/86, le Como de Rino Marchesi élimina la Juventus et Vérone, champion en titre, avant d'atteindre les demi-finales de la Coupe d'Italie. L'histoire du club ne se résume pas aux montées.",
+      "es": "En 1985/86, el Como de Rino Marchesi eliminó a la Juventus y al Verona, campeón vigente, camino de las semifinales de la Copa Italia. La historia del club también incluye grandes gestas coperas.",
+      "de": "1985/86 schaltete Comos Mannschaft unter Rino Marchesi Juventus und den amtierenden Meister Verona aus und erreichte das Halbfinale der Coppa Italia. Auch der Pokal gehört zur Vereinsgeschichte.",
+      "id": "Pada 1985/86, Como asuhan Rino Marchesi menyingkirkan Juventus dan juara bertahan Verona menuju semifinal Coppa Italia. Sejarah klub bukan hanya tentang promosi liga."
+    },
+    "opponents": [
+      "Juventus",
+      "Hellas Verona",
+      "Verona"
+    ]
+  },
+  {
+    "id": "double-rise-2002",
+    "category": "honours",
+    "year": 2002,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Historical club profile",
+        "url": "https://www.legab.it/seriebkt/le-squadre-della-serie-bkt-2022-23"
+      }
+    ],
+    "titles": {
+      "en": "Another double climb",
+      "it": "Un altro doppio salto",
+      "fr": "Une nouvelle double montée",
+      "es": "Otro doble ascenso",
+      "de": "Ein weiterer Durchmarsch",
+      "id": "Promosi beruntun lagi"
+    },
+    "bodies": {
+      "en": "Como returned to Serie A in 2002 after two successive promotions. The achievement echoed the rise of 1980. It also preceded the long absence from the top division that ended in 2024.",
+      "it": "Nel 2002 il Como tornò in Serie A dopo due promozioni consecutive, come nel 1980. Seguì poi la lunga assenza dalla massima serie conclusa nel 2024.",
+      "fr": "Como retrouva la Serie A en 2002 après deux montées successives, comme en 1980. Ce retour précéda la longue absence de l'élite qui prit fin en 2024.",
+      "es": "El Como regresó a la Serie A en 2002 tras dos ascensos consecutivos, como en 1980. Después llegó la larga ausencia de la élite que terminó en 2024.",
+      "de": "Como kehrte 2002 nach zwei Aufstiegen in Folge in die Serie A zurück, wie 1980. Es folgte später die lange Abwesenheit vom Oberhaus, die 2024 endete.",
+      "id": "Como kembali ke Serie A pada 2002 setelah dua promosi beruntun, seperti pada 1980. Kemudian datang masa panjang di luar kasta tertinggi yang berakhir pada 2024."
+    },
+    "opponents": []
+  },
+  {
+    "id": "semm-cumasch",
+    "category": "culture",
+    "year": 2025,
+    "date": null,
+    "sources": [
+      {
+        "name": "Sports Illustrated — Supporter identity",
+        "url": "https://www.si.com/soccer/lake-como-1907-serie-a-rise-sports-disneyland-fabregas"
+      }
+    ],
+    "titles": {
+      "en": "Semm Cumasch",
+      "it": "Semm Cumasch",
+      "fr": "Semm Cumasch",
+      "es": "Semm Cumasch",
+      "de": "Semm Cumasch",
+      "id": "Semm Cumasch"
+    },
+    "bodies": {
+      "en": "The local expression Semm Cumasch means that the speakers are from Como. It appears on supporter banners and has become a visible part of matchday identity. For new supporters, the phrase is an introduction to the language and sense of belonging that surround the football club.",
+      "it": "L'espressione dialettale Semm Cumasch significa «Siamo comaschi». Compare sugli striscioni e fa parte dell'identità del tifo. Per i nuovi tifosi è un modo per conoscere il linguaggio e il senso di appartenenza che circondano la squadra.",
+      "fr": "L'expression locale Semm Cumasch signifie « Nous sommes de Como ». Visible sur les banderoles des supporters, elle illustre le lien entre le football, le dialecte et l'identité de la ville.",
+      "es": "La expresión local Semm Cumasch significa «Somos de Como». Aparece en las pancartas de los aficionados y refleja la relación entre el fútbol, el dialecto y la identidad de la ciudad.",
+      "de": "Der lokale Ausdruck Semm Cumasch bedeutet «Wir sind aus Como». Er ist auf Fanbannern zu sehen und verdeutlicht die Verbindung zwischen Fußball, Dialekt und städtischer Identität.",
+      "id": "Ungkapan lokal Semm Cumasch berarti «Kami berasal dari Como». Ungkapan ini terlihat pada spanduk suporter dan mencerminkan hubungan antara sepak bola, dialek, dan identitas kota."
+    },
+    "opponents": []
+  }
+]
