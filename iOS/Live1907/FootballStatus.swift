@@ -58,10 +58,8 @@ struct LeagueZoneLabel:View {
     let lang:String
     @Environment(\.colorScheme) private var scheme
     var body:some View {
-        HStack(alignment:.top,spacing:5) {
-            Circle().fill(zone.accent(scheme)).frame(width:8,height:8).padding(.top,3)
-            Text(zone.label(lang)).fixedSize(horizontal:false,vertical:true)
-        }.font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(scheme == .dark ? zone.color(scheme) : Color.primary)
+        Text(zone.label(lang)).fixedSize(horizontal:false,vertical:true)
+            .font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(DashboardPalette.zone(zone,scheme).accent)
     }
 }
 enum ResultTone {
@@ -94,10 +92,8 @@ struct ResultIndicator:View {
     let lang:String
     @Environment(\.colorScheme) private var scheme
     var body:some View {
-        HStack(spacing:5) {
-            Circle().fill(ResultTone.accent(result,scheme)).frame(width:8,height:8)
-            Text(ResultTone.label(result,lang)).foregroundStyle(scheme == .dark ? ResultTone.color(result,scheme) : Color.primary)
-        }.font(AppFont.font(.caption2,weight:.medium))
+        Text(ResultTone.label(result,lang)).foregroundStyle(ResultTone.color(result,scheme))
+            .font(AppFont.font(.caption2,weight:.semibold))
     }
 }
 struct ResultsLegend:View {
