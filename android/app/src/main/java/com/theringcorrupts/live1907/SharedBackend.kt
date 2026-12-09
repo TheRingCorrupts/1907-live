@@ -302,6 +302,25 @@ internal object SharedBackend {
             val keep = merged.filterValues { it.final }.entries.sortedByDescending { it.value.checked }.take(32).map { it.key }.toSet()
             merged.filter { (key,value) -> !value.final || key in keep }
         }
+    suspend fun fetchGoals(match: JSONObject, home: Int, away: Int): VerifiedGoals? = withContext(Dispatchers.IO) {
+        if(home+away <= 0 || home !in 0..30 || away !in 0..30) return@withContext null
+        if(match.valStr("competition") !in setOf("Serie A","UEFA Champions League")) return@withContext null
+        val kick=kickoff(match) ?: return@withContext null
+        if(java.time.Duration.between(kick,Instant.now()).seconds !in 0 until 21600) return@withContext null
+        val date=kick.atZone(java.time.ZoneOffset.UTC).toLocalDate()
+        val payload=json(football+"/pitch/details/"+date)
+        if(payload.valStr("provider")!="PitchAPI") return@withContext null
+        val detail=payload.rows("matches").filter { pitchMatches(it,match) }.singleOrNull() ?: return@withContext null
+        if(detail.opt("stale") !is Boolean || detail.optBoolean("stale") || detail.valStr("status") !in setOf("started","finished")) return@withContext null
+        val events=detail.rows("events").filter { it.valStr("type") in setOf("goal","penalty","own_goal") }
+        val goals=events.map { event ->
+            val minute=number(event,"minute",150) ?: return@withContext null
+            val added=number(event,"added",30) ?: return@withContext null
+            MatchGoal(event.valStr("player"),minute,added,event.valStr("side"),event.valStr("type"))
+        }
+        GoalRules.validate(goals,home,away)
+    }
+
     fun loadFinals(context: Context): Map<String,LiveScore> = runCatching {
         val prefs = context.getSharedPreferences("confirmed-finals",Context.MODE_PRIVATE)
         val rows = JSONArray(prefs.getString("v1","[]")).list()
