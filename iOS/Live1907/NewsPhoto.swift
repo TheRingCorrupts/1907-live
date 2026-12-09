@@ -97,7 +97,7 @@ private actor NewsPhotoCache {
         }
         inFlight[imageKey] = task
         let result = await task.value
-        inFlight[url] = nil
+        inFlight[imageKey] = nil
         if let result {
             imageFailures.removeObject(forKey:url as NSURL)
             memory.setObject(result,forKey:imageKey as NSString,cost:(result.cgImage?.bytesPerRow ?? 0)*(result.cgImage?.height ?? 0))
