@@ -2,13 +2,12 @@ import SwiftUI
 import CoreText
 import UIKit
 
-// Inter 4.1 static faces are packaged by prepare-inter.py.
+// Roboto and Roboto Condensed static faces are packaged by prepare-roboto.py.
 // Native tab bar / system menus retain platform rendering.
 enum AppFont {
     private static let registered: Set<String> = {
         var names=Set<String>()
-        for face in ["Regular","Medium","SemiBold","Bold"] {
-            let name="Inter-"+face
+        for name in ["Regular","Medium","SemiBold","Bold"].flatMap({ face in ["Live1907Sans-"+face,"Live1907Score-"+face] }) {
             if let url=Bundle.main.url(forResource:name,withExtension:"ttf",subdirectory:"Fonts") {
                 CTFontManagerRegisterFontsForURL(url as CFURL,.process,nil)
             }
@@ -17,10 +16,10 @@ enum AppFont {
         return names
     }()
     private static func face(_ weight:Font.Weight)->String {
-        if weight == .bold || weight == .heavy || weight == .black {return "Inter-Bold"}
-        if weight == .semibold {return "Inter-SemiBold"}
-        if weight == .medium {return "Inter-Medium"}
-        return "Inter-Regular"
+        if weight == .bold || weight == .heavy || weight == .black {return "Live1907Sans-Bold"}
+        if weight == .semibold {return "Live1907Sans-SemiBold"}
+        if weight == .medium {return "Live1907Sans-Medium"}
+        return "Live1907Sans-Regular"
     }
     private static func baseSize(_ style:Font.TextStyle)->CGFloat {
         switch style {
@@ -41,6 +40,11 @@ enum AppFont {
         let resolved=weight ?? (style == .headline ? .semibold : .regular)
         let name=face(resolved)
         guard registered.contains(name) else{return .system(style).weight(resolved)}
+        return .custom(name,size:baseSize(style),relativeTo:style)
+    }
+    static func number(_ style:Font.TextStyle,weight:Font.Weight = .bold)->Font {
+        let name=face(weight).replacingOccurrences(of:"Live1907Sans-",with:"Live1907Score-")
+        guard registered.contains(name) else{return .system(style).weight(weight).monospacedDigit()}
         return .custom(name,size:baseSize(style),relativeTo:style)
     }
     static func fixed(_ size:CGFloat,weight:Font.Weight = .regular)->Font {
