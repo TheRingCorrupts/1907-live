@@ -120,3 +120,152 @@ struct EditionSearchField:View {
         }
     }
 }
+
+struct EditionRankSummary:View {
+    let row:LeagueRow
+    let teamCount:Int
+    let champions:Bool
+    let women:Bool
+    let season:String?
+    let asOf:String?
+    let lang:String
+    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=79
+    @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=36
+    private func zone(_ position:Int)->FootballZone? {
+        champions ? FootballZone.european(position):FootballZone.domestic(position,women:women)
+    }
+    private func ink(_ value:FootballZone?)->Color {
+        switch value {
+        case .roundOf16,.conference:return Heritage.rgb(0x5AE0A0)
+        case .playoff:return Heritage.rgb(0xBAA8FF)
+        case .eliminated,.relegation:return Heritage.rgb(0xF395A9)
+        case .champions,.womenChampions:return Heritage.rgb(0x9CCBFF)
+        case .europa:return Heritage.rgb(0xFFC574)
+        case nil:return Color.white.opacity(0.35)
+        }
+    }
+    private var legendZones:[FootballZone] {
+        champions ? [.roundOf16,.playoff,.eliminated] : women ? [.womenChampions,.relegation] : [.champions,.europa,.conference,.relegation]
+    }
+    private func shortLabel(_ value:FootballZone)->String {
+        switch value {
+        case .roundOf16:return Words.get("Round of 16","Ottavi",lang)
+        case .playoff:return Words.get("Playoffs","Spareggi",lang)
+        case .eliminated:return Words.get("Elimination","Eliminazione",lang)
+        case .champions:return "UCL"
+        case .europa:return "UEL"
+        case .conference:return "UECL"
+        case .womenChampions:return "UWCL"
+        case .relegation:return Words.get("Relegation","Retrocessione",lang)
+        }
+    }
+    private var rank:some View {
+        HStack(alignment:.firstTextBaseline,spacing:4) {
+            Text(String(format:"%02d",row.position))
+                .font(.system(size:rankSize,weight:.black)).tracking(-3).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.65)
+            Text("/ "+String(teamCount)).font(.headline.weight(.semibold))
+                .foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize()
+        }.accessibilityLabel(InterfaceLanguage.rankLabel(row.position,language:lang)+" / "+String(teamCount))
+    }
+    private func metric(_ value:Int,_ label:String)->some View {
+        VStack(alignment:.leading,spacing:3) {
+            Text(String(value)).font(.system(size:metricSize,weight:.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(label.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(MatchdayEdition.onBlueSecondary)
+        }.frame(maxWidth:.infinity,alignment:.leading)
+    }
+    private var tracker:some View {
+        VStack(alignment:.leading,spacing:6) {
+            GeometryReader { geo in
+                let gap:CGFloat=2
+                let width=max(1,(geo.size.width-gap*CGFloat(teamCount-1))/CGFloat(teamCount))
+                HStack(alignment:.bottom,spacing:gap) {
+                    ForEach(1...teamCount,id:\.self) { position in
+                        VStack(spacing:3) {
+                            if position==row.position {
+                                Text(String(position)).font(.system(size:8,weight:.bold)).fixedSize()
+                            }
+                            Rectangle().fill(position==row.position ? Color.white:ink(zone(position)))
+                                .frame(width:width,height:position==row.position ? 18:7)
+                        }.frame(width:width)
+                    }
+                }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading)
+            }.frame(height:34).accessibilityHidden(true)
+            ViewThatFits(in:.horizontal) {
+                HStack(spacing:12) {ForEach(legendZones,id:\.self) {value in legend(value)}}
+                VStack(alignment:.leading,spacing:4) {ForEach(legendZones,id:\.self) {value in legend(value)}}
+            }.foregroundStyle(MatchdayEdition.onBlueSecondary)
+        }
+    }
+    private func legend(_ value:FootballZone)->some View {
+        HStack(spacing:4) {
+            Rectangle().fill(ink(value)).frame(width:3,height:9)
+            Text(shortLabel(value).uppercased()).font(.caption2.weight(.medium)).fixedSize(horizontal:true,vertical:false)
+        }.accessibilityLabel(value.label(lang))
+    }
+    var body:some View {
+        VStack(spacing:0) {
+            VStack(alignment:.leading,spacing:9) {
+                HStack(alignment:.top) {
+                    Text((champions ? Words.competition("UEFA Champions League",lang):women ? Words.competition("Serie A Women",lang):"Serie A").uppercased())
+                        .font(.caption.weight(.bold)).tracking(1)
+                    Spacer(minLength:4)
+                    if let season {Text(season).font(.caption2).foregroundStyle(MatchdayEdition.onBlueSecondary)}
+                }
+                Rectangle().fill(.white.opacity(0.23)).frame(height:1)
+                ViewThatFits(in:.horizontal) {
+                    HStack(alignment:.center,spacing:16) {
+                        rank
+                        metric(row.points,Words.get("Points","Punti",lang))
+                        metric(row.played,Words.get("played","giocate",lang))
+                    }
+                    VStack(alignment:.leading,spacing:8) {
+                        rank
+                        HStack {metric(row.points,Words.get("Points","Punti",lang));metric(row.played,Words.get("played","giocate",lang))}
+                    }
+                }
+                tracker
+            }.padding(.horizontal,18).padding(.vertical,12)
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .background{EditionBackdrop(watermark:"")}
+            HStack(alignment:.center,spacing:8) {
+                if let current=zone(row.position) {
+                    Rectangle().fill(ink(current)).frame(width:3,height:14)
+                    Text(current.label(lang)).font(.caption.weight(.semibold)).foregroundStyle(.white)
+                } else {
+                    Text(Words.get("Outside qualification zones","Fuori dalle zone di qualificazione",lang)).font(.caption.weight(.medium))
+                }
+                Spacer(minLength:4)
+                if let asOf {
+                    Text(Words.get("Updated","Agg.",lang)+" "+Words.date(asOf,lang))
+                        .font(.caption2).foregroundStyle(MatchdayEdition.onBlueSecondary).multilineTextAlignment(.trailing)
+                }
+            }.padding(.horizontal,18).padding(.vertical,9)
+                .frame(maxWidth:.infinity,alignment:.leading).background(MatchdayEdition.signatureFooter)
+        }.foregroundStyle(.white)
+    }
+}
+
+struct EditionResultBackdrop:View {
+    let result:String?
+    let score:String
+    @Environment(\.colorScheme) private var scheme
+    var body:some View {
+        MatchdayEdition.resultBackground(result,scheme)
+            .overlay {
+                Canvas { context,size in
+                    for i in -12...40 {
+                        let x=CGFloat(i)*14
+                        var path=Path()
+                        path.move(to:CGPoint(x:x,y:0))
+                        path.addLine(to:CGPoint(x:x-size.height,y:size.height))
+                        context.stroke(path,with:.color(Color.primary.opacity(0.035)),lineWidth:1)
+                    }
+                }
+            }
+            .overlay(alignment:.bottomTrailing) {
+                Text(score).font(.system(size:93,weight:.black)).tracking(-5)
+                    .foregroundStyle(Color.primary.opacity(0.045)).padding(.trailing,6)
+            }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
