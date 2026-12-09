@@ -8,7 +8,7 @@ enum AppFont {
         return .system(style,design:.default).weight(resolved)
     }
     static func number(_ style:Font.TextStyle,weight:Font.Weight = .bold)->Font {
-        return .system(style,design:.default).weight(weight).width(.condensed).monospacedDigit()
+        return .system(style,design:.default).weight(weight).monospacedDigit()
     }
     static func fixed(_ size:CGFloat,weight:Font.Weight = .regular)->Font {
         return .system(size:size,weight:weight,design:.default)
