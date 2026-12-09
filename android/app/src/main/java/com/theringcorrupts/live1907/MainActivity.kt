@@ -190,6 +190,26 @@ private fun openLink(context: Context, link: String) {
     }
 }
 
+private fun downloadUpdate(context: Context, update: SharedBackend.Update): Boolean {
+    if(update.development) {
+        openLink(context,update.url)
+        return true
+    }
+    val expected="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+update.versionCode+"/1907-plus-android.apk"
+    if(update.url!=expected) return false
+    return runCatching {
+        val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+        val request=android.app.DownloadManager.Request(Uri.parse(update.url))
+            .setTitle("1907 Plus · "+update.versionName)
+            .setDescription("Android application update")
+            .setMimeType("application/vnd.android.package-archive")
+            .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS,"1907-plus-"+update.versionCode+".apk")
+        manager.enqueue(request)
+        true
+    }.getOrElse { false }
+}
+
 private enum class Tab(val title: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home), MATCHES("Matches", Icons.Filled.List),
     NEWS("News", Icons.Filled.Info), SQUAD("Squad", Icons.Filled.Person),
@@ -643,10 +663,13 @@ private fun ClubApp(initial: ClubData) {
                                 update?.let { available ->
                                     Text(available.versionName,fontWeight=FontWeight.Bold)
                                     if(available.notes.isNotBlank()) Text(available.notes,fontSize=12.sp)
-                                    Button(onClick={openLink(context,available.url)}) { Text(if(available.development) "Download development ZIP" else "Download APK") }
-                                    Text(if(available.development) "GitHub sign-in may be required. Extract the APK before installing." else "Android will ask you to confirm installation. The app signature must match.",fontSize=12.sp)
+                                    Button(onClick={
+                                        val accepted=downloadUpdate(context,available)
+                                        updateStatus=if(!accepted) "Download could not start" else if(available.development) "Opened GitHub download" else "Download requested · check Downloads or Android notifications"
+                                    }) { Text(if(available.development) "Download development ZIP" else "Download APK") }
+                                    Text(if(available.development) "GitHub sign-in may be required. Extract the APK before installing." else "Open the APK from Downloads and confirm installation. Android verifies the app signature.",fontSize=12.sp)
                                 }
-                                TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions")}) { Text("All development builds on GitHub") }
+                                if(isDebug(context)) TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions/workflows/android-debug.yml")}) { Text("All Android development builds") }
                             }
                         }
                         item {
