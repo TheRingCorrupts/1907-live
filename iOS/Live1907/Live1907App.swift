@@ -1435,8 +1435,22 @@ struct PlayerQuickView: View {
 struct MatchCard: View {
     let match: Match
     @EnvironmentObject private var liveUpdates:LiveMatchUpdates
-    private var live:LiveObservation? {liveUpdates.observation(for:match)}
-    private var resolved:Match {liveUpdates.resolved(match)}
+    var preview:MatchdayPreview?=nil
+    private var live:LiveObservation? {
+        if let preview {return preview.observation?.isConfirmedFinal == true ? nil:preview.observation}
+        return liveUpdates.observation(for:match)
+    }
+    private var resolved:Match {
+        if let preview {
+            if let final=preview.observation,final.isConfirmedFinal {return match.withFinalScore(final)}
+            return match
+        }
+        return liveUpdates.resolved(match)
+    }
+    private var scoringGoals:[MatchGoal] {preview?.goals ?? liveUpdates.scorers(for:match)}
+    private var waitingForLive:Bool {match.pendingMatchday(at:preview?.now ?? Date())}
+    private var awaitingResult:Bool {preview == nil && match.awaitingFinal}
+    @Environment(\.scenePhase) private var scenePhase
     var onOpen: (() -> Void)? = nil
     var compact = false
     @Environment(\.colorScheme) private var scheme
@@ -1456,12 +1470,12 @@ struct MatchCard: View {
     @ScaledMetric(relativeTo:.title2) private var opponentSize:CGFloat=27
     @ScaledMetric(relativeTo:.largeTitle) private var scoreSize:CGFloat=36
     private var scoreText:String {
-        live?.score ?? resolved.score ?? (live != nil || match.awaitingFinal || match.pendingMatchday() ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
+        live?.score ?? resolved.score ?? (live != nil || awaitingResult || waitingForLive ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
     }
     private var statusText:String {
         if resolved.score != nil {return Words.get("Full time","Finale",lang)}
-        if match.awaitingFinal {return Words.get("Awaiting final result","In attesa del risultato finale",lang)}
-        if match.pendingMatchday() {return Words.get("Waiting for live data","In attesa di dati in diretta",lang)}
+        if awaitingResult {return Words.get("Awaiting final result","In attesa del risultato finale",lang)}
+        if waitingForLive {return Words.get("Waiting for live data","In attesa di dati in diretta",lang)}
         if match.displayStatus == "POSTPONED" {return Words.get("Postponed","Rinviata",lang)}
         if match.displayStatus == "SUSPENDED" {return Words.get("Suspended","Sospesa",lang)}
         return match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()
@@ -1478,7 +1492,8 @@ struct MatchCard: View {
         VStack(alignment:.trailing,spacing:4) {
             Text(scoreText).font(.system(size:scoreSize,weight:.heavy)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.55)
-            if live == nil {Text(statusText).font(.caption2.weight(.medium)).multilineTextAlignment(.trailing)}
+            if let live {ScoreboardLiveBadge(observation:live,lang:lang,previewNow:preview?.now)}
+            else {Text(statusText).font(.caption.weight(.semibold)).multilineTextAlignment(.trailing)}
             if let result=resolved.result {Text(ResultTone.label(result,lang)).font(.caption.weight(.semibold))}
         }.foregroundStyle(.white)
     }
@@ -1503,9 +1518,16 @@ struct MatchCard: View {
                         scoreBlock.frame(maxWidth:.infinity,alignment:.trailing)
                     }
                 }
+                if !scoringGoals.isEmpty {
+                    Rectangle().fill(.white.opacity(0.28)).frame(height:1)
+                    ScoreboardGoals(goals:scoringGoals,home:match.home,away:match.away,lang:lang).foregroundStyle(.white)
+                }
                 if !match.venue.isEmpty {
                     Rectangle().fill(.white.opacity(0.28)).frame(height:1)
                     Text(match.venue).font(.caption).foregroundStyle(MatchdayEdition.onBlueSecondary)
+                }
+                if let live,preview == nil {
+                    LiveSourceCaption(observation:live,lang:lang,onBlue:true)
                 }
             }.padding(.horizontal,18).padding(.vertical,20)
              .frame(maxWidth:.infinity,alignment:.leading)
@@ -1513,14 +1535,14 @@ struct MatchCard: View {
             if let onOpen {
                 ViewThatFits(in:.horizontal) {
                     HStack(spacing:8) {
-                        if resolved.score == nil && !match.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
+                        if resolved.score == nil && !awaitingResult && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
                             Button(action:onOpen) {Text(Words.get("Where to watch","Dove vederla",lang)).frame(minHeight:44)}.buttonStyle(.plain)
                         }
                         Spacer(minLength:4)
                         Button(action:onOpen) {Label(Words.get("Match centre","Centro partita",lang),systemImage:"arrow.up.right").frame(minHeight:44)}.buttonStyle(.plain)
                     }
                     VStack(alignment:.leading,spacing:2) {
-                        if resolved.score == nil && !match.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
+                        if resolved.score == nil && !awaitingResult && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "") {
                             Button(action:onOpen) {Text(Words.get("Where to watch","Dove vederla",lang)).frame(minHeight:44)}.buttonStyle(.plain)
                         }
                         Button(action:onOpen) {Text(Words.get("Match centre","Centro partita",lang)).frame(minHeight:44)}.buttonStyle(.plain)
@@ -1528,13 +1550,15 @@ struct MatchCard: View {
                 }.font(.caption.weight(.semibold)).foregroundStyle(.white)
                  .padding(.horizontal,18).background(MatchdayEdition.signatureFooter)
             }
-            if let live {
-                VStack(alignment:.leading,spacing:4) {
-                    LiveMatchLabel(observation:live,lang:lang,showSource:false)
-                    LiveSourceCaption(observation:live,lang:lang)
-                }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
-            }
         }.frame(maxWidth:.infinity)
+        .task(id:match.id+"|"+scoreText+"|"+String(describing:scenePhase)) {
+            guard preview == nil, !compact, scenePhase == .active else{return}
+            while !Task.isCancelled {
+                await liveUpdates.refreshScorers(for:match)
+                guard live?.isPlaying == true || live?.status == "AWAITING_FINAL" else{return}
+                do {try await Task.sleep(for:.seconds(30))} catch{return}
+            }
+        }
     }
 }
 struct MatchRow: View {
@@ -2156,6 +2180,10 @@ struct HomeView: View {
                     Text(last.score ?? "—").font(.largeTitle.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                     resultTeam(last.away,leading:false)
                 }.foregroundStyle(.primary)
+                let goals=liveUpdates.scorers(for:last)
+                if !goals.isEmpty {
+                    ScoreboardGoals(goals:goals,home:last.home,away:last.away,lang:lang).foregroundStyle(.primary)
+                }
                 Divider()
                 HStack {
                     Text(ResultTone.label(last.result,lang).uppercased()).font(.caption.weight(.bold))
@@ -2168,6 +2196,7 @@ struct HomeView: View {
         }.buttonStyle(DashboardPressStyle())
          .accessibilityElement(children:.combine)
          .accessibilityHint(Words.competition(last.competition,lang))
+         .task(id:last.id+"|"+(last.score ?? "")) {await liveUpdates.refreshScorers(for:last)}
     }
     private func resultTeam(_ team:String,leading:Bool)->some View {
         Text(Words.team(team,lang).uppercased())
@@ -2672,6 +2701,9 @@ struct MoreView: View {
                 SnapshotNote()
                 DataStatusView()
             }
+            #if DEBUG
+            NavigationLink("Matchday simulation",destination:MatchdayLab()).frame(minHeight:44)
+            #endif
             EditionSectionLabel(title:Words.get("About","Informazioni",lang))
             VStack(alignment:.leading,spacing:10) {
                 LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")

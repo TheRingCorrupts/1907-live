@@ -73,6 +73,13 @@ struct PitchDetail:Codable {
 struct PitchMatchCentre<Fallback:View>:View {
     let match:Match
     @ViewBuilder let fallback:Fallback
+    private let previewDetail:PitchDetail?
+    init(match:Match,previewDetail:PitchDetail?=nil,@ViewBuilder fallback:()->Fallback) {
+        self.match=match
+        self.previewDetail=previewDetail
+        self.fallback=fallback()
+        _detail=State(initialValue:previewDetail)
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
@@ -88,6 +95,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     @State private var showBench=false
     @State private var showPitch=true
     @EnvironmentObject private var roster:ClubRosterStore
+    @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     @EnvironmentObject private var store:FootballStore
     @State private var selectedPlayer:Player?
     private let cacheKey="1907.pitch.details.v2"
@@ -125,7 +133,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                 }
                 if loading {ProgressView().controlSize(.small)}
                 Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44)}
-                    .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
+                    .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading || previewDetail != nil)
                     .accessibilityLabel(Words.get("Refresh data","Aggiorna dati",lang))
             }
             if let detail,detail.useful {
@@ -137,7 +145,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                 if active=="lineups" {lineupSection(detail)}
                 if active=="stats" {statSection()}
                 HStack(spacing:6) {
-                    Text("PitchAPI")
+                    Text(previewDetail == nil ? "PitchAPI":"SIMULATED")
                     if let lastChecked {Text("· "+lastChecked.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(InterfaceLanguage.locale(lang))))}
                 }.font(AppFont.font(.caption2)).foregroundStyle(.secondary)
             } else if loading {
@@ -162,13 +170,14 @@ struct PitchMatchCentre<Fallback:View>:View {
         .sensoryFeedback(.selection,trigger:showPitch)
         .animation(reduceMotion ? nil : .easeInOut(duration:0.16),value:tab)
         .onAppear {teamSide=match.away=="Como" ? "away":"home"}
-        .task {await roster.refresh()}
+        .task {if previewDetail == nil {await roster.refresh()}}
         .onChange(of:tabs,initial:true) { _,next in if !next.contains(tab) {tab=next.first ?? "overview"} }
         .sheet(item:$selectedPlayer) { player in PlayerQuickView(player:player).presentationDetents([.large]).presentationDragIndicator(.visible) }
         .task(id:match.id+"|"+String(refreshID)+"|"+String(describing:phase)) {
-            guard phase == .active else{return}
+            guard previewDetail == nil,phase == .active else{return}
             if detail == nil,let cached=cache()[cacheID],cached.detail.matches(match) {
                 detail=cached.detail;lastChecked=cached.checked
+                liveUpdates.acceptScorers(cached.detail,for:match)
                 let recent=Date().timeIntervalSince(cached.checked)<21600 && cached.detail.status=="finished" && !cached.detail.stale && !cached.detail.isIncomplete
                 let hasCoordinates=[cached.detail.homeLineup,cached.detail.awayLineup].compactMap{$0}.contains{$0.starters.allSatisfy{$0.pitchX != nil && $0.pitchY != nil}}
                 saved = !recent
@@ -214,6 +223,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             // Preserve official XIs without blocking newer events or statistics.
             let merged=next.preservingConfirmedLineups(from:detail)
             detail=merged;lastChecked=Date();saved=false
+            liveUpdates.acceptScorers(merged,for:match)
             if next.status=="finished" && (!next.stale || next.isIncomplete) {
                 var entries=cache()
                 entries[cacheID]=Saved(detail:merged,checked:Date())
@@ -306,7 +316,7 @@ struct PitchMatchCentre<Fallback:View>:View {
         }
     }
     private func localPlayer(_ player:PitchDetail.Person,team:String)->Player? {
-        guard team=="Como" else{return nil}
+        guard previewDetail == nil,team=="Como" else{return nil}
         let players=(roster.data?.men ?? [])+(store.data?.players ?? [])
         let target=player.name.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:nil).split(separator:" ").map(String.init)
         return players.first { candidate in
