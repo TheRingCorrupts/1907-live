@@ -154,7 +154,7 @@ struct ClubArchiveLibrary: View {
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:14) {
-                HeritagePageTitle(title:ClubArchiveLabels.text(initialCategory == "all" ? "archive" : initialCategory,lang))
+                EditionTitle(title:ClubArchiveLabels.text(initialCategory == "all" ? "archive" : initialCategory,lang))
                 TextField(ClubArchiveLabels.text("search",lang),text:$query)
                     .font(AppFont.font(.body)).padding(12)
                     .background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:10))
@@ -249,7 +249,7 @@ struct ClubArchiveHomeCards: View {
                         .foregroundStyle(ink.opacity(0.055)).rotationEffect(.degrees(-8))
                         .accessibilityHidden(true).allowsHitTesting(false)
                 }
-            }.clipShape(RoundedRectangle(cornerRadius:14))
+            }.clipped()
         }.buttonStyle(DashboardPressStyle())
     }
 }
@@ -266,7 +266,7 @@ struct TheClubView: View {
                     Text(ClubArchiveLabels.text("intro",lang)).font(AppFont.font(.title2,weight:.semibold))
                     Text(ClubArchiveLabels.text("aboutText",lang)).font(AppFont.font(.subheadline)).foregroundStyle(.secondary).lineSpacing(4)
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(16)
-                    .background(Heritage.selectedControl(scheme),in:RoundedRectangle(cornerRadius:14))
+                    .background(Heritage.selectedControl(scheme))
                 ClubArchiveHomeCards()
                 Surface {
                     VStack(spacing:0) {
