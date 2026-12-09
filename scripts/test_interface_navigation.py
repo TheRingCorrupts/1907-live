@@ -145,7 +145,13 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("failures.object(forKey:url as NSURL)", APP)
         self.assertIn("imageFailures.object(forKey:url as NSURL)", news)
         self.assertIn("inFlight[imageKey] = nil",news)
-        self.assertIn("maxPixelSize:featured ? 960:360",APP)
+        thumbnail = APP.split("struct NewsThumbnail:View",1)[1].split("struct NewsRoute:",1)[0]
+        article_row = APP.split("struct ArticleRow: View",1)[1].split("struct OriginalArticleBrowser",1)[0]
+        self.assertIn("maxPixelSize:hero ? 960:360",thumbnail)
+        self.assertNotIn("maxPixelSize:featured",thumbnail)
+        self.assertIn("maxPixelSize:featured ? 960:360",article_row)
+        model = APP.split("struct Match:",1)[1].split("@MainActor\nfinal class FootballStore",1)[0]
+        self.assertIn("private enum FixtureDateMemo",model)
         self.assertIn("FixtureDateMemo.dates.object(forKey:key)",APP)
         self.assertIn("FixtureDateMemo.labels.object(forKey:key)",APP)
         self.assertIn("AppDataLifecycle",APP)
