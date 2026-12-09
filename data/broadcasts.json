@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "matches": [
     {
       "date": "2026-12-05",
@@ -105,6 +105,23 @@
             "STARZPLAY"
           ],
           "region": "MENA"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "home": "Real Betis",
+      "away": "Como",
+      "competition": "UEFA Champions League",
+      "source": "https://comofootball.com/match-preview-betis-como-1907/",
+      "listings": [
+        {
+          "countries": [
+            "IT"
+          ],
+          "services": [
+            "Sky Sport"
+          ]
         }
       ]
     }
