@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - 'scripts/pitch-historical-identity.mjs'
+      - '.github/workflows/player-statistics-refresh.yml'
   schedule:
-    - cron: '17 3,15 * * *'
+    # UTC: morning recovery plus afternoon and evening matchday checks.
+    # Existing incremental ledgers reuse verified matches and avoid re-counting.
+    - cron: '17 3,15,18,21,23 * * *'
 permissions:
   contents: read
 concurrency:
