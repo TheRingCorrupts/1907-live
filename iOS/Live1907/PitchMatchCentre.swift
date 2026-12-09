@@ -88,6 +88,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     @State private var showBench=false
     @State private var showPitch=true
     @EnvironmentObject private var roster:ClubRosterStore
+    @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     @EnvironmentObject private var store:FootballStore
     @State private var selectedPlayer:Player?
     private let cacheKey="1907.pitch.details.v2"
@@ -169,6 +170,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             guard phase == .active else{return}
             if detail == nil,let cached=cache()[cacheID],cached.detail.matches(match) {
                 detail=cached.detail;lastChecked=cached.checked
+                liveUpdates.acceptScorers(cached.detail,for:match)
                 let recent=Date().timeIntervalSince(cached.checked)<21600 && cached.detail.status=="finished" && !cached.detail.stale && !cached.detail.isIncomplete
                 let hasCoordinates=[cached.detail.homeLineup,cached.detail.awayLineup].compactMap{$0}.contains{$0.starters.allSatisfy{$0.pitchX != nil && $0.pitchY != nil}}
                 saved = !recent
@@ -214,6 +216,7 @@ struct PitchMatchCentre<Fallback:View>:View {
             // Preserve official XIs without blocking newer events or statistics.
             let merged=next.preservingConfirmedLineups(from:detail)
             detail=merged;lastChecked=Date();saved=false
+            liveUpdates.acceptScorers(merged,for:match)
             if next.status=="finished" && (!next.stale || next.isIncomplete) {
                 var entries=cache()
                 entries[cacheID]=Saved(detail:merged,checked:Date())
