@@ -1,19 +1,32 @@
-# 1907 Plus for Android — 0.1.0-alpha01
+# 1907 Plus for Android — 0.3.0-alpha01
 
 Native Kotlin / Jetpack Compose implementation, Android 10+. Development is isolated from iOS on the android-development branch.
 
-## Build
-Use JDK 17, Android SDK 35 and Gradle 8.9. From this directory run:
-    gradle :app:assembleDebug :app:lintDebug
-The APK is at app/build/outputs/apk/debug/app-debug.apk. This is a debug-signed development artifact, not a Play release.
+## Development builds
+Use JDK 17, Android SDK 35 and Gradle 8.9. From this directory run `gradle :app:assembleDebug :app:lintDebug`.
+The APK is at app/build/outputs/apk/debug/app-debug.apk. GitHub Actions provides a debug-signed APK in its artifacts. Debug signatures may differ between runners; uninstall the previous debug build if Android rejects the update signature.
 
-The Gradle project includes the existing repository data folder as assets, rather than duplicating football data. This first milestone is offline-only: dashboard, fixtures, men's and women's standings and squads, editorial news links, club archive, system/light/dark appearance. Dates and kickoffs are explicitly Europe/Rome. Missing scores are not fabricated. No crest or player photos, accounts, advertising, analytics or provider keys.
+## Shared football data
+- Same Cloudflare football-data.org standings and fixtures routes as iOS, with independent Serie A / Champions League validation, Europe/Rome kickoffs, and local last-good cache. Provider data is delayed; PitchAPI match polling is not implemented yet.
+- Women’s football, club rosters and editorial headlines refresh from the existing main-branch data files. Publisher RSS and authorized image integrations are separate work.
+- No API tokens are embedded. Failed provider requests leave saved competition data intact. The UI displays the refresh result instead of inventing scores.
+
+## Stable APK distribution / in-app update check
+The More screen checks public GitHub Android prereleases named android-build-N, with an APK asset named 1907-plus-android.apk. It opens the APK link in the browser; Android handles user-confirmed installation and signature validation. iOS releases are excluded.
+
+The owner must first create and retain a private signing key. Do not commit the keystore or share passwords in chat. For example, on a machine with JDK installed:
+```sh
+keytool -genkeypair -v -keystore 1907-test-signing.p12 -storetype PKCS12 -alias 1907-test -keyalg RSA -keysize 3072 -validity 10000
+base64 -w0 1907-test-signing.p12
+```
+Store the base64 output in GitHub Settings → Secrets and variables → Actions → New repository secret (ANDROID_KEYSTORE_B64), and add ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (PKCS12 generally uses the same key/store password). Keep an offline backup. Review publisher and provider permissions before enabling the public test prerelease job. Set repository variable ANDROID_TEST_RELEASES=true only after those checks. Each successful Android push can then publish a signed prerelease; increment versionCode for each new signed build. Do not switch signing keys between releases. A debug installation normally needs a one-time uninstall before installing a permanently signed build; this clears local app data.
 
 ## Next milestones
-- Verify Cloudflare football and news response contracts against the existing iOS implementation; add independent refresh, bounded cache and explicit freshness states.
-- Match Centre: score, events, lineups, stats, broadcasters and completed-match protection.
-- Match iOS 0.5.1 visual identity, including licensed condensed typography and qualification colours, and all six interface languages.
-- Restore Android back navigation and screen state, tablet layouts, accessibility and device regression tests.
-- Audit data/media permissions and Google Play requirements before any public release.
+- Validate backend responses and device navigation on a physical Android device.
+- PitchAPI live scores, match events, lineups, stats and broadcast guide.
+- News RSS/permissions, authorized images, headline translation, article previews.
+- Player season and historical stats, coach details, images where allowed.
+- Six interface languages, archive search/bookmarks, tablet layouts, accessibility and performance testing.
+- Google Play requirements and rights review before public store distribution.
 
 No backend or iOS files are changed by this Android milestone.
