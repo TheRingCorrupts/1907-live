@@ -31,6 +31,12 @@ enum ClubArchiveLabels {
             "terms":["Terms of use","Condizioni d'uso","Conditions d'utilisation","Condiciones de uso","Nutzungsbedingungen","Ketentuan penggunaan"],
             "credits":["Sources & credits","Fonti e crediti","Sources et crédits","Fuentes y créditos","Quellen und Nachweise","Sumber dan kredit"],
             "support":["Support","Assistenza","Assistance","Ayuda","Support","Bantuan"],
+            "localData":["Local data","Dati locali","Données locales","Datos locales","Lokale Daten","Data lokal"],
+            "clearTranslations":["Clear downloaded headline translations","Cancella le traduzioni dei titoli salvate","Effacer les traductions de titres enregistrées","Borrar traducciones de titulares guardadas","Gespeicherte Schlagzeilenübersetzungen löschen","Hapus terjemahan judul tersimpan"],
+            "clearBookmarks":["Clear saved stories","Cancella le storie salvate","Effacer les histoires enregistrées","Borrar historias guardadas","Gespeicherte Geschichten löschen","Hapus cerita tersimpan"],
+            "clear":["Clear","Cancella","Effacer","Borrar","Löschen","Hapus"],
+            "cancel":["Cancel","Annulla","Annuler","Cancelar","Abbrechen","Batal"],
+            "localInfo":["Saved stories and headline translations are stored on this device. Clearing them does not remove football data or change preferences.","Storie salvate e traduzioni dei titoli sono conservate sul dispositivo. La cancellazione non rimuove i dati calcistici né cambia le preferenze.","Les histoires et traductions de titres sont stockées sur cet appareil. Leur suppression ne modifie ni les données footballistiques ni les préférences.","Las historias y traducciones de titulares se guardan en este dispositivo. Borrarlas no elimina los datos de fútbol ni cambia las preferencias.","Geschichten und Schlagzeilenübersetzungen werden auf diesem Gerät gespeichert. Das Löschen verändert weder Fußballdaten noch Einstellungen.","Cerita dan terjemahan judul disimpan di perangkat ini. Menghapusnya tidak menghilangkan data sepak bola atau mengubah preferensi."],
             "aboutText":["Founded in 1907, Como is an Italian football club with deep roots in its city and the Sinigaglia stadium. Its story spans success, setbacks and renewal. This independent archive brings together selected moments from the men's and women's teams, with sources for further reading.","Fondato nel 1907, il Como è una società calcistica italiana legata alla città e allo stadio Sinigaglia. La sua storia attraversa successi, difficoltà e ripartenze. Questo archivio indipendente raccoglie momenti delle squadre maschile e femminile, con fonti per approfondire.","Fondé en 1907, Como est un club italien profondément lié à sa ville et au stade Sinigaglia. Son histoire mêle succès, difficultés et renouveau. Ces archives indépendantes présentent des moments des équipes masculine et féminine, avec des sources pour approfondir.","Fundado en 1907, el Como es un club italiano arraigado en su ciudad y en el estadio Sinigaglia. Su historia reúne éxitos, dificultades y nuevos comienzos. Este archivo independiente recoge momentos de los equipos masculino y femenino, con fuentes para ampliar información.","Como wurde 1907 gegründet und ist eng mit seiner Stadt und dem Sinigaglia-Stadion verbunden. Seine Geschichte umfasst Erfolge, Rückschläge und Neuanfänge. Dieses unabhängige Archiv sammelt ausgewählte Momente der Männer- und Frauenmannschaften mit weiterführenden Quellen.","Didirikan pada 1907, Como adalah klub sepak bola Italia yang erat terkait dengan kota dan Stadion Sinigaglia. Sejarahnya mencakup keberhasilan, kesulitan, dan kebangkitan. Arsip independen ini memuat momen pilihan tim putra dan putri dengan sumber untuk bacaan lanjutan."]
         ]
         let index = InterfaceLanguage.codes.firstIndex(of: language) ?? 0
@@ -209,11 +215,11 @@ struct ClubArchiveHomeCards: View {
             }
         }
         .sheet(item:$selected) { entry in
-            NavigationStack { ClubArchiveReader(entry:entry) }
+            ArchiveModal { ClubArchiveReader(entry:entry) }
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented:$showLibrary) {
-            NavigationStack { ClubArchiveLibrary() }
+            ArchiveModal { ClubArchiveLibrary() }
                 .presentationDragIndicator(.visible)
         }
     }
@@ -297,7 +303,49 @@ struct ClubArchiveMatchLinks: View {
                         }
                     }
                 }
-            }.sheet(item:$selected) { entry in NavigationStack { ClubArchiveReader(entry:entry) } }
+            }.sheet(item:$selected) { entry in ArchiveModal { ClubArchiveReader(entry:entry) } }
+        }
+    }
+}
+
+private struct ArchiveModal<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("language") private var lang = "en"
+    @ViewBuilder let content: Content
+    var body: some View {
+        NavigationStack {
+            content.toolbar {
+                ToolbarItem(placement:.topBarLeading) {
+                    Button(ClubArchiveLabels.text("close",lang)) { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct ArchiveLocalDataView: View {
+    @EnvironmentObject private var translations: NewsTranslationStore
+    @AppStorage("language") private var lang = "en"
+    @AppStorage("clubArchiveSaved") private var saved = ""
+    @State private var clearTranslations = false
+    @State private var clearBookmarks = false
+    var body: some View {
+        List {
+            Section {
+                Text(ClubArchiveLabels.text("localInfo",lang)).font(AppFont.font(.subheadline)).foregroundStyle(.secondary)
+                Button(ClubArchiveLabels.text("clearTranslations",lang),role:.destructive) { clearTranslations=true }
+                Button(ClubArchiveLabels.text("clearBookmarks",lang),role:.destructive) { clearBookmarks=true }
+            }
+        }
+        .navigationTitle(ClubArchiveLabels.text("localData",lang))
+        .navigationBarTitleDisplayMode(.inline).toolbar(.visible,for:.navigationBar)
+        .confirmationDialog(ClubArchiveLabels.text("clearTranslations",lang),isPresented:$clearTranslations,titleVisibility:.visible) {
+            Button(ClubArchiveLabels.text("clear",lang),role:.destructive) { translations.clearLocalTranslations() }
+            Button(ClubArchiveLabels.text("cancel",lang),role:.cancel) {}
+        }
+        .confirmationDialog(ClubArchiveLabels.text("clearBookmarks",lang),isPresented:$clearBookmarks,titleVisibility:.visible) {
+            Button(ClubArchiveLabels.text("clear",lang),role:.destructive) { saved="" }
+            Button(ClubArchiveLabels.text("cancel",lang),role:.cancel) {}
         }
     }
 }
