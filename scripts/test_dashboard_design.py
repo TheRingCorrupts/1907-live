@@ -30,14 +30,23 @@ class DashboardDesignTests(unittest.TestCase):
             return (high+.05)/(low+.05)
         for surface,ink in [(0xFFC574,0x783900),(0xFFB8C4,0x98132D),(0x9DE3B5,0x075C30),(0xD2D5DD,0x454955),(0x8DBDFF,0x123F91),(0x85DDB9,0x075C39),(0x30251C,0xFFB15B),(0x2D2024,0xFF8796),(0x1D3026,0x65DC99),(0x29292D,0xC5C5CB)]:
             self.assertGreaterEqual(contrast(surface,ink),4.5)
-    def test_font_packaging(self):
+    def test_native_typography_and_packaging(self):
         font=(IOS/"AppFont.swift").read_text()
         workflow=(ROOT/".github/workflows/build.yml").read_text()
-        self.assertIn("Live1907Sans-",font)
-        self.assertIn("Live1907Score-",font)
-        self.assertIn("relativeTo:style",font)
-        self.assertIn("verify-roboto.swift",workflow)
-        self.assertIn("LICENSE-RobotoCondensed.txt",workflow)
+        project=(ROOT/"iOS/project.yml").read_text()
+        self.assertIn(".system(style,design:.default).weight(resolved)",font)
+        self.assertIn(".width(.condensed).monospacedDigit()",font)
+        self.assertNotIn(".custom(",font)
+        self.assertNotIn("CTFontManagerRegisterFontsForURL",font)
+        self.assertNotIn("Live1907Sans-",font)
+        self.assertNotIn("Live1907Score-",font)
+        self.assertNotIn("prepare-roboto.py",workflow)
+        self.assertNotIn("prepare-inter.py",workflow)
+        self.assertNotIn("path: Live1907/Fonts",project)
+        self.assertIn("excludes: [Fonts]",project)
+        self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
+        self.assertIn('MARKETING_VERSION: "0.5.2"',project)
+
 
 if __name__=="__main__":
     unittest.main()
