@@ -34,7 +34,8 @@ class InterfaceTests(unittest.TestCase):
     def test_native_tab_palette(self):
         tab = (ROOT / "iOS/Live1907/TabNavigation.swift").read_text()
         self.assertIn("NativeTabPalette.installDefaults()", APP)
-        self.assertIn("NativeTabTapObserver(scheme: scheme)", APP)
+        self.assertIn("EditionTabBar(selection:tabSelection,language:language)", APP)
+        self.assertIn(".toolbar(.hidden,for:.tabBar)", APP)
         self.assertNotIn(".toolbarColorScheme(scheme, for: .tabBar)", APP)
         self.assertIn("item.selected.iconColor = selected", tab)
         self.assertIn("item.selected.titleTextAttributes = [.foregroundColor: selected]", tab)
@@ -43,7 +44,8 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("NativeTabPalette.apply(to: tab.tabBar, scheme: scheme)", tab)
 
     def test_primary_action_and_more_layout(self):
-        self.assertIn("actionLayout.foregroundStyle(Heritage.controlText(scheme))", APP)
+        self.assertIn("MatchdayEdition.signatureFooter", APP)
+        self.assertIn("EditionTitle(title:Words.get", APP)
         more = APP.split("struct MoreView: View {", 1)[1]
         self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)
         self.assertIn(".listSectionSpacing(12)", more)
