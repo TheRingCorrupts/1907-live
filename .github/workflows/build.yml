@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'iOS/**'
+      - 'data/club-archive.json'
       - 'scripts/**'
       - 'backend/football/**'
       - '.github/workflows/build.yml'
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'iOS/**'
+      - 'data/club-archive.json'
       - 'scripts/**'
       - 'backend/football/**'
       - '.github/workflows/build.yml'
@@ -49,6 +51,8 @@ jobs:
           node scripts/api-football-history-validate.mjs --self-test
           node scripts/api-football-history-reconcile.mjs --self-test
           node scripts/api-football-history-audit.mjs --self-test
+          python3 scripts/test_club_archive.py
+          cat iOS/Live1907/ClubArchive.swift scripts/test_club_archive.swift | swift -
           python3 scripts/test_language_coverage.py
           python3 scripts/test_squad_quality.py
           python3 scripts/test_coach_sync.py
@@ -79,6 +83,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/live1907-build/Build/Products/Release-iphoneos/Live1907.app" "$RUNNER_TEMP/ipa/Payload/"
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/snapshot.json"
+          test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/club-archive.json"
           test "$(/usr/libexec/PlistBuddy -c 'Print CADisableMinimumFrameDurationOnPhone' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")" = true
           for face in Regular Medium SemiBold Bold; do
             test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/Inter-$face.ttf"
