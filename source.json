@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.9-build-207/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.4.9.9",
-      "buildVersion": "207",
-      "versionDate": "2026-12-09T03:26:58.646594+00:00",
-      "versionDescription": "# 1907+ 0.4.9.9 \u2014 Localisation and home polish\n\n- Home standings now show a meaningful, language-specific rank (e.g. 5th place / 5\u00b0 posto), with adaptive points and games-played layout.\n- Recent form, full-time shorthand and competition display labels follow the selected interface language. Competition filter identifiers stay unchanged.\n- Improve source-language detection for official Como news so Italian headlines can be translated correctly where on-device translation is supported.\n- Preserve the existing dashboard, clickable recent form, navigation, palette and logo policy. No 0.5.0 heritage features or new services.\n\nAutomatic translation still depends on iOS language support and downloaded models. Existing app source publication remains automatic after successful validation and compilation.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.9-build-207/1907-Live.ipa",
-      "size": 2340770,
+      "version": "0.5.0",
+      "buildVersion": "209",
+      "versionDate": "2026-12-09T03:50:48.984697+00:00",
+      "versionDescription": "# 1907+ 0.5.0 \u2014 The Heritage Update\n\n- The Club: an independent introduction to Como and its history, integrated under More.\n- Origins and Club Archive: 19 original, sourced historical stories covering early football, promotions, notable figures, the stadium, memorable matches, supporter culture and women's football. Six-language content, search, categories, local bookmarks and offline reading.\n- On This Day: significant verified anniversaries, using the Europe/Rome calendar. No placeholder on dates without a verified anniversary. Multiple events on the same day are supported.\n- Did You Know?: daily rotation of archive stories, without network requests. Related archive stories in Match Centre where verified opponent links exist.\n- Existing match dashboard, recent form, fixtures, standings, roster, news and tab navigation preserved. Unused remote crest preloading removed.\n- In-app privacy, terms, source credits and support links, plus controls to clear saved stories and saved headline translations.\n- New content, calendar, localisation and presentation regression tests. No new subscriptions, accounts or formal partnerships required.\n\nThe archive is an initial curated collection, not an exhaustive match database. Unverified crests, competition logos and third-party photographs remain disabled. Broader historic statistics, additional stories, photographic licensing, device testing and App Store submission remain separate work.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/1907-Live.ipa",
+      "size": 2458622,
       "versions": [
+        {
+          "version": "0.5.0",
+          "buildVersion": "209",
+          "date": "2026-12-09T03:50:48.984697+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/1907-Live.ipa",
+          "size": 2458622,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.5.0 \u2014 The Heritage Update\n\n- The Club: an independent introduction to Como and its history, integrated under More.\n- Origins and Club Archive: 19 original, sourced historical stories covering early football, promotions, notable figures, the stadium, memorable matches, supporter culture and women's football. Six-language content, search, categories, local bookmarks and offline reading.\n- On This Day: significant verified anniversaries, using the Europe/Rome calendar. No placeholder on dates without a verified anniversary. Multiple events on the same day are supported.\n- Did You Know?: daily rotation of archive stories, without network requests. Related archive stories in Match Centre where verified opponent links exist.\n- Existing match dashboard, recent form, fixtures, standings, roster, news and tab navigation preserved. Unused remote crest preloading removed.\n- In-app privacy, terms, source credits and support links, plus controls to clear saved stories and saved headline translations.\n- New content, calendar, localisation and presentation regression tests. No new subscriptions, accounts or formal partnerships required.\n\nThe archive is an initial curated collection, not an exhaustive match database. Unverified crests, competition logos and third-party photographs remain disabled. Broader historic statistics, additional stories, photographic licensing, device testing and App Store submission remain separate work."
+        },
         {
           "version": "0.4.9.9",
           "buildVersion": "207",
@@ -52,19 +61,10 @@
           "size": 2312248,
           "minOSVersion": "17.0",
           "localizedDescription": "1907 Plus: updated navigation, interface and football presentation. See the commit history for changes."
-        },
-        {
-          "version": "0.4.9.7",
-          "buildVersion": "195",
-          "date": "2026-12-08T14:21:26.098204+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.7-build-195/1907-Live.ipa",
-          "size": 2308501,
-          "minOSVersion": "17.0",
-          "localizedDescription": "1907+ 0.4.9.7 \u2014 Football statistics reliability\n\n- Shared, coalesced player and coach statistics retrieval with a five-minute in-memory cache and last verified response fallback.\n- Validate scope coverage, player identity uniqueness and impossible counts; withhold invalid metrics rather than invent values.\n- Open an available verified player scope when the combined record is unavailable. Derive coverage labels from the actual response.\n- Extend the private API-Football import and reconciliation workflow to referenced Serie B, Serie A and Coppa Italia seasons. Existing provider request caps and private storage are preserved.\n- Add a read-only historical accuracy audit against fixture references and independent statistical spot checks, without consuming provider requests.\n- Add regression tests for statistics coverage, identity and metric safeguards.\n\nHistorical API-Football candidates remain private and are not represented as public career totals. Publication requires independent data reconciliation and confirmed redistribution permissions. No new provider subscription or palette changes."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.9-build-207/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/AppIcon.png"
 }
