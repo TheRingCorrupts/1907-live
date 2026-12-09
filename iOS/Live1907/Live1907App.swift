@@ -1527,7 +1527,7 @@ struct MatchCard: View {
                     Text(match.venue).font(.caption).foregroundStyle(MatchdayEdition.onBlueSecondary)
                 }
                 if let live,preview == nil {
-                    LiveSourceCaption(observation:live,lang:lang).foregroundStyle(MatchdayEdition.onBlueSecondary)
+                    LiveSourceCaption(observation:live,lang:lang,onBlue:true)
                 }
             }.padding(.horizontal,18).padding(.vertical,20)
              .frame(maxWidth:.infinity,alignment:.leading)
