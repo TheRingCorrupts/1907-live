@@ -183,7 +183,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                 guard let kickoff=match.kickoff else{return}
                 let delta=Date().timeIntervalSince(kickoff)
                 if delta>4*3600 || delta < -48*3600 {return}
-                let interval:Double=delta >= -15*60 ? 30 : delta >= -2*3600 ? 120 : 900
+                let interval:Double=delta >= -60*60 ? 30 : delta >= -2*3600 ? 120 : 900
                 do {try await Task.sleep(for:.seconds(interval))} catch {return}
             }
         }
@@ -206,6 +206,11 @@ struct PitchMatchCentre<Fallback:View>:View {
             if let old=detail,old.status=="finished",next.status=="finished",
                (next.homeLineup == nil && old.homeLineup != nil || next.awayLineup == nil && old.awayLineup != nil ||
                 next.stats.isEmpty && !old.stats.isEmpty || next.events.isEmpty && !old.events.isEmpty) {saved=true;return}
+            // Once an official XI arrives, an older prediction must not replace it.
+            if let old=detail, (old.homeLineup?.confirmed == true && next.homeLineup?.confirmed != true ||
+                               old.awayLineup?.confirmed == true && next.awayLineup?.confirmed != true) {
+                saved=true;return
+            }
             detail=next;lastChecked=Date();saved=false
             if next.status=="finished" && (!next.stale || next.isIncomplete) {
                 var entries=cache()
