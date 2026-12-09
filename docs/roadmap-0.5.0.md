@@ -1,5 +1,5 @@
 # 1907+ — 0.5.0 roadmap
-Status: planned, not implemented. 0.4.9.9 remains a separate maintenance release. No new paid subscription, account system or social feature approved.
+Status: initial 0.5.0 Heritage implementation on release branch, pending build validation and publication. 0.4.9.9 is the verified published baseline (build 207). No new paid subscription, account system or social feature approved.
 ## 0.4.9.9 maintenance
 - Replace isolated standings rank with locale-correct ordinal (English: 5th place; Italian: 5° posto).
 - Audit mixed-language UI and headline translation behaviour across EN, IT, FR, ES, DE, ID; preserve original publisher link and language.
@@ -35,3 +35,8 @@ Status: planned, not implemented. 0.4.9.9 remains a separate maintenance release
 2. Beta: integration, accessibility, translations, rights evidence, offline and performance tests.
 3. Release candidate: full regression, actual device tests, privacy and rights review; only ship verified features.
 4. Production: build from main after validation; publish through existing source and verify published build number and release asset. No manual ZIP workflow for the operator.
+
+## Initial release scope and deferred work
+- Implemented in code: The Club, searchable offline Club Archive, Origins category, 19 sourced stories in six languages, bookmarks, daily facts, dated anniversaries, selected opponent context, local-data controls, in-app policy links.
+- No formal partnerships or paid subscriptions as launch dependencies. Original editorial content and independently verified facts remain the basis.
+- Deferred: uncleared image/crest restoration, exhaustive match and former-player statistics, further content expansion, broader design changes, full privacy audit and App Store submission. Never represent deferred features as delivered.
