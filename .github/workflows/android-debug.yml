@@ -48,3 +48,58 @@ jobs:
           name: 1907-plus-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+  signed-test-release:
+    if: github.ref == 'refs/heads/android-development' && vars.ANDROID_TEST_RELEASES == 'true'
+    needs: debug
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: false
+      - name: Build signed testing APK
+        working-directory: android
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/1907-test-signing.p12"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          chmod 600 "$ANDROID_KEYSTORE_PATH"
+          gradle --no-daemon --max-workers=2 :app:assembleRelease
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/1907-plus-android.apk"
+      - name: Publish signed Android prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)$/\1/p' android/app/build.gradle.kts)
+          version=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)"$/\1/p' android/app/build.gradle.kts)
+          test -n "$code" && test -n "$version"
+          tag="android-build-$code"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Version already released; increment versionCode to publish another APK."
+            exit 0
+          fi
+          gh release create "$tag" "$RUNNER_TEMP/1907-plus-android.apk" --target "$GITHUB_SHA" --prerelease --latest=false --title "1907 Plus Android $version" --notes "Independent Android development build. Delayed football data; coverage remains incomplete. Review source permissions before public distribution."
