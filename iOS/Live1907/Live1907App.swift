@@ -2494,21 +2494,33 @@ struct MoreView: View {
     @State private var appliedScrollRevision = 0
     var body: some View {
         VStack(alignment:.leading, spacing:0) {
-        HeritageMasthead(women:nil).padding(.horizontal,18).padding(.top,4).padding(.bottom,5)
-        EditionTitle(title:Words.get("More","Altro",lang))
+        HeritageMasthead(women:nil).padding(.horizontal,18).padding(.bottom,2)
         ScrollViewReader { proxy in
-        List {
-            Section(Words.get("Club", "Club", lang)) {
+        ScrollView {
+            VStack(alignment:.leading,spacing:10) {
+                Color.clear.frame(height:1).id("more-top").accessibilityHidden(true)
                 NavigationLink(destination:TheClubView()) {
-                    Label(ClubArchiveLabels.text("club",lang),systemImage:"books.vertical").foregroundStyle(Heritage.controlText(scheme))
-                }.id("more-top")
+                    VStack(alignment:.leading,spacing:8) {
+                        Text(ClubArchiveLabels.text("since",lang).uppercased()).font(MatchdayEdition.eyebrow).tracking(1.4).foregroundStyle(MatchdayEdition.onBlueSecondary)
+                        Text("Como 1907").font(.largeTitle.weight(.black)).tracking(-1).foregroundStyle(.white)
+                        HStack {
+                            Text(ClubArchiveLabels.text("browse",lang)).font(MatchdayEdition.rowTitle)
+                            Spacer()
+                            Image(systemName:"arrow.up.right").font(.caption.weight(.bold))
+                        }.foregroundStyle(.white).frame(minHeight:44)
+                    }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
+                        .background {EditionBackdrop(watermark:"1907")}
+                }.buttonStyle(.plain).padding(.horizontal,-18)
+            EditionSectionLabel(title:Words.get("Club","Club",lang))
+            VStack(alignment:.leading,spacing:0) {
                 link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/")
                 link("Como TV", "play.rectangle", "https://tv.comofootball.com/")
                 link(Words.get("Official website", "Sito ufficiale", lang), "globe", lang == "it" ? "https://comofootball.com/" : "https://comofootball.com/en/")
                 link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
                 link("FIGC", "sportscourt", "https://www.figc.it/")
-            }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
-            Section(Words.get("Settings", "Impostazioni", lang)) {
+            }
+            EditionSectionLabel(title:Words.get("Settings","Impostazioni",lang))
+            VStack(alignment:.leading,spacing:12) {
                 SettingsMenu(title:Words.get("Language", "Lingua", lang), value:InterfaceLanguage.names[lang] ?? lang) { ForEach(InterfaceLanguage.codes,id:\.self) { code in Button { lang=code } label: { if lang == code { Label(InterfaceLanguage.names[code] ?? code,systemImage:"checkmark") } else { Text(InterfaceLanguage.names[code] ?? code) } } } }
                 SettingsMenu(title:Words.get("Appearance", "Tema", lang),value:appearanceName(appearance)) {
                     ForEach(["system","light","dark"],id:\.self) { option in
@@ -2523,8 +2535,9 @@ struct MoreView: View {
                 Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
                 SnapshotNote()
                 DataStatusView()
-            }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
-            Section(Words.get("About", "Informazioni", lang)) {
+            }
+            EditionSectionLabel(title:Words.get("About","Informazioni",lang))
+            VStack(alignment:.leading,spacing:10) {
                 LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent(Words.get("Build","Build",lang), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
@@ -2536,11 +2549,9 @@ struct MoreView: View {
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
-            }.listRowBackground(scheme == .dark ? nightCard : Heritage.paperSurface)
-        }.listStyle(.plain)
-        .listSectionSpacing(12)
-        .contentMargins(.top,0,for:.scrollContent)
-        .environment(\.defaultMinListRowHeight,44)
+            }
+            }.frame(maxWidth:760,alignment:.leading).padding(.horizontal,18).padding(.bottom,12).frame(maxWidth:.infinity)
+        }
         .task(id:tabScrollEvent) { @MainActor in
             let request = tabScrollEvent
             guard request.revision != appliedScrollRevision else { return }
@@ -2549,7 +2560,7 @@ struct MoreView: View {
             request.perform(proxy,to:"more-top",reduceMotion:reduceMotion)
             appliedScrollRevision = request.revision
         }
-        }.scrollContentBackground(.hidden)
+        }
         }
             .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
             .tint(scheme == .dark ? nightAccent : blue)
@@ -2566,7 +2577,15 @@ struct MoreView: View {
         }
     }
     private func link(_ title: String, _ icon: String, _ url: String) -> some View {
-        Link(destination: URL(string: url)!) { Label(title, systemImage: icon).foregroundStyle(Heritage.controlText(scheme)) }
+        Link(destination: URL(string: url)!) {
+            HStack(spacing:12) {
+                Image(systemName:icon).foregroundStyle(Heritage.controlText(scheme)).frame(width:24)
+                Text(title).font(MatchdayEdition.rowTitle).foregroundStyle(.primary)
+                Spacer(minLength:4)
+                Image(systemName:"arrow.up.right").font(.caption).foregroundStyle(Heritage.controlText(scheme))
+            }.frame(minHeight:44).contentShape(Rectangle())
+             .overlay(alignment:.bottom){Rectangle().fill(Heritage.border(scheme)).frame(height:1)}
+        }.buttonStyle(.plain)
     }
 }
 
