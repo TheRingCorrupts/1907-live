@@ -297,6 +297,7 @@ private fun ClubApp(initial: ClubData) {
     LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
     LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
     val sourceData = if(women) data.women else data.snapshot
+    val teamArticles=remember(data.snapshot,women) { data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") } }
     val matches = remember(sourceData,live,women) { sourceData.rows("matches")
         .map { if(women) it else SharedBackend.resolved(it,live) }
         .sortedBy { it.str("date") + it.str("time") } }
@@ -490,7 +491,7 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             HeritageSection("Latest news","See all") { tab=Tab.NEWS }
                         }
-                        items(data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") }.take(3)) { article -> NewsCard(article) }
+                        items(teamArticles.take(3)) { article -> NewsCard(article) }
                         item {
                             HeritageSection("Upcoming fixtures","See all") { tab=Tab.MATCHES;matchTab="Fixtures" }
                         }
@@ -539,7 +540,7 @@ private fun ClubApp(initial: ClubData) {
                         }
                     }
                     Tab.NEWS -> {
-                        val articles=remember(data.snapshot,women) { data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") } }
+                        val articles=teamArticles
                         item {
                             OutlinedTextField(value=newsSearch,onValueChange={newsSearch=it},label={Text("Search news")},singleLine=true,modifier=Modifier.fillMaxWidth())
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
