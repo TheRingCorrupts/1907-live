@@ -41,6 +41,18 @@ struct LiveObservation:Equatable,Codable {
         return Self(status:status,home:valid ? home:nil,away:valid ? away:nil,minute:minute.flatMap{(0...150).contains($0) ? $0:nil},checked:checked,updated:updated.flatMap{ISO8601DateFormatter().date(from:$0)})
     }
 }
+enum MatchdaySelection {
+    static let pendingLimit:TimeInterval=6*3600
+    static func eligible(score:String?,status:String?,observationStatus:String?=nil)->Bool {
+        score==nil && !["FINISHED","POSTPONED","SUSPENDED","CANCELLED","AWARDED"].contains(status ?? "") &&
+        !["FINISHED","POSTPONED","SUSPENDED","CANCELLED"].contains(observationStatus ?? "")
+    }
+    static func pending(kickoff:Date?,now:Date,score:String?,status:String?,observationStatus:String?=nil)->Bool {
+        guard eligible(score:score,status:status,observationStatus:observationStatus),let kickoff else{return false}
+        let elapsed=now.timeIntervalSince(kickoff)
+        return elapsed>=0 && elapsed<pendingLimit
+    }
+}
 @MainActor
 final class LiveMatchUpdates:ObservableObject {
     private let cacheKey="1907.confirmed-finals.v1"
