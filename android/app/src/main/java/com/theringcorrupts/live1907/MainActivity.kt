@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.selection.selectable
@@ -17,6 +18,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
@@ -72,14 +77,14 @@ private val Green = Color(0xFF087F55)
 private val Red = Color(0xFFB32436)
 private val Amber = Color(0xFF8A6100)
 private val Rome = ZoneId.of("Europe/Rome")
-private val ScoreFont = FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
+private val ScoreFont = FontFamily.Default
 private val LocalDark = compositionLocalOf { false }
 private val LocalLive = compositionLocalOf<Map<String,LiveScore>> { emptyMap() }
 private val LocalNow = compositionLocalOf { Instant.EPOCH }
 private val LocalGoals = compositionLocalOf<Map<String,VerifiedGoals>> { emptyMap() }
-private val EditionBlue = Color(0xFF0756D9)
-private val EditionFooter = Color(0xFF0043B6)
-private val OnEditionBlue = Color(0xFFDBEAFF)
+private val EditionBlue = HeritageTokens.signature
+private val EditionFooter = HeritageTokens.footer
+private val OnEditionBlue = HeritageTokens.onBlue
 private fun isComo(name:String) = name.trim().lowercase(Locale.ROOT) in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women")
 @Composable
 private fun liveFor(match: JSONObject): LiveScore? {
@@ -112,25 +117,9 @@ private fun zoneTone(label: String, dark: Boolean) = when(label) {
     "Elimination zone", "Relegation zone" -> outcome("Defeat", dark)
     else -> outcome("", dark)
 }
-private fun teamColor(team: String, dark: Boolean): Color {
-    val key = team.lowercase(Locale.ROOT)
-    val pair = when {
-        key == "como" -> 0xFF8DBDFFL to 0xFF153864L
-        listOf("betis", "sassuolo").any { key.contains(it) } -> 0xFF9BD6B4L to 0xFF164631L
-        listOf("monza", "milan", "torino", "manchester united").any { key.contains(it) } -> 0xFFF5A7B5L to 0xFF47252DL
-        listOf("napoli", "lazio", "atalanta", "inter").any { key.contains(it) } -> 0xFF9BC8F6L to 0xFF1C3555L
-        key.contains("roma") -> 0xFFF3BA8FL to 0xFF47262AL
-        else -> 0xFFD5D9E1L to 0xFF303034L
-    }
-    return Color(if(dark) pair.second else pair.first)
-}
 private fun prettyDate(value: String): String = runCatching {
     LocalDate.parse(value).format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))
 }.getOrDefault(value)
-private fun rankText(n: Int): String {
-    val suffix = if (n % 100 in 11..13) "th" else when(n % 10) {1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th"}
-    return n.toString() + suffix
-}
 private fun formLetter(result: String) = when(result) { "Win" -> "W"; "Defeat" -> "L"; else -> "D" }
 
 
@@ -254,7 +243,8 @@ private fun ClubApp(initial: ClubData) {
     var update by remember { mutableStateOf<SharedBackend.Update?>(null) }
     var updateStatus by remember { mutableStateOf("") }
     var checkingUpdate by remember { mutableStateOf(false) }
-    val installedCode = remember { context.packageManager.getPackageInfo(context.packageName,0).longVersionCode.toInt() }
+    val packageInfo = remember { context.packageManager.getPackageInfo(context.packageName,0) }
+    val installedCode = packageInfo.longVersionCode.toInt()
     LaunchedEffect(refreshRequest) {
         refreshing = true
         try {
@@ -274,20 +264,17 @@ private fun ClubApp(initial: ClubData) {
     val prefs = remember { context.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
     var mode by rememberSaveable { mutableStateOf(prefs.getString("mode", "System") ?: "System") }
     val dark = when (mode) { "Dark" -> true; "Light" -> false; else -> isSystemInDarkTheme() }
-    val scheme = if (dark) darkColorScheme(
-        primary = Color(0xFF80B7FF), background = Color(0xFF111315),
-        onBackground = Color(0xFFF2F3F5), onSurface = Color(0xFFF2F3F5), onSurfaceVariant = Color(0xFFB8BDC5),
-        surface = Color(0xFF191C20), surfaceVariant = Color(0xFF25292E),
-        secondaryContainer = Color(0xFF12385F), onSecondaryContainer = Color(0xFFDCEBFF)
-    ) else lightColorScheme(
-        primary = Blue, background = Color(0xFFF3F5F8), surface = Color.White,
-        onBackground = Color(0xFF15202E), onSurface = Color(0xFF15202E), onSurfaceVariant = Color(0xFF505A67),
-        surfaceVariant = Color(0xFFE7EEF8), secondaryContainer = Color(0xFFD7E8FF),
-        onSecondaryContainer = Navy
-    )
+    val scheme = HeritageTokens.colors(dark)
+    val haptic = LocalHapticFeedback.current
+    DisposableEffect(dark) {
+        val bars=if(dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            else SystemBarStyle.light(android.graphics.Color.TRANSPARENT,android.graphics.Color.TRANSPARENT)
+        (context as? ComponentActivity)?.enableEdgeToEdge(statusBarStyle=bars,navigationBarStyle=bars)
+        onDispose { }
+    }
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var detail by rememberSaveable { mutableStateOf("") }
-    var women by rememberSaveable { mutableStateOf(false) }
+    var women by rememberSaveable { mutableStateOf(prefs.getBoolean("preferredWomenTeam",false)) }
     var competition by rememberSaveable { mutableStateOf("Serie A") }
     var matchTab by rememberSaveable { mutableStateOf("Fixtures") }
     var matchFilter by rememberSaveable { mutableStateOf("All") }
@@ -307,7 +294,7 @@ private fun ClubApp(initial: ClubData) {
     val scope = rememberCoroutineScope()
     BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) { detail = ""; if(matchTab=="Standings") matchTab="Fixtures" } else tab = Tab.HOME }
     LaunchedEffect(detail, selectedMatch, selectedPlayer) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
-    LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0) }
+    LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
     LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
     val sourceData = if(women) data.women else data.snapshot
     val matches = remember(sourceData,live,women) { sourceData.rows("matches")
@@ -358,28 +345,14 @@ private fun ClubApp(initial: ClubData) {
         if (competition == "Serie A") "leagueTable" else "championsTable")
     val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { it.str("team") == "Como" }
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalNow provides now, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
-    MaterialTheme(colorScheme = scheme, typography = Typography()) {
+    MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
         Scaffold(
             containerColor = scheme.background,
             topBar = {
-                TopAppBar(
-                    title = { Text(if (detail.isEmpty()) "1907+" else detail, fontWeight = FontWeight.Black,
-                        color = scheme.primary, fontSize = 25.sp) },
-                    navigationIcon = {
-                        if (detail.isNotEmpty()) TextButton(onClick = { detail = ""; if(matchTab=="Standings") matchTab="Fixtures" }) { Text("Back") }
-                    },
-                    actions = {
-                        if (detail.isEmpty() && tab in listOf(Tab.HOME, Tab.MATCHES, Tab.SQUAD)) {
-                            Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                listOf("Men","Women").forEach { label ->
-                                    val selected = women == (label == "Women")
-                                    FilterChip(selected = selected,onClick = { women = label == "Women"; matchFilter = "All"; competition = "Serie A" },label = { Text(label,fontSize=12.sp) },colors = FilterChipDefaults.filterChipColors(selectedContainerColor = scheme.secondaryContainer, selectedLabelColor = scheme.primary))
-                                }
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = scheme.surface)
-                )
+                HeritageMasthead(dark,detail.isEmpty() && tab != Tab.MORE,women,onTeam={selected ->
+                    women=selected; prefs.edit().putBoolean("preferredWomenTeam",selected).apply()
+                    matchFilter="All";competition="Serie A";newsFilter="All";newsSource="All"
+                },onBack=if(detail.isEmpty()) null else { { detail="";if(matchTab=="Standings") matchTab="Fixtures" } })
             },
             bottomBar = {
                 Surface(color = scheme.surface) {
@@ -391,12 +364,13 @@ private fun ClubApp(initial: ClubData) {
                                 val selected = tab == item
                                 val tint = if(selected) scheme.primary else scheme.onSurfaceVariant
                                 Column(Modifier.weight(1f).selectable(selected = selected, role = Role.Tab, onClick = {
-                                    if(tab == item && detail.isEmpty()) scope.launch { listState.scrollToItem(0) }
+                                    if(tab == item && detail.isEmpty()) scope.launch { listState.animateScrollToItem(0) }
+                                    if(tab != item) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     tab = item; detail = ""
                                 }), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Box(Modifier.fillMaxWidth().height(3.dp).background(if(selected) tint else Color.Transparent))
                                     Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=2.dp,vertical=5.dp),contentAlignment=Alignment.Center) {
-                                        Text(item.title.uppercase(Locale.ROOT), color = tint, fontSize = 12.sp, fontWeight = if(selected) FontWeight.Bold else FontWeight.Medium, maxLines = 2,textAlign=TextAlign.Center)
+                                        Text(item.title.uppercase(Locale.ROOT), color = tint, style=MaterialTheme.typography.labelMedium, fontWeight = if(selected) FontWeight.Bold else FontWeight.Medium, maxLines = 2,textAlign=TextAlign.Center)
                                     }
                                 }
                             }
@@ -405,8 +379,11 @@ private fun ClubApp(initial: ClubData) {
                 }
             }
         ) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.fillMaxSize().padding(padding),contentAlignment=Alignment.TopCenter) {
+            LazyColumn(Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxWidth().fillMaxHeight(), state = listState, contentPadding = PaddingValues(horizontal = HeritageTokens.inset, vertical = HeritageTokens.gap),
+                verticalArrangement = Arrangement.spacedBy(HeritageTokens.gap)) {
+                if(detail.isNotEmpty()) item { HeritageSection(detail) }
+                else if(tab!=Tab.HOME) item { Box(Modifier.editionBleed()) { HeritageBanner(if(tab==Tab.MORE) "Como 1907" else tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
                 if (detail == "Matchday simulation" && isDebug(context)) {
                     item { MatchdaySimulation() }
                 } else if (detail == "Match centre") {
@@ -449,12 +426,7 @@ private fun ClubApp(initial: ClubData) {
                     } else item { Text("Player unavailable") }
                 } else if (detail == "Standings") {
                     item {
-                        if (!women) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Serie A", "Champions League").forEach { label ->
-                                FilterChip(selected = competition == label, onClick = { competition = label },
-                                    label = { Text(label) })
-                            }
-                        }
+                        if(!women) HeritageSegments(listOf("Serie A","Champions League"),competition) { competition=it }
                     }
                     val currentRank=table.firstOrNull { isComo(it.str("team")) }
                     if(currentRank!=null) item { EditionQualification(currentRank,table.size,women,!women && competition!="Serie A",sourceData.str("season")) }
@@ -483,10 +455,7 @@ private fun ClubApp(initial: ClubData) {
                     }
                 } else when (tab) {
                     Tab.HOME -> {
-                        item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                            Text(if(activeMatch != null) "Matchday" else "Next match", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface,modifier=Modifier.weight(1f))
-                            TextButton(enabled=!refreshing,onClick={refreshRequest++}) { Text(if(refreshing) "Refreshing…" else "Refresh") }
-                        } }
+                        item { HeritageSection(if(activeMatch!=null) "Matchday" else "Next match",if(refreshing) "Refreshing…" else "Refresh") { if(!refreshing) refreshRequest++ } }
                         item {
                             if(next!=null) EditionScoreboard(next,onOpen={ showMatch(next) })
                             else Panel { Text("No confirmed upcoming fixture"); TextButton(onClick={tab=Tab.MATCHES;matchTab="Fixtures"}) { Text("View fixtures") } }
@@ -501,14 +470,14 @@ private fun ClubApp(initial: ClubData) {
                             if(form.isNotEmpty()) Panel {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("Recent form", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                                         form.forEach { match ->
                                             val result = match.result()
                                             val palette = outcome(result, dark)
-                                            Box(Modifier.size(28.dp).background(palette.surface, RoundedCornerShape(6.dp))
-                                                .clickable { showMatch(match) }.semantics { contentDescription = match.str("home") + " vs " + match.str("away") + ", " + result },
-                                                contentAlignment = Alignment.Center) {
-                                                Text(formLetter(result), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Box(Modifier.size(48.dp).clickable { showMatch(match) }.semantics { contentDescription = match.str("home") + " vs " + match.str("away") + ", " + result },contentAlignment=Alignment.Center) {
+                                                Box(Modifier.size(28.dp).background(palette.surface,RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center) {
+                                                    Text(formLetter(result),color=palette.ink,fontWeight=FontWeight.Bold,fontSize=13.sp)
+                                                }
                                             }
                                         }
                                     }
@@ -516,21 +485,14 @@ private fun ClubApp(initial: ClubData) {
                             }
                         }
                         item {
-                            Text(if(women) "Women’s editorial data · " + data.women.str("tableAsOf") else refreshMessage, color = scheme.onSurfaceVariant, fontSize = 12.sp)
                             if(!women && live.values.any { it.final } && last?.str("finalSource")?.isNotBlank()==true) Text("Latest result may precede the league table update.",color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         item {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Latest news", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { tab = Tab.NEWS }) { Text("See all") }
-                            }
+                            HeritageSection("Latest news","See all") { tab=Tab.NEWS }
                         }
-                        items(data.snapshot.rows("news").sortedByDescending { it.str("date") }.take(3)) { article -> NewsCard(article) }
+                        items(data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") }.take(3)) { article -> NewsCard(article) }
                         item {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Upcoming fixtures", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { tab = Tab.MATCHES }) { Text("See all") }
-                            }
+                            HeritageSection("Upcoming fixtures","See all") { tab=Tab.MATCHES;matchTab="Fixtures" }
                         }
                         items(upcoming.filter { SharedBackend.liveKey(it)!=next?.let(SharedBackend::liveKey) }.take(3)) { match -> MatchCard(match, "FIXTURE", false) { showMatch(match) } }
                         if(rank!=null) item {
@@ -549,18 +511,13 @@ private fun ClubApp(initial: ClubData) {
                     }
                     Tab.MATCHES -> {
                         item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                                listOf("Fixtures","Results","Standings").forEach { label ->
-                                    FilterChip(selected=matchTab==label, onClick={
-                                        matchTab=label
-                                        if(label=="Standings") detail="Standings"
-                                    },label={Text(label,fontSize=12.sp)}, modifier=Modifier.weight(1f),
-                                        colors=FilterChipDefaults.filterChipColors(selectedContainerColor=scheme.secondaryContainer, selectedLabelColor=scheme.primary))
-                                }
+                            HeritageSegments(listOf("Fixtures","Results","Standings"),matchTab) { label ->
+                                matchTab=label
+                                if(label=="Standings") detail="Standings"
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 (listOf("All")+matches.map { it.str("competition") }.distinct()).forEach { label ->
-                                    FilterChip(selected=matchFilter==label,onClick={matchFilter=label},label={Text(label,fontSize=12.sp)})
+                                    HeritageSegment(label,matchFilter==label,{matchFilter=label})
                                 }
                             }
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -582,17 +539,17 @@ private fun ClubApp(initial: ClubData) {
                         }
                     }
                     Tab.NEWS -> {
-                        val articles=data.snapshot.rows("news").sortedByDescending { it.str("date") }
+                        val articles=remember(data.snapshot,women) { data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") } }
                         item {
                             OutlinedTextField(value=newsSearch,onValueChange={newsSearch=it},label={Text("Search news")},singleLine=true,modifier=Modifier.fillMaxWidth())
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 (listOf("All")+articles.map { it.str("category") }.filter { it.isNotBlank() }.distinct()).forEach { label ->
-                                    FilterChip(selected=newsFilter==label,onClick={newsFilter=label},label={Text(label)})
+                                    HeritageSegment(label,newsFilter==label,{newsFilter=label})
                                 }
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 (listOf("All")+articles.map { it.str("publisher") }.filter { it.isNotBlank() }.distinct()).forEach { label ->
-                                    FilterChip(selected=newsSource==label,onClick={newsSource=label},label={Text(if(label=="All") "All sources" else label)})
+                                    HeritageSegment(if(label=="All") "All sources" else label,newsSource==label,{newsSource=label})
                                 }
                             }
                             Text("Editorial headlines · original publisher links",color=scheme.onSurfaceVariant,fontSize=12.sp)
@@ -610,7 +567,7 @@ private fun ClubApp(initial: ClubData) {
                             }
                         }
                         data.rosters.rows(key).groupBy { it.str("position") }.forEach { (position,players) ->
-                            item { Text(position,fontWeight=FontWeight.Bold,fontSize=18.sp,color=scheme.primary) }
+                            item { HeritageSection(position) }
                         items(players) { player ->
                             Panel(onClick={ selectedPlayer=player.str("name"); detail="Player profile" }) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -633,19 +590,15 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             Panel {
                                 Text("Appearance", fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("System", "Light", "Dark").forEach { label ->
-                                        FilterChip(selected = mode == label, onClick = {
-                                            mode = label; prefs.edit().putString("mode", label).apply()
-                                        }, label = { Text(label) })
-                                    }
+                                HeritageSegments(listOf("System","Light","Dark"),mode) { label ->
+                                    mode=label; prefs.edit().putString("mode",label).apply()
                                 }
                             }
                         }
                         item {
                             Panel {
                                 Text("App updates",fontWeight=FontWeight.Bold,fontSize=18.sp)
-                                Text("Installed: " + context.packageManager.getPackageInfo(context.packageName,0).versionName)
+                                Text("Installed: "+packageInfo.versionName+" ("+installedCode+")")
                                 Button(enabled=!checkingUpdate,onClick={
                                     checkingUpdate=true; updateStatus="Checking…"; update=null
                                     scope.launch {
@@ -671,7 +624,7 @@ private fun ClubApp(initial: ClubData) {
                         }
                         item {
                             Panel {
-                                Text("1907 Plus · Android alpha 0.4.0", fontWeight = FontWeight.Bold)
+                                Text("1907 Plus · "+packageInfo.versionName,fontWeight=FontWeight.Bold)
                                 Text("Independent, unofficial Como 1907 supporter app. No accounts, ads or analytics. PitchAPI match reports and delayed Football-Data.org scores and tables via the shared backend. Women’s, news and squad data are editorial. No real-time score guarantee.")
                                 TextButton(onClick = { openLink(context, "https://github.com/TheRingCorrupts/1907-live") }) { Text("Project and data sources") }
                             }
@@ -683,6 +636,7 @@ private fun ClubApp(initial: ClubData) {
                     Text("Kickoffs: Europe/Rome",color=scheme.onSurfaceVariant,fontSize=12.sp)
                 }
             }
+            }
         }
     }
     }
@@ -691,9 +645,10 @@ private fun ClubApp(initial: ClubData) {
 @Composable
 private fun Panel(color: Color = MaterialTheme.colorScheme.surface, onClick: (() -> Unit)? = null,
                   content: @Composable ColumnScope.() -> Unit) {
-    val modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-    Card(modifier, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = color, contentColor = MaterialTheme.colorScheme.onSurface)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    val modifier=Modifier.fillMaxWidth().then(if(onClick!=null) Modifier.clickable(onClick=onClick) else Modifier)
+    Column(modifier.background(if(color==MaterialTheme.colorScheme.surface) Color.Transparent else color)) {
+        Column(Modifier.fillMaxWidth().padding(vertical=10.dp,horizontal=4.dp),verticalArrangement=Arrangement.spacedBy(5.dp),content=content)
+        HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -732,44 +687,11 @@ private fun NewsCard(article: JSONObject) {
     val context = LocalContext.current
     Panel(onClick = { openLink(context, article.str("url")) }) {
         Text(article.str("category").uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Text(article.str("title"), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text(article.str("title"),style=MaterialTheme.typography.titleMedium)
         Text(listOf(article.str("publisher"), prettyDate(article.str("date"))).filter { it.isNotBlank() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
 }
 
-@Composable
-private fun FeaturedMatch(match: JSONObject) {
-    val observation=liveFor(match)
-    val dark = LocalDark.current
-    val scheme = MaterialTheme.colorScheme
-    val foreground = scheme.onSurface
-    val shape = RoundedCornerShape(14.dp)
-    Box(Modifier.fillMaxWidth().clip(shape).background(Brush.horizontalGradient(
-        listOf(teamColor(match.str("home"), dark), Color(if(dark) 0xFF222629 else 0xFFDFE9ED), teamColor(match.str("away"), dark))
-    ))) {
-        Canvas(Modifier.matchParentSize()) {
-            repeat(4) { i ->
-                val x = size.width * 0.64f + i * 34.dp.toPx()
-                drawLine(foreground.copy(alpha = 0.055f), Offset(x, 0f), Offset(x - size.height * 0.45f, size.height), strokeWidth = 12.dp.toPx())
-            }
-        }
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(match.str("competition"), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = foreground)
-                Text(prettyDate(match.str("date")), fontSize = 11.sp, color = foreground)
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                TeamName(match.str("home"), Modifier.weight(1f))
-                Text(if(observation?.hasScore==true) "${observation.home} – ${observation.away}" else match.str("time").ifBlank { "TBD" }, color = foreground, fontFamily = ScoreFont, fontWeight = FontWeight.Bold, fontSize = 29.sp)
-                TeamName(match.str("away"), Modifier.weight(1f))
-            }
-            if(observation!=null) Text(reportLabel(match,""),color=foreground,fontWeight=FontWeight.Bold,fontSize=13.sp)
-            LiveSource(match)
-            if(match.str("venue").isNotBlank()) Text(match.str("venue"), color = foreground.copy(alpha = 0.85f), fontSize = 11.sp, textAlign = TextAlign.Center)
-        }
-    }
-}
 @Composable
 private fun LiveSource(match: JSONObject) {
     val observation=liveFor(match)
@@ -779,68 +701,6 @@ private fun LiveSource(match: JSONObject) {
         Text((if(source=="Football-Data.org") "Delayed · " else "")+source+(time?.let { " · checked "+it }.orEmpty()),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-@Composable
-private fun TeamName(name: String, modifier: Modifier = Modifier) {
-    Text(name, modifier, color = if(name == "Como") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-}
-@Composable
-private fun ResultSummary(match: JSONObject, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    val palette = outcome(match.result(), LocalDark.current)
-    val fg = MaterialTheme.colorScheme.onSurface
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(palette.surface).clickable(onClick=onClick)) {
-        Row(Modifier.fillMaxWidth().padding(start = 11.dp, end = 11.dp, top = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Last result", color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text("FT", color = fg, fontSize = 11.sp)
-        }
-        Row(Modifier.fillMaxWidth().weight(1f,fill=true).heightIn(min = 85.dp).padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            ScoreTeam(match.str("home"), match.score("homeScore"), Modifier.weight(1f))
-            Text("–", color = palette.ink, fontSize = 19.sp, modifier = Modifier.padding(top = 25.dp))
-            ScoreTeam(match.str("away"), match.score("awayScore"), Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth().background(palette.footer).padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(match.result(), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            Text(prettyDate(match.str("date")), color = fg, fontSize = 10.sp, textAlign = TextAlign.End)
-        }
-    }
-}
-@Composable
-private fun ScoreTeam(name: String, score: String, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
-            Text(name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        }
-        Text(score, fontSize = 33.sp, fontFamily = ScoreFont, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-@Composable
-private fun LeagueSummary(row: JSONObject, women: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val position = row.optInt("position")
-    val label = zone(position, women)
-    val palette = zoneTone(label, LocalDark.current)
-    val fg = MaterialTheme.colorScheme.onSurface
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(palette.surface).clickable(onClick = onClick)) {
-        Text(if(women) "League position" else "Serie A · Standings", color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 11.dp, end = 8.dp, top = 11.dp))
-        Box(Modifier.fillMaxWidth().weight(1f,fill=true).heightIn(min = 85.dp).padding(horizontal = 11.dp, vertical = 6.dp)) {
-            Text(position.toString(), color = palette.ink.copy(alpha = 0.08f), fontSize = 76.sp, fontWeight = FontWeight.Black,
-                fontFamily = ScoreFont, modifier = Modifier.align(Alignment.CenterEnd))
-            Column(Modifier.align(Alignment.CenterStart)) {
-                Text(rankText(position) + " place", color = palette.ink, fontSize = 27.sp, fontFamily = ScoreFont, fontWeight = FontWeight.Bold)
-                Text(row.str("points") + " pts  ·  " + row.str("played") + " played", color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-        Row(Modifier.fillMaxWidth().background(palette.footer).padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(label.ifBlank { "Full table" }, color = palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("›", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        }
-    }
-}
-
 private fun isDebug(context: Context): Boolean = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
 @Composable
@@ -858,8 +718,8 @@ private fun EditionBackdrop(modifier: Modifier = Modifier) {
 private fun EditionTeam(name:String, modifier:Modifier=Modifier) {
     val como=isComo(name)
     Text(name.uppercase(Locale.ROOT),modifier,color=if(como) Color.White else OnEditionBlue,
-        fontSize=if(como) 39.sp else 25.sp,fontWeight=if(como) FontWeight.Black else FontWeight.Bold,
-        fontFamily=ScoreFont,letterSpacing=if(como) (-1).sp else (-.3).sp,lineHeight=if(como) 43.sp else 29.sp)
+        fontSize=if(como) HeritageTokens.como else HeritageTokens.opponent,fontWeight=if(como) FontWeight.Black else FontWeight.Bold,
+        fontFamily=FontFamily.Default,letterSpacing=if(como) (-1.6).sp else (-.5).sp,lineHeight=if(como) 50.sp else 31.sp)
 }
 @Composable
 private fun ScorerList(match:JSONObject, goals:List<MatchGoal>, ink:Color) {
@@ -906,22 +766,22 @@ private fun EditionScoreboard(match:JSONObject,onOpen:(()->Unit)?=null) {
         else -> "Europe/Rome"
     }
     val goals=goalsFor(match,obs)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))) {
+    Column(Modifier.editionBleed()) {
         Box(Modifier.fillMaxWidth()) {
             EditionBackdrop(Modifier.matchParentSize())
-            Text("07",Modifier.align(Alignment.BottomEnd).padding(end=7.dp),fontSize=130.sp,fontWeight=FontWeight.Black,color=Color.White.copy(alpha=.075f))
+            Text("07",Modifier.align(Alignment.BottomEnd).padding(end=7.dp),fontSize=HeritageTokens.watermark,letterSpacing=(-8).sp,fontWeight=FontWeight.Black,color=Color.White.copy(alpha=.075f),lineHeight=HeritageTokens.watermark)
             Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text(prettyDate(match.str("date")).uppercase(Locale.ROOT),color=OnEditionBlue,fontWeight=FontWeight.Bold,fontSize=11.sp,letterSpacing=1.5.sp)
                 Text(match.str("competition").uppercase(Locale.ROOT)+(if(match.str("matchday").isNotBlank()) " · MD "+match.str("matchday") else if(match.str("stage") in listOf("LAST_16","QUARTER_FINALS","SEMI_FINALS","FINAL","PLAYOFFS")) " · "+match.str("stage").replace("_"," ") else ""),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
                 HorizontalDivider(color=Color.White.copy(alpha=.28f))
                 val scoreBlock:@Composable ()->Unit = {
                     Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                        Text(score,color=Color.White,fontSize=34.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black,maxLines=1)
+                        Text(score,color=Color.White,fontSize=HeritageTokens.score,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black,maxLines=1)
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                             if(obs?.playing==true && obs.status!="PAUSED") Box(Modifier.size(8.dp).background(if(obs.fresh(now)) Color(0xFFFF626E) else Color(0xFFFFB45C),RoundedCornerShape(50)))
                             Text(status.uppercase(Locale.ROOT),color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)
                         }
-                        if(status=="In play") obs?.displayMinute(now)?.let { Text(it,color=Color.White,fontSize=24.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black) }
+                        if(status=="In play") obs?.displayMinute(now)?.let { Text(it,color=Color.White,fontSize=24.sp,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black) }
                         if(obs!=null && !obs.fresh(now)) Text("Last check may be stale",color=OnEditionBlue,fontSize=11.sp,textAlign=TextAlign.End)
                     }
                 }
@@ -941,7 +801,7 @@ private fun EditionScoreboard(match:JSONObject,onOpen:(()->Unit)?=null) {
         }
         if(onOpen!=null) Row(Modifier.fillMaxWidth().background(EditionFooter).clickable(onClick=onOpen).heightIn(min=48.dp).padding(horizontal=18.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Text("MATCH CENTRE",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp,modifier=Modifier.weight(1f))
-            Text("↗",color=Color.White,fontSize=20.sp)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward,contentDescription=null,tint=Color.White,modifier=Modifier.size(20.dp))
         }
     }
 }
@@ -961,7 +821,7 @@ private fun EditionQualification(row:JSONObject,count:Int,women:Boolean,european
     val legends=if(european) listOf("Round of 16 zone" to "Round of 16","Play-off zone" to "Play-offs","Elimination zone" to "Elimination")
         else if(women) listOf("UWCL zone" to "UWCL","Relegation zone" to "Relegation")
         else listOf("Champions League zone" to "UCL","Europa League zone" to "UEL","Conference League zone" to "UECL","Relegation zone" to "Relegation")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).then(if(onOpen!=null) Modifier.clickable(onClick=onOpen) else Modifier)) {
+    Column(Modifier.editionBleed().then(if(onOpen!=null) Modifier.clickable(onClick=onOpen) else Modifier)) {
         Box(Modifier.fillMaxWidth()) {
             EditionBackdrop(Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -970,16 +830,26 @@ private fun EditionQualification(row:JSONObject,count:Int,women:Boolean,european
                     Text(season,color=OnEditionBlue,fontSize=11.sp)
                 }
                 HorizontalDivider(color=Color.White.copy(alpha=.23f))
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1.3f)) {
-                        Text(rank.toString().padStart(2,'0'),color=Color.White,fontSize=48.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black)
-                        Text("/ $count",color=OnEditionBlue,fontSize=12.sp)
+                val rankContent:@Composable ()->Unit = {
+                    Row(verticalAlignment=Alignment.Bottom,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Text(rank.toString().padStart(2,'0'),color=Color.White,fontSize=HeritageTokens.rank,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black,lineHeight=HeritageTokens.rank,letterSpacing=(-3).sp)
+                        Text("/ $count",color=OnEditionBlue,fontSize=12.sp,modifier=Modifier.padding(bottom=8.dp))
                     }
-                    listOf("points" to "POINTS","played" to "PLAYED").forEach { (key,title) ->
-                        Column(Modifier.weight(1f)) {
-                            Text(row.str(key),color=Color.White,fontSize=32.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black)
-                            Text(title,color=OnEditionBlue,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                }
+                val metrics:@Composable ()->Unit = {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        listOf("points" to "POINTS","played" to "PLAYED").forEach { (key,title) ->
+                            Column(Modifier.weight(1f)) {
+                                Text(row.str(key),color=Color.White,fontSize=HeritageTokens.metric,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black)
+                                Text(title,color=OnEditionBlue,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                            }
                         }
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if(maxWidth<300.dp || LocalDensity.current.fontScale>1.2f) Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {rankContent();metrics()}
+                    else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                        rankContent();Box(Modifier.weight(1f)) { metrics() }
                     }
                 }
                 Row(Modifier.fillMaxWidth().height(34.dp),horizontalArrangement=Arrangement.spacedBy(2.dp),verticalAlignment=Alignment.Bottom) {
@@ -997,7 +867,7 @@ private fun EditionQualification(row:JSONObject,count:Int,women:Boolean,european
             Box(Modifier.width(3.dp).height(14.dp).background(editionZoneInk(label)))
             Spacer(Modifier.width(7.dp))
             Text(label.ifBlank { "Outside qualification zones" },color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp,modifier=Modifier.weight(1f))
-            if(onOpen!=null) Text("↗",color=Color.White)
+            if(onOpen!=null) Icon(Icons.AutoMirrored.Filled.ArrowForward,contentDescription=null,tint=Color.White,modifier=Modifier.size(18.dp))
         }
     }
     if(!women&&!european) Text("Projected zones · cup results or extra UEFA places can change qualification.",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1009,7 +879,7 @@ private fun EditionLastResult(match:JSONObject,onOpen:()->Unit) {
     val accent=outcome(result,dark).ink
     val bg=when(result) {"Win" -> Color(if(dark) 0xFF14271E else 0xFFD5F1DE); "Defeat" -> Color(if(dark) 0xFF21171C else 0xFFF6D6DC);else -> Color(if(dark) 0xFF202126 else 0xFFE2E4E9)}
     val fg=MaterialTheme.colorScheme.onSurface
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(bg).clickable(onClick=onOpen)) {
+    Column(Modifier.editionBleed().background(bg).clickable(onClick=onOpen)) {
         Box(Modifier.fillMaxWidth().height(3.dp).background(accent))
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -1018,12 +888,12 @@ private fun EditionLastResult(match:JSONObject,onOpen:()->Unit) {
             }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Text(match.str("home").uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=15.sp,color=fg,fontWeight=FontWeight.Bold)
-                Text(match.score("homeScore")+" – "+match.score("awayScore"),fontSize=32.sp,color=fg,fontFamily=ScoreFont,fontWeight=FontWeight.Black,maxLines=1)
+                Text(match.score("homeScore")+" – "+match.score("awayScore"),fontSize=HeritageTokens.score,color=fg,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black,maxLines=1)
                 Text(match.str("away").uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=15.sp,color=fg,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)
             }
             ScorerList(match,goalsFor(match,null),fg)
             HorizontalDivider(color=fg.copy(alpha=.17f))
-            Row(Modifier.fillMaxWidth()) { Text(result.uppercase(Locale.ROOT),color=accent,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f));Text("Match centre ↗",color=accent,fontSize=12.sp,fontWeight=FontWeight.Medium) }
+            Row(Modifier.fillMaxWidth()) { Text(result.uppercase(Locale.ROOT),color=accent,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f));Text("Match centre",color=accent,fontSize=12.sp,fontWeight=FontWeight.Medium);Spacer(Modifier.width(4.dp));Icon(Icons.AutoMirrored.Filled.ArrowForward,contentDescription=null,tint=accent,modifier=Modifier.size(16.dp)) }
         }
     }
 }
@@ -1063,4 +933,24 @@ private fun MatchdaySimulation() {
             EditionScoreboard(SharedBackend.resolved(match,observations))
         }
     }
+}
+
+private fun Modifier.editionBleed():Modifier = layout { measurable,constraints ->
+    if(!constraints.hasBoundedWidth) {
+        val placeable=measurable.measure(constraints)
+        layout(placeable.width,placeable.height) { placeable.placeRelative(0,0) }
+    } else {
+        val inset=HeritageTokens.inset.roundToPx()
+        val width=constraints.maxWidth+2*inset
+        val placeable=measurable.measure(constraints.copy(minWidth=width,maxWidth=width))
+        layout(constraints.maxWidth,placeable.height) { placeable.placeRelative(-inset,0) }
+    }
+}
+
+private fun articleWomen(article:JSONObject):Boolean {
+    if(article.str("category").equals("Women",true)) return true
+    if(article.optJSONArray("feedCategories")?.let { a -> (0 until a.length()).any { a.optString(it).equals("Women",true) } }==true) return true
+    if(article.optJSONArray("feedPublishers")?.let { a -> (0 until a.length()).any { a.optString(it).endsWith(" · Women",true) } }==true) return true
+    val text=listOf("title","titleIT","publisher","url","urlIT").joinToString(" ") { article.str(it) }
+    return Regex("\\b(women(?:['’]s)?|femminil\\w*|lariane)\\b",RegexOption.IGNORE_CASE).containsMatchIn(text)
 }

@@ -1,4 +1,4 @@
-# 1907 Plus for Android — 0.3.1-alpha01
+# 1907 Plus for Android — 0.4.1-alpha01
 
 Native Kotlin / Jetpack Compose implementation, Android 10+. Development is isolated from iOS on the android-development branch.
 
@@ -12,7 +12,7 @@ The APK is at app/build/outputs/apk/debug/app-debug.apk. GitHub Actions provides
 - No API tokens are embedded. Failed provider requests leave saved competition data intact. The UI displays the refresh result instead of inventing scores.
 
 ## Stable APK distribution / in-app update check
-The More screen checks public GitHub Android prereleases named android-build-N, with an APK asset named 1907-plus-android.apk. It opens the APK link in the browser; Android handles user-confirmed installation and signature validation. iOS releases are excluded.
+The More screen checks public GitHub Android prereleases named android-build-N, with an APK asset named 1907-plus-android.apk. Signed APK downloads use Android DownloadManager; the user opens the APK from Downloads and Android checks the signature. Debug builds can also discover successful versioned GitHub Actions ZIP artifacts; these require manual extraction and may require GitHub sign-in. iOS releases are excluded.
 
 The owner must first create and retain a private signing key. Do not commit the keystore or share passwords in chat. For example, on a machine with JDK installed:
 ```sh
@@ -20,6 +20,9 @@ keytool -genkeypair -v -keystore 1907-test-signing.p12 -storetype PKCS12 -alias 
 base64 -w0 1907-test-signing.p12
 ```
 Store the base64 output in GitHub Settings → Secrets and variables → Actions → New repository secret (ANDROID_KEYSTORE_B64), and add ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (PKCS12 generally uses the same key/store password). Keep an offline backup. Review publisher and provider permissions before enabling the public test prerelease job. Set repository variable ANDROID_TEST_RELEASES=true only after those checks. Each successful Android push can then publish a signed prerelease; increment versionCode for each new signed build. Do not switch signing keys between releases. A debug installation normally needs a one-time uninstall before installing a permanently signed build; this clears local app data.
+
+## 0.4.1 visual foundation
+The Android Heritage theme now follows iOS HeritageDesign, AppFont and MatchdayEdition: named colour and type roles, 18 dp gutters, full-width Edition banners, underlined segments, editorial dividers, adaptive launcher icon and system-bar contrast. Team selection persists and editorial news follows the selected team. See [parity plan](docs/parity-plan.md) for staged work and acceptance checks. Actual visual parity still requires side-by-side device screenshots.
 
 ## Next milestones
 - Validate backend responses and device navigation on a physical Android device.
