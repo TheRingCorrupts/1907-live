@@ -71,8 +71,17 @@ struct MatchdayLab:View {
         return result
     }
     private func lineup(_ offset:Int)->PitchDetail.Lineup {
-        let players=(1...11).map{number in
-            PitchDetail.Person(name:"Example "+String(number+offset),number:String(number),captain:number==1,rating:nil,status:nil,pitchX:nil,pitchY:nil,minutes:nil,goals:nil,assists:nil)
+        var players:[PitchDetail.Person]=[]
+        for number in 1...11 {
+            let name:String = "Example " + String(number + offset)
+            let shirt:String = String(number)
+            let captain:Bool = number == 1
+            let player = PitchDetail.Person(
+                name:name, number:shirt, captain:captain,
+                rating:nil, status:nil, pitchX:nil, pitchY:nil,
+                minutes:nil, goals:nil, assists:nil
+            )
+            players.append(player)
         }
         return PitchDetail.Lineup(confirmed:true,formation:"4-3-3",starters:players,bench:[])
     }
