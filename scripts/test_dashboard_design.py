@@ -48,6 +48,20 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("List {",more)
         self.assertIn('Text("Como 1907")',more)
         self.assertIn('Text("Como 1907")',club.split("struct TheClubView: View",1)[1])
+    def test_rank_tracker_and_results(self):
+        app=(IOS/"Live1907App.swift").read_text()
+        shared=(IOS/"MatchdayEdition.swift").read_text()
+        women=(IOS/"WomenFootball.swift").read_text()
+        self.assertIn("EditionRankSummary(row:como,teamCount:rows.count",app)
+        self.assertIn("rankSize:CGFloat=79",shared)
+        self.assertIn("ForEach(1...teamCount",shared)
+        self.assertIn("position==row.position ? 18:7",shared)
+        self.assertIn("FootballZone.european(position):FootballZone.domestic(position,women:women)",shared)
+        self.assertIn("LeagueTableView(rows:data.table,women:true,season:data.season,asOf:data.tableAsOf)",women)
+        self.assertIn("editorialResult:mode==1",women)
+        self.assertIn("editorialResult:mode==1",app)
+        self.assertIn("EditionResultBackdrop(result:result,score:score)",app)
+        self.assertIn("Color.primary.opacity(0.045)",shared)
     def test_colour_contrast(self):
         def luminance(rgb):
             values=[((rgb>>shift)&255)/255 for shift in (16,8,0)]
@@ -73,7 +87,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.6.1"',project)
+        self.assertIn('MARKETING_VERSION: "0.6.2"',project)
 
 
 if __name__=="__main__":
