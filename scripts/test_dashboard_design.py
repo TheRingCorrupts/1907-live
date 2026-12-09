@@ -17,6 +17,11 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn("EditionTabBar(selection:tabSelection,language:language)",app)
         self.assertIn("MatchdayEdition.isComo(name) ? comoSize:opponentSize",app)
         self.assertIn("MatchCard(match:next,onOpen:{selectedMatch=next}).padding(.horizontal,-18)",home)
+        card=app.split("struct MatchCard: View",1)[1].split("struct MatchRow:",1)[0]
+        self.assertIn("ScoreboardLiveBadge(observation:live",card)
+        self.assertIn("ScoreboardGoals(goals:scoringGoals",card)
+        self.assertIn("onBlue:true",card)
+        self.assertNotIn("LiveMatchLabel(observation:live",card)
         self.assertIn("MatchdayEdition.resultBackground(last.result,scheme)",home)
         score=home.split("private func resultTeam",1)[1].split("private func leagueCard",1)[0]
         self.assertIn("Words.team(team,lang).uppercased()",score)
@@ -36,7 +41,7 @@ class DashboardDesignTests(unittest.TestCase):
         more=app.split("struct MoreView: View",1)[1].split("struct SettingsMenu",1)[0]
         self.assertIn(".safeAreaInset(edge:.bottom,spacing:0)",app)
         self.assertIn(".subheadline.weight(index == selection",shared)
-        self.assertIn("minHeight:48",shared)
+        self.assertIn("minHeight:44,alignment:.center",shared)
         self.assertIn("EditionSearchField",news)
         self.assertNotIn("in:Capsule()",news)
         self.assertIn("filter == category ? Heritage.controlText(scheme):Color.clear",news)
@@ -87,7 +92,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.6.3"',project)
+        self.assertIn('MARKETING_VERSION: "0.6.3.1"',project)
 
 
 if __name__=="__main__":
