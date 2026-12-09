@@ -12,6 +12,12 @@ private let nightCard = Heritage.charcoalSurface
 private let dayBackground = Heritage.ivory
 private let nightAccent = Heritage.lake
 
+// Cache immutable date conversions rather than repeatedly constructing formatters in list bodies.
+private enum FixtureDateMemo {
+    static let dates:NSCache<NSString,NSDate> = {let c=NSCache<NSString,NSDate>();c.countLimit=512;return c}()
+    static let labels:NSCache<NSString,NSString> = {let c=NSCache<NSString,NSString>();c.countLimit=1536;return c}()
+}
+
 struct Match: Codable, Identifiable {
     let id: String
     let date: String
@@ -58,24 +64,38 @@ struct Match: Codable, Identifiable {
     }
     var kickoff: Date? {
         guard time != "TBD" else { return nil }
-        if let utcKickoff, let instant = ISO8601DateFormatter().date(from: utcKickoff) { return instant }
+        let key=(date+"|"+time+"|"+(utcKickoff ?? "")) as NSString
+        if let cached=FixtureDateMemo.dates.object(forKey:key) {return cached as Date}
+        if let utcKickoff, let instant = ISO8601DateFormatter().date(from: utcKickoff) {
+            FixtureDateMemo.dates.setObject(instant as NSDate,forKey:key);return instant
+        }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "Europe/Rome")
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.date(from: date + " " + time)
+        guard let instant=formatter.date(from: date + " " + time) else{return nil}
+        FixtureDateMemo.dates.setObject(instant as NSDate,forKey:key)
+        return instant
     }
     func localTime(in zone: TimeZone = .autoupdatingCurrent) -> String {
         guard let kickoff else { return time }
+        let key=("localTime|"+String(kickoff.timeIntervalSince1970)+"|"+zone.identifier+"|"+String(zone.secondsFromGMT(for:kickoff))) as NSString
+        if let cached=FixtureDateMemo.labels.object(forKey:key){return cached as String}
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = zone; f.dateFormat = "HH:mm"
-        return f.string(from: kickoff)
+        let label=f.string(from:kickoff)
+        FixtureDateMemo.labels.setObject(label as NSString,forKey:key)
+        return label
     }
     func localDay(in zone: TimeZone = .autoupdatingCurrent) -> String {
         guard let kickoff else { return date }
+        let key=("localDay|"+String(kickoff.timeIntervalSince1970)+"|"+zone.identifier+"|"+String(zone.secondsFromGMT(for:kickoff))) as NSString
+        if let cached=FixtureDateMemo.labels.object(forKey:key){return cached as String}
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = zone; f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: kickoff)
+        let label=f.string(from:kickoff)
+        FixtureDateMemo.labels.setObject(label as NSString,forKey:key)
+        return label
     }
     func zoneLabel(in zone: TimeZone = .autoupdatingCurrent) -> String {
         guard let kickoff else { return "" }
@@ -713,8 +733,6 @@ struct Live1907App: App {
 }
 
 struct Root: View {
-    @EnvironmentObject private var store: FootballStore
-    @EnvironmentObject private var newsStore: ComoNewsStore
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var phase
     @AppStorage("language") private var language = "en"
@@ -754,7 +772,7 @@ struct Root: View {
                     .navigationDestination(for:NewsRoute.self) { NewsReader(article:$0.article) }
             }
                 .toolbar(.hidden,for:.tabBar)
-                .tabItem { Label(Words.get("Home", "Home", language), systemImage: selected == 0 ? "house.fill" : "house") }.tag(0)
+                .tabItem { Label(Words.get("Home", "Home", language), systemImage: "house") }.tag(0)
             NavigationStack { MatchesView(mode: $matchMode, tableCompetition: $tableCompetition, women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[1]) }
                 .id(matchesRoute)
                 .toolbar(.hidden,for:.tabBar)
@@ -765,10 +783,10 @@ struct Root: View {
                     .navigationDestination(for:NewsRoute.self) { NewsReader(article:$0.article) }
             }
                 .toolbar(.hidden,for:.tabBar)
-                .tabItem { Label(Words.get("News","News",language), systemImage: selected == 2 ? "newspaper.fill" : "newspaper") }.tag(2)
+                .tabItem { Label(Words.get("News","News",language), systemImage: "newspaper") }.tag(2)
             NavigationStack { SquadView(women: $womenMatches).environment(\.tabScrollEvent, scrollEvents[3]) }
                 .toolbar(.hidden,for:.tabBar)
-                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: selected == 3 ? "tshirt.fill" : "tshirt") }.tag(3)
+                .tabItem { Label(Words.get("Squad", "Rosa", language), systemImage: "tshirt") }.tag(3)
             NavigationStack { MoreView().environment(\.tabScrollEvent, scrollEvents[4]) }
                 .toolbar(.hidden,for:.tabBar)
                 .tabItem { Label(Words.get("More", "Altro", language), systemImage: "ellipsis") }.tag(4)
@@ -777,15 +795,28 @@ struct Root: View {
         .safeAreaInset(edge:.bottom,spacing:0) {
             EditionTabBar(selection:tabSelection,language:language)
         }
-        .modifier(NewsTranslationHost(articles:(selected == 0 || selected == 2) ? newsStore.articles(editorial:store.data?.news ?? [],language:language) : [],language:language))
-        .onChange(of:selected) { _, value in resetTab(value,animated:false) }
+        .modifier(AppDataLifecycle(phase:phase,language:language,newsVisible:selected == 0 || selected == 2))
+        // A normal tab change preserves navigation and scroll state; only reselectTab resets it.
         .sensoryFeedback(.selection,trigger:selected)
         .tint(scheme == .dark ? nightAccent : blue)
-        .task(id: phase) {
-            guard phase == .active else { return }
+    }
+}
+
+// Keep provider publications and translation preparation out of the navigation root.
+private struct AppDataLifecycle:ViewModifier {
+    @EnvironmentObject private var store:FootballStore
+    @EnvironmentObject private var newsStore:ComoNewsStore
+    @EnvironmentObject private var roster:ClubRosterStore
+    let phase:ScenePhase
+    let language:String
+    let newsVisible:Bool
+    func body(content:Content)->some View {
+        content.modifier(NewsTranslationHost(articles:newsVisible ? newsStore.articles(editorial:store.data?.news ?? [],language:language):[],language:language))
+        .task(id:phase) {
+            guard phase == .active else{return}
             while !Task.isCancelled {
                 await newsStore.refresh()
-                do { try await Task.sleep(for: .seconds(300)) } catch { return }
+                do {try await Task.sleep(for:.seconds(300))} catch{return}
             }
         }
         .task(id:phase) {
@@ -800,6 +831,13 @@ struct Root: View {
             while !Task.isCancelled {
                 await store.refreshLive()
                 do {try await Task.sleep(for:.seconds(store.livePollDelay))} catch{return}
+            }
+        }
+        .task(id:phase) {
+            guard phase == .active else{return}
+            while !Task.isCancelled {
+                await roster.refresh()
+                do {try await Task.sleep(for:.seconds(900))} catch{return}
             }
         }
     }
@@ -1799,7 +1837,7 @@ struct NewsThumbnail:View {
     let article:Article
     var hero=false
     var body:some View {
-        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article)) {bitmap in
+        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article),maxPixelSize:featured ? 960:360) {bitmap in
             if let bitmap {NewsImageView(bitmap:bitmap,hero:hero)}
         }
     }
@@ -2392,16 +2430,22 @@ struct SquadView: View {
     @EnvironmentObject private var clubRoster:ClubRosterStore
     private var squad:[Player] {women ? (clubRoster.data?.women ?? WomenRoster.players) : (clubRoster.data?.men ?? store.data?.players ?? [])}
     private var ages:[Int] {squad.compactMap(\.ageToday)}
-    private var upcomingBirthdays:[Player] {squad.filter{(PlayerBirthday.daysUntil($0.profile?.birthDate) ?? 999)<=30}.sorted{(PlayerBirthday.daysUntil($0.profile?.birthDate) ?? 999)<(PlayerBirthday.daysUntil($1.profile?.birthDate) ?? 999)}}
+    private var upcomingBirthdays:[Player] {squad.compactMap{player -> (Player,Int)? in
+        guard let days=PlayerBirthday.daysUntil(player.profile?.birthDate),days<=30 else{return nil}
+        return (player,days)
+    }.sorted{$0.1<$1.1}.map{$0.0}}
     private var filtered:[Player] {squad.filter{query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || String($0.number)==query}}
     private func sortedPlayers(_ list:[Player])->[Player] {
         switch sort {
-        case "age":return list.sorted{($0.ageToday ?? 999,$0.number)<($1.ageToday ?? 999,$1.number)}
+        case "age":return list.map{($0,$0.ageToday ?? 999)}.sorted{($0.1,$0.0.number)<($1.1,$1.0.number)}.map{$0.0}
         case "name":return list.sorted{$0.name.localizedCompare($1.name) == .orderedAscending}
         default:return list.sorted{$0.number<$1.number}
         }
     }
     var body: some View {
+        let rosterAges=ages
+        let birthdays=upcomingBirthdays
+        let filteredPlayers=filtered
         Page(masthead:$women,refreshAction: {
             await clubRoster.refresh(force:true)
             if !women { await store.refresh(force:true) }
@@ -2416,12 +2460,12 @@ struct SquadView: View {
                             Text(Words.get("Players",women ? "Giocatrici":"Giocatori",lang).uppercased()).font(MatchdayEdition.eyebrow)
                         }
                         VStack(alignment:.leading,spacing:3) {
-                            Text(ages.count == squad.count && !ages.isEmpty ? (Double(ages.reduce(0,+))/Double(ages.count)).formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang))) : "—").font(.title.weight(.bold)).monospacedDigit()
+                            Text(rosterAges.count == squad.count && !rosterAges.isEmpty ? (Double(rosterAges.reduce(0,+))/Double(rosterAges.count)).formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang))) : "—").font(.title.weight(.bold)).monospacedDigit()
                             Text(Words.get("Average age","Età media",lang).uppercased()).font(MatchdayEdition.eyebrow)
                         }
                         Spacer(minLength:0)
                     }.foregroundStyle(.white)
-                    if let featured=squad.sorted(by:{$0.number<$1.number}).first {
+                    if let featured=squad.min(by:{$0.number<$1.number}) {
                         Rectangle().fill(.white.opacity(0.25)).frame(height:1)
                         Button {selectedPlayer=featured} label:{
                             HStack(alignment:.center,spacing:12) {
@@ -2439,9 +2483,9 @@ struct SquadView: View {
             }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
                 .background{EditionBackdrop()}.padding(.horizontal,-18)
             EditionSearchField(title:Words.get("Find player","Cerca giocatore",lang),query:$query,clearLabel:Words.get("Clear search","Cancella ricerca",lang))
-            if query.isEmpty && !upcomingBirthdays.isEmpty {
+            if query.isEmpty && !birthdays.isEmpty {
                 DisclosureGroup {
-                    ForEach(upcomingBirthdays) {player in
+                    ForEach(birthdays) {player in
                         Button {selectedPlayer=player} label:{
                             HStack {
                                 Text(player.name).font(MatchdayEdition.rowTitle).foregroundStyle(.primary)
@@ -2480,7 +2524,7 @@ struct SquadView: View {
                 }
             }
             ForEach(sort == "position" ? ["Goalkeepers", "Defenders", "Midfielders", "Forwards"] : ["all"], id: \.self) { position in
-                let players = sortedPlayers(filtered.filter { position == "all" || $0.position == position })
+                let players = sortedPlayers(filteredPlayers.filter { position == "all" || $0.position == position })
                 if !players.isEmpty {
                     EditionSectionLabel(title:position == "all" ? Words.get("Players",women ? "Giocatrici":"Giocatori",lang) : title(position))
                     VStack(spacing:0) {
@@ -2506,7 +2550,7 @@ struct SquadView: View {
                     }
                 }
             }
-            if filtered.isEmpty {Text(Words.get("No matching players","Nessun giocatore trovato",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
+            if filteredPlayers.isEmpty {Text(Words.get("No matching players","Nessun giocatore trovato",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             if women {
                 Text("Como 1907 Femminile · " + Words.get("Roster","Rosa",lang) + " · " + Words.date(clubRoster.data?.womenChecked ?? "2026-12-05",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             } else {
@@ -2539,7 +2583,7 @@ struct SquadView: View {
         if currentCoach?.role == "interim" || (currentCoach == nil && women) {
             return ["it":"Allenatore ad interim","fr":"Entraîneur par intérim","es":"Entrenador interino","de":"Interimstrainer","id":"Pelatih sementara"][lang] ?? "Interim head coach"
         }
-        return Words.get("Head coach", women ? "Allenatore" : "Allenatore", lang)
+        return Words.get("Head coach","Allenatore",lang)
     }
     private var coachPhoto: URL? {
         if let currentCoach {return currentCoach.photoURL}
@@ -2550,7 +2594,7 @@ struct SquadView: View {
         return URL(string: women ? "https://comofootball.com/comunicato-ufficiale-del-club-3/" : "https://comofootball.com/en/cesc-fabregas-e-lallenatore-della-squadra-maschile-del-como-1907/")!
     }
     private func title(_ position: String) -> String {
-        let italian = (women ? ["Goalkeepers":"Portiere", "Defenders":"Difensore", "Midfielders":"Centrocampiste", "Forwards":"Attaccanti"] : ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"])[position] ?? position
+        let italian = (women ? ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampiste", "Forwards":"Attaccanti"] : ["Goalkeepers":"Portieri", "Defenders":"Difensori", "Midfielders":"Centrocampisti", "Forwards":"Attaccanti"])[position] ?? position
         return Words.get(position, italian, lang)
     }
 }
