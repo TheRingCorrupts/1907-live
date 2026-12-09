@@ -304,7 +304,7 @@
     "id": "serie-b-2021",
     "category": "honours",
     "year": 2021,
-    "date": null,
+    "date": "2021-04-25",
     "sources": [
       {
         "name": "Como 1907 — About",
@@ -313,6 +313,10 @@
       {
         "name": "Como 1907 — Bellemo interview",
         "url": "https://comofootball.com/en/alessandro-bellemo-the-interview/"
+      },
+      {
+        "name": "La Provincia — match report, 25 April 2021",
+        "url": "https://utenti.laprovinciadicomo.it/stories/sport/calcio/lapoteosi-comosi-torna-in-serie-b_1393985_11/"
       }
     ],
     "titles": {
@@ -589,5 +593,429 @@
       "id": "Ungkapan lokal Semm Cumasch berarti «Kami berasal dari Como». Ungkapan ini terlihat pada spanduk suporter dan mencerminkan hubungan antara sepak bola, dialek, dan identitas kota."
     },
     "opponents": []
+  },
+  {
+    "id": "palermo-1949",
+    "category": "matches",
+    "year": 1949,
+    "date": "1949-09-11",
+    "sources": [
+      {
+        "name": "Museo del Como — match record",
+        "url": "https://www.museodelcomo.it/2020/04/20/820-11-09-1949-como-palermo-1-0/"
+      },
+      {
+        "name": "Goal — Como in Serie A",
+        "url": "https://www.goal.com/it/liste/il-como-in-serie-a-13-stagioni-e-un-6-posto-all-esordio-nel-1949-50/blt07503f5165252528"
+      }
+    ],
+    "titles": {
+      "en": "The first Serie A match",
+      "it": "La prima partita in Serie A",
+      "fr": "Le premier match de Serie A",
+      "es": "El primer partido en Serie A",
+      "de": "Das erste Serie-A-Spiel",
+      "id": "Laga perdana Serie A"
+    },
+    "bodies": {
+      "en": "Como began its modern Serie A adventure with a 1–0 home win against Palermo. The result was the opening act of a season that ended with an impressive sixth-place finish.",
+      "it": "Il Como iniziò la sua avventura nella Serie A moderna battendo il Palermo 1-0 in casa. Fu l'inizio di una stagione conclusa con un notevole sesto posto.",
+      "fr": "Como débuta dans la Serie A moderne par une victoire 1-0 à domicile contre Palerme. Cette saison inaugurale se termina à une remarquable sixième place.",
+      "es": "Como inició su aventura en la Serie A moderna con un triunfo por 1-0 en casa ante el Palermo. Aquella primera temporada acabó en un destacado sexto puesto.",
+      "de": "Como begann seine Geschichte in der modernen Serie A mit einem 1:0-Heimsieg gegen Palermo. Die erste Saison endete auf einem bemerkenswerten sechsten Platz.",
+      "id": "Como mengawali petualangannya di Serie A modern dengan kemenangan kandang 1–0 atas Palermo. Musim perdana itu berakhir dengan pencapaian posisi keenam."
+    },
+    "opponents": [
+      "Palermo"
+    ]
+  },
+  {
+    "id": "rossi-debut",
+    "category": "people",
+    "year": 1975,
+    "date": "1975-11-09",
+    "sources": [
+      {
+        "name": "Goal — Como in Serie A",
+        "url": "https://www.goal.com/it/liste/il-como-in-serie-a-13-stagioni-e-un-6-posto-all-esordio-nel-1949-50/blt07503f5165252528"
+      }
+    ],
+    "titles": {
+      "en": "Paolo Rossi's Serie A debut",
+      "it": "L'esordio in A di Paolo Rossi",
+      "fr": "Les débuts de Paolo Rossi en Serie A",
+      "es": "El debut de Paolo Rossi en Serie A",
+      "de": "Paolo Rossis Serie-A-Debüt",
+      "id": "Debut Paolo Rossi di Serie A"
+    },
+    "bodies": {
+      "en": "Paolo Rossi made his Serie A debut for Como in a match away to Perugia. Years later he would become a world champion with Italy in 1982, giving his short Como chapter a special place in football history.",
+      "it": "Paolo Rossi esordì in Serie A con il Como nella trasferta contro il Perugia. Nel 1982 sarebbe diventato campione del mondo con l'Italia, dando un significato speciale alla sua breve parentesi lariana.",
+      "fr": "Paolo Rossi fit ses débuts en Serie A avec Como lors d'un déplacement à Pérouse. Son futur titre mondial avec l'Italie en 1982 donne un relief particulier à cette courte étape de sa carrière.",
+      "es": "Paolo Rossi debutó en la Serie A con el Como en una visita al Perugia. Su posterior título mundial con Italia en 1982 da un significado especial a aquella breve etapa.",
+      "de": "Paolo Rossi gab für Como beim Auswärtsspiel in Perugia sein Serie-A-Debüt. Sein späterer WM-Titel mit Italien 1982 verleiht dieser kurzen Station besondere Bedeutung.",
+      "id": "Paolo Rossi menjalani debut Serie A bersama Como dalam laga tandang melawan Perugia. Gelar juara dunia bersama Italia pada 1982 membuat masa singkatnya di Como istimewa."
+    },
+    "opponents": [
+      "Perugia"
+    ]
+  },
+  {
+    "id": "gabrielloni-2018",
+    "category": "people",
+    "year": 2018,
+    "date": "2018-01-31",
+    "sources": [
+      {
+        "name": "Como 1907 — Gabrielloni's journey",
+        "url": "https://comofootball.com/en/alessandro-gabrielloni-entra-nella-storia-del-como-1907-dalla-serie-d-alla-serie-a-con-la-maglia-bianco-blu/"
+      }
+    ],
+    "titles": {
+      "en": "Gabrielloni's first steps",
+      "it": "I primi passi di Gabrielloni",
+      "fr": "Les premiers pas de Gabrielloni",
+      "es": "Los primeros pasos de Gabrielloni",
+      "de": "Gabriellonis erste Schritte",
+      "id": "Langkah awal Gabrielloni"
+    },
+    "bodies": {
+      "en": "The club dates Alessandro Gabrielloni's first steps on the Sinigaglia pitch to 31 January 2018. It was the start of an association that would take him through four levels of Italian football with Como.",
+      "it": "Il club fa risalire al 31 gennaio 2018 i primi passi di Alessandro Gabrielloni sul terreno del Sinigaglia. Iniziava così un percorso che lo avrebbe portato a giocare con il Como in quattro categorie.",
+      "fr": "Le club situe les premiers pas d'Alessandro Gabrielloni sur la pelouse du Sinigaglia au 31 janvier 2018. Il allait ensuite parcourir quatre divisions italiennes avec Como.",
+      "es": "El club sitúa los primeros pasos de Alessandro Gabrielloni en el césped del Sinigaglia el 31 de enero de 2018. Iniciaba un camino de cuatro categorías con el Como.",
+      "de": "Der Verein datiert Alessandro Gabriellonis erste Schritte auf dem Rasen des Sinigaglia auf den 31. Januar 2018. Es begann eine Reise durch vier italienische Spielklassen mit Como.",
+      "id": "Klub mencatat langkah pertama Alessandro Gabrielloni di lapangan Sinigaglia pada 31 Januari 2018. Perjalanan berikutnya membawanya bermain di empat kasta bersama Como."
+    },
+    "opponents": []
+  },
+  {
+    "id": "fabregas-signing",
+    "category": "people",
+    "year": 2022,
+    "date": "2022-08-01",
+    "sources": [
+      {
+        "name": "Lega B — signing announcement",
+        "url": "https://www.legab.it/news/como-ufficiale-cesc-fabregas"
+      },
+      {
+        "name": "Como 1907 — announcement",
+        "url": "https://comofootball.com/en/comunicato-como-1907-cesc-fabregas-e-nuovo-kit/"
+      }
+    ],
+    "titles": {
+      "en": "Cesc Fàbregas arrives",
+      "it": "L'arrivo di Cesc Fàbregas",
+      "fr": "L'arrivée de Cesc Fàbregas",
+      "es": "La llegada de Cesc Fàbregas",
+      "de": "Cesc Fàbregas kommt nach Como",
+      "id": "Kedatangan Cesc Fàbregas"
+    },
+    "bodies": {
+      "en": "World Cup winner Cesc Fàbregas joined Como as a player while the club was still in Serie B. His arrival preceded a new chapter in which he would help shape the team from the touchline.",
+      "it": "Il campione del mondo Cesc Fàbregas arrivò al Como come giocatore, quando la squadra militava ancora in Serie B. In seguito avrebbe contribuito a plasmarla anche dalla panchina.",
+      "fr": "Champion du monde, Cesc Fàbregas rejoignit Como comme joueur en Serie B. Il allait ensuite contribuer à façonner l'équipe depuis le banc.",
+      "es": "El campeón del mundo Cesc Fàbregas llegó al Como como jugador cuando el club aún estaba en Serie B. Más adelante ayudaría a transformar al equipo desde el banquillo.",
+      "de": "Weltmeister Cesc Fàbregas wechselte als Spieler zu Como, damals noch in der Serie B. Später prägte er die Mannschaft auch von der Trainerbank aus.",
+      "id": "Juara dunia Cesc Fàbregas bergabung sebagai pemain saat Como masih di Serie B. Ia kemudian turut membentuk tim dari bangku pelatih."
+    },
+    "opponents": []
+  },
+  {
+    "id": "cutrone-signing",
+    "category": "people",
+    "year": 2022,
+    "date": "2022-08-29",
+    "sources": [
+      {
+        "name": "Wolverhampton Wanderers — transfer announcement",
+        "url": "https://www.wolves.co.uk/news/mens-first-team/20220829-cutrone-makes-final-wolves-departure/?isnative=true"
+      },
+      {
+        "name": "Como 1907 — contract extension",
+        "url": "https://comofootball.com/en/patrick-cutrone-extends-contract-until-2028/"
+      }
+    ],
+    "titles": {
+      "en": "Cutrone returns home",
+      "it": "Cutrone torna a casa",
+      "fr": "Cutrone revient chez lui",
+      "es": "Cutrone vuelve a casa",
+      "de": "Cutrone kehrt heim",
+      "id": "Cutrone pulang ke Como"
+    },
+    "bodies": {
+      "en": "Patrick Cutrone completed a permanent move from Wolves to his hometown club. He would go on to play an important part in the campaign that brought Como back to Serie A.",
+      "it": "Patrick Cutrone si trasferì a titolo definitivo dal Wolverhampton alla squadra della sua città. Avrebbe poi avuto un ruolo importante nella stagione della promozione in Serie A.",
+      "fr": "Patrick Cutrone quitta définitivement Wolverhampton pour le club de sa ville natale. Il joua ensuite un rôle important dans la remontée en Serie A.",
+      "es": "Patrick Cutrone llegó en propiedad desde el Wolverhampton al club de su ciudad natal. Después tuvo un papel importante en el ascenso a la Serie A.",
+      "de": "Patrick Cutrone wechselte fest von Wolverhampton zu seinem Heimatverein. In der späteren Aufstiegssaison in die Serie A spielte er eine wichtige Rolle.",
+      "id": "Patrick Cutrone pindah secara permanen dari Wolverhampton ke klub kota kelahirannya. Ia kemudian berperan penting dalam perjalanan Como kembali ke Serie A."
+    },
+    "opponents": []
+  },
+  {
+    "id": "paz-signing",
+    "category": "people",
+    "year": 2024,
+    "date": "2024-08-25",
+    "sources": [
+      {
+        "name": "Real Madrid — transfer announcement",
+        "url": "https://www.realmadrid.com/en-US/news/club/announcements/comunicado-oficial-nico-paz-25-08-2024"
+      },
+      {
+        "name": "Como 1907 — signing announcement",
+        "url": "https://comofootball.com/en/como-1907-annuncia-lastro-nascente-del-real-madrid-e-nazionale-giovanile-argentino-nico-paz/"
+      }
+    ],
+    "titles": {
+      "en": "Nico Paz joins Como",
+      "it": "Nico Paz arriva al Como",
+      "fr": "Nico Paz rejoint Como",
+      "es": "Nico Paz llega al Como",
+      "de": "Nico Paz wechselt zu Como",
+      "id": "Nico Paz bergabung dengan Como"
+    },
+    "bodies": {
+      "en": "Como and Real Madrid announced the transfer of young attacking midfielder Nico Paz. His arrival gave the newly promoted side a player who had developed in Madrid's youth system.",
+      "it": "Como e Real Madrid annunciarono il trasferimento del giovane trequartista Nico Paz. La neopromossa accoglieva così un talento cresciuto nel vivaio madrileno.",
+      "fr": "Como et le Real Madrid annoncèrent le transfert du jeune milieu offensif Nico Paz. Le club promu accueillait ainsi un talent formé dans l'académie madrilène.",
+      "es": "Como y Real Madrid anunciaron el traspaso del joven mediapunta Nico Paz. El recién ascendido incorporaba a un talento formado en la cantera madridista.",
+      "de": "Como und Real Madrid gaben den Transfer des jungen offensiven Mittelfeldspielers Nico Paz bekannt. Der Aufsteiger gewann damit ein Talent aus Madrids Nachwuchs.",
+      "id": "Como dan Real Madrid mengumumkan transfer gelandang serang muda Nico Paz. Tim promosi itu mendapat talenta yang berkembang di akademi Madrid."
+    },
+    "opponents": []
+  },
+  {
+    "id": "atalanta-2024",
+    "category": "matches",
+    "year": 2024,
+    "date": "2024-09-24",
+    "sources": [
+      {
+        "name": "Atalanta — match report",
+        "url": "https://en.atalanta.it/news/como-come-through-at-the-gewiss-stadium"
+      },
+      {
+        "name": "Sky Sport — first victory of the season",
+        "url": "https://tg24.sky.it/sport/2024/09/24/atalanta-como-risultato-gol"
+      }
+    ],
+    "titles": {
+      "en": "The first win back in Serie A",
+      "it": "La prima vittoria dopo il ritorno in A",
+      "fr": "La première victoire du retour en Serie A",
+      "es": "La primera victoria tras volver a Serie A",
+      "de": "Der erste Sieg nach der Rückkehr",
+      "id": "Kemenangan pertama setelah kembali"
+    },
+    "bodies": {
+      "en": "Como won 3–2 away at Atalanta in Bergamo, turning a deficit into its first league victory of the 2024/25 campaign. It was the team's first Serie A win since returning after 21 years away.",
+      "it": "Il Como vinse 3-2 in rimonta contro l'Atalanta a Bergamo, conquistando il primo successo del campionato 2024/25. Fu la prima vittoria in A dopo il ritorno a distanza di 21 anni.",
+      "fr": "Como renversa l'Atalanta à Bergame pour gagner 3-2 et décrocher son premier succès en championnat en 2024/25, après 21 ans d'absence de Serie A.",
+      "es": "Como remontó en Bérgamo para vencer 3-2 al Atalanta y lograr su primer triunfo liguero de 2024/25, tras regresar a la máxima categoría después de 21 años.",
+      "de": "Como drehte das Spiel in Bergamo und gewann 3:2 bei Atalanta. Es war der erste Ligasieg 2024/25 nach der Rückkehr in die Serie A nach 21 Jahren.",
+      "id": "Como bangkit dan menang 3–2 atas Atalanta di Bergamo, meraih kemenangan liga pertama musim 2024/25 setelah kembali ke Serie A usai absen 21 tahun."
+    },
+    "opponents": [
+      "Atalanta"
+    ]
+  },
+  {
+    "id": "gabrielloni-roma",
+    "category": "matches",
+    "year": 2024,
+    "date": "2024-12-15",
+    "sources": [
+      {
+        "name": "Como 1907 — Gabrielloni's journey",
+        "url": "https://comofootball.com/en/alessandro-gabrielloni-entra-nella-storia-del-como-1907-dalla-serie-d-alla-serie-a-con-la-maglia-bianco-blu/"
+      },
+      {
+        "name": "Rai News — first Serie A goal",
+        "url": "https://www.rainews.it/amp/tgr/marche/articoli/2024/12/primo-gol-in-serie-a-dello-jesino-alessandro-gabrielloni-il-suo-como-batte-la-roma-7320a943-7744-4cee-a670-71e6439a674a.html"
+      }
+    ],
+    "titles": {
+      "en": "Gabrielloni scores in Serie A",
+      "it": "Gabrielloni segna in Serie A",
+      "fr": "Gabrielloni marque en Serie A",
+      "es": "Gabrielloni marca en Serie A",
+      "de": "Gabrielloni trifft in der Serie A",
+      "id": "Gabrielloni mencetak gol di Serie A"
+    },
+    "bodies": {
+      "en": "Against Roma, Alessandro Gabrielloni scored his first Serie A goal in added time and then assisted Nico Paz in a 2–0 win. He had now scored for Como in each of Italy's top four divisions.",
+      "it": "Contro la Roma, Alessandro Gabrielloni segnò il suo primo gol in Serie A nel recupero, servendo poi l'assist a Nico Paz nel 2-0 finale. Aveva così segnato con il Como in tutte le prime quattro categorie.",
+      "fr": "Contre la Roma, Alessandro Gabrielloni inscrivit son premier but en Serie A dans le temps additionnel avant de servir Nico Paz pour le 2-0. Il avait marqué avec Como dans les quatre premières divisions.",
+      "es": "Ante la Roma, Alessandro Gabrielloni marcó su primer gol en Serie A en el descuento y asistió a Nico Paz para el 2-0. Ya había anotado con Como en las cuatro primeras categorías.",
+      "de": "Gegen Roma erzielte Alessandro Gabrielloni in der Nachspielzeit sein erstes Serie-A-Tor und bereitete Nico Paz' Treffer zum 2:0 vor. Damit hatte er für Como in allen vier höchsten Ligen getroffen.",
+      "id": "Melawan Roma, Alessandro Gabrielloni mencetak gol perdana Serie A pada waktu tambahan dan memberi umpan gol kepada Nico Paz untuk kemenangan 2–0. Ia telah mencetak gol bagi Como di empat kasta teratas."
+    },
+    "opponents": [
+      "Roma"
+    ]
+  },
+  {
+    "id": "primavera-women-2026",
+    "category": "women",
+    "year": 2026,
+    "date": "2026-04-25",
+    "sources": [
+      {
+        "name": "FIGC — promotion report",
+        "url": "https://www.figc.it/it/serie-a-women/news/il-como-1907-vola-in-primavera-1-promozione-storica-al-debutto-nella-categoria-q6mqzk7a"
+      }
+    ],
+    "titles": {
+      "en": "A breakthrough for the Primavera",
+      "it": "Una storica promozione della Primavera",
+      "fr": "Une montée historique pour la Primavera",
+      "es": "Un ascenso histórico de la Primavera",
+      "de": "Historischer Aufstieg der Primavera",
+      "id": "Promosi bersejarah Primavera"
+    },
+    "bodies": {
+      "en": "Como 1907's women's youth team secured promotion to Primavera 1 in its first campaign at that level. The milestone marked an important step for the development of the club's women's academy.",
+      "it": "La formazione giovanile femminile del Como 1907 conquistò la promozione in Primavera 1 al debutto nella categoria. Fu un passo importante per lo sviluppo del vivaio femminile.",
+      "fr": "L'équipe de jeunes féminines de Como 1907 obtint la montée en Primavera 1 dès sa première campagne dans la catégorie, une étape importante pour la formation du club.",
+      "es": "El equipo juvenil femenino del Como 1907 consiguió ascender a Primavera 1 en su primera campaña en la categoría, un avance importante para su cantera.",
+      "de": "Comos weiblicher Nachwuchs stieg gleich in seiner ersten Saison in der Kategorie in die Primavera 1 auf. Dies war ein wichtiger Schritt für die Entwicklung der Akademie.",
+      "id": "Tim putri muda Como 1907 meraih promosi ke Primavera 1 pada musim pertamanya di kategori itu, sebuah langkah penting bagi perkembangan akademi putri."
+    },
+    "opponents": []
+  },
+  {
+    "id": "champions-qualification-2026",
+    "category": "honours",
+    "year": 2026,
+    "date": "2026-05-24",
+    "sources": [
+      {
+        "name": "Reuters — final Serie A matchday",
+        "url": "https://www.reuters.com/sports/soccer/milan-miss-out-champions-league-roma-como-qualify-2026-05-24/"
+      }
+    ],
+    "titles": {
+      "en": "A ticket to the Champions League",
+      "it": "Il pass per la Champions League",
+      "fr": "Un billet pour la Ligue des champions",
+      "es": "Un billete para la Champions",
+      "de": "Das Ticket zur Champions League",
+      "id": "Tiket menuju Liga Champions"
+    },
+    "bodies": {
+      "en": "Como secured its first Champions League qualification at the end of the 2025/26 Serie A season. Just two seasons after playing in Serie B, the club was preparing to face Europe's elite.",
+      "it": "Il Como conquistò la prima qualificazione alla Champions League al termine della Serie A 2025/26. Appena due stagioni dopo aver giocato in Serie B, si preparava ad affrontare l'élite europea.",
+      "fr": "Como obtint sa première qualification en Ligue des champions à la fin de la Serie A 2025/26. Deux saisons seulement après la Serie B, le club se préparait à affronter l'élite européenne.",
+      "es": "Como obtuvo su primera clasificación para la Champions al final de la Serie A 2025/26. Solo dos temporadas después de jugar en Serie B, se preparaba para competir con la élite europea.",
+      "de": "Como qualifizierte sich am Ende der Serie-A-Saison 2025/26 erstmals für die Champions League. Nur zwei Spielzeiten nach der Serie B wartete Europas Elite.",
+      "id": "Como lolos ke Liga Champions untuk pertama kalinya pada akhir musim Serie A 2025/26. Hanya dua musim setelah bermain di Serie B, klub bersiap menghadapi tim elite Eropa."
+    },
+    "opponents": []
+  },
+  {
+    "id": "leipzig-2026",
+    "category": "matches",
+    "year": 2026,
+    "date": "2026-09-10",
+    "sources": [
+      {
+        "name": "Como 1907 — match report",
+        "url": "https://comofootball.com/en/como-1907-leipzig-match-report-champions-league/"
+      }
+    ],
+    "titles": {
+      "en": "The first Champions League night",
+      "it": "La prima notte di Champions",
+      "fr": "La première soirée de Ligue des champions",
+      "es": "La primera noche de Champions",
+      "de": "Die erste Champions-League-Nacht",
+      "id": "Malam perdana Liga Champions"
+    },
+    "bodies": {
+      "en": "Como's Champions League debut at the Sinigaglia ended with a 4–1 win against RB Leipzig. Martin Baturina scored the club's first goal in the competition, opening a new chapter in its history.",
+      "it": "L'esordio del Como in Champions League al Sinigaglia si concluse con un 4-1 contro il Lipsia. Martin Baturina segnò il primo gol del club nella competizione, aprendo un nuovo capitolo.",
+      "fr": "Pour ses débuts en Ligue des champions au Sinigaglia, Como s'imposa 4-1 face au RB Leipzig. Martin Baturina inscrivit le premier but du club dans la compétition.",
+      "es": "El debut del Como en Champions en el Sinigaglia terminó con un 4-1 ante el RB Leipzig. Martin Baturina marcó el primer gol del club en la competición.",
+      "de": "Comos Champions-League-Debüt im Sinigaglia endete mit einem 4:1 gegen RB Leipzig. Martin Baturina erzielte den ersten Treffer des Vereins in diesem Wettbewerb.",
+      "id": "Debut Como di Liga Champions di Sinigaglia berakhir dengan kemenangan 4–1 atas RB Leipzig. Martin Baturina mencetak gol pertama klub di kompetisi tersebut."
+    },
+    "opponents": [
+      "RB Leipzig",
+      "Leipzig"
+    ]
+  },
+  {
+    "id": "feyenoord-2026",
+    "category": "matches",
+    "year": 2026,
+    "date": "2026-10-14",
+    "sources": [
+      {
+        "name": "Como 1907 — match report",
+        "url": "https://comofootball.com/en/feyenoord-v-como-1907-3-2-ucl-match-report/"
+      },
+      {
+        "name": "UEFA — fixtures by team",
+        "url": "https://www.uefa.com/uefachampionsleague/news/02a8-2176fa83582b-d99f0b27f405-1000--champions-league-league-phase-fixtures-by-team/"
+      }
+    ],
+    "titles": {
+      "en": "The first European away trip",
+      "it": "La prima trasferta europea",
+      "fr": "Le premier déplacement européen",
+      "es": "La primera salida europea",
+      "de": "Die erste Europapokal-Auswärtsreise",
+      "id": "Laga tandang Eropa pertama"
+    },
+    "bodies": {
+      "en": "Como travelled to Rotterdam for its second Champions League fixture and first away game in the competition. Feyenoord won 3–2 at De Kuip, but the journey itself was a landmark for the club.",
+      "it": "Il Como andò a Rotterdam per la seconda gara di Champions League, la prima in trasferta. Il Feyenoord vinse 3-2 al De Kuip, ma il viaggio segnò comunque una tappa storica per il club.",
+      "fr": "Como se rendit à Rotterdam pour son deuxième match de Ligue des champions, le premier à l'extérieur. Le Feyenoord gagna 3-2 au De Kuip, lors d'un déplacement historique.",
+      "es": "Como viajó a Róterdam para su segundo partido de Champions, el primero fuera de casa. Feyenoord ganó 3-2 en De Kuip, en una visita histórica para el club.",
+      "de": "Como reiste für sein zweites Champions-League-Spiel und erstes Auswärtsspiel des Wettbewerbs nach Rotterdam. Feyenoord gewann 3:2 im De Kuip, doch die Reise war ein Meilenstein.",
+      "id": "Como bertandang ke Rotterdam untuk laga kedua Liga Champions, sekaligus laga tandang pertamanya. Feyenoord menang 3–2 di De Kuip, tetapi perjalanan itu tetap bersejarah."
+    },
+    "opponents": [
+      "Feyenoord"
+    ]
+  },
+  {
+    "id": "united-2026",
+    "category": "matches",
+    "year": 2026,
+    "date": "2026-10-21",
+    "sources": [
+      {
+        "name": "UEFA — results",
+        "url": "https://www.uefa.com/uefachampionsleague/news/02a8-2174c9e9019d-f909a77bd77a-1000--2026-27-champions-league-all-the-league-phase-fixtures/"
+      },
+      {
+        "name": "Como 1907 — match report",
+        "url": "https://comofootball.com/en/como-1907-manchester-united-4-1-match-report-uefa-champions-league/"
+      }
+    ],
+    "titles": {
+      "en": "A famous night against United",
+      "it": "Una notte speciale contro lo United",
+      "fr": "Une soirée mémorable face à United",
+      "es": "Una noche memorable ante el United",
+      "de": "Ein großer Abend gegen United",
+      "id": "Malam bersejarah melawan United"
+    },
+    "bodies": {
+      "en": "Como beat Manchester United 4–1 at the Sinigaglia in its first Champions League campaign. Nico Paz scored twice, with Douvikas and Jacobo Ramón also finding the net in a memorable home victory.",
+      "it": "Il Como batté 4-1 il Manchester United al Sinigaglia nella sua prima stagione di Champions. Nico Paz firmò una doppietta, con Douvikas e Jacobo Ramón a segno in una vittoria memorabile.",
+      "fr": "Como battit Manchester United 4-1 au Sinigaglia lors de sa première campagne de Ligue des champions. Nico Paz signa un doublé, Douvikas et Jacobo Ramón complétant le score.",
+      "es": "Como venció 4-1 al Manchester United en el Sinigaglia durante su primera Champions. Nico Paz marcó dos goles, y Douvikas y Jacobo Ramón completaron una victoria memorable.",
+      "de": "Como besiegte Manchester United in seiner ersten Champions-League-Saison mit 4:1 im Sinigaglia. Nico Paz traf doppelt, Douvikas und Jacobo Ramón steuerten weitere Tore bei.",
+      "id": "Como mengalahkan Manchester United 4–1 di Sinigaglia pada musim perdana Liga Champions. Nico Paz mencetak dua gol, disusul gol Douvikas dan Jacobo Ramón dalam kemenangan bersejarah."
+    },
+    "opponents": [
+      "Manchester United"
+    ]
   }
 ]
