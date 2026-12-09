@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.5.3",
-      "buildVersion": "213",
-      "versionDate": "2026-12-09T14:14:12.400869+00:00",
-      "versionDescription": "# 1907+ 0.5.3 \u2014 Typography refinement\n\n- Restore standard-width SF Pro for kickoff times, scores and prominent standings positions.\n- Keep bold numeric emphasis and tabular digits without condensed styling.\n- Preserve the existing light and dark palettes, layouts, navigation, data, and all other features.\n\nNo new font assets or unrelated interface changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/1907-Live.ipa",
-      "size": 1688736,
+      "version": "0.6.0",
+      "buildVersion": "214",
+      "versionDate": "2026-12-09T16:36:32.590154+00:00",
+      "versionDescription": "# 1907+ 0.6.0 \u2014 Matchday Edition\n\n- A new logo-free editorial identity, with full-width signature-blue match graphics, custom diagonal patterns and smaller opponent typography.\n- Home: full-width last result band, season metrics, sharp recent-form controls and featured news.\n- Fixtures: date-led match rows and flat result labels.\n- Standings: a Como season summary, flat table and sharp qualification indicators, using the existing live data.\n- Custom text tab bar, stronger masthead, underline selectors, and neutral light/dark palettes.\n- Editorial section titles and flatter surfaces across news, squad, settings, archive and match centre.\n- Preserve match status, detailed statistics, lineups, navigation, translations, women\u2019s football, source restrictions and existing data providers.\n\nThis is the initial iOS Matchday Edition implementation. Further device-specific refinement and Android parity are separate work. Existing news image permissions and crest restrictions remain unchanged.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/1907-Live.ipa",
+      "size": 1701804,
       "versions": [
+        {
+          "version": "0.6.0",
+          "buildVersion": "214",
+          "date": "2026-12-09T16:36:32.590154+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/1907-Live.ipa",
+          "size": 1701804,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.0 \u2014 Matchday Edition\n\n- A new logo-free editorial identity, with full-width signature-blue match graphics, custom diagonal patterns and smaller opponent typography.\n- Home: full-width last result band, season metrics, sharp recent-form controls and featured news.\n- Fixtures: date-led match rows and flat result labels.\n- Standings: a Como season summary, flat table and sharp qualification indicators, using the existing live data.\n- Custom text tab bar, stronger masthead, underline selectors, and neutral light/dark palettes.\n- Editorial section titles and flatter surfaces across news, squad, settings, archive and match centre.\n- Preserve match status, detailed statistics, lineups, navigation, translations, women\u2019s football, source restrictions and existing data providers.\n\nThis is the initial iOS Matchday Edition implementation. Further device-specific refinement and Android parity are separate work. Existing news image permissions and crest restrictions remain unchanged."
+        },
         {
           "version": "0.5.3",
           "buildVersion": "213",
@@ -52,19 +61,10 @@
           "size": 2458622,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.5.0 \u2014 The Heritage Update\n\n- The Club: an independent introduction to Como and its history, integrated under More.\n- Origins and Club Archive: 19 original, sourced historical stories covering early football, promotions, notable figures, the stadium, memorable matches, supporter culture and women's football. Six-language content, search, categories, local bookmarks and offline reading.\n- On This Day: significant verified anniversaries, using the Europe/Rome calendar. No placeholder on dates without a verified anniversary. Multiple events on the same day are supported.\n- Did You Know?: daily rotation of archive stories, without network requests. Related archive stories in Match Centre where verified opponent links exist.\n- Existing match dashboard, recent form, fixtures, standings, roster, news and tab navigation preserved. Unused remote crest preloading removed.\n- In-app privacy, terms, source credits and support links, plus controls to clear saved stories and saved headline translations.\n- New content, calendar, localisation and presentation regression tests. No new subscriptions, accounts or formal partnerships required.\n\nThe archive is an initial curated collection, not an exhaustive match database. Unverified crests, competition logos and third-party photographs remain disabled. Broader historic statistics, additional stories, photographic licensing, device testing and App Store submission remain separate work."
-        },
-        {
-          "version": "0.4.9.9",
-          "buildVersion": "207",
-          "date": "2026-12-09T03:26:58.646594+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.9-build-207/1907-Live.ipa",
-          "size": 2340770,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.4.9.9 \u2014 Localisation and home polish\n\n- Home standings now show a meaningful, language-specific rank (e.g. 5th place / 5\u00b0 posto), with adaptive points and games-played layout.\n- Recent form, full-time shorthand and competition display labels follow the selected interface language. Competition filter identifiers stay unchanged.\n- Improve source-language detection for official Como news so Italian headlines can be translated correctly where on-device translation is supported.\n- Preserve the existing dashboard, clickable recent form, navigation, palette and logo policy. No 0.5.0 heritage features or new services.\n\nAutomatic translation still depends on iOS language support and downloaded models. Existing app source publication remains automatic after successful validation and compilation."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/AppIcon.png"
 }
