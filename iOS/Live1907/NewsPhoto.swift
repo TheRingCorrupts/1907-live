@@ -5,7 +5,7 @@ import ImageIO
 private actor NewsPhotoCache {
     static let shared = NewsPhotoCache()
     private let memory: NSCache<NSString, UIImage> = {
-        let c = NSCache<NSURL, UIImage>(); c.totalCostLimit = 40 * 1024 * 1024; return c
+        let c = NSCache<NSString, UIImage>(); c.totalCostLimit = 40 * 1024 * 1024; return c
     }()
     private var inFlight: [String:Task<UIImage?,Never>] = [:]
     private let imageFailures: NSCache<NSURL,NSDate> = {
