@@ -5,7 +5,9 @@ enum ClubArchiveLabels {
         let labels: [String:[String]] = [
             "club":["The Club","Il Club","Le Club","El Club","Der Verein","Klub"],
             "about":["About Como","Il Como","À propos de Como","Sobre el Como","Über Como","Tentang Como"],
-            "intro":["A football club, a city, a century of stories.","Una squadra, una città, un secolo di storie.","Un club, une ville, un siècle d'histoires.","Un club, una ciudad, un siglo de historias.","Ein Verein, eine Stadt, ein Jahrhundert voller Geschichten.","Satu klub, satu kota, satu abad penuh cerita."],
+            "intro":["A football club, a city, a history.","Una squadra, una città, una storia.","Un club, une ville, une histoire.","Un club, una ciudad, una historia.","Ein Verein, eine Stadt, eine Geschichte.","Satu klub, satu kota, satu sejarah."],
+            "exploreIntro":["Discover the origins, people and moments that shaped Como.","Scopri le origini, i protagonisti e i momenti che hanno scritto la storia del Como.","Découvrez les origines, les figures et les moments qui ont marqué Como.","Descubre los orígenes, protagonistas y momentos que marcaron al Como.","Entdecke die Ursprünge, Menschen und Momente, die Como geprägt haben.","Temukan asal-usul, tokoh, dan momen yang membentuk sejarah Como."],
+            "since":["Since 1907","Dal 1907","Depuis 1907","Desde 1907","Seit 1907","Sejak 1907"],
             "origins":["Origins","Origini","Origines","Orígenes","Ursprünge","Asal-usul"],
             "archive":["Club Archive","Archivio storico","Archives du club","Archivo del club","Vereinsarchiv","Arsip klub"],
             "people":["Notable figures","Protagonisti","Personnalités","Figuras destacadas","Persönlichkeiten","Tokoh penting"],
@@ -236,13 +238,13 @@ struct ClubArchiveHomeCards: View {
                 HStack(alignment:.top,spacing:12) {
                     Text(String(entry.year)).font(AppFont.number(.title2,weight:.bold)).monospacedDigit().foregroundStyle(ink)
                     VStack(alignment:.leading,spacing:5) {
-                        Text(entry.title(lang)).font(AppFont.font(.headline)).foregroundStyle(.primary)
-                        Text(entry.body(lang)).font(AppFont.font(.caption)).foregroundStyle(Color.primary.opacity(0.82)).lineLimit(3)
+                        Text(entry.title(lang)).font(MatchdayEdition.rowTitle).foregroundStyle(.primary)
+                        Text(entry.body(lang)).font(MatchdayEdition.metadata).foregroundStyle(Color.primary.opacity(0.82)).lineLimit(3)
                     }
                     Spacer(minLength:2)
                     Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(ink)
                 }
-            }.frame(maxWidth:.infinity,alignment:.leading).padding(14)
+            }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
             .background {
                 paper.overlay(alignment:.trailing) {
                     Text(String(entry.year)).font(.system(size:72,weight:.black))
@@ -259,16 +261,24 @@ struct TheClubView: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:16) {
-                VStack(alignment:.leading,spacing:8) {
-                    Text(ClubArchiveLabels.text("club",lang)).font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
-                    Text("1907").font(AppFont.font(.largeTitle,weight:.bold)).monospacedDigit().foregroundStyle(Heritage.controlText(scheme))
-                    Text(ClubArchiveLabels.text("intro",lang)).font(AppFont.font(.title2,weight:.semibold))
-                    Text(ClubArchiveLabels.text("aboutText",lang)).font(AppFont.font(.subheadline)).foregroundStyle(.secondary).lineSpacing(4)
-                }.frame(maxWidth:.infinity,alignment:.leading).padding(16)
-                    .background(Heritage.selectedControl(scheme))
+            VStack(alignment:.leading,spacing:10) {
+                VStack(alignment:.leading,spacing:9) {
+                    Text(ClubArchiveLabels.text("since",lang).uppercased()).font(MatchdayEdition.eyebrow).tracking(1.5).foregroundStyle(MatchdayEdition.onBlueSecondary)
+                    Text("Como 1907").font(.largeTitle.weight(.black)).tracking(-1).foregroundStyle(.white)
+                    Text(ClubArchiveLabels.text("intro",lang)).font(MatchdayEdition.headline).foregroundStyle(.white)
+                    Text(ClubArchiveLabels.text("exploreIntro",lang)).font(.subheadline).foregroundStyle(MatchdayEdition.onBlueSecondary)
+                    NavigationLink(destination:ClubArchiveLibrary()) {
+                        HStack {
+                            Text(ClubArchiveLabels.text("browse",lang)).font(MatchdayEdition.rowTitle)
+                            Spacer()
+                            Image(systemName:"arrow.up.right").font(.caption.weight(.bold))
+                        }.foregroundStyle(.white).frame(minHeight:44).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }.frame(maxWidth:.infinity,alignment:.leading).padding(18)
+                    .background {EditionBackdrop(watermark:"1907")}.padding(.horizontal,-18)
                 ClubArchiveHomeCards()
-                Surface {
+                EditionSectionLabel(title:ClubArchiveLabels.text("archive",lang))
+                VStack(spacing:0) {
                     VStack(spacing:0) {
                         ForEach(["archive","origins","honours","people","stadium","matches","culture","women","saved"],id:\.self) { key in
                             NavigationLink(destination:ClubArchiveLibrary(initialCategory:key == "archive" ? "all" : key)) {
@@ -277,7 +287,7 @@ struct TheClubView: View {
                                     Text(ClubArchiveLabels.text(key,lang)).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(.primary)
                                     Spacer()
                                     Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                                }.frame(minHeight:52).contentShape(Rectangle())
+                                }.frame(minHeight:48).contentShape(Rectangle())
                             }.buttonStyle(.plain)
                             if key != "saved" { Divider() }
                         }
@@ -287,7 +297,7 @@ struct TheClubView: View {
             }.frame(maxWidth:760,alignment:.leading).padding(18).frame(maxWidth:.infinity)
         }
         .background((scheme == .dark ? Heritage.night : Heritage.ivory).ignoresSafeArea())
-        .navigationTitle(ClubArchiveLabels.text("club",lang)).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Como 1907").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible,for:.navigationBar)
     }
 }
