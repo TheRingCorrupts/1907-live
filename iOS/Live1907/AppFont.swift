@@ -34,13 +34,12 @@ struct HeritageSegments:View {
                         .frame(maxWidth:.infinity,minHeight:38)
                         .padding(.horizontal,4)
                         .padding(.vertical,3)
-                        .background(selection==index ? Heritage.selectedControl(scheme):.clear,in:RoundedRectangle(cornerRadius:8))
+                        .overlay(alignment:.bottom) {Rectangle().fill(selection==index ? Heritage.controlText(scheme):Color.clear).frame(height:3)}
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
                  .accessibilityAddTraits(selection==index ? [.isSelected]:[])
             }
-        }.padding(4)
-         .background(Heritage.controlSurface(scheme),in:RoundedRectangle(cornerRadius:11))
+        }.overlay(alignment:.bottom) {Rectangle().fill(Heritage.border(scheme)).frame(height:1).allowsHitTesting(false)}
          .accessibilityElement(children:.contain)
          .accessibilityLabel(label)
     }
