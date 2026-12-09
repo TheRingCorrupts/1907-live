@@ -63,6 +63,7 @@ enum InterfaceLanguage {
         "Full table": ["Classement complet", "Tabla completa", "Ganze Tabelle", "Klasemen lengkap"],
         "League position": ["Position", "Posición", "Tabellenplatz", "Posisi liga"],
         "pts": ["pts", "pts", "Pkt.", "poin"],
+        "Points": ["Points", "Puntos", "Punkte", "Poin"],
         "played": ["joués", "jugados", "Spiele", "laga"],
         "Fixtures": ["Calendrier", "Calendario", "Spielplan", "Jadwal"],
         "Results": ["Résultats", "Resultados", "Ergebnisse", "Hasil"],
