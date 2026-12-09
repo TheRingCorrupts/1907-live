@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.2-build-216/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.1",
-      "buildVersion": "215",
-      "versionDate": "2026-12-09T16:56:12.842389+00:00",
-      "versionDescription": "# 1907+ 0.6.1 \u2014 Design Fidelity\n\n- Keep the approved matchday typeface, sizes and signature blue match artwork; align secondary screens using shared SF Pro editorial type roles.\n- Larger bottom navigation labels, top-aligned touch targets and a bottom safe-area inset; compact masthead and spacing.\n- Standings: remove duplicate large headings, reduce header and row spacing, retain accurate standings and qualification colours.\n- News: flat underlined categories, compact search and source controls, stronger featured-story hierarchy, square-edged photos. Preserve search, category counts, translations, source permissions and article navigation.\n- Squad: blue editorial squad overview with real roster counts and a selectable player feature (lowest shirt number in the selected squad), flatter player rows, position group headings and new player profile header. Preserve birthdays, coach, filters and statistics.\n- More: editorial Como 1907 club entry, flat link rows, retained settings and legal links.\n- Club: display Como 1907 instead of 1907, compact localized introduction, archive navigation and consistent feature styling.\n\nNo new font assets, logos or changes to the underlying data providers. On-device visual verification and Android parity remain separate tasks.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/1907-Live.ipa",
-      "size": 1716154,
+      "version": "0.6.2",
+      "buildVersion": "216",
+      "versionDate": "2026-12-09T17:27:07.144950+00:00",
+      "versionDescription": "# 1907+ 0.6.2 \u2014 Qualification tracker\n\n- Preserve concept B: bold standard-width rank, total team count, points, played matches and a position-by-position qualification strip with a taller white marker for Como. No additional goal-difference statistic in the summary.\n- Use the existing competition zone rules and actual table size for men's Serie A, Champions League and women's Serie A. Domestic projections remain conditional on cup and UEFA allocation rules.\n- Move season and available table update date into the summary, strengthen table headings, and retain the Como row highlight.\n- Completed results in both team views use understated win/draw/loss backgrounds, diagonal textures, a faint score watermark and a coloured edge. Existing fixture rows remain unchanged.\n- Refresh an open match centre every 30 seconds in the final hour before kickoff. Retain confirmed lineups if a later feed regresses to predictions, while accepting new events and statistics. Add an official UEFA fixtures/results link for upcoming Champions League matches.\n\nNo new font assets, logos, invented lineups or provider changes. Cloudflare cache configuration was not changed; official lineups still depend on the provider. The optional calendar week-strip concept is not implemented in this patch. On-device visual verification remains outstanding.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.2-build-216/1907-Live.ipa",
+      "size": 1751928,
       "versions": [
+        {
+          "version": "0.6.2",
+          "buildVersion": "216",
+          "date": "2026-12-09T17:27:07.144950+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.2-build-216/1907-Live.ipa",
+          "size": 1751928,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.2 \u2014 Qualification tracker\n\n- Preserve concept B: bold standard-width rank, total team count, points, played matches and a position-by-position qualification strip with a taller white marker for Como. No additional goal-difference statistic in the summary.\n- Use the existing competition zone rules and actual table size for men's Serie A, Champions League and women's Serie A. Domestic projections remain conditional on cup and UEFA allocation rules.\n- Move season and available table update date into the summary, strengthen table headings, and retain the Como row highlight.\n- Completed results in both team views use understated win/draw/loss backgrounds, diagonal textures, a faint score watermark and a coloured edge. Existing fixture rows remain unchanged.\n- Refresh an open match centre every 30 seconds in the final hour before kickoff. Retain confirmed lineups if a later feed regresses to predictions, while accepting new events and statistics. Add an official UEFA fixtures/results link for upcoming Champions League matches.\n\nNo new font assets, logos, invented lineups or provider changes. Cloudflare cache configuration was not changed; official lineups still depend on the provider. The optional calendar week-strip concept is not implemented in this patch. On-device visual verification remains outstanding."
+        },
         {
           "version": "0.6.1",
           "buildVersion": "215",
@@ -52,19 +61,10 @@
           "size": 1689353,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.5.2 \u2014 Native typography\n\n- Replace Roboto and Roboto Condensed with the native iOS system font (SF Pro).\n- Use bold, condensed, tabular numerals for scores, kickoff times and prominent standings positions.\n- Preserve Dynamic Type and existing interface font roles and weights.\n- Remove all bundled third-party font files and font-download build steps.\n- Keep the 0.5.1 colours, cards, navigation, news, archive, and functionality unchanged.\n\nThis is a typography-only patch. No crest or data-policy changes."
-        },
-        {
-          "version": "0.5.1",
-          "buildVersion": "211",
-          "date": "2026-12-09T04:53:34.715629+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.1-build-211/1907-Live.ipa",
-          "size": 2413839,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.5.1 \u2014 Visual Identity & Experience\n\n- Bold, saturated light-mode surfaces and neutral charcoal dark mode.\n- Roboto body text with Roboto Condensed scores, times and prominent league positions. Both font families are packaged with their SIL Open Font License notices.\n- Next-match card blends local team colours with lightweight geometric detail. Unknown teams fall back to a neutral colour.\n- Last Result uses a scoreboard with team names above scores, colour-coded outcome and a dedicated date/status footer.\n- Standings card uses qualification-based colour, a faint rank motif and a compact points/games summary. Full standings remain one tap away.\n- Remove result and qualification status dots in favour of readable labels; retain the outcome text for accessibility.\n- Stronger selected controls, recent-form colours, selection haptics, and reduce-motion-aware dashboard presses. Preserve native navigation; iOS 26 uses the system tab-bar presentation, while older iOS versions retain the native bar.\n- Archive expanded to 32 stories and 22 dated anniversaries in English, Italian, French, Spanish, German and Indonesian. Includes player arrivals, Gabrielloni's milestones, the first Champions League campaign, and the women's Primavera promotion.\n- Maintain offline archive reading, large news images, existing football data and all existing navigation routes.\n\nThe previous crest and competition-logo rendering remains disabled pending rights clearance. No third-party marks or proprietary Flashscore fonts have been added. Native system controls retain platform fonts."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.2-build-216/AppIcon.png"
 }
