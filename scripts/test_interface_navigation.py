@@ -48,8 +48,9 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("EditionTitle(title:Words.get", APP)
         more = APP.split("struct MoreView: View {", 1)[1]
         self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)
-        self.assertIn(".listSectionSpacing(12)", more)
-        self.assertIn(".environment(\\.defaultMinListRowHeight,44)", more)
+        self.assertIn("EditionSectionLabel", more)
+        self.assertNotIn("List {", more)
+        self.assertIn(".frame(minHeight:44)", more)
 
     def test_palette_contrast_and_zone_roles(self):
         theme = (ROOT / "iOS/Live1907/HeritageDesign.swift").read_text()
@@ -83,7 +84,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("Heritage.teamText(team,scheme)", APP)
         self.assertIn("Heritage.teamText(team,scheme)", pitch)
         self.assertIn("Heritage.teamText(name,scheme)", APP)
-        self.assertIn("Text(coachName).font(AppFont.font(.headline)).foregroundStyle(Heritage.controlText(scheme))", APP)
+        self.assertIn("Text(coachName).font(MatchdayEdition.headline).foregroundStyle(.primary)", APP)
         self.assertIn("serviceRow(item.name,scope(item),source:item.source)", broadcast)
         self.assertIn("if let source", broadcast)
         self.assertIn("Confirmed for this match", broadcast)
@@ -113,7 +114,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertNotIn("@EnvironmentObject private var store",page)
         self.assertIn(".modifier(PageRefresh(action:refreshAction))",page)
         self.assertIn(".presentationContentInteraction(.scrolls)",APP)
-        self.assertIn("LazyVStack(spacing: 10)",APP.split("struct SquadView",1)[1])
+        self.assertIn("LazyVStack(spacing:0)",APP.split("struct SquadView",1)[1])
 
     def test_bright_indicators_and_readable_light_labels(self):
         theme = (ROOT / "iOS/Live1907/HeritageDesign.swift").read_text()
