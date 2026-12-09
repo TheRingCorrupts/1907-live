@@ -12,6 +12,7 @@ enum ClubArchiveLabels {
             "stadium":["Sinigaglia","Sinigaglia","Sinigaglia","Sinigaglia","Sinigaglia","Sinigaglia"],
             "honours":["Milestones & honours","Traguardi e trofei","Jalons et palmarès","Hitos y palmarés","Meilensteine und Erfolge","Pencapaian dan gelar"],
             "matches":["Memorable matches","Partite memorabili","Matchs mémorables","Partidos memorables","Denkwürdige Spiele","Laga bersejarah"],
+            "culture":["Supporter culture","Cultura del tifo","Culture des supporters","Cultura de la afición","Fankultur","Budaya suporter"],
             "women":["Women's football","Calcio femminile","Football féminin","Fútbol femenino","Frauenfußball","Sepak bola putri"],
             "all":["All stories","Tutte le storie","Toutes les histoires","Todas las historias","Alle Geschichten","Semua cerita"],
             "saved":["Saved","Salvati","Enregistrés","Guardados","Gespeichert","Tersimpan"],
@@ -32,7 +33,7 @@ enum ClubArchiveLabels {
             "credits":["Sources & credits","Fonti e crediti","Sources et crédits","Fuentes y créditos","Quellen und Nachweise","Sumber dan kredit"],
             "support":["Support","Assistenza","Assistance","Ayuda","Support","Bantuan"],
             "localData":["Local data","Dati locali","Données locales","Datos locales","Lokale Daten","Data lokal"],
-            "clearTranslations":["Clear downloaded headline translations","Cancella le traduzioni dei titoli salvate","Effacer les traductions de titres enregistrées","Borrar traducciones de titulares guardadas","Gespeicherte Schlagzeilenübersetzungen löschen","Hapus terjemahan judul tersimpan"],
+            "clearTranslations":["Clear saved headline translations","Cancella le traduzioni dei titoli salvate","Effacer les traductions de titres enregistrées","Borrar traducciones de titulares guardadas","Gespeicherte Schlagzeilenübersetzungen löschen","Hapus terjemahan judul tersimpan"],
             "clearBookmarks":["Clear saved stories","Cancella le storie salvate","Effacer les histoires enregistrées","Borrar historias guardadas","Gespeicherte Geschichten löschen","Hapus cerita tersimpan"],
             "clear":["Clear","Cancella","Effacer","Borrar","Löschen","Hapus"],
             "cancel":["Cancel","Annulla","Annuler","Cancelar","Abbrechen","Batal"],
@@ -42,7 +43,7 @@ enum ClubArchiveLabels {
         let index = InterfaceLanguage.codes.firstIndex(of: language) ?? 0
         return labels[key]?[index] ?? key
     }
-    static let categories = ["origins","stadium","people","honours","matches","women"]
+    static let categories = ["origins","stadium","people","honours","matches","culture","women"]
     static func symbol(_ key: String) -> String {
         switch key {
         case "origins": return "clock.arrow.circlepath"
@@ -51,6 +52,7 @@ enum ClubArchiveLabels {
         case "honours": return "trophy"
         case "matches": return "soccerball"
         case "women": return "figure.run"
+        case "culture": return "flag"
         case "saved": return "bookmark"
         default: return "books.vertical"
         }
@@ -260,7 +262,7 @@ struct TheClubView: View {
                 ClubArchiveHomeCards()
                 Surface {
                     VStack(spacing:0) {
-                        ForEach(["archive","origins","honours","people","stadium","matches","women","saved"],id:\.self) { key in
+                        ForEach(["archive","origins","honours","people","stadium","matches","culture","women","saved"],id:\.self) { key in
                             NavigationLink(destination:ClubArchiveLibrary(initialCategory:key == "archive" ? "all" : key)) {
                                 HStack(spacing:12) {
                                     Image(systemName:ClubArchiveLabels.symbol(key)).font(.title3).foregroundStyle(Heritage.controlText(scheme)).frame(width:30)
