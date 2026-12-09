@@ -12,6 +12,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
@@ -72,6 +76,11 @@ private val ScoreFont = FontFamily(android.graphics.Typeface.create("sans-serif-
 private val LocalDark = compositionLocalOf { false }
 private val LocalLive = compositionLocalOf<Map<String,LiveScore>> { emptyMap() }
 private val LocalNow = compositionLocalOf { Instant.EPOCH }
+private val LocalGoals = compositionLocalOf<Map<String,VerifiedGoals>> { emptyMap() }
+private val EditionBlue = Color(0xFF0756D9)
+private val EditionFooter = Color(0xFF0043B6)
+private val OnEditionBlue = Color(0xFFDBEAFF)
+private fun isComo(name:String) = name.trim().lowercase(Locale.ROOT) in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women")
 @Composable
 private fun liveFor(match: JSONObject): LiveScore? = if(match.finished()) null else LocalLive.current[SharedBackend.liveKey(match)]?.takeUnless { it.final }
 @Composable
@@ -193,6 +202,7 @@ private fun ClubApp(initial: ClubData) {
     var refreshMessage by remember { mutableStateOf("Saved data · refresh to check for updates") }
     var refreshRequest by remember { mutableIntStateOf(0) }
     var live by remember { mutableStateOf(SharedBackend.loadFinals(context)) }
+    var verifiedGoals by remember { mutableStateOf<Map<String,VerifiedGoals>>(emptyMap()) }
     var now by remember { mutableStateOf(Instant.now()) }
     val latestSnapshot by rememberUpdatedState(data.snapshot)
     LaunchedEffect(Unit) {
@@ -217,7 +227,7 @@ private fun ClubApp(initial: ClubData) {
                     catch(e:Exception) { /* retain last observations; age labels expose stale reports */ }
                 }
                 now=Instant.now()
-                delay(if(candidates.isEmpty()) 30_000 else 15_000)
+                delay(15_000)
             }
         }
     }
@@ -267,21 +277,67 @@ private fun ClubApp(initial: ClubData) {
     var newsSource by rememberSaveable { mutableStateOf("All") }
     var newsSearch by rememberSaveable { mutableStateOf("") }
     fun showMatch(m: JSONObject) { selectedMatch = SharedBackend.liveKey(m); detail = "Match centre" }
-    val listState = rememberLazyListState()
+    val homeState = rememberLazyListState()
+    val matchesState = rememberLazyListState()
+    val newsState = rememberLazyListState()
+    val squadState = rememberLazyListState()
+    val moreState = rememberLazyListState()
+    val detailState = rememberLazyListState()
+    val listState = if(detail.isNotEmpty()) detailState else when(tab) { Tab.HOME -> homeState; Tab.MATCHES -> matchesState; Tab.NEWS -> newsState; Tab.SQUAD -> squadState; Tab.MORE -> moreState }
     val scope = rememberCoroutineScope()
     BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) { detail = ""; if(matchTab=="Standings") matchTab="Fixtures" } else tab = Tab.HOME }
-    LaunchedEffect(tab, detail, women, matchTab, matchFilter) { listState.scrollToItem(0) }
-    val matches = (if (women) data.women else data.snapshot).rows("matches")
+    LaunchedEffect(detail, selectedMatch, selectedPlayer) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
+    LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0) }
+    LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
+    val sourceData = if(women) data.women else data.snapshot
+    val matches = remember(sourceData,live,women) { sourceData.rows("matches")
         .map { if(women) it else SharedBackend.resolved(it,live) }
-        .sortedBy { it.str("date") + it.str("time") }
+        .sortedBy { it.str("date") + it.str("time") } }
     val today = now.atZone(Rome).toLocalDate().toString()
-    val activeMatch = if(women) null else matches.firstOrNull { m -> !m.finished() && live[SharedBackend.liveKey(m)]?.playing == true && SharedBackend.kickoff(m)?.let { LiveRules.inWindow(it,now) } == true }
-    val next = activeMatch ?: matches.firstOrNull { !it.finished() && it.str("date") >= today && it.str("status") !in listOf("POSTPONED","SUSPENDED","CANCELLED") }
+    fun observed(m:JSONObject) = if(women) null else live[SharedBackend.liveKey(m)]
+    fun eligible(m:JSONObject) = MatchdayRules.eligible(m.finished(),m.str("status"),observed(m)?.status)
+    val upcoming = matches.filter { m -> eligible(m) && (SharedBackend.kickoff(m)?.isAfter(now) ?: (m.str("date") >= today)) }
+    val activeMatch = matches.filter { m -> eligible(m) &&
+        (observed(m)?.playing == true || MatchdayRules.pending(SharedBackend.kickoff(m),now,m.finished(),m.str("status"),observed(m)?.status)) }
+        .maxByOrNull { SharedBackend.kickoff(it) ?: Instant.EPOCH }
+    val next = activeMatch ?: upcoming.firstOrNull()
     val last = matches.lastOrNull { it.finished() }
+    val latestMatches by rememberUpdatedState(matches)
+    val latestWomen by rememberUpdatedState(women)
+    LaunchedEffect(Unit) {
+        val owner=context as? LifecycleOwner ?: return@LaunchedEffect
+        val attempted=mutableMapOf<String,Instant>()
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while(true) {
+                val tick=Instant.now()
+                if(!latestWomen) {
+                    val recent=latestMatches.filter { m -> SharedBackend.kickoff(m)?.let { Duration.between(it,tick).seconds in 0 until 21600 } == true }
+                    for(match in recent) {
+                        val key=SharedBackend.liveKey(match)
+                        val observation=live[key]
+                        val h=if(match.finished()) match.optInt("homeScore",-1) else observation?.home ?: -1
+                        val a=if(match.finished()) match.optInt("awayScore",-1) else observation?.away ?: -1
+                        if(h !in 0..30 || a !in 0..30 || h+a==0) continue
+                        val cached=verifiedGoals[key]
+                        if(cached?.home==h && cached.away==a) continue
+                        if(attempted[key]?.let { Duration.between(it,tick).seconds < 30 }==true) continue
+                        attempted[key]=tick
+                        try {
+                            val result=SharedBackend.fetchGoals(match,h,a)
+                            if(result!=null) verifiedGoals=(verifiedGoals+ (key to result)).entries.toList().takeLast(24).associate { it.key to it.value }
+                        } catch(e:kotlinx.coroutines.CancellationException) { throw e }
+                        catch(e:Exception) { /* hide unverified events */ }
+                    }
+                    attempted.entries.removeAll { Duration.between(it.value,tick).seconds > 21600 }
+                }
+                delay(30_000)
+            }
+        }
+    }
     val table = if (women) data.women.rows("table") else data.snapshot.rows(
         if (competition == "Serie A") "leagueTable" else "championsTable")
     val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { it.str("team") == "Como" }
-    CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalNow provides now) {
+    CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalNow provides now, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = Typography()) {
         Scaffold(
             containerColor = scheme.background,
@@ -309,7 +365,7 @@ private fun ClubApp(initial: ClubData) {
                 Surface(color = scheme.surface) {
                     Column {
                         HorizontalDivider(color = scheme.onSurface.copy(alpha = 0.09f))
-                        Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 60.dp).selectableGroup(),
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup(),
                             verticalAlignment = Alignment.CenterVertically) {
                             Tab.entries.forEach { item ->
                                 val selected = tab == item
@@ -317,9 +373,11 @@ private fun ClubApp(initial: ClubData) {
                                 Column(Modifier.weight(1f).selectable(selected = selected, role = Role.Tab, onClick = {
                                     if(tab == item && detail.isEmpty()) scope.launch { listState.scrollToItem(0) }
                                     tab = item; detail = ""
-                                }).padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
-                                    Text(item.title, color = tint, fontSize = 11.sp, fontWeight = if(selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                                }), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.fillMaxWidth().height(3.dp).background(if(selected) tint else Color.Transparent))
+                                    Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=2.dp,vertical=5.dp),contentAlignment=Alignment.Center) {
+                                        Text(item.title.uppercase(Locale.ROOT), color = tint, fontSize = 12.sp, fontWeight = if(selected) FontWeight.Bold else FontWeight.Medium, maxLines = 2,textAlign=TextAlign.Center)
+                                    }
                                 }
                             }
                         }
@@ -329,10 +387,12 @@ private fun ClubApp(initial: ClubData) {
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                if (detail == "Match centre") {
+                if (detail == "Matchday simulation" && isDebug(context)) {
+                    item { MatchdaySimulation() }
+                } else if (detail == "Match centre") {
                     val match = matches.firstOrNull { SharedBackend.liveKey(it) == selectedMatch || it.str("id") == selectedMatch }
                     if(match != null) {
-                        item { MatchCard(match, if(match.finished()) "FULL TIME" else match.str("status").ifBlank { "FIXTURE" }, false) }
+                        item { EditionScoreboard(match) }
                         item {
                             Panel {
                                 Text("Match information",fontWeight = FontWeight.Bold,fontSize = 19.sp)
@@ -376,6 +436,8 @@ private fun ClubApp(initial: ClubData) {
                             }
                         }
                     }
+                    val currentRank=table.firstOrNull { isComo(it.str("team")) }
+                    if(currentRank!=null) item { EditionQualification(currentRank,table.size,women,!women && competition!="Serie A",sourceData.str("season")) }
                     item { Text("Projected qualification zones · P / GD / Pts", color = scheme.onSurfaceVariant,fontSize=12.sp) }
                     items(table) { row ->
                         Panel(color = if (row.str("team") == "Como") scheme.secondaryContainer else scheme.surface) {
@@ -406,25 +468,14 @@ private fun ClubApp(initial: ClubData) {
                             TextButton(enabled=!refreshing,onClick={refreshRequest++}) { Text(if(refreshing) "Refreshing…" else "Refresh") }
                         } }
                         item {
-                            if (next != null) Column { FeaturedMatch(next); TextButton(onClick={showMatch(next)}, modifier=Modifier.align(Alignment.End)) { Text("Match centre ›") } }
-                            else Panel { Text("No confirmed upcoming fixture") }
+                            if(next!=null) EditionScoreboard(next,onOpen={ showMatch(next) })
+                            else Panel { Text("No confirmed upcoming fixture"); TextButton(onClick={tab=Tab.MATCHES;matchTab="Fixtures"}) { Text("View fixtures") } }
                         }
-                        item {
-                            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
-                                if (maxWidth < 320.dp || largeText) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (rank != null) LeagueSummary(rank, women, Modifier.fillMaxWidth().height(IntrinsicSize.Min)) { competition = "Serie A"; detail = "Standings" }
-                                        if (last != null) ResultSummary(last, Modifier.fillMaxWidth().height(IntrinsicSize.Min), { showMatch(last) })
-                                    }
-                                } else {
-                                    Row(Modifier.height(IntrinsicSize.Min),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (rank != null) LeagueSummary(rank, women, Modifier.weight(1f).fillMaxHeight()) { competition = "Serie A"; detail = "Standings" }
-                                        if (last != null) ResultSummary(last, Modifier.weight(1f).fillMaxHeight(), {showMatch(last)})
-                                    }
-                                }
-                            }
+                        if(rank!=null) item {
+                            val leagueRows=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable")
+                            EditionQualification(rank,leagueRows.size,women,false,sourceData.str("season"), onOpen={ competition="Serie A";detail="Standings" })
                         }
+                        if(last!=null) item { EditionLastResult(last) { showMatch(last) } }
                         item {
                             val form = matches.filter { it.finished() }.takeLast(5)
                             if(form.isNotEmpty()) Panel {
@@ -461,7 +512,20 @@ private fun ClubApp(initial: ClubData) {
                                 TextButton(onClick = { tab = Tab.MATCHES }) { Text("See all") }
                             }
                         }
-                        items(matches.filter { !it.finished() && it.str("date") >= today }.drop(1).take(3)) { match -> MatchCard(match, "FIXTURE", false) { showMatch(match) } }
+                        items(upcoming.filter { SharedBackend.liveKey(it)!=next?.let(SharedBackend::liveKey) }.take(3)) { match -> MatchCard(match, "FIXTURE", false) { showMatch(match) } }
+                        if(rank!=null) item {
+                            val rows=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable")
+                            Panel(onClick={competition="Serie A";detail="Standings"}) {
+                                Text("Standings · nearby clubs",fontWeight=FontWeight.Bold)
+                                rows.filter { kotlin.math.abs(it.optInt("position")-rank.optInt("position"))<=1 }.forEach { row ->
+                                    Row(Modifier.fillMaxWidth().background(if(isComo(row.str("team"))) scheme.secondaryContainer else Color.Transparent).padding(6.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Text(row.str("position"),Modifier.width(28.dp),color=zoneTone(zone(row.optInt("position"),women),dark).ink,fontWeight=FontWeight.Bold)
+                                        Text(row.str("team"),Modifier.weight(1f),fontWeight=if(isComo(row.str("team"))) FontWeight.Bold else FontWeight.Normal)
+                                        Text(row.str("points")+" pts")
+                                    }
+                                }
+                            }
+                        }
                     }
                     Tab.MATCHES -> {
                         item {
@@ -486,7 +550,7 @@ private fun ClubApp(initial: ClubData) {
                         }
                         val filtered=matches.filter { matchFilter=="All" || it.str("competition")==matchFilter }
                         val displayed=if(matchTab=="Results") filtered.filter { it.finished() }.reversed()
-                            else filtered.filter { !it.finished() && (it.str("date") >= today || SharedBackend.liveKey(it)==activeMatch?.let(SharedBackend::liveKey)) && it.str("status") !in listOf("CANCELLED","POSTPONED","SUSPENDED") }
+                            else filtered.filter { m -> upcoming.contains(m) || m==activeMatch }
                         items(displayed) { match ->
                             MatchCard(match, if(match.finished()) "FULL TIME" else match.str("status").ifBlank { "FIXTURE" }, false) { showMatch(match) }
                         }
@@ -544,6 +608,7 @@ private fun ClubApp(initial: ClubData) {
                         }
                     }
                     Tab.MORE -> {
+                        if(isDebug(context)) item { Panel(onClick={detail="Matchday simulation"}) { Text("Matchday simulation",fontWeight=FontWeight.Bold,color=scheme.primary);Text("Debug only · synthetic offline scenarios",fontSize=12.sp) } }
                         item { Panel(onClick = { detail = "Club archive" }) { Text("Club archive", fontWeight = FontWeight.Bold); Text("History and heritage") } }
                         item {
                             Panel {
@@ -583,7 +648,7 @@ private fun ClubApp(initial: ClubData) {
                         }
                         item {
                             Panel {
-                                Text("1907 Plus · Android alpha 0.3.1", fontWeight = FontWeight.Bold)
+                                Text("1907 Plus · Android alpha 0.4.0", fontWeight = FontWeight.Bold)
                                 Text("Independent, unofficial Como 1907 supporter app. No accounts, ads or analytics. PitchAPI match reports and delayed Football-Data.org scores and tables via the shared backend. Women’s, news and squad data are editorial. No real-time score guarantee.")
                                 TextButton(onClick = { openLink(context, "https://github.com/TheRingCorrupts/1907-live") }) { Text("Project and data sources") }
                             }
@@ -749,6 +814,230 @@ private fun LeagueSummary(row: JSONObject, women: Boolean, modifier: Modifier = 
             verticalAlignment = Alignment.CenterVertically) {
             Text(label.ifBlank { "Full table" }, color = palette.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("›", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
+    }
+}
+
+private fun isDebug(context: Context): Boolean = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+@Composable
+private fun EditionBackdrop(modifier: Modifier = Modifier) {
+    Canvas(modifier.background(EditionBlue)) {
+        for(i in -16..40) {
+            val x=i*14.dp.toPx()
+            drawLine(Color.White.copy(alpha=0.055f),Offset(x,0f),Offset(x-size.height,size.height),strokeWidth=1.dp.toPx())
+        }
+        val wedge=Path().apply { moveTo(size.width*.76f,0f);lineTo(size.width,0f);lineTo(size.width,size.height);lineTo(size.width*.47f,size.height);close() }
+        drawPath(wedge,Color.White.copy(alpha=.065f))
+    }
+}
+@Composable
+private fun EditionTeam(name:String, modifier:Modifier=Modifier) {
+    val como=isComo(name)
+    Text(name.uppercase(Locale.ROOT),modifier,color=if(como) Color.White else OnEditionBlue,
+        fontSize=if(como) 39.sp else 25.sp,fontWeight=if(como) FontWeight.Black else FontWeight.Bold,
+        fontFamily=ScoreFont,letterSpacing=if(como) (-1).sp else (-.3).sp,lineHeight=if(como) 43.sp else 29.sp)
+}
+@Composable
+private fun ScorerList(match:JSONObject, goals:List<MatchGoal>, ink:Color) {
+    if(goals.isEmpty()) return
+    if(goals.any { it.type=="own_goal" }) {
+        Column(verticalArrangement=Arrangement.spacedBy(3.dp)) { goals.forEach { Text(it.label,color=ink,fontSize=12.sp,fontWeight=FontWeight.Medium) } }
+    } else {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            listOf("home","away").forEach { side ->
+                val rows=goals.filter { it.side==side }
+                if(rows.isNotEmpty()) Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text(match.str(side).uppercase(Locale.ROOT),color=ink.copy(alpha=.85f),fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    rows.forEach { Text(it.label,color=ink,fontSize=12.sp,fontWeight=FontWeight.Medium) }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun goalsFor(match:JSONObject,observation:LiveScore?):List<MatchGoal> {
+    val entry=LocalGoals.current[SharedBackend.liveKey(match)] ?: return emptyList()
+    val h=if(match.finished()) match.optInt("homeScore",-1) else observation?.home
+    val a=if(match.finished()) match.optInt("awayScore",-1) else observation?.away
+    return if(entry.home==h && entry.away==a) entry.goals else emptyList()
+}
+@Composable
+private fun EditionScoreboard(match:JSONObject,onOpen:(()->Unit)?=null) {
+    val obs=liveFor(match)
+    val now=LocalNow.current
+    val kickoff=SharedBackend.kickoff(match)
+    val pending=MatchdayRules.pending(kickoff,now,match.finished(),match.str("status"),obs?.status)
+    val score=when {
+        match.finished() -> match.score("homeScore")+" – "+match.score("awayScore")
+        obs?.hasScore==true -> "${obs.home} – ${obs.away}"
+        obs!=null || pending -> "—"
+        else -> match.str("time").ifBlank { "TBD" }
+    }
+    val status=when {
+        match.finished() -> "Full time"
+        obs!=null -> obs.displayStatus(kickoff,now).substringBefore(" · ")
+        pending -> "Waiting for live data"
+        match.str("status") in setOf("POSTPONED","SUSPENDED","CANCELLED") -> match.str("status").lowercase().replaceFirstChar { it.uppercase() }
+        match.str("time")=="TBD" -> "Time TBC"
+        else -> "Europe/Rome"
+    }
+    val goals=goalsFor(match,obs)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))) {
+        Box(Modifier.fillMaxWidth()) {
+            EditionBackdrop(Modifier.matchParentSize())
+            Text("07",Modifier.align(Alignment.BottomEnd).padding(end=7.dp),fontSize=130.sp,fontWeight=FontWeight.Black,color=Color.White.copy(alpha=.075f))
+            Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text(prettyDate(match.str("date")).uppercase(Locale.ROOT),color=OnEditionBlue,fontWeight=FontWeight.Bold,fontSize=11.sp,letterSpacing=1.5.sp)
+                Text(match.str("competition").uppercase(Locale.ROOT)+(if(match.str("matchday").isNotBlank()) " · MD "+match.str("matchday") else if(match.str("stage") in listOf("LAST_16","QUARTER_FINALS","SEMI_FINALS","FINAL","PLAYOFFS")) " · "+match.str("stage").replace("_"," ") else ""),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+                HorizontalDivider(color=Color.White.copy(alpha=.28f))
+                val scoreBlock:@Composable ()->Unit = {
+                    Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text(score,color=Color.White,fontSize=34.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black,maxLines=1)
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                            if(obs?.playing==true && obs.status!="PAUSED") Box(Modifier.size(8.dp).background(if(obs.fresh(now)) Color(0xFFFF626E) else Color(0xFFFFB45C),RoundedCornerShape(50)))
+                            Text(status.uppercase(Locale.ROOT),color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)
+                        }
+                        obs?.displayMinute(now)?.let { Text(it,color=Color.White,fontSize=24.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black) }
+                        if(obs!=null && !obs.fresh(now)) Text("Last check may be stale",color=OnEditionBlue,fontSize=11.sp,textAlign=TextAlign.End)
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if(maxWidth<270.dp || LocalDensity.current.fontScale>1.3f) Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                        EditionTeam(match.str("home"));EditionTeam(match.str("away")); Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.CenterEnd) {scoreBlock()}
+                    } else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) { EditionTeam(match.str("home"));EditionTeam(match.str("away")) }
+                        Box(Modifier.widthIn(max=140.dp)) { scoreBlock() }
+                    }
+                }
+                if(goals.isNotEmpty()) { HorizontalDivider(color=Color.White.copy(alpha=.28f));ScorerList(match,goals,Color.White) }
+                if(match.str("venue").isNotBlank()) { HorizontalDivider(color=Color.White.copy(alpha=.28f));Text(match.str("venue"),color=OnEditionBlue,fontSize=12.sp) }
+                if(obs!=null) Text((if(obs.source=="Football-Data.org") "Delayed · " else "")+obs.source+" · checked "+obs.checked.atZone(Rome).format(DateTimeFormatter.ofPattern("HH:mm")),color=OnEditionBlue,fontSize=11.sp)
+                else if(match.str("finalSource").isNotBlank()) Text(match.str("finalSource"),color=OnEditionBlue,fontSize=11.sp)
+            }
+        }
+        if(onOpen!=null) Row(Modifier.fillMaxWidth().background(EditionFooter).clickable(onClick=onOpen).heightIn(min=48.dp).padding(horizontal=18.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text("MATCH CENTRE",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp,modifier=Modifier.weight(1f))
+            Text("↗",color=Color.White,fontSize=20.sp)
+        }
+    }
+}
+private fun editionZoneInk(label:String):Color = when(label) {
+    "Champions League zone","UWCL zone" -> Color(0xFF9CCBFF)
+    "Europa League zone" -> Color(0xFFFFC574)
+    "Conference League zone","Round of 16 zone" -> Color(0xFF5AE0A0)
+    "Play-off zone" -> Color(0xFFBAA8FF)
+    "Relegation zone","Elimination zone" -> Color(0xFFF395A9)
+    else -> Color.White.copy(alpha=.35f)
+}
+@Composable
+private fun EditionQualification(row:JSONObject,count:Int,women:Boolean,european:Boolean,season:String,onOpen:(()->Unit)?=null) {
+    val rank=row.optInt("position")
+    if(rank !in 1..count || count !in 2..40) return
+    val label=zone(rank,women,european)
+    val legends=if(european) listOf("Round of 16 zone" to "Round of 16","Play-off zone" to "Play-offs","Elimination zone" to "Elimination")
+        else if(women) listOf("UWCL zone" to "UWCL","Relegation zone" to "Relegation")
+        else listOf("Champions League zone" to "UCL","Europa League zone" to "UEL","Conference League zone" to "UECL","Relegation zone" to "Relegation")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).then(if(onOpen!=null) Modifier.clickable(onClick=onOpen) else Modifier)) {
+        Box(Modifier.fillMaxWidth()) {
+            EditionBackdrop(Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    Text(if(european) "CHAMPIONS LEAGUE" else if(women) "SERIE A WOMEN" else "SERIE A / STANDINGS",color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
+                    Text(season,color=OnEditionBlue,fontSize=11.sp)
+                }
+                HorizontalDivider(color=Color.White.copy(alpha=.23f))
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1.3f)) {
+                        Text(rank.toString().padStart(2,'0'),color=Color.White,fontSize=48.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black)
+                        Text("/ $count",color=OnEditionBlue,fontSize=12.sp)
+                    }
+                    listOf("points" to "POINTS","played" to "PLAYED").forEach { (key,title) ->
+                        Column(Modifier.weight(1f)) {
+                            Text(row.str(key),color=Color.White,fontSize=32.sp,fontFamily=ScoreFont,fontWeight=FontWeight.Black)
+                            Text(title,color=OnEditionBlue,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().height(34.dp),horizontalArrangement=Arrangement.spacedBy(2.dp),verticalAlignment=Alignment.Bottom) {
+                    for(pos in 1..count) Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        if(pos==rank) Text(pos.toString(),color=Color.White,fontSize=8.sp,maxLines=1)
+                        Box(Modifier.fillMaxWidth().height(if(pos==rank) 18.dp else 7.dp).background(if(pos==rank) Color.White else editionZoneInk(zone(pos,women,european))))
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    legends.forEach { (key,text) -> Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {Box(Modifier.width(3.dp).height(10.dp).background(editionZoneInk(key)));Text(text,color=OnEditionBlue,fontSize=10.sp)} }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().background(EditionFooter).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.width(3.dp).height(14.dp).background(editionZoneInk(label)))
+            Spacer(Modifier.width(7.dp))
+            Text(label.ifBlank { "Outside qualification zones" },color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp,modifier=Modifier.weight(1f))
+            if(onOpen!=null) Text("↗",color=Color.White)
+        }
+    }
+    if(!women&&!european) Text("Projected zones · cup results or extra UEFA places can change qualification.",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+}
+@Composable
+private fun EditionLastResult(match:JSONObject,onOpen:()->Unit) {
+    val dark=LocalDark.current
+    val result=match.result()
+    val accent=outcome(result,dark).ink
+    val bg=when(result) {"Win" -> Color(if(dark) 0xFF14271E else 0xFFD5F1DE); "Defeat" -> Color(if(dark) 0xFF21171C else 0xFFF6D6DC);else -> Color(if(dark) 0xFF202126 else 0xFFE2E4E9)}
+    val fg=MaterialTheme.colorScheme.onSurface
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(bg).clickable(onClick=onOpen)) {
+        Box(Modifier.fillMaxWidth().height(3.dp).background(accent))
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("LAST RESULT",fontWeight=FontWeight.Bold,color=fg,fontSize=11.sp,letterSpacing=1.sp,modifier=Modifier.weight(1f))
+                Text(prettyDate(match.str("date")),color=fg,fontSize=11.sp)
+            }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                Text(match.str("home").uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=15.sp,color=fg,fontWeight=FontWeight.Bold)
+                Text(match.score("homeScore")+" – "+match.score("awayScore"),fontSize=32.sp,color=fg,fontFamily=ScoreFont,fontWeight=FontWeight.Black,maxLines=1)
+                Text(match.str("away").uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=15.sp,color=fg,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)
+            }
+            ScorerList(match,goalsFor(match,null),fg)
+            HorizontalDivider(color=fg.copy(alpha=.17f))
+            Row(Modifier.fillMaxWidth()) { Text(result.uppercase(Locale.ROOT),color=accent,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f));Text("Match centre ↗",color=accent,fontSize=12.sp,fontWeight=FontWeight.Medium) }
+        }
+    }
+}
+@Composable
+private fun MatchdaySimulation() {
+    val scenarios=listOf("Before kickoff","Kickoff waiting","First half","Goal","Half time","Second half","Stale report","Full time")
+    val elapsed=listOf(-1800L,15L,1200L,1800L,2880L,4500L,4650L,6600L)
+    val mins=listOf(0,0,20,30,45,60,60,90)
+    var stage by rememberSaveable { mutableIntStateOf(0) }
+    val kickoff=Instant.parse("2026-01-01T19:45:00Z")
+    val tick=kickoff.plusSeconds(elapsed[stage])
+    val h=if(stage==7) 2 else if(stage>=3) 1 else 0
+    val a=if(stage>=5) 1 else 0
+    val match=remember(stage) { JSONObject().put("id","lab").put("competition","Serie A").put("home","Como").put("away","Example FC").put("date","2026-01-01").put("time","20:45").put("utcKickoff",kickoff.toString()).put("status","TIMED").put("venue","Simulation ground").put("homeScore",JSONObject.NULL).put("awayScore",JSONObject.NULL) }
+    val stamp=tick.minusSeconds(if(stage==6) 180 else if(stage==5) 65 else 0)
+    val obs=if(stage<2) null else LiveScore(if(stage==7) "FINISHED" else if(stage==4) "PAUSED" else "IN_PLAY",h,a,mins[stage],null,stamp,stamp,"PitchAPI")
+    val goals=buildList {
+        if(h>=1) add(MatchGoal("Example 9",30,0,"home","goal"))
+        if(a>=1) add(MatchGoal("Example 12",58,0,"away","goal"))
+        if(h>=2) add(MatchGoal("Example 10",90,2,"home","penalty"))
+    }
+    val key=SharedBackend.liveKey(match)
+    val observations=if(obs!=null) mapOf(key to obs) else emptyMap()
+    val cache=GoalRules.validate(goals,h,a)?.let { mapOf(key to it) } ?: emptyMap()
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Text("SIMULATED · OFFLINE",fontWeight=FontWeight.Black,color=Color(0xFFDB8B27))
+        Text("Synthetic scoreboard only. No provider requests or production state changes.",fontSize=12.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            scenarios.forEachIndexed { index,name -> FilterChip(selected=stage==index,onClick={stage=index},label={Text(name)}) }
+        }
+        CompositionLocalProvider(LocalLive provides observations,LocalNow provides tick,LocalGoals provides cache) {
+            if(stage==7) {
+                val next=JSONObject(match.toString()).put("id","lab-next").put("date","2026-01-08").put("utcKickoff",kickoff.plusSeconds(7*86400).toString()).put("away","Example City")
+                Text("Next fixture",fontWeight=FontWeight.Bold);EditionScoreboard(next)
+                Text("Completed match",fontWeight=FontWeight.Bold)
+            }
+            EditionScoreboard(SharedBackend.resolved(match,observations))
         }
     }
 }
