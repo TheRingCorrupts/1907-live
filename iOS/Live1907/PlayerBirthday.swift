@@ -1,5 +1,6 @@
 import Foundation
 enum PlayerBirthday {
+    private static let birthDates:NSCache<NSString,NSDate> = {let c=NSCache<NSString,NSDate>();c.countLimit=512;return c}()
     static func calendar()->Calendar {
         var c=Calendar(identifier:.gregorian)
         c.timeZone=TimeZone(identifier:"Europe/Rome") ?? .current
@@ -7,8 +8,10 @@ enum PlayerBirthday {
     }
     static func date(_ raw:String?)->Date? {
         guard let raw else{return nil}
+        if let cached=birthDates.object(forKey:raw as NSString){return cached as Date}
         let f=DateFormatter();f.calendar=calendar();f.locale=Locale(identifier:"en_US_POSIX");f.timeZone=calendar().timeZone;f.dateFormat="yyyy-MM-dd";f.isLenient=false
         guard let d=f.date(from:raw),f.string(from:d)==raw else{return nil}
+        birthDates.setObject(d as NSDate,forKey:raw as NSString)
         return d
     }
     static func age(_ raw:String?,now:Date=Date())->Int? {
@@ -18,7 +21,7 @@ enum PlayerBirthday {
         return years
     }
     static func next(_ raw:String?,now:Date=Date())->Date? {
-        guard let born=date(raw),age(raw,now:now) != nil else{return nil}
+        guard let born=date(raw),born<=now,let years=calendar().dateComponents([.year],from:born,to:now).year,(14...70).contains(years) else{return nil}
         let c=calendar(),today=c.startOfDay(for:now),parts=c.dateComponents([.month,.day],from:born)
         if c.component(.month,from:today)==parts.month && c.component(.day,from:today)==parts.day {return today}
         return c.nextDate(after:today,matching:parts,matchingPolicy:.nextTimePreservingSmallerComponents).map{c.startOfDay(for:$0)}
