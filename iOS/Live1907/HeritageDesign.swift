@@ -36,7 +36,7 @@ struct HeritageMasthead:View {
     @AppStorage("language") private var lang="en"
     let women:Binding<Bool>?
     var body:some View {
-        VStack(spacing:8) {
+        VStack(spacing:3) {
             HStack(alignment:.center,spacing:9) {
                 (Text("1907").font(AppFont.font(.largeTitle,weight:.black)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.largeTitle,weight:.black)).foregroundColor(Heritage.controlText(scheme)))
                     .lineLimit(1).minimumScaleFactor(0.75)
@@ -60,7 +60,7 @@ struct HeritageMasthead:View {
             Text(label.uppercased()).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .bold : .medium))
                 .foregroundStyle(binding.wrappedValue == value ? Heritage.controlText(scheme) : Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal,9).frame(minHeight:44)
+                .padding(.horizontal,8).frame(minHeight:44)
                 .overlay(alignment:.bottom) {Rectangle().fill(binding.wrappedValue == value ? Heritage.controlText(scheme):Color.clear).frame(height:3)}
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(binding.wrappedValue == value ? [.isSelected] : [])
