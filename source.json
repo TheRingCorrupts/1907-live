@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.1-build-211/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.5.0",
-      "buildVersion": "209",
-      "versionDate": "2026-12-09T03:50:48.984697+00:00",
-      "versionDescription": "# 1907+ 0.5.0 \u2014 The Heritage Update\n\n- The Club: an independent introduction to Como and its history, integrated under More.\n- Origins and Club Archive: 19 original, sourced historical stories covering early football, promotions, notable figures, the stadium, memorable matches, supporter culture and women's football. Six-language content, search, categories, local bookmarks and offline reading.\n- On This Day: significant verified anniversaries, using the Europe/Rome calendar. No placeholder on dates without a verified anniversary. Multiple events on the same day are supported.\n- Did You Know?: daily rotation of archive stories, without network requests. Related archive stories in Match Centre where verified opponent links exist.\n- Existing match dashboard, recent form, fixtures, standings, roster, news and tab navigation preserved. Unused remote crest preloading removed.\n- In-app privacy, terms, source credits and support links, plus controls to clear saved stories and saved headline translations.\n- New content, calendar, localisation and presentation regression tests. No new subscriptions, accounts or formal partnerships required.\n\nThe archive is an initial curated collection, not an exhaustive match database. Unverified crests, competition logos and third-party photographs remain disabled. Broader historic statistics, additional stories, photographic licensing, device testing and App Store submission remain separate work.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/1907-Live.ipa",
-      "size": 2458622,
+      "version": "0.5.1",
+      "buildVersion": "211",
+      "versionDate": "2026-12-09T04:53:34.715629+00:00",
+      "versionDescription": "# 1907+ 0.5.1 \u2014 Visual Identity & Experience\n\n- Bold, saturated light-mode surfaces and neutral charcoal dark mode.\n- Roboto body text with Roboto Condensed scores, times and prominent league positions. Both font families are packaged with their SIL Open Font License notices.\n- Next-match card blends local team colours with lightweight geometric detail. Unknown teams fall back to a neutral colour.\n- Last Result uses a scoreboard with team names above scores, colour-coded outcome and a dedicated date/status footer.\n- Standings card uses qualification-based colour, a faint rank motif and a compact points/games summary. Full standings remain one tap away.\n- Remove result and qualification status dots in favour of readable labels; retain the outcome text for accessibility.\n- Stronger selected controls, recent-form colours, selection haptics, and reduce-motion-aware dashboard presses. Preserve native navigation; iOS 26 uses the system tab-bar presentation, while older iOS versions retain the native bar.\n- Archive expanded to 32 stories and 22 dated anniversaries in English, Italian, French, Spanish, German and Indonesian. Includes player arrivals, Gabrielloni's milestones, the first Champions League campaign, and the women's Primavera promotion.\n- Maintain offline archive reading, large news images, existing football data and all existing navigation routes.\n\nThe previous crest and competition-logo rendering remains disabled pending rights clearance. No third-party marks or proprietary Flashscore fonts have been added. Native system controls retain platform fonts.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.1-build-211/1907-Live.ipa",
+      "size": 2413839,
       "versions": [
+        {
+          "version": "0.5.1",
+          "buildVersion": "211",
+          "date": "2026-12-09T04:53:34.715629+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.1-build-211/1907-Live.ipa",
+          "size": 2413839,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.5.1 \u2014 Visual Identity & Experience\n\n- Bold, saturated light-mode surfaces and neutral charcoal dark mode.\n- Roboto body text with Roboto Condensed scores, times and prominent league positions. Both font families are packaged with their SIL Open Font License notices.\n- Next-match card blends local team colours with lightweight geometric detail. Unknown teams fall back to a neutral colour.\n- Last Result uses a scoreboard with team names above scores, colour-coded outcome and a dedicated date/status footer.\n- Standings card uses qualification-based colour, a faint rank motif and a compact points/games summary. Full standings remain one tap away.\n- Remove result and qualification status dots in favour of readable labels; retain the outcome text for accessibility.\n- Stronger selected controls, recent-form colours, selection haptics, and reduce-motion-aware dashboard presses. Preserve native navigation; iOS 26 uses the system tab-bar presentation, while older iOS versions retain the native bar.\n- Archive expanded to 32 stories and 22 dated anniversaries in English, Italian, French, Spanish, German and Indonesian. Includes player arrivals, Gabrielloni's milestones, the first Champions League campaign, and the women's Primavera promotion.\n- Maintain offline archive reading, large news images, existing football data and all existing navigation routes.\n\nThe previous crest and competition-logo rendering remains disabled pending rights clearance. No third-party marks or proprietary Flashscore fonts have been added. Native system controls retain platform fonts."
+        },
         {
           "version": "0.5.0",
           "buildVersion": "209",
@@ -52,19 +61,10 @@
           "size": 2313693,
           "minOSVersion": "17.0",
           "localizedDescription": "Compact score and fixture cards, consistent lineup markers, improved pitch markings and Como-coloured statistics bars. News and navigation unchanged."
-        },
-        {
-          "version": "0.4.9.8",
-          "buildVersion": "198",
-          "date": "2026-12-08T15:20:56.393736+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-198/1907-Live.ipa",
-          "size": 2312248,
-          "minOSVersion": "17.0",
-          "localizedDescription": "1907 Plus: updated navigation, interface and football presentation. See the commit history for changes."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.1-build-211/AppIcon.png"
 }
