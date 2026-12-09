@@ -92,12 +92,11 @@ struct WomenMatchesContent:View {
     @State private var competition="All"
     var body:some View {
         if let data=store.data {
-            Text(Words.get("Como 1907 Women · standings through ","Como 1907 Femminile · classifica al ",lang)+Words.date(data.tableAsOf,lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+            if mode != 2 {Text(Words.get("Como 1907 Women · standings through ","Como 1907 Femminile · classifica al ",lang)+Words.date(data.tableAsOf,lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
             if store.failed { Text(Words.get("Showing last saved data.","Dati salvati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary) }
             if store.loading { ProgressView().controlSize(.small) }
             if mode == 2 {
-                SectionHeading(title:"Serie A Women · "+data.season)
-                LeagueTableView(rows:data.table,women:true)
+                LeagueTableView(rows:data.table,women:true,season:data.season,asOf:data.tableAsOf)
                 Link(Words.get("Official standings","Classifica ufficiale",lang),destination:data.standingsSource).font(AppFont.font(.subheadline))
             } else {
                 Picker(Words.get("Competition","Competizione",lang),selection:$competition) {
@@ -107,7 +106,7 @@ struct WomenMatchesContent:View {
                 if mode==1 {ResultsLegend(lang:lang)}
                 let items=data.matches.filter{ (mode == 1 ? $0.score != nil : $0.score == nil) && (competition == "All" || $0.competition == competition) }.sorted{mode == 1 ? $0.date > $1.date : $0.date < $1.date}
                 SectionHeading(title:mode == 1 ? Words.get("Results","Risultati",lang) : Words.get("Fixtures","Calendario",lang))
-                ForEach(items){match in Surface{MatchRow(match:match)}}
+                ForEach(items){match in MatchRow(match:match,editorialResult:mode==1);if mode != 1 {Divider()}}
                 if items.isEmpty {Text(Words.get("No verified matches available","Nessuna partita verificata",lang)).foregroundStyle(.secondary)}
                 if mode == 0 {Text(Words.get("Unconfirmed dates are the official matchweek dates; exact day and time may change.","Le date non confermate indicano la giornata di calendario; giorno e orario possono cambiare.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
                 Link(Words.get("Official fixtures and results","Calendario e risultati ufficiali",lang),destination:WomenFootballStore.fixturesURL).font(AppFont.font(.subheadline))
