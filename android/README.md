@@ -1,4 +1,4 @@
-# 1907 Plus for Android — 0.3.0-alpha01
+# 1907 Plus for Android — 0.3.1-alpha01
 
 Native Kotlin / Jetpack Compose implementation, Android 10+. Development is isolated from iOS on the android-development branch.
 
@@ -7,7 +7,7 @@ Use JDK 17, Android SDK 35 and Gradle 8.9. From this directory run `gradle :app:
 The APK is at app/build/outputs/apk/debug/app-debug.apk. GitHub Actions provides a debug-signed APK in its artifacts. Debug signatures may differ between runners; uninstall the previous debug build if Android rejects the update signature.
 
 ## Shared football data
-- Same Cloudflare football-data.org standings and fixtures routes as iOS, with independent Serie A / Champions League validation, Europe/Rome kickoffs, and local last-good cache. Provider data is delayed; PitchAPI match polling is not implemented yet.
+- Same Cloudflare football-data.org standings and fixtures routes as iOS, with independent Serie A / Champions League validation, Europe/Rome kickoffs, and local last-good cache. Foreground PitchAPI polling during the 15-minute-before to four-hour-after kickoff window (approximately 15 seconds between polls); delayed Football-Data.org fallback no more than once per minute. Reports have source and freshness labels. Confirmed finals persist separately (up to 32) and do not alter league tables. The polling and fallback are not verified on a real device yet.
 - Women’s football, club rosters and editorial headlines refresh from the existing main-branch data files. Publisher RSS and authorized image integrations are separate work.
 - No API tokens are embedded. Failed provider requests leave saved competition data intact. The UI displays the refresh result instead of inventing scores.
 
@@ -23,7 +23,7 @@ Store the base64 output in GitHub Settings → Secrets and variables → Actions
 
 ## Next milestones
 - Validate backend responses and device navigation on a physical Android device.
-- PitchAPI live scores, match events, lineups, stats and broadcast guide.
+- Verify PitchAPI live scores during a real match; implement match events, lineups, stats and broadcast guide.
 - News RSS/permissions, authorized images, headline translation, article previews.
 - Player season and historical stats, coach details, images where allowed.
 - Six interface languages, archive search/bookmarks, tablet layouts, accessibility and performance testing.
