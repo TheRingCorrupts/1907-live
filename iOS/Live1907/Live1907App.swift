@@ -12,12 +12,6 @@ private let nightCard = Heritage.charcoalSurface
 private let dayBackground = Heritage.ivory
 private let nightAccent = Heritage.lake
 
-// Cache immutable date conversions rather than repeatedly constructing formatters in list bodies.
-private enum FixtureDateMemo {
-    static let dates:NSCache<NSString,NSDate> = {let c=NSCache<NSString,NSDate>();c.countLimit=512;return c}()
-    static let labels:NSCache<NSString,NSString> = {let c=NSCache<NSString,NSString>();c.countLimit=1536;return c}()
-}
-
 struct Match: Codable, Identifiable {
     let id: String
     let date: String
@@ -105,6 +99,12 @@ struct Match: Codable, Identifiable {
         }
         return zone.abbreviation(for: kickoff) ?? zone.identifier
     }
+}
+
+// Cache immutable date conversions rather than repeatedly constructing formatters in list bodies.
+private enum FixtureDateMemo {
+    static let dates:NSCache<NSString,NSDate> = {let c=NSCache<NSString,NSDate>();c.countLimit=512;return c}()
+    static let labels:NSCache<NSString,NSString> = {let c=NSCache<NSString,NSString>();c.countLimit=1536;return c}()
 }
 
 struct Article: Codable, Identifiable, Equatable {
