@@ -2279,6 +2279,22 @@ struct MatchesView: View {
     }
 }
 
+// View-local memo; no published mutation or invalidation during body evaluation.
+private final class NewsListIndexMemo {
+    private var input:[Article]=[]
+    private var categories:[String]=[]
+    private var cached:[String:([String:Int],[Article],[String:Int])]=[:]
+    func index(_ articles:[Article],categories:[String],filter:String)->([String:Int],[Article],[String:Int]) {
+        if input != articles || self.categories != categories {
+            input=articles;self.categories=categories;cached.removeAll(keepingCapacity:true)
+        }
+        if let result=cached[filter] {return result}
+        let result=HeritageNews.index(articles,categories:categories,filter:filter)
+        cached[filter]=result
+        return result
+    }
+}
+
 struct NewsView: View {
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var translations: NewsTranslationStore
@@ -2289,10 +2305,11 @@ struct NewsView: View {
     @State private var filter = "All"
     @State private var publisher = "All"
     @State private var query = ""
+    @State private var indexMemo=NewsListIndexMemo()
     var body: some View {
         let articles = newsStore.articles(editorial: store.data?.news ?? [], language: lang).filter { HeritageNews.includes($0,women:women) }
         let categories=NewsCategory.all.filter{$0 != "Women" || women}
-        let (categoryCounts,tagged,sourceCounts) = HeritageNews.index(articles,categories:categories,filter:filter)
+        let (categoryCounts,tagged,sourceCounts) = indexMemo.index(articles,categories:categories,filter:filter)
         let publishers=sourceCounts.keys.sorted()
         let effectivePublisher=publishers.contains(publisher) ? publisher : "All"
         let visible=tagged.filter {article in
