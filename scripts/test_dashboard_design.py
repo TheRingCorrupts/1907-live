@@ -87,7 +87,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.6.2"',project)
+        self.assertIn('MARKETING_VERSION: "0.6.2.1"',project)
 
 
 if __name__=="__main__":
