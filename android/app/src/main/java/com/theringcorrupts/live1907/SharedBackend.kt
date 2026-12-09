@@ -215,6 +215,119 @@ internal object SharedBackend {
             Refreshed(next,w ?: women,r ?: rosters,message)
         } }
 
+    fun liveKey(match: JSONObject): String = listOf("competition","date","home","away").joinToString("|") { match.valStr(it) }
+    fun kickoff(match: JSONObject): Instant? = runCatching {
+        if(match.valStr("time") == "TBD" || match.valStr("status") == "SCHEDULED") return null
+        val utc = match.valStr("utcKickoff")
+        if(utc.isNotBlank()) Instant.parse(utc) else java.time.LocalDateTime.parse(match.valStr("date")+"T"+match.valStr("time")).atZone(rome).toInstant()
+    }.getOrNull()
+    fun liveCandidates(snapshot: JSONObject, now: Instant, previous: Map<String, LiveScore>): List<JSONObject> =
+        snapshot.rows("matches").filter { match ->
+            match.valStr("competition") in setOf("Serie A","UEFA Champions League") &&
+            match.isNull("homeScore") && match.isNull("awayScore") &&
+            match.valStr("status") !in setOf("POSTPONED","SUSPENDED","CANCELLED","FINISHED") &&
+            previous[liveKey(match)]?.final != true &&
+            kickoff(match)?.let { LiveRules.inWindow(it,now) } == true
+        }
+    private fun instant(value: String): Instant? = runCatching { Instant.parse(value) }.getOrNull()
+    private fun number(obj: JSONObject?, key: String, max: Int): Int? {
+        val n = obj?.opt(key) as? Number ?: return null
+        val d = n.toDouble()
+        return if(d.isFinite() && d >= 0 && d <= max && d == d.toInt().toDouble()) d.toInt() else null
+    }
+    private fun liveScore(row: JSONObject, source: String, now: Instant): LiveScore? {
+        val status = row.valStr("status")
+        if(status !in setOf("LIVE","IN_PLAY","PAUSED","FINISHED","SUSPENDED","POSTPONED","CANCELLED")) return null
+        if(source == "PitchAPI" && (row.opt("stale") !is Boolean || row.optBoolean("stale"))) return null
+        val h = number(row,"homeScore",99); val a = number(row,"awayScore",99)
+        if(status == "FINISHED" && (h == null || a == null)) return null
+        val valid = h != null && a != null
+        val clock = row.valStr("clock").takeIf { it.matches(Regex("[0-9]{1,3}([+][0-9]{1,2})?['′]")) }
+        val stamp = instant(row.valStr("updated"))
+        val value = LiveScore(status,if(valid) h else null,if(valid) a else null,number(row,"minute",150),clock,now,stamp,source)
+        if(!value.fresh(now)) return null
+        return value
+    }
+    private fun nameMatches(raw: String, expected: String): Boolean =
+        runCatching { label(JSONObject().put("name",raw),setOf(expected)) == expected }.getOrDefault(false)
+    private fun pitchMatches(row: JSONObject, match: JSONObject): Boolean {
+        val a = instant(row.valStr("kickoff")) ?: return false
+        val b = kickoff(match) ?: return false
+        return row.valStr("competition") == match.valStr("competition") && LiveRules.sameKickoff(a,b) &&
+            nameMatches(row.valStr("home"),match.valStr("home")) && nameMatches(row.valStr("away"),match.valStr("away"))
+    }
+    suspend fun pollLive(snapshot: JSONObject, previous: Map<String, LiveScore>, delayedFallback: Boolean): Map<String, LiveScore> =
+        withContext(Dispatchers.IO) {
+            val now = Instant.now()
+            val candidates = liveCandidates(snapshot,now,previous)
+            val keys = candidates.map(::liveKey).toSet()
+            val merged = previous.filter { (key,value) -> value.final || key in keys }.toMutableMap()
+            if(candidates.isNotEmpty()) {
+                val pitch = runCatching {
+                    json(football+"/pitch/live").also { require(it.valStr("provider") == "PitchAPI") }.rows("matches")
+                }.getOrDefault(emptyList())
+                val missing = mutableListOf<JSONObject>()
+                for(match in candidates) {
+                    val key = liveKey(match)
+                    val value = pitch.filter { pitchMatches(it,match) }.singleOrNull()?.let { liveScore(it,"PitchAPI",now) }
+                    if(value != null) merged[key] = LiveRules.preferred(merged[key],value,now)
+                    else missing.add(match)
+                }
+                if(delayedFallback) {
+                    val year = snapshot.valStr("season").substringBefore("/")
+                    for((competition,matches) in missing.groupBy { it.valStr("competition") }) {
+                        val route = if(competition=="Serie A") "serie-a" else "champions-league"
+                        val payload = runCatching { json(football+"/"+route+"/matches").rows("matches") }.getOrDefault(emptyList())
+                        for(match in matches) {
+                            val kick = kickoff(match) ?: continue
+                            val row = payload.filter { r ->
+                                val stamp = instant(r.valStr("utcDate"))
+                                val ht = r.optJSONObject("homeTeam"); val at = r.optJSONObject("awayTeam")
+                                val h = ht?.let { runCatching { label(it,setOf(match.valStr("home"))) }.getOrNull() }
+                                val a = at?.let { runCatching { label(it,setOf(match.valStr("away"))) }.getOrNull() }
+                                r.optJSONObject("season")?.valStr("startDate")?.startsWith(year+"-") == true &&
+                                stamp != null && LiveRules.sameKickoff(stamp,kick) &&
+                                h == match.valStr("home") && a == match.valStr("away") &&
+                                (match.isNull("providerMatchID") || r.optInt("id",-1)==match.optInt("providerMatchID"))
+                            }.singleOrNull() ?: continue
+                            val score = row.optJSONObject("score")?.optJSONObject("fullTime")
+                            val adapted = JSONObject().put("status",row.valStr("status")).put("homeScore",score?.opt("home"))
+                                .put("awayScore",score?.opt("away")).put("minute",row.opt("minute")).put("updated",row.valStr("lastUpdated"))
+                            val value = liveScore(adapted,"Football-Data.org",now) ?: continue
+                            val key = liveKey(match); merged[key] = LiveRules.preferred(merged[key],value,now)
+                        }
+                    }
+                }
+            }
+            val keep = merged.filterValues { it.final }.entries.sortedByDescending { it.value.checked }.take(32).map { it.key }.toSet()
+            merged.filter { (key,value) -> !value.final || key in keep }
+        }
+    fun loadFinals(context: Context): Map<String,LiveScore> = runCatching {
+        val prefs = context.getSharedPreferences("confirmed-finals",Context.MODE_PRIVATE)
+        val rows = JSONArray(prefs.getString("v1","[]")).list()
+        rows.mapNotNull { r ->
+            val h=number(r,"homeScore",99); val a=number(r,"awayScore",99)
+            val checked=instant(r.valStr("checked")) ?: return@mapNotNull null
+            val key=r.valStr("key")
+            val source=r.valStr("source")
+            if(key.isBlank() || h==null || a==null || source !in setOf("PitchAPI","Football-Data.org")) null
+            else key to LiveScore("FINISHED",h,a,null,null,checked,null,source)
+        }.take(32).toMap()
+    }.getOrDefault(emptyMap())
+    fun saveFinals(context: Context, values: Map<String,LiveScore>) {
+        val rows = values.filterValues { it.final }.entries.sortedByDescending { it.value.checked }.take(32).map { (key,v) ->
+            JSONObject().put("key",key).put("homeScore",v.home).put("awayScore",v.away).put("checked",v.checked.toString()).put("source",v.source)
+        }
+        context.getSharedPreferences("confirmed-finals",Context.MODE_PRIVATE).edit().putString("v1",array(rows).toString()).apply()
+    }
+    // Final observations remain a separate overlay: standings are never calculated from a partial live feed.
+    fun resolved(match: JSONObject, live: Map<String,LiveScore>): JSONObject {
+        if(!match.isNull("homeScore") && !match.isNull("awayScore")) return match
+        val final = live[liveKey(match)]?.takeIf { it.final } ?: return match
+        return JSONObject(match.toString()).put("homeScore",final.home).put("awayScore",final.away)
+            .put("status","FINISHED").put("finalSource",final.source)
+    }
+
     data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String)
     suspend fun latestUpdate(installed: Int): Update? = withContext(Dispatchers.IO) {
         val releases = JSONArray(get("https://api.github.com/repos/TheRingCorrupts/1907-live/releases?per_page=30"))
