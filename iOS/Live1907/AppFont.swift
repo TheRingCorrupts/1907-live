@@ -1,56 +1,17 @@
 import SwiftUI
-import CoreText
-import UIKit
 
-// Roboto and Roboto Condensed static faces are packaged by prepare-roboto.py.
-// Native tab bar / system menus retain platform rendering.
+// Use the platform's SF Pro through public SwiftUI system-font APIs.
+// Semantic text styles follow Dynamic Type; no custom font files or registration.
 enum AppFont {
-    private static let registered: Set<String> = {
-        var names=Set<String>()
-        for name in ["Regular","Medium","SemiBold","Bold"].flatMap({ face in ["Live1907Sans-"+face,"Live1907Score-"+face] }) {
-            if let url=Bundle.main.url(forResource:name,withExtension:"ttf",subdirectory:"Fonts") {
-                CTFontManagerRegisterFontsForURL(url as CFURL,.process,nil)
-            }
-            if UIFont(name:name,size:17) != nil {names.insert(name)}
-        }
-        return names
-    }()
-    private static func face(_ weight:Font.Weight)->String {
-        if weight == .bold || weight == .heavy || weight == .black {return "Live1907Sans-Bold"}
-        if weight == .semibold {return "Live1907Sans-SemiBold"}
-        if weight == .medium {return "Live1907Sans-Medium"}
-        return "Live1907Sans-Regular"
-    }
-    private static func baseSize(_ style:Font.TextStyle)->CGFloat {
-        switch style {
-        case .largeTitle:return 30
-        case .title:return 26
-        case .title2:return 21
-        case .title3:return 19
-        case .headline,.body:return 17
-        case .callout:return 16
-        case .subheadline:return 15
-        case .footnote:return 13
-        case .caption:return 12
-        case .caption2:return 11
-        @unknown default:return 17
-        }
-    }
     static func font(_ style:Font.TextStyle,weight:Font.Weight?=nil)->Font {
         let resolved=weight ?? (style == .headline ? .semibold : .regular)
-        let name=face(resolved)
-        guard registered.contains(name) else{return .system(style).weight(resolved)}
-        return .custom(name,size:baseSize(style),relativeTo:style)
+        return .system(style,design:.default).weight(resolved)
     }
     static func number(_ style:Font.TextStyle,weight:Font.Weight = .bold)->Font {
-        let name=face(weight).replacingOccurrences(of:"Live1907Sans-",with:"Live1907Score-")
-        guard registered.contains(name) else{return .system(style).weight(weight).monospacedDigit()}
-        return .custom(name,size:baseSize(style),relativeTo:style)
+        return .system(style,design:.default).weight(weight).width(.condensed).monospacedDigit()
     }
     static func fixed(_ size:CGFloat,weight:Font.Weight = .regular)->Font {
-        let name=face(weight)
-        guard registered.contains(name) else{return .system(size:size,weight:weight)}
-        return .custom(name,fixedSize:size)
+        return .system(size:size,weight:weight,design:.default)
     }
 }
 
