@@ -147,7 +147,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                             }
                         }
                     }.foregroundStyle(Heritage.controlSurface(scheme)).accessibilityHidden(true)
-                }.padding(12).background(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface,in:RoundedRectangle(cornerRadius:12))
+                }.padding(12).background(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface)
             } else {
                 fallback
             }
@@ -355,7 +355,7 @@ struct PitchMatchCentre<Fallback:View>:View {
                 }
                 ForEach(Array(lineup.starters.enumerated()),id:\.offset) { i,p in
                     VStack(spacing:2) {
-                        Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).monospacedDigit().frame(width:26,height:26).background(Color.black.opacity(0.45),in:Circle())
+                        Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).monospacedDigit().frame(width:26,height:26).background(Color.black.opacity(0.45),in:RoundedRectangle(cornerRadius:4))
                         Text(p.name.split(separator:" ").last.map(String.init) ?? p.name).font(AppFont.font(.caption2,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         if lineup.confirmed,detail?.status != "not_started",let rating=p.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Color.black.opacity(0.5),in:Capsule())}
                     }.foregroundStyle(.white).frame(width:62)
