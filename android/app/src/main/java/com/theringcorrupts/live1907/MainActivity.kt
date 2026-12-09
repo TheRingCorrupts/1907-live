@@ -22,11 +22,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import java.time.format.DateTimeFormatter
+import java.time.Instant
+import java.time.Duration
 import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
@@ -67,6 +70,15 @@ private val Amber = Color(0xFF8A6100)
 private val Rome = ZoneId.of("Europe/Rome")
 private val ScoreFont = FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
 private val LocalDark = compositionLocalOf { false }
+private val LocalLive = compositionLocalOf<Map<String,LiveScore>> { emptyMap() }
+private val LocalNow = compositionLocalOf { Instant.EPOCH }
+@Composable
+private fun liveFor(match: JSONObject): LiveScore? = if(match.finished()) null else LocalLive.current[SharedBackend.liveKey(match)]?.takeUnless { it.final }
+@Composable
+private fun reportLabel(match: JSONObject, fallback: String): String {
+    val value=liveFor(match)
+    return value?.displayStatus(SharedBackend.kickoff(match),LocalNow.current) ?: fallback
+}
 private data class Tone(val surface: Color, val ink: Color, val footer: Color)
 private fun tone(dark: Boolean, light: Long, night: Long, ink: Long, nightInk: Long, footer: Long, nightFooter: Long) =
     Tone(Color(if (dark) night else light), Color(if (dark) nightInk else ink), Color(if (dark) nightFooter else footer))
@@ -180,6 +192,35 @@ private fun ClubApp(initial: ClubData) {
     var refreshing by remember { mutableStateOf(false) }
     var refreshMessage by remember { mutableStateOf("Saved data · refresh to check for updates") }
     var refreshRequest by remember { mutableIntStateOf(0) }
+    var live by remember { mutableStateOf(SharedBackend.loadFinals(context)) }
+    var now by remember { mutableStateOf(Instant.now()) }
+    val latestSnapshot by rememberUpdatedState(data.snapshot)
+    LaunchedEffect(Unit) {
+        val owner=context as? LifecycleOwner ?: return@LaunchedEffect
+        var lastFallback=Instant.EPOCH
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while(true) {
+                now=Instant.now()
+                val candidates=SharedBackend.liveCandidates(latestSnapshot,now,live)
+                if(candidates.isNotEmpty()) {
+                    val fallback=Duration.between(lastFallback,now).seconds >= 60
+                    if(fallback) lastFallback=now
+                    try {
+                        val next=SharedBackend.pollLive(latestSnapshot,live,fallback)
+                        val newFinal=next.any { (key,value) -> value.final && live[key]?.final != true }
+                        if(next!=live) {
+                            live=next
+                            SharedBackend.saveFinals(context,live)
+                        }
+                        if(newFinal && !refreshing) refreshRequest++
+                    } catch(e:kotlinx.coroutines.CancellationException) { throw e }
+                    catch(e:Exception) { /* retain last observations; age labels expose stale reports */ }
+                }
+                now=Instant.now()
+                delay(if(candidates.isEmpty()) 30_000 else 15_000)
+            }
+        }
+    }
     var update by remember { mutableStateOf<SharedBackend.Update?>(null) }
     var updateStatus by remember { mutableStateOf("") }
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -225,20 +266,22 @@ private fun ClubApp(initial: ClubData) {
     var newsFilter by rememberSaveable { mutableStateOf("All") }
     var newsSource by rememberSaveable { mutableStateOf("All") }
     var newsSearch by rememberSaveable { mutableStateOf("") }
-    fun showMatch(m: JSONObject) { selectedMatch = m.str("id"); detail = "Match centre" }
+    fun showMatch(m: JSONObject) { selectedMatch = SharedBackend.liveKey(m); detail = "Match centre" }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) { detail = ""; if(matchTab=="Standings") matchTab="Fixtures" } else tab = Tab.HOME }
     LaunchedEffect(tab, detail, women, matchTab, matchFilter) { listState.scrollToItem(0) }
     val matches = (if (women) data.women else data.snapshot).rows("matches")
+        .map { if(women) it else SharedBackend.resolved(it,live) }
         .sortedBy { it.str("date") + it.str("time") }
-    val today = LocalDate.now(Rome).toString()
-    val next = matches.firstOrNull { !it.finished() && it.str("date") >= today && it.str("status") !in listOf("POSTPONED","SUSPENDED","CANCELLED") }
+    val today = now.atZone(Rome).toLocalDate().toString()
+    val activeMatch = if(women) null else matches.firstOrNull { m -> !m.finished() && live[SharedBackend.liveKey(m)]?.playing == true && SharedBackend.kickoff(m)?.let { LiveRules.inWindow(it,now) } == true }
+    val next = activeMatch ?: matches.firstOrNull { !it.finished() && it.str("date") >= today && it.str("status") !in listOf("POSTPONED","SUSPENDED","CANCELLED") }
     val last = matches.lastOrNull { it.finished() }
     val table = if (women) data.women.rows("table") else data.snapshot.rows(
         if (competition == "Serie A") "leagueTable" else "championsTable")
     val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { it.str("team") == "Como" }
-    CompositionLocalProvider(LocalDark provides dark) {
+    CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalNow provides now) {
     MaterialTheme(colorScheme = scheme, typography = Typography()) {
         Scaffold(
             containerColor = scheme.background,
@@ -287,7 +330,7 @@ private fun ClubApp(initial: ClubData) {
             LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (detail == "Match centre") {
-                    val match = matches.firstOrNull { it.str("id") == selectedMatch }
+                    val match = matches.firstOrNull { SharedBackend.liveKey(it) == selectedMatch || it.str("id") == selectedMatch }
                     if(match != null) {
                         item { MatchCard(match, if(match.finished()) "FULL TIME" else match.str("status").ifBlank { "FIXTURE" }, false) }
                         item {
@@ -303,7 +346,7 @@ private fun ClubApp(initial: ClubData) {
                                 }
                                 val report = d?.str("sourceURL").orEmpty()
                                 if(report.isNotBlank()) TextButton(onClick={openLink(context,report)}) { Text("Official match report") }
-                                Text("Live events, lineups, statistics and broadcast details are not integrated in this build.",color=scheme.onSurfaceVariant,fontSize=12.sp)
+                                Text("Match events, full lineups, statistics and broadcast details are not integrated in this build.",color=scheme.onSurfaceVariant,fontSize=12.sp)
                             }
                         }
                     } else item { Text("Match unavailable") }
@@ -359,7 +402,7 @@ private fun ClubApp(initial: ClubData) {
                 } else when (tab) {
                     Tab.HOME -> {
                         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                            Text("Next match", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface,modifier=Modifier.weight(1f))
+                            Text(if(activeMatch != null) "Matchday" else "Next match", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface,modifier=Modifier.weight(1f))
                             TextButton(enabled=!refreshing,onClick={refreshRequest++}) { Text(if(refreshing) "Refreshing…" else "Refresh") }
                         } }
                         item {
@@ -403,6 +446,7 @@ private fun ClubApp(initial: ClubData) {
                         }
                         item {
                             Text(if(women) "Women’s editorial data · " + data.women.str("tableAsOf") else refreshMessage, color = scheme.onSurfaceVariant, fontSize = 12.sp)
+                            if(!women && live.values.any { it.final } && last?.str("finalSource")?.isNotBlank()==true) Text("Latest result may precede the league table update.",color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         item {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -442,15 +486,15 @@ private fun ClubApp(initial: ClubData) {
                         }
                         val filtered=matches.filter { matchFilter=="All" || it.str("competition")==matchFilter }
                         val displayed=if(matchTab=="Results") filtered.filter { it.finished() }.reversed()
-                            else filtered.filter { !it.finished() && it.str("date") >= today }
+                            else filtered.filter { !it.finished() && (it.str("date") >= today || SharedBackend.liveKey(it)==activeMatch?.let(SharedBackend::liveKey)) && it.str("status") !in listOf("CANCELLED","POSTPONED","SUSPENDED") }
                         items(displayed) { match ->
                             MatchCard(match, if(match.finished()) "FULL TIME" else match.str("status").ifBlank { "FIXTURE" }, false) { showMatch(match) }
                         }
                         if(displayed.isEmpty()) item { Text("No matching fixtures or results",color=scheme.onSurfaceVariant) }
                         if(matchTab!="Results") {
-                            val pending=filtered.filter { !it.finished() && it.str("date") < today }.reversed()
-                            if(pending.isNotEmpty()) item { Text("Earlier fixtures · result unavailable",fontWeight=FontWeight.Bold) }
-                            items(pending) { match -> MatchCard(match,"RESULT UNAVAILABLE",false) { showMatch(match) } }
+                            val pending=filtered.filter { !it.finished() && it !in displayed }.reversed()
+                            if(pending.isNotEmpty()) item { Text("Other fixtures · pending or rescheduled",fontWeight=FontWeight.Bold) }
+                            items(pending) { match -> MatchCard(match,match.str("status").ifBlank { "RESULT UNAVAILABLE" },false) { showMatch(match) } }
                         }
                     }
                     Tab.NEWS -> {
@@ -539,8 +583,8 @@ private fun ClubApp(initial: ClubData) {
                         }
                         item {
                             Panel {
-                                Text("1907 Plus · Android alpha 0.3.0", fontWeight = FontWeight.Bold)
-                                Text("Independent, unofficial Como 1907 supporter app. No accounts, ads or analytics. Football-Data.org via the shared backend for delayed scores and tables. Women’s, news and squad data are editorial. No real-time score guarantee.")
+                                Text("1907 Plus · Android alpha 0.3.1", fontWeight = FontWeight.Bold)
+                                Text("Independent, unofficial Como 1907 supporter app. No accounts, ads or analytics. PitchAPI match reports and delayed Football-Data.org scores and tables via the shared backend. Women’s, news and squad data are editorial. No real-time score guarantee.")
                                 TextButton(onClick = { openLink(context, "https://github.com/TheRingCorrupts/1907-live") }) { Text("Project and data sources") }
                             }
                         }
@@ -567,11 +611,12 @@ private fun Panel(color: Color = MaterialTheme.colorScheme.surface, onClick: (()
 
 @Composable
 private fun MatchCard(match: JSONObject, label: String, featured: Boolean, onClick: (() -> Unit)? = null) {
+    val observation = liveFor(match)
     val scheme = MaterialTheme.colorScheme
     val foreground = if (featured) Color.White else scheme.onSurface
     Panel(color = if (featured) Navy else scheme.surface,onClick=onClick) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = if (featured) Color(0xFFB7D6FF) else scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(reportLabel(match,label), color = if (featured) Color(0xFFB7D6FF) else scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             if (match.finished()) {
                 val result = match.result()
                 Text(result, color = if (featured) Color.White else scheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -583,13 +628,14 @@ private fun MatchCard(match: JSONObject, label: String, featured: Boolean, onCli
                 Text(match.str("home"), color = foreground, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 Text(match.str("away"), color = foreground, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
-            if (match.finished()) Column(horizontalAlignment = Alignment.End) {
-                Text(match.score("homeScore"), color = foreground, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                Text(match.score("awayScore"), color = foreground, fontSize = 24.sp, fontWeight = FontWeight.Black)
+            if (match.finished() || observation?.hasScore==true) Column(horizontalAlignment = Alignment.End) {
+                Text(if(match.finished()) match.score("homeScore") else observation?.home.toString(), color = foreground, fontSize = 24.sp, fontFamily=ScoreFont,fontWeight = FontWeight.Black)
+                Text(if(match.finished()) match.score("awayScore") else observation?.away.toString(), color = foreground, fontSize = 24.sp,fontFamily=ScoreFont,fontWeight = FontWeight.Black)
             } else Text(match.str("time").ifBlank { "TBD" }, color = foreground, fontWeight = FontWeight.Black, fontSize = 25.sp)
         }
         HorizontalDivider(color = foreground.copy(alpha = 0.15f))
         Text(listOf(prettyDate(match.str("date")), match.str("venue")).filter { it.isNotBlank() }.joinToString(" · "), color = foreground, fontSize = 12.sp)
+        LiveSource(match)
     }
 }
 
@@ -605,6 +651,7 @@ private fun NewsCard(article: JSONObject) {
 
 @Composable
 private fun FeaturedMatch(match: JSONObject) {
+    val observation=liveFor(match)
     val dark = LocalDark.current
     val scheme = MaterialTheme.colorScheme
     val foreground = scheme.onSurface
@@ -626,11 +673,22 @@ private fun FeaturedMatch(match: JSONObject) {
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 TeamName(match.str("home"), Modifier.weight(1f))
-                Text(match.str("time").ifBlank { "TBD" }, color = foreground, fontFamily = ScoreFont, fontWeight = FontWeight.Bold, fontSize = 29.sp)
+                Text(if(observation?.hasScore==true) "${observation.home} – ${observation.away}" else match.str("time").ifBlank { "TBD" }, color = foreground, fontFamily = ScoreFont, fontWeight = FontWeight.Bold, fontSize = 29.sp)
                 TeamName(match.str("away"), Modifier.weight(1f))
             }
+            if(observation!=null) Text(reportLabel(match,""),color=foreground,fontWeight=FontWeight.Bold,fontSize=13.sp)
+            LiveSource(match)
             if(match.str("venue").isNotBlank()) Text(match.str("venue"), color = foreground.copy(alpha = 0.85f), fontSize = 11.sp, textAlign = TextAlign.Center)
         }
+    }
+}
+@Composable
+private fun LiveSource(match: JSONObject) {
+    val observation=liveFor(match)
+    val source=observation?.source ?: match.str("finalSource")
+    if(source.isNotBlank()) {
+        val time=observation?.checked?.atZone(Rome)?.format(DateTimeFormatter.ofPattern("HH:mm"))
+        Text((if(source=="Football-Data.org") "Delayed · " else "")+source+(time?.let { " · checked "+it }.orEmpty()),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 @Composable
