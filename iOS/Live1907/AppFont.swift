@@ -27,13 +27,12 @@ struct HeritageSegments:View {
                     if selection != index {selection=index}
                 } label:{
                     Text(options[index])
-                        .font(AppFont.font(.subheadline,weight:selection==index ? .semibold : .regular))
+                        .font(AppFont.font(.subheadline,weight:selection==index ? .bold : .medium))
                         .foregroundStyle(selection==index ? Heritage.controlText(scheme):.primary)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
-                        .frame(maxWidth:.infinity,minHeight:38)
-                        .padding(.horizontal,4)
-                        .padding(.vertical,3)
+                        .frame(maxWidth:.infinity,minHeight:44)
+                        .padding(.horizontal,3)
                         .overlay(alignment:.bottom) {Rectangle().fill(selection==index ? Heritage.controlText(scheme):Color.clear).frame(height:3)}
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
