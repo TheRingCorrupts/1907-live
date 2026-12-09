@@ -64,6 +64,10 @@ final class NewsTranslationStore: ObservableObject {
         headline(article,language:language) != Self.baseHeadline(article,language:language) ||
         summary(article,language:language) != Self.baseSummary(article,language:language)
     }
+    func clearLocalTranslations() {
+        values.removeAll()
+        UserDefaults.standard.removeObject(forKey:key)
+    }
     func store(_ updates:[String:String]) {
         let changed=updates.filter { values[$0.key] != $0.value }
         guard !changed.isEmpty else { return }
