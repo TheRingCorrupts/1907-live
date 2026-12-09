@@ -1504,12 +1504,14 @@ struct MatchRow: View {
     @State private var showDetails = false
     var body: some View {
         Button { showDetails = true } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 5) {
-                    Text(Words.competition(match.competition,lang)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text(Words.date(match.localDay(), lang)).lineLimit(1)
-                }.font(AppFont.font(.caption2,weight:.medium)).foregroundStyle(.secondary)
+            HStack(alignment:.center,spacing:12) {
+                VStack(alignment:.leading,spacing:4) {
+                    Text(String(match.localDay().suffix(2))).font(.title.weight(.heavy)).monospacedDigit()
+                    Text(Words.date(match.localDay(), lang)).font(.caption2).foregroundStyle(.secondary)
+                }.frame(width:64,alignment:.leading)
+                Rectangle().fill(Heritage.border(scheme)).frame(width:1)
+                VStack(alignment:.leading,spacing:8) {
+                    Text(Words.competition(match.competition,lang)).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 7) {
                         team(match.home)
@@ -1528,7 +1530,8 @@ struct MatchRow: View {
                             .font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
-            }.padding(.vertical,6).foregroundStyle(.primary).multilineTextAlignment(.leading).contentShape(Rectangle())
+                }
+            }.padding(.vertical,10).foregroundStyle(.primary).multilineTextAlignment(.leading).contentShape(Rectangle())
         }.buttonStyle(.plain)
         .sheet(isPresented: $showDetails) { MatchDetailsSheet(match: match) }
     }
@@ -1895,6 +1898,7 @@ struct HomeView: View {
     @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
     @Environment(\.dynamicTypeSize) private var homeTextSize
+    @ScaledMetric(relativeTo:.largeTitle) private var seasonRankSize:CGFloat=52
     @EnvironmentObject private var birthdayRoster:ClubRosterStore
     @Environment(\.scenePhase) private var birthdayPhase
     @State private var birthdayDay=Date()
@@ -2084,7 +2088,7 @@ struct HomeView: View {
                 let metrics=homeTextSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:12)):AnyLayout(HStackLayout(alignment:.top,spacing:12))
                 metrics {
                     VStack(alignment:.leading,spacing:5) {
-                        Text(String(format:"%02d",position)).font(.largeTitle.weight(.black)).monospacedDigit()
+                        Text(String(format:"%02d",position)).font(.system(size:seasonRankSize,weight:.black)).monospacedDigit()
                             .accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang))
                         Rectangle().fill(zone?.accent(scheme) ?? palette.accent).frame(height:3)
                         if let zone {LeagueZoneLabel(zone:zone,lang:lang).foregroundStyle(palette.accent)}
@@ -2115,7 +2119,8 @@ struct MatchesView: View {
             }
         }) {
             VStack(alignment:.leading,spacing:5) {
-                EditionTitle(title:Words.get("Matches","Partite",lang),watermark:"26").padding(.horizontal,-18)
+                if mode != 2 {EditionTitle(title:Words.get("Matches","Partite",lang),watermark:"26").padding(.horizontal,-18)}
+                else {HeritagePageTitle(title:Words.get("Standings","Classifica",lang))}
                 if !women { SnapshotNote(compact:true) }
             }
             HeritageSegments(selection:$mode,options:[Words.get("Fixtures","Calendario",lang),Words.get("Results","Risultati",lang),Words.get("Table","Classifica",lang)],label:Words.get("Match view","Vista partite",lang))
