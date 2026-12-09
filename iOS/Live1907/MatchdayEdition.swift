@@ -4,6 +4,12 @@ enum MatchdayEdition {
     static let signature = Heritage.rgb(0x0756D9)
     static let signatureFooter = Heritage.rgb(0x0043B6)
     static let onBlueSecondary = Heritage.rgb(0xDBEAFF)
+    static let inset:CGFloat=18
+    static let sectionSpacing:CGFloat=8
+    static var headline:Font {.title2.weight(.bold)}
+    static var eyebrow:Font {.caption2.weight(.bold)}
+    static var rowTitle:Font {.subheadline.weight(.semibold)}
+    static var metadata:Font {.caption2}
     static func isComo(_ name:String)->Bool {
         ["como","como 1907","como 1907 femminile","como 1907 women","como women"].contains(name.trimmingCharacters(in:.whitespacesAndNewlines).lowercased())
     }
@@ -51,7 +57,7 @@ struct EditionTitle:View {
     var body:some View {
         Text(title).font(.largeTitle.weight(.black)).tracking(-1)
             .foregroundStyle(.white).frame(maxWidth:.infinity,alignment:.leading)
-            .padding(.horizontal,18).padding(.vertical,24)
+            .padding(.horizontal,MatchdayEdition.inset).padding(.vertical,14)
             .background {EditionBackdrop(watermark:watermark)}
             .accessibilityAddTraits(.isHeader)
     }
@@ -68,16 +74,49 @@ struct EditionTabBar:View {
                 Button {selection=index} label:{
                     VStack(spacing:0) {
                         Rectangle().fill(index == selection ? Heritage.controlText(scheme):Color.clear).frame(height:3)
-                        Text(labels[index].uppercased()).font(.caption2.weight(index == selection ? .heavy:.medium))
+                        Text(labels[index].uppercased()).font(.subheadline.weight(index == selection ? .bold:.medium))
                             .lineLimit(2).minimumScaleFactor(0.75)
                             .foregroundStyle(index == selection ? Heritage.controlText(scheme):Color.secondary)
-                            .frame(maxWidth:.infinity,minHeight:48)
+                            .padding(.top,7).padding(.bottom,5)
+                            .frame(maxWidth:.infinity,minHeight:48,alignment:.top)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
                  .accessibilityLabel(labels[index])
                  .accessibilityAddTraits(index == selection ? [.isSelected]:[])
             }
-        }.background(scheme == .dark ? Heritage.charcoalSurface:Heritage.paperSurface)
+        }.background { (scheme == .dark ? Heritage.charcoalSurface:Heritage.paperSurface).ignoresSafeArea(edges:.bottom) }
          .overlay(alignment:.top) {Rectangle().fill(Heritage.border(scheme)).frame(height:1).allowsHitTesting(false)}
+    }
+}
+
+struct EditionSectionLabel:View {
+    let title:String
+    @Environment(\.colorScheme) private var scheme
+    var body:some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(title.uppercased()).font(MatchdayEdition.eyebrow).tracking(1)
+                .foregroundStyle(Heritage.muted(scheme)).accessibilityAddTraits(.isHeader)
+            Rectangle().fill(Heritage.border(scheme)).frame(height:1)
+        }.padding(.top,6)
+    }
+}
+
+struct EditionSearchField:View {
+    let title:String
+    @Binding var query:String
+    let clearLabel:String
+    @Environment(\.colorScheme) private var scheme
+    var body:some View {
+        HStack(spacing:8) {
+            Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
+            TextField(title,text:$query).font(.subheadline)
+                .textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
+            if !query.isEmpty {
+                Button {query=""} label:{Image(systemName:"xmark").font(.caption.weight(.semibold)).frame(width:44,height:44)}
+                    .buttonStyle(.plain).accessibilityLabel(clearLabel)
+            }
+        }.frame(minHeight:44).overlay(alignment:.bottom) {
+            Rectangle().fill(Heritage.border(scheme)).frame(height:1).allowsHitTesting(false)
+        }
     }
 }
