@@ -82,7 +82,10 @@ private val EditionFooter = Color(0xFF0043B6)
 private val OnEditionBlue = Color(0xFFDBEAFF)
 private fun isComo(name:String) = name.trim().lowercase(Locale.ROOT) in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women")
 @Composable
-private fun liveFor(match: JSONObject): LiveScore? = if(match.finished()) null else LocalLive.current[SharedBackend.liveKey(match)]?.takeUnless { it.final }
+private fun liveFor(match: JSONObject): LiveScore? {
+    val now=LocalNow.current
+    return if(match.finished()) null else LocalLive.current[SharedBackend.liveKey(match)]?.takeIf { !it.final && SharedBackend.kickoff(match)?.let { kick -> Duration.between(kick,now).seconds in -900 until 21600 } == true }
+}
 @Composable
 private fun reportLabel(match: JSONObject, fallback: String): String {
     val value=liveFor(match)
@@ -294,7 +297,7 @@ private fun ClubApp(initial: ClubData) {
         .map { if(women) it else SharedBackend.resolved(it,live) }
         .sortedBy { it.str("date") + it.str("time") } }
     val today = now.atZone(Rome).toLocalDate().toString()
-    fun observed(m:JSONObject) = if(women) null else live[SharedBackend.liveKey(m)]
+    fun observed(m:JSONObject) = if(women) null else live[SharedBackend.liveKey(m)]?.takeIf { it.final || SharedBackend.kickoff(m)?.let { kick -> Duration.between(kick,now).seconds in -900 until 21600 } == true }
     fun eligible(m:JSONObject) = MatchdayRules.eligible(m.finished(),m.str("status"),observed(m)?.status)
     val upcoming = matches.filter { m -> eligible(m) && (SharedBackend.kickoff(m)?.isAfter(now) ?: (m.str("date") >= today)) }
     val activeMatch = matches.filter { m -> eligible(m) &&
@@ -319,7 +322,7 @@ private fun ClubApp(initial: ClubData) {
                         val a=if(match.finished()) match.optInt("awayScore",-1) else observation?.away ?: -1
                         if(h !in 0..30 || a !in 0..30 || h+a==0) continue
                         val cached=verifiedGoals[key]
-                        if(cached?.home==h && cached.away==a) continue
+                        if(cached!=null && cached.home==h && cached.away==a) continue
                         if(attempted[key]?.let { Duration.between(it,tick).seconds < 30 }==true) continue
                         attempted[key]=tick
                         try {
@@ -630,8 +633,8 @@ private fun ClubApp(initial: ClubData) {
                                     checkingUpdate=true; updateStatus="Checking…"; update=null
                                     scope.launch {
                                         try {
-                                            update=SharedBackend.latestUpdate(installedCode)
-                                            updateStatus=if(update==null) "No newer signed Android release found" else "Update available"
+                                            update=SharedBackend.latestUpdate(installedCode,isDebug(context))
+                                            updateStatus=if(update==null) "No newer compatible build found" else "Update available"
                                         } catch(e: Exception) { updateStatus="Could not check for updates" }
                                         finally { checkingUpdate=false }
                                     }
@@ -640,10 +643,10 @@ private fun ClubApp(initial: ClubData) {
                                 update?.let { available ->
                                     Text(available.versionName,fontWeight=FontWeight.Bold)
                                     if(available.notes.isNotBlank()) Text(available.notes,fontSize=12.sp)
-                                    Button(onClick={openLink(context,available.url)}) { Text("Download APK") }
-                                    Text("Android will ask you to confirm installation. The app signature must match.",fontSize=12.sp)
+                                    Button(onClick={openLink(context,available.url)}) { Text(if(available.development) "Download development ZIP" else "Download APK") }
+                                    Text(if(available.development) "GitHub sign-in may be required. Extract the APK before installing." else "Android will ask you to confirm installation. The app signature must match.",fontSize=12.sp)
                                 }
-                                TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions")}) { Text("Development builds") }
+                                TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions")}) { Text("All development builds on GitHub") }
                             }
                         }
                         item {
