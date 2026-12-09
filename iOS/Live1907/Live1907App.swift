@@ -44,6 +44,9 @@ struct Match: Codable, Identifiable {
         guard score==nil,final.isConfirmedFinal else{return self}
         return Match(id:id,date:date,time:time,competition:competition,home:home,away:away,homeScore:final.home,awayScore:final.away,venue:venue,matchday:matchday,details:details,status:"FINISHED",providerMatchID:providerMatchID,utcKickoff:utcKickoff,stage:stage)
     }
+    func pendingMatchday(at now:Date=Date(),observationStatus:String?=nil)->Bool {
+        MatchdaySelection.pending(kickoff:kickoff,now:now,score:score,status:status,observationStatus:observationStatus)
+    }
     var awaitingFinal:Bool {
         guard score==nil,["Serie A","UEFA Champions League"].contains(competition),
               !["POSTPONED","SUSPENDED","CANCELLED"].contains(status ?? ""),let kickoff else{return false}
@@ -1411,11 +1414,12 @@ struct MatchCard: View {
     @ScaledMetric(relativeTo:.title2) private var opponentSize:CGFloat=27
     @ScaledMetric(relativeTo:.largeTitle) private var scoreSize:CGFloat=36
     private var scoreText:String {
-        live?.score ?? resolved.score ?? (live != nil || match.awaitingFinal ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
+        live?.score ?? resolved.score ?? (live != nil || match.awaitingFinal || match.pendingMatchday() ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
     }
     private var statusText:String {
         if resolved.score != nil {return Words.get("Full time","Finale",lang)}
         if match.awaitingFinal {return Words.get("Awaiting final result","In attesa del risultato finale",lang)}
+        if match.pendingMatchday() {return Words.get("Waiting for live data","In attesa di dati in diretta",lang)}
         if match.displayStatus == "POSTPONED" {return Words.get("Postponed","Rinviata",lang)}
         if match.displayStatus == "SUSPENDED" {return Words.get("Suspended","Sospesa",lang)}
         return match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()
@@ -1527,7 +1531,7 @@ struct MatchRow: View {
                             ResultIndicator(result:result,lang:lang)
                         }
                     } else {
-                        Text(match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.displayStatus == "IN_PROGRESS" ? Words.get("In progress", "In corso", lang) : match.displayStatus == "POSTPONED" ? Words.get("Postponed", "Rinviata", lang) : match.displayStatus == "SUSPENDED" ? Words.get("Suspended", "Sospesa", lang) : match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.localTime())
+                        Text(match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.displayStatus == "IN_PROGRESS" ? Words.get("In progress", "In corso", lang) : match.pendingMatchday() ? Words.get("Waiting for live data","In attesa di dati in diretta",lang) : match.displayStatus == "POSTPONED" ? Words.get("Postponed", "Rinviata", lang) : match.displayStatus == "SUSPENDED" ? Words.get("Suspended", "Sospesa", lang) : match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.localTime())
                             .font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
@@ -1936,15 +1940,27 @@ struct HomeView: View {
     @EnvironmentObject private var birthdayRoster:ClubRosterStore
     @Environment(\.scenePhase) private var birthdayPhase
     @State private var birthdayDay=Date()
+    @State private var matchClock=Date()
     private var birthdayPlayers:[Player] {womenMatches ? (birthdayRoster.data?.women ?? WomenRoster.players) : (birthdayRoster.data?.men ?? store.data?.players ?? [])}
     private var matches:[Match] {womenMatches ? (womenStore.data?.matches ?? []) : (store.data?.matches ?? []).map{liveUpdates.resolved($0)}}
     private var rows:[LeagueRow] {womenMatches ? (womenStore.data?.table ?? []) : (store.data?.leagueTable ?? [])}
+    private var selectionTime:Date {max(matchClock,Date())}
     private var upcoming:[Match] {
-        matches.filter { m in
-            m.score == nil && (m.kickoff ?? ISO8601DateFormatter().date(from:m.date+"T23:59:59Z") ?? .distantPast) >= Date()
+        let now=selectionTime
+        return matches.filter { m in
+            MatchdaySelection.eligible(score:m.score,status:m.status,observationStatus:liveUpdates.observation(for:m)?.status) &&
+            (m.kickoff ?? ISO8601DateFormatter().date(from:m.date+"T23:59:59Z") ?? .distantPast) > now
         }.sorted{$0.date == $1.date ? $0.time < $1.time : $0.date < $1.date}
     }
-    private var liveMatch:Match? {matches.first{liveUpdates.observation(for:$0) != nil}}
+    private var liveMatch:Match? {
+        let now=selectionTime
+        let current=matches.filter { m in
+            let observed=liveUpdates.observation(for:m)
+            guard MatchdaySelection.eligible(score:m.score,status:m.status,observationStatus:observed?.status) else{return false}
+            return observed?.isPlaying == true || observed?.status == "AWAITING_FINAL" || m.pendingMatchday(at:now,observationStatus:observed?.status)
+        }
+        return current.sorted{($0.kickoff ?? .distantPast)>($1.kickoff ?? .distantPast)}.first
+    }
     private var last:Match? {recentForm.last}
     private var articles:[Article] {
         newsStore.articles(editorial:store.data?.news ?? [],language:lang).filter { HeritageNews.includes($0,women:womenMatches) }
@@ -2025,6 +2041,21 @@ struct HomeView: View {
         .onChange(of:birthdayPhase){_,phase in if phase == .active {birthdayDay=Date();Task{await birthdayRoster.refresh()}}}
         .sheet(item:$selectedMatch){match in MatchDetailsSheet(match:match)}
         .task(id:womenMatches){if womenMatches {await womenStore.refresh()}}
+        .task(id:birthdayPhase) {
+            guard birthdayPhase == .active else{return}
+            var previous=Date()
+            matchClock=previous
+            while !Task.isCancelled {
+                do {try await Task.sleep(for:.seconds(15))} catch{return}
+                let now=Date()
+                // Invalidate only at matchday boundaries, not on every timer tick.
+                if matches.contains(where:{ m in
+                    guard m.score==nil,let kickoff=m.kickoff else{return false}
+                    return [kickoff,kickoff.addingTimeInterval(125*60),kickoff.addingTimeInterval(MatchdaySelection.pendingLimit)].contains{previous<$0 && $0<=now}
+                }) {matchClock=now}
+                previous=now
+            }
+        }
     }
     private var recentForm:[Match] {
         Array(matches.filter { m in
@@ -2172,12 +2203,16 @@ struct MatchesView: View {
                         ResultsLegend(lang:lang)
                     }
                     let resolvedMatches=data.matches.map{liveUpdates.resolved($0)}
-                    let active=resolvedMatches.filter{liveUpdates.observation(for:$0) != nil && (competition=="All" || $0.competition==competition)}
+                    let active=resolvedMatches.filter{ m in
+                        let observed=liveUpdates.observation(for:m)
+                        return (observed != nil || m.pendingMatchday(observationStatus:observed?.status)) && (competition=="All" || m.competition==competition)
+                    }
+                    let activeIDs=Set(active.map(\.id))
                     if mode==0 && !active.isEmpty {
                         SectionHeading(title:Words.get("Matchday","Giornata",lang))
                         ForEach(active){match in MatchRow(match:match);Divider()}
                     }
-                    let matches = resolvedMatches.filter { (mode == 1 ? $0.score != nil : $0.score == nil && liveUpdates.observation(for:$0)==nil) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
+                    let matches = resolvedMatches.filter { (mode == 1 ? $0.score != nil : $0.score == nil && !activeIDs.contains($0.id)) && (competition == "All" || $0.competition == competition) }.sorted { mode == 1 ? $0.date > $1.date : $0.date < $1.date }
                     let months = Array(Set(matches.map { String($0.localDay().prefix(7)) })).sorted(by: mode == 1 ? (>) : (<))
                     ForEach(months, id: \.self) { month in
                         SectionHeading(title: monthTitle(month))
