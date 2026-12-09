@@ -32,7 +32,16 @@ let fresh=LiveObservation(status:"IN_PLAY",home:1,away:0,minute:90,checked:now,u
 precondition(!fresh.awaitingFinal(kickoff:kickoff,now:now))
 let encoded=try! JSONEncoder().encode(finished)
 precondition(try! JSONDecoder().decode(LiveObservation.self,from:encoded)==finished)
-print("Live observation validation and final transition tests passed")
+let scheduled=now.addingTimeInterval(60)
+precondition(!MatchdaySelection.pending(kickoff:scheduled,now:now,score:nil,status:"TIMED"))
+precondition(MatchdaySelection.pending(kickoff:now,now:now,score:nil,status:"TIMED"))
+precondition(MatchdaySelection.pending(kickoff:now.addingTimeInterval(-30*60),now:now,score:nil,status:"TIMED"))
+precondition(MatchdaySelection.pending(kickoff:now.addingTimeInterval(-130*60),now:now,score:nil,status:"TIMED"))
+precondition(!MatchdaySelection.pending(kickoff:now,now:now,score:"2 – 1",status:"FINISHED"))
+precondition(!MatchdaySelection.pending(kickoff:now,now:now,score:nil,status:"POSTPONED"))
+precondition(!MatchdaySelection.pending(kickoff:now,now:now,score:nil,status:"TIMED",observationStatus:"CANCELLED"))
+precondition(!MatchdaySelection.pending(kickoff:now.addingTimeInterval(-7*3600),now:now,score:nil,status:"TIMED"))
+print("Live observation and kickoff-gap transition tests passed")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)/"live.swift"
