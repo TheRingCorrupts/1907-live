@@ -1410,9 +1410,9 @@ struct MatchCard: View {
         default:return nil
         }
     }
-    @ScaledMetric(relativeTo:.largeTitle) private var comoSize=46.0
-    @ScaledMetric(relativeTo:.title2) private var opponentSize=27.0
-    @ScaledMetric(relativeTo:.largeTitle) private var scoreSize=36.0
+    @ScaledMetric(relativeTo:.largeTitle) private var comoSize:CGFloat=46
+    @ScaledMetric(relativeTo:.title2) private var opponentSize:CGFloat=27
+    @ScaledMetric(relativeTo:.largeTitle) private var scoreSize:CGFloat=36
     private var scoreText:String {
         live?.score ?? resolved.score ?? (live != nil || match.awaitingFinal ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
     }
@@ -1445,7 +1445,7 @@ struct MatchCard: View {
                 Text(Words.date(match.localDay(),lang).uppercased()).font(.caption2.weight(.bold)).tracking(1.5)
                     .foregroundStyle(MatchdayEdition.onBlueSecondary)
                 HStack(spacing:4) {
-                    Text(Words.competition(match.competition,lang).uppercased()).font(.caption.weight(.semibold))
+                    Text(Words.competition(match.competition,lang)).textCase(.uppercase).font(.caption.weight(.semibold))
                     if let round=match.matchday {Text("· "+Words.get("MD","G",lang)+" "+String(round)).font(.caption2)}
                     else if let knockoutLabel {Text("· "+knockoutLabel).font(.caption2)}
                 }.foregroundStyle(.white)
@@ -1521,18 +1521,14 @@ struct MatchRow: View {
                     } else if let score = resolved.score {
                         Text(score).font(AppFont.number(.title2,weight:.bold)).monospacedDigit().foregroundStyle(.primary)
                         if let result = resolved.result {
-                            Text(lang == "it" ? (result == "W" ? "V" : result == "D" ? "P" : "S") : result)
-                                .font(AppFont.font(.caption2,weight:.semibold)).foregroundStyle(ResultTone.color(result,scheme))
-                                .frame(width: 24, height: 24)
-                                .background(ResultTone.accent(result,scheme).opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
-                                .accessibilityLabel(ResultTone.label(result,lang))
+                            ResultIndicator(result:result,lang:lang)
                         }
                     } else {
                         Text(match.awaitingFinal ? Words.get("Awaiting final result","In attesa del risultato finale",lang) : match.displayStatus == "IN_PROGRESS" ? Words.get("In progress", "In corso", lang) : match.displayStatus == "POSTPONED" ? Words.get("Postponed", "Rinviata", lang) : match.displayStatus == "SUSPENDED" ? Words.get("Suspended", "Sospesa", lang) : match.time == "TBD" ? Words.get("TBD", "Da def.", lang) : match.localTime())
                             .font(AppFont.font(.subheadline,weight:.semibold)).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
-            }.foregroundStyle(.primary).multilineTextAlignment(.leading).contentShape(Rectangle())
+            }.padding(.vertical,6).foregroundStyle(.primary).multilineTextAlignment(.leading).contentShape(Rectangle())
         }.buttonStyle(.plain)
         .sheet(isPresented: $showDetails) { MatchDetailsSheet(match: match) }
     }
@@ -2045,9 +2041,9 @@ struct HomeView: View {
                     Text(Words.get("FT","FIN",lang)).font(.caption.weight(.semibold)).accessibilityLabel(Words.get("Full time","Finale",lang))
                 }.foregroundStyle(palette.accent)
                 HStack(spacing:8) {
-                    resultTeam(last.home,score:last.homeScore)
+                    resultTeam(last.home,leading:true)
                     Text(last.score ?? "—").font(.largeTitle.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                    resultTeam(last.away,score:last.awayScore)
+                    resultTeam(last.away,leading:false)
                 }.foregroundStyle(.primary)
                 Divider()
                 HStack {
@@ -2062,12 +2058,12 @@ struct HomeView: View {
          .accessibilityElement(children:.combine)
          .accessibilityHint(Words.competition(last.competition,lang))
     }
-    private func resultTeam(_ team:String,score:Int?)->some View {
+    private func resultTeam(_ team:String,leading:Bool)->some View {
         Text(Words.team(team,lang).uppercased())
             .font(AppFont.font(MatchdayEdition.isComo(team) ? .title2:.subheadline,weight:MatchdayEdition.isComo(team) ? .heavy:.semibold))
             .foregroundStyle(Heritage.teamText(team,scheme))
             .lineLimit(homeTextSize.isAccessibilitySize ? nil:2).minimumScaleFactor(0.7)
-            .frame(maxWidth:.infinity,alignment:team == last?.home ? .leading:.trailing)
+            .frame(maxWidth:.infinity,alignment:leading ? .leading:.trailing)
     }
     private func seasonMetric(_ value:String,_ label:String)->some View {
         VStack(alignment:.leading,spacing:5) {
