@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-221/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.6.3",
-      "buildVersion": "221",
-      "versionDate": "2026-12-09T19:05:53.232295+00:00",
+      "buildVersion": "222",
+      "versionDate": "2026-12-09T19:12:34.651530+00:00",
       "versionDescription": "# 1907+ 0.6.3 \u2014 Performance & Usability\n\n- Retain tab navigation and scroll state on ordinary tab changes; re-tapping the current tab still resets it. Separate refresh and translation work from the navigation root.\n- Cache immutable kickoff, local date/time and birth-date conversions; compute roster ages, birthday ordering and age sorting without repeated parsing. Reuse news category/source indexing until the inputs change.\n- Decode ordinary news thumbnails at a smaller resolution; retain larger featured images and size-aware caching. Delay translation preparation until navigation settles.\n- Reuse the shared roster store in the match centre, refresh it periodically in the foreground and preserve the last valid roster. Existing conservative official-source roster synchronization remains unchanged.\n- Include the cancelled 0.6.2.1 kickoff hotfix: keep current matches visible while awaiting live data; do not jump to the next fixture at kickoff. Retain the six-hour unresolved-data safety window.\n- Improve Italian squad group terminology. Keep the approved Matchday Edition design, qualification tracker, colors and all existing features.\n\nRegression checks cover navigation state, thumbnail cache keys, shared roster, date caching and kickoff-gap transitions. Physical iPhone profiling, measured before/after responsiveness and end-to-end live-feed verification remain outstanding. No new Cloudflare settings or source changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-221/1907-Live.ipa",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/1907-Live.ipa",
       "size": 1760764,
       "versions": [
+        {
+          "version": "0.6.3",
+          "buildVersion": "222",
+          "date": "2026-12-09T19:12:34.651530+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/1907-Live.ipa",
+          "size": 1760764,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.3 \u2014 Performance & Usability\n\n- Retain tab navigation and scroll state on ordinary tab changes; re-tapping the current tab still resets it. Separate refresh and translation work from the navigation root.\n- Cache immutable kickoff, local date/time and birth-date conversions; compute roster ages, birthday ordering and age sorting without repeated parsing. Reuse news category/source indexing until the inputs change.\n- Decode ordinary news thumbnails at a smaller resolution; retain larger featured images and size-aware caching. Delay translation preparation until navigation settles.\n- Reuse the shared roster store in the match centre, refresh it periodically in the foreground and preserve the last valid roster. Existing conservative official-source roster synchronization remains unchanged.\n- Include the cancelled 0.6.2.1 kickoff hotfix: keep current matches visible while awaiting live data; do not jump to the next fixture at kickoff. Retain the six-hour unresolved-data safety window.\n- Improve Italian squad group terminology. Keep the approved Matchday Edition design, qualification tracker, colors and all existing features.\n\nRegression checks cover navigation state, thumbnail cache keys, shared roster, date caching and kickoff-gap transitions. Physical iPhone profiling, measured before/after responsiveness and end-to-end live-feed verification remain outstanding. No new Cloudflare settings or source changes."
+        },
         {
           "version": "0.6.3",
           "buildVersion": "221",
@@ -52,19 +61,10 @@
           "size": 1701804,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.0 \u2014 Matchday Edition\n\n- A new logo-free editorial identity, with full-width signature-blue match graphics, custom diagonal patterns and smaller opponent typography.\n- Home: full-width last result band, season metrics, sharp recent-form controls and featured news.\n- Fixtures: date-led match rows and flat result labels.\n- Standings: a Como season summary, flat table and sharp qualification indicators, using the existing live data.\n- Custom text tab bar, stronger masthead, underline selectors, and neutral light/dark palettes.\n- Editorial section titles and flatter surfaces across news, squad, settings, archive and match centre.\n- Preserve match status, detailed statistics, lineups, navigation, translations, women\u2019s football, source restrictions and existing data providers.\n\nThis is the initial iOS Matchday Edition implementation. Further device-specific refinement and Android parity are separate work. Existing news image permissions and crest restrictions remain unchanged."
-        },
-        {
-          "version": "0.5.3",
-          "buildVersion": "213",
-          "date": "2026-12-09T14:14:12.400869+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/1907-Live.ipa",
-          "size": 1688736,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.5.3 \u2014 Typography refinement\n\n- Restore standard-width SF Pro for kickoff times, scores and prominent standings positions.\n- Keep bold numeric emphasis and tabular digits without condensed styling.\n- Preserve the existing light and dark palettes, layouts, navigation, data, and all other features.\n\nNo new font assets or unrelated interface changes."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-221/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/AppIcon.png"
 }
