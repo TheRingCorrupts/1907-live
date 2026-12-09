@@ -436,5 +436,129 @@
       "Hellas Verona",
       "Verona"
     ]
+  },
+  {
+    "id": "first-serie-a",
+    "category": "honours",
+    "year": 1949,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Historical club profile",
+        "url": "https://www.legab.it/seriebkt/le-squadre-della-serie-bkt-2022-23"
+      },
+      {
+        "name": "Goal Italia — Historical Serie A seasons",
+        "url": "https://www.goal.com/it/liste/il-como-in-serie-a-13-stagioni-e-un-6-posto-all-esordio-nel-1949-50/blt07503f5165252528"
+      }
+    ],
+    "titles": {
+      "en": "The first Serie A season",
+      "it": "La prima Serie A",
+      "fr": "La première Serie A",
+      "es": "La primera Serie A",
+      "de": "Die erste Serie-A-Saison",
+      "id": "Musim Serie A pertama"
+    },
+    "bodies": {
+      "en": "Como won Serie B in 1948/49 and reached the modern Serie A for the first time. The debut season in 1949/50 ended in sixth place, a remarkable introduction to the national top division.",
+      "it": "Il Como vinse la Serie B 1948/49 e raggiunse per la prima volta la Serie A a girone unico. La stagione d'esordio 1949/50 si concluse al sesto posto, un risultato notevole.",
+      "fr": "Como remporta la Serie B en 1948/49 et accéda pour la première fois à la Serie A moderne. Sa saison inaugurale 1949/50 se termina à la sixième place.",
+      "es": "El Como ganó la Serie B en 1948/49 y llegó por primera vez a la Serie A moderna. Terminó sexto en su debut de 1949/50, un logro notable.",
+      "de": "Como gewann 1948/49 die Serie B und erreichte erstmals die moderne Serie A. Die erste Saison 1949/50 endete auf Platz sechs.",
+      "id": "Como menjuarai Serie B 1948/49 dan untuk pertama kalinya mencapai Serie A modern. Pada musim debut 1949/50, Como finis di peringkat keenam."
+    },
+    "opponents": []
+  },
+  {
+    "id": "double-rise-1980",
+    "category": "honours",
+    "year": 1980,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Historical club profile",
+        "url": "https://www.legab.it/seriebkt/le-squadre-della-serie-bkt-2022-23"
+      }
+    ],
+    "titles": {
+      "en": "Two promotions in succession",
+      "it": "Due promozioni consecutive",
+      "fr": "Deux montées successives",
+      "es": "Dos ascensos consecutivos",
+      "de": "Zwei Aufstiege in Folge",
+      "id": "Dua promosi beruntun"
+    },
+    "bodies": {
+      "en": "Como's promotion in 1979/80 was the culmination of a two-season climb from the third division to Serie A. Long before the modern revival, the club had already demonstrated how quickly a successful sporting cycle could transform its fortunes.",
+      "it": "La promozione del 1979/80 coronò una risalita in due stagioni dalla terza serie alla Serie A. Ben prima della rinascita moderna, il Como aveva già mostrato quanto rapidamente potesse cambiare il proprio destino sportivo.",
+      "fr": "La montée de 1979/80 couronna deux saisons d'ascension du troisième niveau à la Serie A. Bien avant le renouveau moderne, Como avait déjà connu une transformation rapide.",
+      "es": "El ascenso de 1979/80 culminó una escalada de dos temporadas desde la tercera categoría hasta la Serie A. Mucho antes del renacimiento actual, el club ya había transformado su destino deportivo.",
+      "de": "Der Aufstieg 1979/80 krönte einen zweijährigen Durchmarsch von der dritten Liga in die Serie A. Schon lange vor dem modernen Aufschwung gelang Como eine schnelle sportliche Wende.",
+      "id": "Promosi pada 1979/80 menuntaskan perjalanan dua musim dari kasta ketiga ke Serie A. Jauh sebelum kebangkitan modern, Como telah menunjukkan betapa cepat nasib olahraga bisa berubah."
+    },
+    "opponents": []
+  },
+  {
+    "id": "cup-1986",
+    "category": "matches",
+    "year": 1986,
+    "date": null,
+    "sources": [
+      {
+        "name": "SportMediaset — 1986 cup retrospective",
+        "url": "https://www.sportmediaset.mediaset.it/calcio/coppa-italia/il-como-e-quella-semifinale-di-coppa-italia-il-rigore-l-arbitro-e-la-monetina-correva-l-anno-1986_109578689-202602k.shtml"
+      }
+    ],
+    "titles": {
+      "en": "A cup run to remember",
+      "it": "Una Coppa Italia da ricordare",
+      "fr": "Un parcours en coupe mémorable",
+      "es": "Una Copa para el recuerdo",
+      "de": "Ein bemerkenswerter Pokallauf",
+      "id": "Perjalanan piala yang dikenang"
+    },
+    "bodies": {
+      "en": "In 1985/86, Rino Marchesi's Como eliminated Juventus and reigning Italian champions Verona on the way to the Coppa Italia semi-finals. The run is a reminder that the club's history includes more than league promotions.",
+      "it": "Nel 1985/86 il Como di Rino Marchesi eliminò Juventus e Verona campione d'Italia in carica, raggiungendo la semifinale di Coppa Italia. La storia lariana comprende anche grandi imprese in coppa.",
+      "fr": "En 1985/86, le Como de Rino Marchesi élimina la Juventus et Vérone, champion en titre, avant d'atteindre les demi-finales de la Coupe d'Italie. L'histoire du club ne se résume pas aux montées.",
+      "es": "En 1985/86, el Como de Rino Marchesi eliminó a la Juventus y al Verona, campeón vigente, camino de las semifinales de la Copa Italia. La historia del club también incluye grandes gestas coperas.",
+      "de": "1985/86 schaltete Comos Mannschaft unter Rino Marchesi Juventus und den amtierenden Meister Verona aus und erreichte das Halbfinale der Coppa Italia. Auch der Pokal gehört zur Vereinsgeschichte.",
+      "id": "Pada 1985/86, Como asuhan Rino Marchesi menyingkirkan Juventus dan juara bertahan Verona menuju semifinal Coppa Italia. Sejarah klub bukan hanya tentang promosi liga."
+    },
+    "opponents": [
+      "Juventus",
+      "Hellas Verona",
+      "Verona"
+    ]
+  },
+  {
+    "id": "double-rise-2002",
+    "category": "honours",
+    "year": 2002,
+    "date": null,
+    "sources": [
+      {
+        "name": "Lega B — Historical club profile",
+        "url": "https://www.legab.it/seriebkt/le-squadre-della-serie-bkt-2022-23"
+      }
+    ],
+    "titles": {
+      "en": "Another double climb",
+      "it": "Un altro doppio salto",
+      "fr": "Une nouvelle double montée",
+      "es": "Otro doble ascenso",
+      "de": "Ein weiterer Durchmarsch",
+      "id": "Promosi beruntun lagi"
+    },
+    "bodies": {
+      "en": "Como returned to Serie A in 2002 after two successive promotions. The achievement echoed the rise of 1980. It also preceded the long absence from the top division that ended in 2024.",
+      "it": "Nel 2002 il Como tornò in Serie A dopo due promozioni consecutive, come nel 1980. Seguì poi la lunga assenza dalla massima serie conclusa nel 2024.",
+      "fr": "Como retrouva la Serie A en 2002 après deux montées successives, comme en 1980. Ce retour précéda la longue absence de l'élite qui prit fin en 2024.",
+      "es": "El Como regresó a la Serie A en 2002 tras dos ascensos consecutivos, como en 1980. Después llegó la larga ausencia de la élite que terminó en 2024.",
+      "de": "Como kehrte 2002 nach zwei Aufstiegen in Folge in die Serie A zurück, wie 1980. Es folgte später die lange Abwesenheit vom Oberhaus, die 2024 endete.",
+      "id": "Como kembali ke Serie A pada 2002 setelah dua promosi beruntun, seperti pada 1980. Kemudian datang masa panjang di luar kasta tertinggi yang berakhir pada 2024."
+    },
+    "opponents": []
   }
 ]
