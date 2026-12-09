@@ -10,10 +10,22 @@ android {
         applicationId = "com.theringcorrupts.live1907"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-alpha01"
+        versionCode = 3
+        versionName = "0.3.0-alpha01"
     }
     sourceSets.getByName("main").assets.srcDir("../../data")
+    val keyFile = System.getenv("ANDROID_KEYSTORE_PATH")
+    if (!keyFile.isNullOrBlank()) {
+        signingConfigs {
+            create("stableTest") {
+                storeFile = file(keyFile)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("stableTest")
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
