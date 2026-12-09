@@ -25,4 +25,6 @@ class Tests(unittest.TestCase):
         self.assertLess(sheet.index("PitchMatchCentre"),sheet.index("BroadcastGuide"))
         self.assertIn("saved = !recent",centre)
         self.assertIn("A partial response must not erase",centre)
+        self.assertIn("delta >= -60*60 ? 30",centre)
+        self.assertIn("preservingConfirmedLineups",centre)
 if __name__=="__main__":unittest.main()
