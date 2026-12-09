@@ -13,7 +13,14 @@ class LogoPresentationTests(unittest.TestCase):
 
     def test_competition_names_without_marks(self):
         self.assertNotIn("CompetitionMark(", APP)
-        self.assertIn("Text(match.competition)", APP)
+        # Both match-card and match-row labels must remain plain text.
+        self.assertGreaterEqual(APP.count("Text(Words.competition(match.competition,lang))"), 2)
+        helper = APP.split("static func competition(_ name: String", 1)[1].split("static func get(", 1)[0]
+        self.assertIn('return get("Champions League", "Champions League", language)', helper)
+        self.assertIn('return get("Coppa Italia", "Coppa Italia", language)', helper)
+        self.assertIn("default: return name", helper)
+        self.assertNotIn("Image(", helper)
+        self.assertNotIn("CachedMedia", helper)
 
     def test_team_names_remain_visible(self):
         view = APP.split("struct TeamMark: View",1)[1].split("struct PlayerPortrait: View",1)[0]
