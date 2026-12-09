@@ -7,12 +7,12 @@ enum Heritage {
     static let ink=rgb(0x0B2E4B)
     static let actionBlue=rgb(0x0068E8)
     static let lake=rgb(0x459BFF)
-    static let ivory=rgb(0xF7F8FA)
+    static let ivory=rgb(0xEDEEF1)
     static let paperSurface=Color.white
-    static let charcoalSurface=rgb(0x1A1F26)
-    static let night=rgb(0x101317)
-    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x222831):rgb(0xEEF2F7)}
-    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x142D50):rgb(0xE5EFFF)}
+    static let charcoalSurface=rgb(0x1D1D20)
+    static let night=rgb(0x111113)
+    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x262629):rgb(0xE0E3E9)}
+    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x19374D):rgb(0xBDD8FF)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
     static func teamText(_ team:String,_ scheme:ColorScheme)->Color {
         let key = team.lowercased().trimmingCharacters(in:.whitespacesAndNewlines)
@@ -20,7 +20,7 @@ enum Heritage {
     }
     static func buttonText(_ scheme:ColorScheme)->Color {scheme == .dark ? night : .white}
     static func muted(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xA6AFBD):rgb(0x626D7B)}
-    static func border(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x303844):rgb(0xDEE4EC)}
+    static func border(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x343438):rgb(0xDDE0E5)}
     static func europa(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFFAD42):rgb(0xBC4900)}
     static func positive(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x39D98A):rgb(0x087F4B)}
     static func negative(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFF667D):rgb(0xD01E36)}
