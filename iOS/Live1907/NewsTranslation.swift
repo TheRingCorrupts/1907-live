@@ -133,6 +133,9 @@ private struct TranslationDriver: ViewModifier {
         content.task(id:workKey) {
             config=nil
             guard workKey != "off",!articles.isEmpty else {pending=[];return}
+            // Let navigation settle before expensive translation preparation.
+            do {try await Task.sleep(for:.milliseconds(350))} catch{return}
+            guard !Task.isCancelled else{return}
             let input=articles,target=language,origin=source
             let cachedKeys=Set(store.values.keys)
             let preparation=Task.detached(priority:.utility) {
