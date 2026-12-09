@@ -9,7 +9,7 @@ APP = (ROOT / "iOS/Live1907/Live1907App.swift").read_text()
 VIEWS = (ROOT / "iOS/Live1907/ClubArchiveViews.swift").read_text()
 DATA = json.loads((ROOT / "data/club-archive.json").read_text())
 CODES = {"en", "it", "fr", "es", "de", "id"}
-CATEGORIES = {"origins", "stadium", "people", "honours", "matches", "women"}
+CATEGORIES = {"origins", "stadium", "people", "honours", "matches", "culture", "women"}
 
 class ClubArchiveTests(unittest.TestCase):
     def test_content(self):
