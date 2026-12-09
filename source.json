@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.2-build-212/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.5.2",
-      "buildVersion": "212",
-      "versionDate": "2026-12-09T12:28:33.994921+00:00",
-      "versionDescription": "# 1907+ 0.5.2 \u2014 Native typography\n\n- Replace Roboto and Roboto Condensed with the native iOS system font (SF Pro).\n- Use bold, condensed, tabular numerals for scores, kickoff times and prominent standings positions.\n- Preserve Dynamic Type and existing interface font roles and weights.\n- Remove all bundled third-party font files and font-download build steps.\n- Keep the 0.5.1 colours, cards, navigation, news, archive, and functionality unchanged.\n\nThis is a typography-only patch. No crest or data-policy changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.2-build-212/1907-Live.ipa",
-      "size": 1689353,
+      "version": "0.5.3",
+      "buildVersion": "213",
+      "versionDate": "2026-12-09T14:14:12.400869+00:00",
+      "versionDescription": "# 1907+ 0.5.3 \u2014 Typography refinement\n\n- Restore standard-width SF Pro for kickoff times, scores and prominent standings positions.\n- Keep bold numeric emphasis and tabular digits without condensed styling.\n- Preserve the existing light and dark palettes, layouts, navigation, data, and all other features.\n\nNo new font assets or unrelated interface changes.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/1907-Live.ipa",
+      "size": 1688736,
       "versions": [
+        {
+          "version": "0.5.3",
+          "buildVersion": "213",
+          "date": "2026-12-09T14:14:12.400869+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/1907-Live.ipa",
+          "size": 1688736,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.5.3 \u2014 Typography refinement\n\n- Restore standard-width SF Pro for kickoff times, scores and prominent standings positions.\n- Keep bold numeric emphasis and tabular digits without condensed styling.\n- Preserve the existing light and dark palettes, layouts, navigation, data, and all other features.\n\nNo new font assets or unrelated interface changes."
+        },
         {
           "version": "0.5.2",
           "buildVersion": "212",
@@ -52,19 +61,10 @@
           "size": 2340770,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.4.9.9 \u2014 Localisation and home polish\n\n- Home standings now show a meaningful, language-specific rank (e.g. 5th place / 5\u00b0 posto), with adaptive points and games-played layout.\n- Recent form, full-time shorthand and competition display labels follow the selected interface language. Competition filter identifiers stay unchanged.\n- Improve source-language detection for official Como news so Italian headlines can be translated correctly where on-device translation is supported.\n- Preserve the existing dashboard, clickable recent form, navigation, palette and logo policy. No 0.5.0 heritage features or new services.\n\nAutomatic translation still depends on iOS language support and downloaded models. Existing app source publication remains automatic after successful validation and compilation."
-        },
-        {
-          "version": "0.4.9.8",
-          "buildVersion": "204",
-          "date": "2026-12-08T17:21:37.080661+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.4.9.8-build-204/1907-Live.ipa",
-          "size": 2339285,
-          "minOSVersion": "17.0",
-          "localizedDescription": "Separate borderless home standings and result cards, grouped position and points, clickable recent form beneath both cards, refined fixture action row, themed number markers and player profile header, match timeline separators, selection haptics, reduced-motion-aware match transitions and loading placeholders. Existing news, colour palette and tab bar preserved."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.2-build-212/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.3-build-213/AppIcon.png"
 }
