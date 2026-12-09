@@ -1601,6 +1601,9 @@ struct MatchDetailsSheet: View {
                     if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
                         Surface { BroadcastGuide(match: current) }
                     }
+                    if current.score == nil && current.competition == "UEFA Champions League" {
+                        Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:URL(string:"https://www.uefa.com/uefachampionsleague/fixtures-results/")!).font(AppFont.font(.caption))
+                    }
                     ClubArchiveMatchLinks(match:current)
                     if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
                     if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote(compact:true)}
@@ -2155,7 +2158,7 @@ struct MatchesView: View {
                 if mode == 2 {
                     HeritageSegments(selection:$tableCompetition,options:["Serie A",Words.competition("UEFA Champions League",lang)],label:Words.get("Competition","Competizione",lang))
                     if let table = tableCompetition == 0 ? data.leagueTable : data.championsTable, !table.isEmpty {
-                        LeagueTableView(rows: table, champions: tableCompetition == 1,season:data.season,asOf:tableCompetition == 1 ? data.championsTableAsOf:nil)
+                        LeagueTableView(rows: table, champions: tableCompetition == 1,season:data.season,asOf:tableCompetition == 1 ? data.championsTableAsOf:data.dataStatus?.leagueCheckedAt.map{String($0.prefix(10))})
                     } else { Text(Words.get("Full table unavailable. Refresh data.", "Classifica non disponibile. Aggiorna i dati.", lang)).foregroundStyle(.secondary) }
                     Link(Words.get("Official league table", "Classifica ufficiale", lang), destination: tableCompetition == 0 ? Official.standings(lang) : URL(string: lang == "it" ? "https://it.uefa.com/uefachampionsleague/standings/" : "https://www.uefa.com/uefachampionsleague/standings/")!).font(AppFont.font(.subheadline))
                 } else {
