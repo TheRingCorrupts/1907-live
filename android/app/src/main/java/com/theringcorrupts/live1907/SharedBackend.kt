@@ -1,0 +1,232 @@
+package com.theringcorrupts.live1907
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+
+internal object SharedBackend {
+    private const val football = "https://1907-live-api.ekowasamoa.workers.dev"
+    private const val raw = "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/"
+    private val rome = ZoneId.of("Europe/Rome")
+    private val clock = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    private val allowedStatus = setOf("SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED","CANCELLED")
+    private val leagueStages = setOf("LEAGUE_STAGE","GROUP_STAGE")
+    private val knockoutStages = setOf("PLAYOFFS","PLAYOFF_ROUND_1","PLAYOFF_ROUND_2","LAST_16","QUARTER_FINALS","SEMI_FINALS","FINAL")
+    private fun JSONArray.list() = (0 until length()).map { getJSONObject(it) }
+    private fun JSONObject.rows(key: String) = optJSONArray(key)?.list().orEmpty()
+    private fun JSONObject.valStr(key: String) = if(isNull(key)) "" else getString(key)
+    private fun array(rows: List<JSONObject>) = JSONArray().apply { rows.forEach { put(it) } }
+    private fun get(address: String): String {
+        val url = URL(address)
+        require(url.protocol == "https")
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 12_000
+            connection.readTimeout = 15_000
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", "1907Plus-Android")
+            require(connection.responseCode in 200..299) { "HTTP " + connection.responseCode }
+            return connection.inputStream.use { input ->
+                val result = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while(true) {
+                    val count = input.read(buffer)
+                    if(count < 0) break
+                    require(result.size() + count <= 2_000_000) { "Response too large" }
+                    result.write(buffer,0,count)
+                }
+                result.toString("UTF-8")
+            }
+        } finally { connection.disconnect() }
+    }
+    private fun json(url: String) = JSONObject(get(url))
+    private fun save(context: Context, name: String, data: JSONObject) {
+        val file = android.util.AtomicFile(java.io.File(context.filesDir, name))
+        val out = file.startWrite()
+        try { out.write(data.toString().toByteArray(Charsets.UTF_8)); file.finishWrite(out) }
+        catch(e: Exception) { file.failWrite(out); throw e }
+    }
+    fun cached(context: Context, name: String, bundled: JSONObject): JSONObject = runCatching {
+        val file = android.util.AtomicFile(java.io.File(context.filesDir, name))
+        val value = JSONObject(file.readFully().toString(Charsets.UTF_8))
+        require(value.optInt("schema") == 1 && value.optInt("revision") >= bundled.optInt("revision"))
+        require(value.optString("season", bundled.optString("season")) == bundled.optString("season"))
+        require(if(name == "rosters-cache.json") value.rows("men").isNotEmpty() && value.rows("women").isNotEmpty()
+                else value.rows("matches").isNotEmpty())
+        value
+    }.getOrDefault(bundled)
+
+    data class Refreshed(val snapshot: JSONObject, val women: JSONObject, val rosters: JSONObject, val message: String)
+    private data class Competition(val rows: List<JSONObject>, val matches: List<JSONObject>)
+    private fun label(team: JSONObject, known: Set<String>): String {
+        val aliases = mapOf("internazionale" to "Inter","inter milano" to "Inter","inter milan" to "Inter","ac milan" to "Milan",
+            "as roma" to "Roma","ssc napoli" to "Napoli","paris sg" to "Paris Saint-Germain","psg" to "Paris Saint-Germain",
+            "bayern munchen" to "Bayern Munich","bayern münchen" to "Bayern Munich","leipzig" to "RB Leipzig","aek" to "AEK Athens",
+            "pae aek" to "AEK Athens","aek athens fc" to "AEK Athens","lens" to "Lens","rc lens" to "Lens",
+            "racing club de lens" to "Lens","betis" to "Real Betis","sporting" to "Sporting CP","man city" to "Manchester City",
+            "man united" to "Manchester United","man utd" to "Manchester United","barça" to "Barcelona","fc barcelona" to "Barcelona",
+            "real madrid cf" to "Real Madrid","liverpool fc" to "Liverpool","arsenal fc" to "Arsenal","manchester city fc" to "Manchester City",
+            "club brugge kv" to "Club Brugge")
+        val names = listOf(team.valStr("shortName"),team.valStr("name")).filter { it.isNotBlank() }
+        for(name in names) {
+            val lower = name.lowercase(Locale.ROOT)
+            if(lower.split(Regex("[^\\p{L}]+")).contains("como")) return "Como"
+            aliases[lower]?.let { return it }
+            known.firstOrNull { it.equals(name,true) }?.let { return it }
+        }
+        return names.first()
+    }
+    private fun result(m: JSONObject): String {
+        val h = m.getInt("homeScore"); val a = m.getInt("awayScore")
+        return when { h == a -> "D"; (h > a) == (m.getString("home") == "Como") -> "W"; else -> "L" }
+    }
+    private fun competition(old: JSONObject, route: String, name: String, size: Int, expected: Int): Competition {
+        val year = old.getString("season").substringBefore("/")
+        val tableData = json(football + "/" + route + "/standings")
+        val fixtures = json(football + "/" + route + "/matches")
+        require(tableData.getJSONObject("season").getString("startDate").startsWith(year + "-"))
+        val table = tableData.rows("standings").single { it.getString("type") == "TOTAL" && it.getJSONArray("table").length() == size }.rows("table")
+        val known = (old.rows("leagueTable") + old.rows("championsTable")).map { it.getString("team") }.toSet()
+        val labels = mutableMapOf<Int,String>()
+        val rows = table.map { r ->
+            val t = r.getJSONObject("team"); val id = t.getInt("id"); val nameLabel = label(t,known)
+            require(labels.put(id,nameLabel) == null)
+            val played = r.getInt("playedGames"); val won = r.getInt("won"); val drawn = r.getInt("draw"); val lost = r.getInt("lost")
+            require(listOf(played,won,drawn,lost).all { it >= 0 } && played == won+drawn+lost)
+            JSONObject().put("position",r.getInt("position")).put("team",nameLabel).put("providerTeamID",id)
+                .put("played",played).put("won",won).put("drawn",drawn).put("lost",lost)
+                .put("points",r.getInt("points")).put("goalDifference",r.getInt("goalDifference"))
+        }.sortedBy { it.getInt("position") }
+        require(labels.values.toSet().size == size && rows.map { it.getInt("position") } == (1..size).toList())
+        val como = labels.entries.single { it.value == "Como" }.key
+        val oldMatches = old.rows("matches").filter { it.valStr("competition") == name }
+        var phaseCount = 0
+        val matches = fixtures.rows("matches").mapNotNull { m ->
+            val h = m.optJSONObject("homeTeam")?.optInt("id",-1) ?: -1
+            val a = m.optJSONObject("awayTeam")?.optInt("id",-1) ?: -1
+            if(h != como && a != como) return@mapNotNull null
+            val stage = m.valStr("stage")
+            val european = route == "champions-league"
+            val phase = stage in leagueStages
+            if(european) {
+                if(stage in knockoutStages && (h < 0 || a < 0)) return@mapNotNull null
+                require(phase || stage in knockoutStages)
+            }
+            if(!european || phase) phaseCount++
+            require(m.getJSONObject("season").getString("startDate").startsWith(year+"-"))
+            val home = requireNotNull(labels[h]); val away = requireNotNull(labels[a]); require(h != a)
+            val kick = Instant.parse(m.getString("utcDate")).atZone(rome)
+            val day = kick.toLocalDate().toString()
+            val status = m.getString("status"); require(status in allowedStatus)
+            val id = m.getInt("id")
+            val previous = oldMatches.firstOrNull { it.optInt("providerMatchID",-1) == id } ?:
+                oldMatches.firstOrNull { it.valStr("home") == home && it.valStr("away") == away &&
+                    it.optInt("matchday",-1) == m.optInt("matchday",-2) &&
+                    (!european || if(phase) it.valStr("stage").ifBlank { "LEAGUE_STAGE" } in leagueStages else it.valStr("stage") == stage && it.valStr("date") == day) }
+            val full = m.optJSONObject("score")?.optJSONObject("fullTime")
+            val scoreHome = if(status == "FINISHED") requireNotNull(full).getInt("home") else null
+            val scoreAway = if(status == "FINISHED") requireNotNull(full).getInt("away") else null
+            if(scoreHome != null && scoreAway != null) require(scoreHome >= 0 && scoreAway >= 0)
+            // Never replace a recorded final with an unfinished provider record.
+            require(previous == null || previous.isNull("homeScore") || status == "FINISHED")
+            val result = JSONObject().put("id","fd-"+id).put("providerMatchID",id).put("date",day)
+                .put("time",if(status == "SCHEDULED") "TBD" else kick.format(clock)).put("utcKickoff",m.getString("utcDate"))
+                .put("competition",name).put("home",home).put("away",away).put("status",status).put("stage",stage)
+                .put("venue",m.valStr("venue").ifBlank { previous?.valStr("venue").orEmpty() })
+                .put("homeScore",scoreHome ?: JSONObject.NULL).put("awayScore",scoreAway ?: JSONObject.NULL)
+            if((!european || phase) && !m.isNull("matchday")) result.put("matchday",m.getInt("matchday"))
+            if(previous != null && scoreHome != null && scoreAway != null && previous.valStr("date") == day &&
+                previous.optInt("homeScore",-1) == scoreHome && previous.optInt("awayScore",-1) == scoreAway)
+                previous.optJSONObject("details")?.let { result.put("details",it) }
+            result
+        }
+        require(phaseCount == expected && matches.map { it.getString("id") }.toSet().size == matches.size)
+        if(route == "serie-a") {
+            val row = rows.single { it.getString("team") == "Como" }
+            val completed = matches.filter { !it.isNull("homeScore") && !it.isNull("awayScore") }
+            require(completed.size == row.getInt("played") && completed.count { result(it) == "W" } == row.getInt("won") &&
+                completed.count { result(it) == "D" } == row.getInt("drawn") && completed.count { result(it) == "L" } == row.getInt("lost"))
+        } else {
+            require(matches.size <= expected + 9)
+            require(oldMatches.filter { it.valStr("stage") in knockoutStages && !it.isNull("providerMatchID") }.all { oldMatch ->
+                matches.any { it.optInt("providerMatchID",-1) == oldMatch.getInt("providerMatchID") }
+            })
+        }
+        return Competition(rows,matches)
+    }
+    suspend fun refresh(context: Context, old: JSONObject, women: JSONObject, rosters: JSONObject): Refreshed =
+        withContext(Dispatchers.IO) { coroutineScope {
+            val league = async { runCatching { competition(old,"serie-a","Serie A",20,38) } }
+            val europe = async { runCatching { competition(old,"champions-league","UEFA Champions League",36,8) } }
+            val womenRequest = async { runCatching { json(raw+"women-football.json").also {
+                require(it.optInt("schema") == 1 && it.optInt("revision") >= women.optInt("revision") && it.valStr("season") == women.valStr("season") &&
+                    it.rows("matches").isNotEmpty() && it.rows("table").isNotEmpty() && it.valStr("tableAsOf") >= women.valStr("tableAsOf"))
+            } } }
+            val rosterRequest = async { runCatching { json(raw+"club-rosters.json").also {
+                require(it.optInt("schema") == 1 && it.optInt("revision") >= rosters.optInt("revision") &&
+                    it.rows("men").isNotEmpty() && it.rows("women").isNotEmpty())
+            } } }
+            val newsRequest = async { runCatching { json(raw+"snapshot.json").also {
+                require(it.optInt("schema") == 1 && it.valStr("season") == old.valStr("season") && it.rows("news").isNotEmpty())
+            } } }
+            val l = league.await().getOrNull(); val e = europe.await().getOrNull()
+            val w = womenRequest.await().getOrNull(); val r = rosterRequest.await().getOrNull()
+            val editorial = newsRequest.await().getOrNull()
+            val next = JSONObject(old.toString())
+            var matches = old.rows("matches")
+            val status = JSONObject(old.optJSONObject("androidRefresh")?.toString() ?: "{}")
+            val now = Instant.now().toString()
+            if(l != null) {
+                matches = matches.filter { it.valStr("competition") != "Serie A" } + l.matches
+                next.put("leagueTable",array(l.rows)).put("standing",l.rows.single { it.getString("team") == "Como" })
+                status.put("league",now)
+            }
+            if(e != null) {
+                matches = matches.filter { it.valStr("competition") != "UEFA Champions League" } + e.matches
+                next.put("championsTable",array(e.rows)); status.put("europe",now)
+            }
+            if(editorial != null) {
+                val news = (editorial.rows("news") + old.rows("news")).distinctBy { it.valStr("id").ifBlank { it.valStr("url") } }
+                next.put("news",array(news.sortedByDescending { it.valStr("date") }.take(100)))
+                status.put("editorial",now)
+            }
+            next.put("matches",array(matches.sortedBy { it.valStr("date")+it.valStr("time") }))
+            next.put("androidRefresh",status)
+            if(l != null || e != null || editorial != null) save(context,"football-cache.json",next)
+            if(w != null) save(context,"women-cache.json",w)
+            if(r != null) save(context,"rosters-cache.json",r)
+            val message = when {
+                l != null && e != null -> "Serie A and Champions League checked · delayed data"
+                l != null -> "Serie A checked · Champions League saved data"
+                e != null -> "Champions League checked · Serie A saved data"
+                else -> "Football refresh unavailable · showing saved data"
+            }
+            Refreshed(next,w ?: women,r ?: rosters,message)
+        } }
+
+    data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String)
+    suspend fun latestUpdate(installed: Int): Update? = withContext(Dispatchers.IO) {
+        val releases = JSONArray(get("https://api.github.com/repos/TheRingCorrupts/1907-live/releases?per_page=30"))
+        releases.list().mapNotNull { release ->
+            if(release.optBoolean("draft")) return@mapNotNull null
+            val tag = release.optString("tag_name")
+            val code = tag.removePrefix("android-build-").toIntOrNull() ?: return@mapNotNull null
+            if(!tag.startsWith("android-build-") || code <= installed) return@mapNotNull null
+            val asset = release.rows("assets").singleOrNull { it.optString("name") == "1907-plus-android.apk" } ?: return@mapNotNull null
+            val link = asset.optString("browser_download_url")
+            if(link != "https://github.com/TheRingCorrupts/1907-live/releases/download/"+tag+"/1907-plus-android.apk") return@mapNotNull null
+            Update(code,release.optString("name",tag),link,release.optString("body").take(1500))
+        }.maxByOrNull { it.versionCode }
+    }
+}
