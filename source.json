@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.0",
-      "buildVersion": "214",
-      "versionDate": "2026-12-09T16:36:32.590154+00:00",
-      "versionDescription": "# 1907+ 0.6.0 \u2014 Matchday Edition\n\n- A new logo-free editorial identity, with full-width signature-blue match graphics, custom diagonal patterns and smaller opponent typography.\n- Home: full-width last result band, season metrics, sharp recent-form controls and featured news.\n- Fixtures: date-led match rows and flat result labels.\n- Standings: a Como season summary, flat table and sharp qualification indicators, using the existing live data.\n- Custom text tab bar, stronger masthead, underline selectors, and neutral light/dark palettes.\n- Editorial section titles and flatter surfaces across news, squad, settings, archive and match centre.\n- Preserve match status, detailed statistics, lineups, navigation, translations, women\u2019s football, source restrictions and existing data providers.\n\nThis is the initial iOS Matchday Edition implementation. Further device-specific refinement and Android parity are separate work. Existing news image permissions and crest restrictions remain unchanged.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/1907-Live.ipa",
-      "size": 1701804,
+      "version": "0.6.1",
+      "buildVersion": "215",
+      "versionDate": "2026-12-09T16:56:12.842389+00:00",
+      "versionDescription": "# 1907+ 0.6.1 \u2014 Design Fidelity\n\n- Keep the approved matchday typeface, sizes and signature blue match artwork; align secondary screens using shared SF Pro editorial type roles.\n- Larger bottom navigation labels, top-aligned touch targets and a bottom safe-area inset; compact masthead and spacing.\n- Standings: remove duplicate large headings, reduce header and row spacing, retain accurate standings and qualification colours.\n- News: flat underlined categories, compact search and source controls, stronger featured-story hierarchy, square-edged photos. Preserve search, category counts, translations, source permissions and article navigation.\n- Squad: blue editorial squad overview with real roster counts and a selectable player feature (lowest shirt number in the selected squad), flatter player rows, position group headings and new player profile header. Preserve birthdays, coach, filters and statistics.\n- More: editorial Como 1907 club entry, flat link rows, retained settings and legal links.\n- Club: display Como 1907 instead of 1907, compact localized introduction, archive navigation and consistent feature styling.\n\nNo new font assets, logos or changes to the underlying data providers. On-device visual verification and Android parity remain separate tasks.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/1907-Live.ipa",
+      "size": 1716154,
       "versions": [
+        {
+          "version": "0.6.1",
+          "buildVersion": "215",
+          "date": "2026-12-09T16:56:12.842389+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/1907-Live.ipa",
+          "size": 1716154,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.1 \u2014 Design Fidelity\n\n- Keep the approved matchday typeface, sizes and signature blue match artwork; align secondary screens using shared SF Pro editorial type roles.\n- Larger bottom navigation labels, top-aligned touch targets and a bottom safe-area inset; compact masthead and spacing.\n- Standings: remove duplicate large headings, reduce header and row spacing, retain accurate standings and qualification colours.\n- News: flat underlined categories, compact search and source controls, stronger featured-story hierarchy, square-edged photos. Preserve search, category counts, translations, source permissions and article navigation.\n- Squad: blue editorial squad overview with real roster counts and a selectable player feature (lowest shirt number in the selected squad), flatter player rows, position group headings and new player profile header. Preserve birthdays, coach, filters and statistics.\n- More: editorial Como 1907 club entry, flat link rows, retained settings and legal links.\n- Club: display Como 1907 instead of 1907, compact localized introduction, archive navigation and consistent feature styling.\n\nNo new font assets, logos or changes to the underlying data providers. On-device visual verification and Android parity remain separate tasks."
+        },
         {
           "version": "0.6.0",
           "buildVersion": "214",
@@ -52,19 +61,10 @@
           "size": 2413839,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.5.1 \u2014 Visual Identity & Experience\n\n- Bold, saturated light-mode surfaces and neutral charcoal dark mode.\n- Roboto body text with Roboto Condensed scores, times and prominent league positions. Both font families are packaged with their SIL Open Font License notices.\n- Next-match card blends local team colours with lightweight geometric detail. Unknown teams fall back to a neutral colour.\n- Last Result uses a scoreboard with team names above scores, colour-coded outcome and a dedicated date/status footer.\n- Standings card uses qualification-based colour, a faint rank motif and a compact points/games summary. Full standings remain one tap away.\n- Remove result and qualification status dots in favour of readable labels; retain the outcome text for accessibility.\n- Stronger selected controls, recent-form colours, selection haptics, and reduce-motion-aware dashboard presses. Preserve native navigation; iOS 26 uses the system tab-bar presentation, while older iOS versions retain the native bar.\n- Archive expanded to 32 stories and 22 dated anniversaries in English, Italian, French, Spanish, German and Indonesian. Includes player arrivals, Gabrielloni's milestones, the first Champions League campaign, and the women's Primavera promotion.\n- Maintain offline archive reading, large news images, existing football data and all existing navigation routes.\n\nThe previous crest and competition-logo rendering remains disabled pending rights clearance. No third-party marks or proprietary Flashscore fonts have been added. Native system controls retain platform fonts."
-        },
-        {
-          "version": "0.5.0",
-          "buildVersion": "209",
-          "date": "2026-12-09T03:50:48.984697+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.5.0-build-209/1907-Live.ipa",
-          "size": 2458622,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.5.0 \u2014 The Heritage Update\n\n- The Club: an independent introduction to Como and its history, integrated under More.\n- Origins and Club Archive: 19 original, sourced historical stories covering early football, promotions, notable figures, the stadium, memorable matches, supporter culture and women's football. Six-language content, search, categories, local bookmarks and offline reading.\n- On This Day: significant verified anniversaries, using the Europe/Rome calendar. No placeholder on dates without a verified anniversary. Multiple events on the same day are supported.\n- Did You Know?: daily rotation of archive stories, without network requests. Related archive stories in Match Centre where verified opponent links exist.\n- Existing match dashboard, recent form, fixtures, standings, roster, news and tab navigation preserved. Unused remote crest preloading removed.\n- In-app privacy, terms, source credits and support links, plus controls to clear saved stories and saved headline translations.\n- New content, calendar, localisation and presentation regression tests. No new subscriptions, accounts or formal partnerships required.\n\nThe archive is an initial curated collection, not an exhaustive match database. Unverified crests, competition logos and third-party photographs remain disabled. Broader historic statistics, additional stories, photographic licensing, device testing and App Store submission remain separate work."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/AppIcon.png"
 }
