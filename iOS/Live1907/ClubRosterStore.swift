@@ -57,7 +57,7 @@ final class ClubRosterStore: ObservableObject {
             if force && !Task.isCancelled { await refreshCompletion.wait() }
             return
         }
-        guard !Task.isCancelled, force || (lastAttempt.map({Date().timeIntervalSince($0) > 900}) ?? true) else {return}
+        guard !Task.isCancelled, force || (lastAttempt.map({Date().timeIntervalSince($0) >= 900}) ?? true) else {return}
         refreshCompletion.begin()
         loading = true; lastAttempt = Date()
         defer {
