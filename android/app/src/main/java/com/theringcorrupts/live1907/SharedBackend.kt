@@ -347,18 +347,45 @@ internal object SharedBackend {
             .put("status","FINISHED").put("finalSource",final.source)
     }
 
-    data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String)
-    suspend fun latestUpdate(installed: Int): Update? = withContext(Dispatchers.IO) {
-        val releases = JSONArray(get("https://api.github.com/repos/TheRingCorrupts/1907-live/releases?per_page=30"))
-        releases.list().mapNotNull { release ->
-            if(release.optBoolean("draft")) return@mapNotNull null
-            val tag = release.optString("tag_name")
-            val code = tag.removePrefix("android-build-").toIntOrNull() ?: return@mapNotNull null
-            if(!tag.startsWith("android-build-") || code <= installed) return@mapNotNull null
-            val asset = release.rows("assets").singleOrNull { it.optString("name") == "1907-plus-android.apk" } ?: return@mapNotNull null
-            val link = asset.optString("browser_download_url")
-            if(link != "https://github.com/TheRingCorrupts/1907-live/releases/download/"+tag+"/1907-plus-android.apk") return@mapNotNull null
-            Update(code,release.optString("name",tag),link,release.optString("body").take(1500))
-        }.maxByOrNull { it.versionCode }
+    data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String, val development: Boolean = false)
+    suspend fun latestUpdate(installed: Int, allowDevelopment: Boolean): Update? = withContext(Dispatchers.IO) {
+        val root = "https://api.github.com/repos/TheRingCorrupts/1907-live"
+        val signed = runCatching {
+            JSONArray(get(root+"/releases?per_page=30")).list().mapNotNull { release ->
+                if(release.optBoolean("draft")) return@mapNotNull null
+                val tag = release.optString("tag_name")
+                val code = tag.removePrefix("android-build-").toIntOrNull() ?: return@mapNotNull null
+                if(!tag.startsWith("android-build-") || code <= installed) return@mapNotNull null
+                val asset = release.rows("assets").singleOrNull { it.optString("name") == "1907-plus-android.apk" } ?: return@mapNotNull null
+                val link = asset.optString("browser_download_url")
+                if(link != "https://github.com/TheRingCorrupts/1907-live/releases/download/"+tag+"/1907-plus-android.apk") return@mapNotNull null
+                Update(code,release.optString("name",tag),link,release.optString("body").take(1500))
+            }.maxByOrNull { it.versionCode }
+        }
+        if(!allowDevelopment || signed.getOrNull()!=null) return@withContext signed.getOrThrow()
+        // Public CI artifacts are a testing fallback, never an update channel for a signed release.
+        val artifacts=json(root+"/actions/artifacts?per_page=100").rows("artifacts")
+        val development = artifacts.mapNotNull { artifact ->
+            if(artifact.optBoolean("expired",true)) return@mapNotNull null
+            val match=Regex("1907-plus-android-debug-v([0-9]+)-([0-9.]+(?:-alpha[0-9]+)?)").matchEntire(artifact.valStr("name")) ?: return@mapNotNull null
+            val code=match.groupValues[1].toIntOrNull() ?: return@mapNotNull null
+            if(code<=installed) return@mapNotNull null
+            val run=artifact.optJSONObject("workflow_run") ?: return@mapNotNull null
+            if(run.valStr("head_branch")!="android-development") return@mapNotNull null
+            val runId=run.optLong("id",-1);val id=artifact.optLong("id",-1)
+            if(runId<=0 || id<=0) return@mapNotNull null
+            Triple(code,match.groupValues[2],runId to id)
+        }.sortedByDescending { it.first }
+        for(candidate in development.take(5)) {
+            val (code,version,ids)=candidate
+            val (runId,id)=ids
+            val run=json(root+"/actions/runs/"+runId)
+            if(run.valStr("status")!="completed" || run.valStr("conclusion")!="success" || run.valStr("head_branch")!="android-development" ||
+                run.valStr("path").substringBefore("@")!=".github/workflows/android-debug.yml") continue
+            return@withContext Update(code,"1907 Plus Android "+version,
+                "https://github.com/TheRingCorrupts/1907-live/actions/runs/"+runId+"/artifacts/"+id,
+                "Development APK in a ZIP. Sign in to GitHub, extract app-debug.apk and install. A different signing key may require uninstalling the previous version.",true)
+        }
+        signed.getOrThrow()
     }
 }
