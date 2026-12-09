@@ -87,7 +87,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     @State private var teamSide="home"
     @State private var showBench=false
     @State private var showPitch=true
-    @StateObject private var roster=ClubRosterStore()
+    @EnvironmentObject private var roster:ClubRosterStore
     @EnvironmentObject private var store:FootballStore
     @State private var selectedPlayer:Player?
     private let cacheKey="1907.pitch.details.v2"
