@@ -560,5 +560,34 @@
       "id": "Como kembali ke Serie A pada 2002 setelah dua promosi beruntun, seperti pada 1980. Kemudian datang masa panjang di luar kasta tertinggi yang berakhir pada 2024."
     },
     "opponents": []
+  },
+  {
+    "id": "semm-cumasch",
+    "category": "culture",
+    "year": 2025,
+    "date": null,
+    "sources": [
+      {
+        "name": "Sports Illustrated — Supporter identity",
+        "url": "https://www.si.com/soccer/lake-como-1907-serie-a-rise-sports-disneyland-fabregas"
+      }
+    ],
+    "titles": {
+      "en": "Semm Cumasch",
+      "it": "Semm Cumasch",
+      "fr": "Semm Cumasch",
+      "es": "Semm Cumasch",
+      "de": "Semm Cumasch",
+      "id": "Semm Cumasch"
+    },
+    "bodies": {
+      "en": "The local expression Semm Cumasch means that the speakers are from Como. It appears on supporter banners and has become a visible part of matchday identity. For new supporters, the phrase is an introduction to the language and sense of belonging that surround the football club.",
+      "it": "L'espressione dialettale Semm Cumasch significa «Siamo comaschi». Compare sugli striscioni e fa parte dell'identità del tifo. Per i nuovi tifosi è un modo per conoscere il linguaggio e il senso di appartenenza che circondano la squadra.",
+      "fr": "L'expression locale Semm Cumasch signifie « Nous sommes de Como ». Visible sur les banderoles des supporters, elle illustre le lien entre le football, le dialecte et l'identité de la ville.",
+      "es": "La expresión local Semm Cumasch significa «Somos de Como». Aparece en las pancartas de los aficionados y refleja la relación entre el fútbol, el dialecto y la identidad de la ciudad.",
+      "de": "Der lokale Ausdruck Semm Cumasch bedeutet «Wir sind aus Como». Er ist auf Fanbannern zu sehen und verdeutlicht die Verbindung zwischen Fußball, Dialekt und städtischer Identität.",
+      "id": "Ungkapan lokal Semm Cumasch berarti «Kami berasal dari Como». Ungkapan ini terlihat pada spanduk suporter dan mencerminkan hubungan antara sepak bola, dialek, dan identitas kota."
+    },
+    "opponents": []
   }
 ]
