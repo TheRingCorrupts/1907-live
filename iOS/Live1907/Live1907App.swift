@@ -73,7 +73,9 @@ struct Match: Codable, Identifiable {
     }
     func localTime(in zone: TimeZone = .autoupdatingCurrent) -> String {
         guard let kickoff else { return time }
-        let key=("localTime|"+String(kickoff.timeIntervalSince1970)+"|"+zone.identifier+"|"+String(zone.secondsFromGMT(for:kickoff))) as NSString
+        let stamp = String(kickoff.timeIntervalSince1970)
+        let offset = String(zone.secondsFromGMT(for:kickoff))
+        let key:NSString = ["localTime",stamp,zone.identifier,offset].joined(separator:"|") as NSString
         if let cached=FixtureDateMemo.labels.object(forKey:key){return cached as String}
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = zone; f.dateFormat = "HH:mm"
@@ -83,7 +85,9 @@ struct Match: Codable, Identifiable {
     }
     func localDay(in zone: TimeZone = .autoupdatingCurrent) -> String {
         guard let kickoff else { return date }
-        let key=("localDay|"+String(kickoff.timeIntervalSince1970)+"|"+zone.identifier+"|"+String(zone.secondsFromGMT(for:kickoff))) as NSString
+        let stamp = String(kickoff.timeIntervalSince1970)
+        let offset = String(zone.secondsFromGMT(for:kickoff))
+        let key:NSString = ["localDay",stamp,zone.identifier,offset].joined(separator:"|") as NSString
         if let cached=FixtureDateMemo.labels.object(forKey:key){return cached as String}
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = zone; f.dateFormat = "yyyy-MM-dd"
@@ -1837,7 +1841,7 @@ struct NewsThumbnail:View {
     let article:Article
     var hero=false
     var body:some View {
-        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article),maxPixelSize:featured ? 960:360) {bitmap in
+        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article),maxPixelSize:hero ? 960:360) {bitmap in
             if let bitmap {NewsImageView(bitmap:bitmap,hero:hero)}
         }
     }
@@ -1878,7 +1882,7 @@ struct ArticleRow: View {
         }
     }
     var body:some View {
-        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article)) {bitmap in
+        NewsImageContent(url:article.imageURL,articleURL:article.url,allowedHosts:newsStore.previewHosts(for:article),maxPixelSize:featured ? 960:360) {bitmap in
             NavigationLink(value:NewsRoute(article:article)) {
                 if featured {
                     VStack(alignment:.leading,spacing:8) {
