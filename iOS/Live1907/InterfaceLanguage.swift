@@ -79,6 +79,7 @@ enum InterfaceLanguage {
         "TBD": ["À définir", "Por definir", "Offen", "Belum pasti"],
         "Time TBC": ["Horaire à confirmer", "Hora por confirmar", "Uhrzeit offen", "Waktu belum pasti"],
         "Full time": ["Terminé", "Final", "Abpfiff", "Selesai"],
+        "Waiting for live data": ["En attente des données en direct","Esperando datos en directo","Live-Daten ausstehend","Menunggu data langsung"],
         "Awaiting final result": ["Résultat final en attente", "Esperando resultado final", "Endergebnis ausstehend", "Menunggu hasil akhir"],
         "In progress": ["En cours", "En juego", "Läuft", "Berlangsung"],
         "Postponed": ["Reporté", "Aplazado", "Verschoben", "Ditunda"],
