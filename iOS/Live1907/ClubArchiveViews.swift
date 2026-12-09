@@ -226,23 +226,31 @@ struct ClubArchiveHomeCards: View {
         }
     }
     private func feature(_ entry:ClubArchiveEntry,key:String,icon:String) -> some View {
-        Button { selected = entry } label: {
-            Surface {
-                VStack(alignment:.leading,spacing:8) {
-                    Label(ClubArchiveLabels.text(key,lang),systemImage:icon)
-                        .font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
-                    HStack(alignment:.top,spacing:12) {
-                        Text(String(entry.year)).font(AppFont.font(.title2,weight:.bold)).monospacedDigit().foregroundStyle(Heritage.controlText(scheme))
-                        VStack(alignment:.leading,spacing:5) {
-                            Text(entry.title(lang)).font(AppFont.font(.headline)).foregroundStyle(.primary)
-                            Text(entry.body(lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary).lineLimit(3)
-                        }
-                        Spacer(minLength:2)
-                        Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        let dark=scheme == .dark
+        let paper=Heritage.rgb(key == "today" ? (dark ? 0x192A46:0xA8CBFF):(dark ? 0x302543:0xD3BFFF))
+        let ink=Heritage.rgb(key == "today" ? (dark ? 0x83AFFF:0x123F91):(dark ? 0xC4A0FF:0x4C278C))
+        return Button { selected = entry } label: {
+            VStack(alignment:.leading,spacing:8) {
+                Label(ClubArchiveLabels.text(key,lang),systemImage:icon)
+                    .font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(ink)
+                HStack(alignment:.top,spacing:12) {
+                    Text(String(entry.year)).font(AppFont.number(.title2,weight:.bold)).monospacedDigit().foregroundStyle(ink)
+                    VStack(alignment:.leading,spacing:5) {
+                        Text(entry.title(lang)).font(AppFont.font(.headline)).foregroundStyle(.primary)
+                        Text(entry.body(lang)).font(AppFont.font(.caption)).foregroundStyle(Color.primary.opacity(0.82)).lineLimit(3)
                     }
-                }.frame(maxWidth:.infinity,alignment:.leading)
-            }
-        }.buttonStyle(.plain)
+                    Spacer(minLength:2)
+                    Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(ink)
+                }
+            }.frame(maxWidth:.infinity,alignment:.leading).padding(14)
+            .background {
+                paper.overlay(alignment:.trailing) {
+                    Text(String(entry.year)).font(.system(size:72,weight:.black))
+                        .foregroundStyle(ink.opacity(0.055)).rotationEffect(.degrees(-8))
+                        .accessibilityHidden(true).allowsHitTesting(false)
+                }
+            }.clipShape(RoundedRectangle(cornerRadius:14))
+        }.buttonStyle(DashboardPressStyle())
     }
 }
 

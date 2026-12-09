@@ -44,6 +44,7 @@ jobs:
           python3 scripts/test_broadcasts.py
           python3 scripts/test_football_zones.py
           python3 scripts/test_interface_navigation.py
+          python3 scripts/test_dashboard_design.py
           python3 scripts/test_logo_presentation.py
           cat iOS/Live1907/LeagueLogoCleanup.swift scripts/test_logo_pixels.swift | swift -
           cat iOS/Live1907/PlayerStatVisibility.swift scripts/test_player_stat_visibility.swift | swift -
@@ -66,11 +67,19 @@ jobs:
         run: |
           swift iOS/prepare-icon.swift
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-      - name: Prepare Inter typography
+      - name: Prepare Roboto typography
         run: |
-          curl --fail --location --retry 3 --proto "=https" https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip -o "$RUNNER_TEMP/Inter-4.1.zip"
-          python3 iOS/prepare-inter.py "$RUNNER_TEMP/Inter-4.1.zip"
-          swift iOS/verify-inter.swift iOS/Live1907/Fonts
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/roboto"
+          BASE="https://raw.githubusercontent.com/google/fonts/main/ofl"
+          curl --fail --location --retry 3 --proto "=https" "$BASE/roboto/Roboto%5Bwdth%2Cwght%5D.ttf" -o "$RUNNER_TEMP/roboto/Roboto.ttf"
+          curl --fail --location --retry 3 --proto "=https" "$BASE/robotocondensed/RobotoCondensed%5Bwght%5D.ttf" -o "$RUNNER_TEMP/roboto/RobotoCondensed.ttf"
+          curl --fail --location --retry 3 --proto "=https" "$BASE/roboto/OFL.txt" -o "$RUNNER_TEMP/roboto/Roboto-OFL.txt"
+          curl --fail --location --retry 3 --proto "=https" "$BASE/robotocondensed/OFL.txt" -o "$RUNNER_TEMP/roboto/RobotoCondensed-OFL.txt"
+          python3 -m venv "$RUNNER_TEMP/font-tools"
+          "$RUNNER_TEMP/font-tools/bin/pip" install 'fonttools==4.60.1'
+          "$RUNNER_TEMP/font-tools/bin/python" iOS/prepare-roboto.py "$RUNNER_TEMP/roboto"
+          swift iOS/verify-roboto.swift iOS/Live1907/Fonts
       - name: Generate project
         working-directory: iOS
         run: xcodegen generate
@@ -85,10 +94,13 @@ jobs:
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/snapshot.json"
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/club-archive.json"
           test "$(/usr/libexec/PlistBuddy -c 'Print CADisableMinimumFrameDurationOnPhone' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")" = true
-          for face in Regular Medium SemiBold Bold; do
-            test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/Inter-$face.ttf"
+          for family in Live1907Sans Live1907Score; do
+            for face in Regular Medium SemiBold Bold; do
+              test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/$family-$face.ttf"
+            done
           done
-          test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/LICENSE-Inter.txt"
+          test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/LICENSE-Roboto.txt"
+          test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts/LICENSE-RobotoCondensed.txt"
           cd "$RUNNER_TEMP/ipa"
           zip -qry 1907-Live.ipa Payload
           unzip -t 1907-Live.ipa

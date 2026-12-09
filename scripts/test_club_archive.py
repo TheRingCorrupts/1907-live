@@ -13,7 +13,8 @@ CATEGORIES = {"origins", "stadium", "people", "honours", "matches", "culture", "
 
 class ClubArchiveTests(unittest.TestCase):
     def test_content(self):
-        self.assertGreaterEqual(len(DATA), 18)
+        self.assertGreaterEqual(len(DATA), 32)
+        self.assertGreaterEqual(sum(bool(e["date"]) for e in DATA), 22)
         self.assertEqual(len(DATA), len({e["id"] for e in DATA}))
         self.assertEqual({e["category"] for e in DATA}, CATEGORIES)
         for e in DATA:

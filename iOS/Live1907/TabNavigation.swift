@@ -115,9 +115,13 @@ struct NativeTabTapObserver: UIViewControllerRepresentable {
 enum NativeTabPalette {
     static func appearance(selected: UIColor, inactive: UIColor, background: UIColor, border: UIColor) -> UITabBarAppearance {
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = background
-        appearance.shadowColor = border
+        if #available(iOS 26.0, *) {
+            appearance.configureWithDefaultBackground()
+        } else {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = background
+            appearance.shadowColor = border
+        }
         for item in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
             item.selected.iconColor = selected
             item.selected.titleTextAttributes = [.foregroundColor: selected]
@@ -147,7 +151,7 @@ enum NativeTabPalette {
         if bar.tintColor == selected, bar.unselectedItemTintColor == inactive,
            current.stackedLayoutAppearance.selected.iconColor == selected,
            current.stackedLayoutAppearance.selected.titleTextAttributes[.foregroundColor] as? UIColor == selected,
-           current.backgroundColor == background,
+           (current.backgroundColor == background || current.backgroundColor == nil),
            bar.scrollEdgeAppearance?.stackedLayoutAppearance.selected.iconColor == selected { return }
         bar.tintColor = selected
         bar.unselectedItemTintColor = inactive
