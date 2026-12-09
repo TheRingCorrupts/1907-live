@@ -52,6 +52,11 @@ struct PitchDetail:Codable {
     let awayLineup:Lineup?
     let events:[Event]
     let stats:[Stat]
+    func preservingConfirmedLineups(from old:PitchDetail?)->PitchDetail {
+        let home=old?.homeLineup?.confirmed == true && homeLineup?.confirmed != true ? old?.homeLineup:homeLineup
+        let away=old?.awayLineup?.confirmed == true && awayLineup?.confirmed != true ? old?.awayLineup:awayLineup
+        return PitchDetail(competition:competition,home:self.home,away:self.away,kickoff:kickoff,status:status,stale:stale,incomplete:incomplete,updated:updated,homeLineup:home,awayLineup:away,events:events,stats:stats)
+    }
     var isIncomplete:Bool {status=="finished" && (incomplete ?? stale)}
     var useful:Bool {homeLineup != nil || awayLineup != nil || !events.isEmpty || !stats.isEmpty}
     func matches(_ match:Match)->Bool {
@@ -206,15 +211,12 @@ struct PitchMatchCentre<Fallback:View>:View {
             if let old=detail,old.status=="finished",next.status=="finished",
                (next.homeLineup == nil && old.homeLineup != nil || next.awayLineup == nil && old.awayLineup != nil ||
                 next.stats.isEmpty && !old.stats.isEmpty || next.events.isEmpty && !old.events.isEmpty) {saved=true;return}
-            // Once an official XI arrives, an older prediction must not replace it.
-            if let old=detail, (old.homeLineup?.confirmed == true && next.homeLineup?.confirmed != true ||
-                               old.awayLineup?.confirmed == true && next.awayLineup?.confirmed != true) {
-                saved=true;return
-            }
-            detail=next;lastChecked=Date();saved=false
+            // Preserve official XIs without blocking newer events or statistics.
+            let merged=next.preservingConfirmedLineups(from:detail)
+            detail=merged;lastChecked=Date();saved=false
             if next.status=="finished" && (!next.stale || next.isIncomplete) {
                 var entries=cache()
-                entries[cacheID]=Saved(detail:next,checked:Date())
+                entries[cacheID]=Saved(detail:merged,checked:Date())
                 let newest=entries.sorted{$0.value.checked>$1.value.checked}.prefix(40)
                 let bounded=Dictionary(uniqueKeysWithValues:newest.map{($0.key,$0.value)})
                 if let bytes=try? JSONEncoder().encode(bounded),bytes.count<1_500_000 {UserDefaults.standard.set(bytes,forKey:cacheKey)}
