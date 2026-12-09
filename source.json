@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.3",
-      "buildVersion": "222",
-      "versionDate": "2026-12-09T19:12:34.651530+00:00",
-      "versionDescription": "# 1907+ 0.6.3 \u2014 Performance & Usability\n\n- Retain tab navigation and scroll state on ordinary tab changes; re-tapping the current tab still resets it. Separate refresh and translation work from the navigation root.\n- Cache immutable kickoff, local date/time and birth-date conversions; compute roster ages, birthday ordering and age sorting without repeated parsing. Reuse news category/source indexing until the inputs change.\n- Decode ordinary news thumbnails at a smaller resolution; retain larger featured images and size-aware caching. Delay translation preparation until navigation settles.\n- Reuse the shared roster store in the match centre, refresh it periodically in the foreground and preserve the last valid roster. Existing conservative official-source roster synchronization remains unchanged.\n- Include the cancelled 0.6.2.1 kickoff hotfix: keep current matches visible while awaiting live data; do not jump to the next fixture at kickoff. Retain the six-hour unresolved-data safety window.\n- Improve Italian squad group terminology. Keep the approved Matchday Edition design, qualification tracker, colors and all existing features.\n\nRegression checks cover navigation state, thumbnail cache keys, shared roster, date caching and kickoff-gap transitions. Physical iPhone profiling, measured before/after responsiveness and end-to-end live-feed verification remain outstanding. No new Cloudflare settings or source changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/1907-Live.ipa",
-      "size": 1760764,
+      "version": "0.6.3.1",
+      "buildVersion": "225",
+      "versionDate": "2026-12-09T20:33:06.029785+00:00",
+      "versionDescription": "# 1907+ 0.6.3.1 \u2014 Matchday Polish\n\n- Integrate the live status, large match minute and fresh/stale indicator into the approved blue Matchday Edition scoreboard; remove the separate live-status strip. Keep the provider caption readable against blue.\n- Advance a fresh PitchAPI whole-minute observation by at most one explicitly estimated minute (\u2248), never invent seconds or extrapolate through halftime, added time, stale data or a delayed fallback. Reconcile with each provider update.\n- Display named goalscorers and event minutes in the home scoreboard, recent result and match centre when validated events reconcile with the score. Support penalties and own goals; own-goal matches use a neutral list instead of guessing the credited side. Missing or inconsistent scorer events stay hidden. The foreground scoreboard reuses the existing match detail route with bounded refresh attempts; match centre shares its verified events with the scoreboard.\n- Center tab labels in a slightly shorter, accessible 44-point target; preserve the bottom system safe area and visual identity. Verify perceived spacing on an actual iPhone.\n- Add an isolated Debug-only Matchday Simulation screen (More) for confirmed lineups, kickoff gap, goals, halftime, second half, stale feeds, cards/substitutions and final/next fixture. It uses synthetic snapshots, does not call football providers or modify production state, and is excluded from release builds. Automated Swift scenarios cover clock and score reconciliation; compile both release and debug builds before merging the PR.\n\nNo new Cloudflare settings, new provider contracts, font changes or redesigns. Exact live seconds are unavailable from the current provider; actual device layout and real match behaviour still need verification. Women's live data remains dependent on existing coverage.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/1907-Live.ipa",
+      "size": 1807001,
       "versions": [
+        {
+          "version": "0.6.3.1",
+          "buildVersion": "225",
+          "date": "2026-12-09T20:33:06.029785+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/1907-Live.ipa",
+          "size": 1807001,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.3.1 \u2014 Matchday Polish\n\n- Integrate the live status, large match minute and fresh/stale indicator into the approved blue Matchday Edition scoreboard; remove the separate live-status strip. Keep the provider caption readable against blue.\n- Advance a fresh PitchAPI whole-minute observation by at most one explicitly estimated minute (\u2248), never invent seconds or extrapolate through halftime, added time, stale data or a delayed fallback. Reconcile with each provider update.\n- Display named goalscorers and event minutes in the home scoreboard, recent result and match centre when validated events reconcile with the score. Support penalties and own goals; own-goal matches use a neutral list instead of guessing the credited side. Missing or inconsistent scorer events stay hidden. The foreground scoreboard reuses the existing match detail route with bounded refresh attempts; match centre shares its verified events with the scoreboard.\n- Center tab labels in a slightly shorter, accessible 44-point target; preserve the bottom system safe area and visual identity. Verify perceived spacing on an actual iPhone.\n- Add an isolated Debug-only Matchday Simulation screen (More) for confirmed lineups, kickoff gap, goals, halftime, second half, stale feeds, cards/substitutions and final/next fixture. It uses synthetic snapshots, does not call football providers or modify production state, and is excluded from release builds. Automated Swift scenarios cover clock and score reconciliation; compile both release and debug builds before merging the PR.\n\nNo new Cloudflare settings, new provider contracts, font changes or redesigns. Exact live seconds are unavailable from the current provider; actual device layout and real match behaviour still need verification. Women's live data remains dependent on existing coverage."
+        },
         {
           "version": "0.6.3",
           "buildVersion": "222",
@@ -52,19 +61,10 @@
           "size": 1716154,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.1 \u2014 Design Fidelity\n\n- Keep the approved matchday typeface, sizes and signature blue match artwork; align secondary screens using shared SF Pro editorial type roles.\n- Larger bottom navigation labels, top-aligned touch targets and a bottom safe-area inset; compact masthead and spacing.\n- Standings: remove duplicate large headings, reduce header and row spacing, retain accurate standings and qualification colours.\n- News: flat underlined categories, compact search and source controls, stronger featured-story hierarchy, square-edged photos. Preserve search, category counts, translations, source permissions and article navigation.\n- Squad: blue editorial squad overview with real roster counts and a selectable player feature (lowest shirt number in the selected squad), flatter player rows, position group headings and new player profile header. Preserve birthdays, coach, filters and statistics.\n- More: editorial Como 1907 club entry, flat link rows, retained settings and legal links.\n- Club: display Como 1907 instead of 1907, compact localized introduction, archive navigation and consistent feature styling.\n\nNo new font assets, logos or changes to the underlying data providers. On-device visual verification and Android parity remain separate tasks."
-        },
-        {
-          "version": "0.6.0",
-          "buildVersion": "214",
-          "date": "2026-12-09T16:36:32.590154+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.0-build-214/1907-Live.ipa",
-          "size": 1701804,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.0 \u2014 Matchday Edition\n\n- A new logo-free editorial identity, with full-width signature-blue match graphics, custom diagonal patterns and smaller opponent typography.\n- Home: full-width last result band, season metrics, sharp recent-form controls and featured news.\n- Fixtures: date-led match rows and flat result labels.\n- Standings: a Como season summary, flat table and sharp qualification indicators, using the existing live data.\n- Custom text tab bar, stronger masthead, underline selectors, and neutral light/dark palettes.\n- Editorial section titles and flatter surfaces across news, squad, settings, archive and match centre.\n- Preserve match status, detailed statistics, lineups, navigation, translations, women\u2019s football, source restrictions and existing data providers.\n\nThis is the initial iOS Matchday Edition implementation. Further device-specific refinement and Android parity are separate work. Existing news image permissions and crest restrictions remain unchanged."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-222/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/AppIcon.png"
 }
