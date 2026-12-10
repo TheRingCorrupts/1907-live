@@ -1,5 +1,6 @@
 from pathlib import Path
 import unittest
+import re
 
 ROOT=Path(__file__).resolve().parents[1]
 IOS=ROOT/"iOS/Live1907"
@@ -92,7 +93,14 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertNotIn("path: Live1907/Fonts",project)
         self.assertIn("excludes: [Fonts]",project)
         self.assertIn('test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"',workflow)
-        self.assertIn('MARKETING_VERSION: "0.6.4"',project)
+        versions=re.findall(r'^\s*MARKETING_VERSION: "([0-9]+(?:\.[0-9]+){1,3})"\s*
+
+
+if __name__=="__main__":
+    unittest.main()
+,project,re.MULTILINE)
+        self.assertEqual(len(versions),1,"Expected one valid marketing version")
+        self.assertTrue((ROOT/"release-notes"/(versions[0]+".md")).is_file(),"Missing release notes for marketing version")
 
 
 if __name__=="__main__":
