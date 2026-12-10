@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.4",
-      "buildVersion": "227",
-      "versionDate": "2026-12-10T20:14:58.304498+00:00",
-      "versionDescription": "# 0.6.4 \u2014 Security Foundations\n\n- Separate read-only iOS compilation and validation from main-only release publication.\n- Pin actions in the iOS build, production statistics refresh, news checks and historical readiness workflows to reviewed commit references; disable persisted checkout credentials in those jobs.\n- Publish SHA256SUMS for the IPA and icon; check bundle identity, version, build and asset hashes before publication, and verify an existing release before retrying its source listing.\n- Add regression tests for release integrity and permissions, Dependabot configuration and a private reporting policy.\n- Remove production-credential access from the historical-readiness pull-request job.\n- Document staged credential isolation and operator release gates.\n\nNo visual redesign, provider contract changes, Android changes, credential rotation or deployed Cloudflare changes. Production account settings and full infrastructure migration require separate verification. Checksums are not independent release signatures.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/1907-Live.ipa",
+      "version": "0.6.5",
+      "buildVersion": "232",
+      "versionDate": "2026-12-10T22:18:22.106446+00:00",
+      "versionDescription": "# 1907+ 0.6.5 \u2014 Backend & Deployment Protection\n\n- Prepare a backwards-compatible PitchAPI Worker fragment with strict upstream route validation, bounded concurrent upstream work and a short cooldown after provider rate limiting.\n- Prepare optional Cloudflare request admission control and sanitized errors; add regression tests for invalid paths, concurrency, cooldown and rate-limit failures.\n- Document staging, rate-limit configuration, verification and rollback without changing live credentials or existing routes.\n\nThis is a backend preparation patch, not a live Cloudflare deployment. The complete production Worker export, rate-limit binding, credential isolation and global quota enforcement remain operator-gated. No interface redesign, Android changes, new provider contracts or API key changes. iOS release publication does not activate the Worker changes.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/1907-Live.ipa",
       "size": 1807052,
       "versions": [
+        {
+          "version": "0.6.5",
+          "buildVersion": "232",
+          "date": "2026-12-10T22:18:22.106446+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/1907-Live.ipa",
+          "size": 1807052,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.5 \u2014 Backend & Deployment Protection\n\n- Prepare a backwards-compatible PitchAPI Worker fragment with strict upstream route validation, bounded concurrent upstream work and a short cooldown after provider rate limiting.\n- Prepare optional Cloudflare request admission control and sanitized errors; add regression tests for invalid paths, concurrency, cooldown and rate-limit failures.\n- Document staging, rate-limit configuration, verification and rollback without changing live credentials or existing routes.\n\nThis is a backend preparation patch, not a live Cloudflare deployment. The complete production Worker export, rate-limit binding, credential isolation and global quota enforcement remain operator-gated. No interface redesign, Android changes, new provider contracts or API key changes. iOS release publication does not activate the Worker changes."
+        },
         {
           "version": "0.6.4",
           "buildVersion": "227",
@@ -52,19 +61,10 @@
           "size": 1760764,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.3 \u2014 Performance & Usability\n\n- Retain tab navigation and scroll state on ordinary tab changes; re-tapping the current tab still resets it. Separate refresh and translation work from the navigation root.\n- Cache immutable kickoff, local date/time and birth-date conversions; compute roster ages, birthday ordering and age sorting without repeated parsing. Reuse news category/source indexing until the inputs change.\n- Decode ordinary news thumbnails at a smaller resolution; retain larger featured images and size-aware caching. Delay translation preparation until navigation settles.\n- Reuse the shared roster store in the match centre, refresh it periodically in the foreground and preserve the last valid roster. Existing conservative official-source roster synchronization remains unchanged.\n- Include the cancelled 0.6.2.1 kickoff hotfix: keep current matches visible while awaiting live data; do not jump to the next fixture at kickoff. Retain the six-hour unresolved-data safety window.\n- Improve Italian squad group terminology. Keep the approved Matchday Edition design, qualification tracker, colors and all existing features.\n\nRegression checks cover navigation state, thumbnail cache keys, shared roster, date caching and kickoff-gap transitions. Physical iPhone profiling, measured before/after responsiveness and end-to-end live-feed verification remain outstanding. No new Cloudflare settings or source changes."
-        },
-        {
-          "version": "0.6.2",
-          "buildVersion": "216",
-          "date": "2026-12-09T17:27:07.144950+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.2-build-216/1907-Live.ipa",
-          "size": 1751928,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.2 \u2014 Qualification tracker\n\n- Preserve concept B: bold standard-width rank, total team count, points, played matches and a position-by-position qualification strip with a taller white marker for Como. No additional goal-difference statistic in the summary.\n- Use the existing competition zone rules and actual table size for men's Serie A, Champions League and women's Serie A. Domestic projections remain conditional on cup and UEFA allocation rules.\n- Move season and available table update date into the summary, strengthen table headings, and retain the Como row highlight.\n- Completed results in both team views use understated win/draw/loss backgrounds, diagonal textures, a faint score watermark and a coloured edge. Existing fixture rows remain unchanged.\n- Refresh an open match centre every 30 seconds in the final hour before kickoff. Retain confirmed lineups if a later feed regresses to predictions, while accepting new events and statistics. Add an official UEFA fixtures/results link for upcoming Champions League matches.\n\nNo new font assets, logos, invented lineups or provider changes. Cloudflare cache configuration was not changed; official lineups still depend on the provider. The optional calendar week-strip concept is not implemented in this patch. On-device visual verification remains outstanding."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/AppIcon.png"
 }
