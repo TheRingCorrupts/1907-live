@@ -16,7 +16,10 @@ def digest(path):
     if not path.is_file() or path.is_symlink() or path.stat().st_size <= 0:
         raise ValueError("Missing or invalid release asset")
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        value = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(chunk)
+        return value.hexdigest()
 
 
 def manifest_text(directory):
