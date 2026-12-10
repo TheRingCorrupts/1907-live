@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.3.1",
-      "buildVersion": "225",
-      "versionDate": "2026-12-09T20:33:06.029785+00:00",
-      "versionDescription": "# 1907+ 0.6.3.1 \u2014 Matchday Polish\n\n- Integrate the live status, large match minute and fresh/stale indicator into the approved blue Matchday Edition scoreboard; remove the separate live-status strip. Keep the provider caption readable against blue.\n- Advance a fresh PitchAPI whole-minute observation by at most one explicitly estimated minute (\u2248), never invent seconds or extrapolate through halftime, added time, stale data or a delayed fallback. Reconcile with each provider update.\n- Display named goalscorers and event minutes in the home scoreboard, recent result and match centre when validated events reconcile with the score. Support penalties and own goals; own-goal matches use a neutral list instead of guessing the credited side. Missing or inconsistent scorer events stay hidden. The foreground scoreboard reuses the existing match detail route with bounded refresh attempts; match centre shares its verified events with the scoreboard.\n- Center tab labels in a slightly shorter, accessible 44-point target; preserve the bottom system safe area and visual identity. Verify perceived spacing on an actual iPhone.\n- Add an isolated Debug-only Matchday Simulation screen (More) for confirmed lineups, kickoff gap, goals, halftime, second half, stale feeds, cards/substitutions and final/next fixture. It uses synthetic snapshots, does not call football providers or modify production state, and is excluded from release builds. Automated Swift scenarios cover clock and score reconciliation; compile both release and debug builds before merging the PR.\n\nNo new Cloudflare settings, new provider contracts, font changes or redesigns. Exact live seconds are unavailable from the current provider; actual device layout and real match behaviour still need verification. Women's live data remains dependent on existing coverage.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/1907-Live.ipa",
-      "size": 1807001,
+      "version": "0.6.4",
+      "buildVersion": "227",
+      "versionDate": "2026-12-10T20:14:58.304498+00:00",
+      "versionDescription": "# 0.6.4 \u2014 Security Foundations\n\n- Separate read-only iOS compilation and validation from main-only release publication.\n- Pin actions in the iOS build, production statistics refresh, news checks and historical readiness workflows to reviewed commit references; disable persisted checkout credentials in those jobs.\n- Publish SHA256SUMS for the IPA and icon; check bundle identity, version, build and asset hashes before publication, and verify an existing release before retrying its source listing.\n- Add regression tests for release integrity and permissions, Dependabot configuration and a private reporting policy.\n- Remove production-credential access from the historical-readiness pull-request job.\n- Document staged credential isolation and operator release gates.\n\nNo visual redesign, provider contract changes, Android changes, credential rotation or deployed Cloudflare changes. Production account settings and full infrastructure migration require separate verification. Checksums are not independent release signatures.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/1907-Live.ipa",
+      "size": 1807052,
       "versions": [
+        {
+          "version": "0.6.4",
+          "buildVersion": "227",
+          "date": "2026-12-10T20:14:58.304498+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/1907-Live.ipa",
+          "size": 1807052,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 0.6.4 \u2014 Security Foundations\n\n- Separate read-only iOS compilation and validation from main-only release publication.\n- Pin actions in the iOS build, production statistics refresh, news checks and historical readiness workflows to reviewed commit references; disable persisted checkout credentials in those jobs.\n- Publish SHA256SUMS for the IPA and icon; check bundle identity, version, build and asset hashes before publication, and verify an existing release before retrying its source listing.\n- Add regression tests for release integrity and permissions, Dependabot configuration and a private reporting policy.\n- Remove production-credential access from the historical-readiness pull-request job.\n- Document staged credential isolation and operator release gates.\n\nNo visual redesign, provider contract changes, Android changes, credential rotation or deployed Cloudflare changes. Production account settings and full infrastructure migration require separate verification. Checksums are not independent release signatures."
+        },
         {
           "version": "0.6.3.1",
           "buildVersion": "225",
@@ -52,19 +61,10 @@
           "size": 1751928,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.2 \u2014 Qualification tracker\n\n- Preserve concept B: bold standard-width rank, total team count, points, played matches and a position-by-position qualification strip with a taller white marker for Como. No additional goal-difference statistic in the summary.\n- Use the existing competition zone rules and actual table size for men's Serie A, Champions League and women's Serie A. Domestic projections remain conditional on cup and UEFA allocation rules.\n- Move season and available table update date into the summary, strengthen table headings, and retain the Como row highlight.\n- Completed results in both team views use understated win/draw/loss backgrounds, diagonal textures, a faint score watermark and a coloured edge. Existing fixture rows remain unchanged.\n- Refresh an open match centre every 30 seconds in the final hour before kickoff. Retain confirmed lineups if a later feed regresses to predictions, while accepting new events and statistics. Add an official UEFA fixtures/results link for upcoming Champions League matches.\n\nNo new font assets, logos, invented lineups or provider changes. Cloudflare cache configuration was not changed; official lineups still depend on the provider. The optional calendar week-strip concept is not implemented in this patch. On-device visual verification remains outstanding."
-        },
-        {
-          "version": "0.6.1",
-          "buildVersion": "215",
-          "date": "2026-12-09T16:56:12.842389+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.1-build-215/1907-Live.ipa",
-          "size": 1716154,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.1 \u2014 Design Fidelity\n\n- Keep the approved matchday typeface, sizes and signature blue match artwork; align secondary screens using shared SF Pro editorial type roles.\n- Larger bottom navigation labels, top-aligned touch targets and a bottom safe-area inset; compact masthead and spacing.\n- Standings: remove duplicate large headings, reduce header and row spacing, retain accurate standings and qualification colours.\n- News: flat underlined categories, compact search and source controls, stronger featured-story hierarchy, square-edged photos. Preserve search, category counts, translations, source permissions and article navigation.\n- Squad: blue editorial squad overview with real roster counts and a selectable player feature (lowest shirt number in the selected squad), flatter player rows, position group headings and new player profile header. Preserve birthdays, coach, filters and statistics.\n- More: editorial Como 1907 club entry, flat link rows, retained settings and legal links.\n- Club: display Como 1907 instead of 1907, compact localized introduction, archive navigation and consistent feature styling.\n\nNo new font assets, logos or changes to the underlying data providers. On-device visual verification and Android parity remain separate tasks."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.4-build-227/AppIcon.png"
 }
