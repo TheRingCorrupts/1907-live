@@ -147,3 +147,40 @@ test("statistics endpoint rejects out-of-range values and duplicate scopes",asyn
  const duplicate=statisticsFixture();duplicate.scopes.push(duplicate.scopes[0]);
  assert.equal((await context.pitchComoStatistics(statsRequest(),statsEnv(duplicate))).status,503);
 });
+
+test("admission preserves old deployments and enforces a configured rate limit",async()=>{
+ const req=new Request("https://example.com/pitch/live",{headers:{"CF-Connecting-IP":"192.0.2.1"}});
+ assert.equal(await context.pitchAdmission(req,{}),null);
+ assert.equal((await context.pitchAdmission(new Request(req,{method:"POST"}),{})).status,405);
+ const env={PITCH_RATE_LIMITER:{limit:async({key})=>{assert.equal(key,"pitch:192.0.2.1");return {success:true};}}};
+ assert.equal(await context.pitchAdmission(req,env),null);
+ env.PITCH_RATE_LIMITER.limit=async()=>({success:false});
+ const denied=await context.pitchAdmission(req,env);
+ assert.equal(denied.status,429);assert.equal(denied.headers.get("Retry-After"),"60");
+ assert.equal((await context.pitchAdmission(new Request("https://example.com"),env)).status,503);
+ env.PITCH_RATE_LIMITER.limit=async()=>{throw Error("private provider details");};
+ const unavailable=await context.pitchAdmission(req,env);
+ assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).error,"rate_limit_unavailable");
+});
+test("upstream path allowlist, concurrency and cooldown",async()=>{
+ let calls=0;
+ const env={PITCHAPI_KEY:"test"};
+ const path="/matches/m_abc/live";
+ context.fetch=async()=>{calls++;return new Response(JSON.stringify({data:{ok:true}}));};
+ await assert.rejects(context.pitchFetch("/matches/m_abc/../../private",env),/invalid_upstream_path/);
+ await assert.rejects(context.pitchFetch("/date/2026-12-05?status=all&key=x",env),/invalid_upstream_path/);
+ assert.equal(calls,0);
+ assert.equal((await context.pitchFetch(path,env)).ok,true);
+ let finish;
+ const gate=new Promise(resolve=>{finish=resolve;});
+ context.fetch=async()=>{await gate;return new Response(JSON.stringify({data:{ok:true}}));};
+ const inflight=Array.from({length:12},()=>context.pitchFetch(path,env));
+ try{await assert.rejects(context.pitchFetch(path,env),/upstream_busy/);}finally{finish();await Promise.all(inflight);}
+ context.fetch=async()=>{calls++;return new Response("",{status:429});};
+ try{
+  await assert.rejects(context.pitchFetch(path,env),/upstream_429/);
+  const after429=calls;
+  await assert.rejects(context.pitchFetch(path,env),/upstream_cooldown/);
+  assert.equal(calls,after429);
+ }finally{vm.runInContext("pitchCooldownUntil=0",context);}
+});

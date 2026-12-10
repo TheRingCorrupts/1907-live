@@ -2,7 +2,7 @@
 // Routes /pitch/live and /pitch/details/YYYY-MM-DD; do not replace existing routes.
 // PitchAPI OpenAPI: https://pitchapi.dev/openapi.json
 const pitchPending = new Map();
-const pitchRevision = "0.4.7";
+const pitchRevision = "0.6.5";
 const pitchBase = "https://api.pitchapi.dev/v1";
 const pitchName = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const pitchComo = s => ["como","como1907","calciocomo","comocalcio","comocalcio1907","comofc"].includes(pitchName(s));
@@ -18,12 +18,37 @@ function pitchSameMatch(match,live) {
   return Boolean(live&&live.match_id===match.id&&pitchSameTeam(live.home_team,match.home_team)&&pitchSameTeam(live.away_team,match.away_team));
 }
 const pitchJSON = (body,status=200,ttl=0) => new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":ttl ? "public, max-age="+ttl : "no-store"}});
+// Defence in depth: no caller-controlled upstream URLs, bounded concurrent
+// work and a short isolate-local cooldown after provider rate limiting.
+let pitchActiveFetches=0;
+let pitchCooldownUntil=0;
 async function pitchFetch(path,env) {
-  const response=await fetch(pitchBase+path,{headers:{"X-API-KEY":env.PITCHAPI_KEY,"Accept":"application/json"},redirect:"manual",signal:AbortSignal.timeout(8000)});
-  if (!response.ok) throw new Error("upstream_"+response.status);
-  const body=await response.json();
-  if (!body.data || body.error) throw new Error("invalid_envelope");
-  return body.data;
+  if(typeof path!=="string"||!(/^\/date\/\d{4}-\d{2}-\d{2}\?status=all$/.test(path)||/^\/matches\/m_[A-Za-z0-9_-]{1,80}\/(live|lineups|stats|events|players)$/.test(path)))throw new Error("invalid_upstream_path");
+  if(Date.now()<pitchCooldownUntil)throw new Error("upstream_cooldown");
+  if(pitchActiveFetches>=12)throw new Error("upstream_busy");
+  pitchActiveFetches++;
+  try {
+    const response=await fetch(pitchBase+path,{headers:{"X-API-KEY":env.PITCHAPI_KEY,"Accept":"application/json"},redirect:"manual",signal:AbortSignal.timeout(8000)});
+    if(response.status===429)pitchCooldownUntil=Math.max(pitchCooldownUntil,Date.now()+60000);
+    if(!response.ok)throw new Error("upstream_"+response.status);
+    const body=await response.json();
+    if(!body?.data||body.error)throw new Error("invalid_envelope");
+    return body.data;
+  }finally{pitchActiveFetches--;}
+}
+// Optional Cloudflare Rate Limiting binding. Absence preserves compatibility
+// with existing deployments; a configured but failing binding fails closed.
+async function pitchAdmission(request,env) {
+  if(request.method!=="GET")return pitchJSON({error:"method_not_allowed"},405);
+  if(!env.PITCH_RATE_LIMITER)return null;
+  const ip=request.headers.get("CF-Connecting-IP");
+  if(!ip||ip.length>64)return pitchJSON({error:"rate_limit_unavailable"},503);
+  try{
+    const result=await env.PITCH_RATE_LIMITER.limit({key:"pitch:"+ip});
+    if(result?.success===true)return null;
+    if(result?.success!==false)return pitchJSON({error:"rate_limit_unavailable"},503);
+    return new Response(JSON.stringify({error:"rate_limited"}),{status:429,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Retry-After":"60"}});
+  }catch{return pitchJSON({error:"rate_limit_unavailable"},503);}
 }
 async function pitchCache(request,key,ttl,load) {
   const cache=Reflect.get(globalThis,"caches")?.default;
@@ -32,6 +57,7 @@ async function pitchCache(request,key,ttl,load) {
   const hit=cache && await cache.match(cacheKey);
   if(hit) return await hit.json();
   if(pitchPending.has(key)) return pitchPending.get(key);
+  if(pitchPending.size>=64)throw new Error("upstream_busy");
   const task=(async()=>{
     const result=await load();
     if(cache) await cache.put(cacheKey,pitchJSON(result,200,typeof ttl==="function"?ttl(result):ttl));
@@ -68,7 +94,7 @@ async function pitchLive(request,env) {
     return pitchJSON({provider:"PitchAPI",revision:pitchRevision,matches:matches.filter(Boolean)});
   }catch(e){
     const reason=String(e.message||"");
-    return pitchJSON({error:"pitch_unavailable",reason:/^(upstream_\d{3}|invalid_envelope|invalid_fixtures)$/.test(reason)?reason:e.name},503);
+    return pitchJSON({error:"pitch_unavailable",reason:/^(upstream_\d{3}|upstream_cooldown|upstream_busy|invalid_envelope|invalid_fixtures)$/.test(reason)?reason:"upstream_error"},503);
   }
 }
 
@@ -257,10 +283,10 @@ export default {
   ...existingWorker,
   async fetch(request,env,ctx) {
     const path=new URL(request.url).pathname;
-    if(path==="/pitch/live")return pitchLive(request,env);
+    if(path==="/pitch/live"){const denied=await pitchAdmission(request,env);return denied??pitchLive(request,env); }
     if(path==="/pitch/como-statistics")return pitchComoStatistics(request,env);
     const detail=path.match(/^\/pitch\/details\/(\d{4}-\d{2}-\d{2})$/);
-    if(detail)return pitchDetails(request,env,detail[1]);
-    return existingWorker.fetch(request,env);
+    if(detail){const denied=await pitchAdmission(request,env);return denied??pitchDetails(request,env,detail[1]);}
+    return existingWorker.fetch(request,env,ctx);
   }
 };
