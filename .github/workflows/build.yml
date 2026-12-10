@@ -174,7 +174,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Preserve monotonic release order even if scheduled data jobs advance main.
           for attempt in 1 2 3; do
-            git fetch origin main
+            git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
             git checkout -B main origin/main
             python3 "$RUNNER_TEMP/publish_source.py"
             if git diff --quiet -- source.json; then
