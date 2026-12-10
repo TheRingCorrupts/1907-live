@@ -1,5 +1,6 @@
 import pathlib
 import plistlib
+import re
 import tempfile
 import unittest
 import zipfile
@@ -43,6 +44,17 @@ class ReleaseIntegrityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(self.root, "0.6.4", "226", create=True)
 
+    def test_duplicate_plist_and_altered_ipa(self):
+        self.ipa(duplicate=True)
+        with self.assertRaises(ValueError):
+            check(self.root, "0.6.4", "226", create=True)
+        self.ipa()
+        check(self.root, "0.6.4", "226", create=True)
+        with zipfile.ZipFile(self.root / ASSETS[0], "a") as archive:
+            archive.writestr("Payload/Live1907.app/extra", b"changed")
+        with self.assertRaises(ValueError):
+            check(self.root, "0.6.4", "226")
+
     def test_missing_and_malformed_manifest(self):
         with self.assertRaises(ValueError):
             check(self.root, "0.6.4", "226")
@@ -70,6 +82,14 @@ class PipelineTests(unittest.TestCase):
         for action in re.findall(r"(?m)^\s*- uses: ([^\s]+)", workflow):
             self.assertRegex(action, r"@[0-9a-f]{40}$")
 
-import re
+    def test_historical_pr_does_not_receive_audit_credentials(self):
+        workflow = (ROOT / ".github/workflows/historical-readiness.yml").read_text()
+        synthetic, audit = workflow.split("\n  audit:\n", 1)
+        self.assertNotIn("secrets.", synthetic)
+        self.assertIn("needs: synthetic", audit)
+        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", audit)
+        self.assertNotIn("github.head_ref", audit)
+        self.assertNotIn("github.event.pull_request", audit)
+
 if __name__ == "__main__":
     unittest.main()
