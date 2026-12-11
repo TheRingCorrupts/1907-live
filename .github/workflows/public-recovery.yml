@@ -1,0 +1,44 @@
+name: Public recovery and release health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 4 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: public-recovery
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate and back up public data
+        run: |
+          set -euo pipefail
+          python3 scripts/public_recovery.py create "$RUNNER_TEMP/public-data.zip" > "$RUNNER_TEMP/release-info.json"
+          python3 scripts/public_recovery.py verify "$RUNNER_TEMP/public-data.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-data-backup
+          path: ${{ runner.temp }}/public-data.zip
+          retention-days: 30
+          if-no-files-found: error
+      - name: Verify the currently listed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          info="$RUNNER_TEMP/release-info.json"
+          tag="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$info")"
+          version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$info")"
+          build="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["build"])' "$info")"
+          mkdir "$RUNNER_TEMP/current-release"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '1907-Live.ipa' --pattern 'AppIcon.png' --pattern 'SHA256SUMS' --dir "$RUNNER_TEMP/current-release"
+          python3 scripts/release_integrity.py verify "$RUNNER_TEMP/current-release" "$version" "$build"
+          python3 -c 'import json,sys,pathlib; assert pathlib.Path(sys.argv[2]).stat().st_size == json.load(open(sys.argv[1]))["size"], "Published IPA size mismatch"' "$info" "$RUNNER_TEMP/current-release/1907-Live.ipa"
+          echo "Listed release and asset integrity verified" >> "$GITHUB_STEP_SUMMARY"
