@@ -87,7 +87,7 @@ internal fun HeritageSegment(label:String,selected:Boolean,onClick:()->Unit,modi
         if(!selected) {haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);onClick()}
     })) {
         Box(Modifier.align(Alignment.Center).padding(horizontal=8.dp,vertical=8.dp)) {
-            Text(if(uppercase) label.uppercase(Locale.ROOT) else label,style=MaterialTheme.typography.labelLarge,
+            Text(if(uppercase) tr(label).uppercase(Locale.ROOT) else tr(label),style=MaterialTheme.typography.labelLarge,
                 color=if(selected) scheme.primary else scheme.onSurfaceVariant,
                 fontWeight=if(selected) FontWeight.Bold else FontWeight.Medium,textAlign=TextAlign.Center,maxLines=2)
         }
@@ -136,16 +136,16 @@ internal fun HeritageBanner(title:String,watermark:String="07") {
             drawPath(wedge,Color.White.copy(alpha=.065f))
         }
         Text(watermark,Modifier.align(Alignment.CenterEnd).padding(end=12.dp),fontSize=70.sp,fontWeight=FontWeight.Black,color=Color.White.copy(alpha=.12f),lineHeight=70.sp)
-        Text(title,Modifier.padding(horizontal=HeritageTokens.inset,vertical=18.dp).semantics {heading()},style=MaterialTheme.typography.headlineLarge,color=Color.White)
+        Text(tr(title),Modifier.padding(horizontal=HeritageTokens.inset,vertical=18.dp).semantics {heading()},style=MaterialTheme.typography.headlineLarge,color=Color.White)
     }
 }
 @Composable
 internal fun HeritageSection(title:String,action:String?=null,onAction:(()->Unit)?=null) {
     Column(Modifier.fillMaxWidth().padding(top=6.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(title.uppercase(Locale.ROOT),Modifier.weight(1f).semantics {heading()},style=MaterialTheme.typography.labelSmall,
+            Text(tr(title).uppercase(Locale.ROOT),Modifier.weight(1f).semantics {heading()},style=MaterialTheme.typography.labelSmall,
                 color=MaterialTheme.colorScheme.onSurfaceVariant,letterSpacing=1.sp)
-            if(action!=null && onAction!=null) TextButton(onClick=onAction) {Text(action,style=MaterialTheme.typography.labelMedium)}
+            if(action!=null && onAction!=null) TextButton(onClick=onAction) {Text(tr(action),style=MaterialTheme.typography.labelMedium)}
         }
         Spacer(Modifier.height(6.dp))
         HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)

@@ -10,8 +10,8 @@ android {
         applicationId = "com.theringcorrupts.live1907"
         minSdk = 29
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.5.6.1-alpha01"
+        versionCode = 20
+        versionName = "0.6.0-alpha01"
     }
     sourceSets.getByName("main").assets.srcDir("../../data")
     val keyFile = System.getenv("ANDROID_KEYSTORE_PATH")

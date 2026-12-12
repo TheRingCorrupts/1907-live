@@ -103,8 +103,8 @@ internal fun TranslationAttribution(text:NewsText,secondary:Color=MaterialTheme.
     val badge=LocalTranslationBadge.current
     when {
         text.translated&&badge!=null->Image(badge.asImageBitmap(),contentDescription="Powered by Google Translate",modifier=Modifier.width(180.dp).height(38.dp).background(Color.White),contentScale=ContentScale.Fit)
-        text.loading->Text("Preparing translation · Wi-Fi may be required",fontSize=11.sp,color=secondary)
-        text.failed->Text("Translation unavailable · original text shown",fontSize=11.sp,color=secondary)
+        text.loading->Text(tr("Preparing translation · Wi-Fi may be required"),fontSize=11.sp,color=secondary)
+        text.failed->Text(tr("Translation unavailable · original text shown"),fontSize=11.sp,color=secondary)
     }
 }
 @Composable
@@ -112,14 +112,14 @@ internal fun NewsTranslationSettings(enabled:Boolean,available:Boolean,onEnabled
     var consent by remember{mutableStateOf(false)}
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
-            Text("Translate news automatically",Modifier.weight(1f),fontSize=14.sp)
+            Text(tr("Translate news automatically"),Modifier.weight(1f),fontSize=14.sp)
             Switch(checked=enabled&&available,enabled=available,onCheckedChange={if(it)consent=true else onEnabled(false)})
         }
         Text(if(!available)"Translation attribution asset unavailable in this build. Published text is retained." else "Optional on-device Google Translate. First use may download language models over Wi-Fi. Google ML Kit processes diagnostics and usage metrics.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick=onClear){Text("Clear saved translations")}
-        TextButton(onClick={onLink("https://developers.google.com/ml-kit/android-data-disclosure")}){Text("Translation privacy information")}
+        TextButton(onClick=onClear){Text(tr("Clear saved translations"))}
+        TextButton(onClick={onLink("https://developers.google.com/ml-kit/android-data-disclosure")}){Text(tr("Translation privacy information"))}
         TextButton(onClick={onLink("https://cloud.google.com/translate")}){Text("Google Translate information")}
         Text("THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if(consent)AlertDialog(onDismissRequest={consent=false},title={Text("Enable Google Translate?")},text={Text("News text is translated on your device. Language models may be downloaded over Wi-Fi. The Google ML Kit SDK can collect diagnostics and usage information, including configured translation languages. Translations can be inaccurate. You can turn translation off and clear cached text at any time.")},confirmButton={TextButton(onClick={consent=false;onEnabled(true)}){Text("Translate with Google")}},dismissButton={TextButton(onClick={consent=false}){Text("Not now")}})
+    if(consent)AlertDialog(onDismissRequest={consent=false},title={Text("Enable Google Translate?")},text={Text("News text is translated on your device. Language models may be downloaded over Wi-Fi. The Google ML Kit SDK can collect diagnostics and usage information, including configured translation languages. Translations can be inaccurate. You can turn translation off and clear cached text at any time.")},confirmButton={TextButton(onClick={consent=false;onEnabled(true)}){Text(tr("Translate with Google"))}},dismissButton={TextButton(onClick={consent=false}){Text(tr("Not now"))}})
 }

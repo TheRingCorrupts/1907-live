@@ -72,7 +72,7 @@ private fun StatisticsPanel(name:String,birth:String,position:String,coach:Boole
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         Text(if(loading)"Checking statistics…" else if(loaded?.cached==true)"Saved verified data" else "Verified competition coverage",Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         if(loading) CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
-        TextButton(onClick={refresh++},enabled=!loading){Text("Refresh")}
+        TextButton(onClick={refresh++},enabled=!loading){Text(tr("Refresh"))}
     }
     val snapshot=loaded?.snapshot
     if(snapshot==null) {
@@ -136,6 +136,6 @@ private fun MetricGrid(metrics:List<Pair<String,Double>>) {
 private fun ProfileMetric(label:String,value:String,modifier:Modifier=Modifier) {
     Column(modifier.background(MaterialTheme.colorScheme.surface).padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
         Text(value,fontSize=23.sp,fontWeight=FontWeight.Black,color=MaterialTheme.colorScheme.primary,style=HeritageTokens.numberStyle)
-        Text(label,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(label),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

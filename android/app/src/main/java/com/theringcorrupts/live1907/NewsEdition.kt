@@ -58,8 +58,8 @@ internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onCl
     val summary=if(featured)rememberNewsText(newsSummary(article,lang),source,lang) else NewsText("")
     Column(Modifier.fillMaxWidth().clickable(onClick=onClick).then(if(featured)Modifier.background(HeritageTokens.signature).padding(16.dp) else Modifier.padding(vertical=12.dp)),verticalArrangement=Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(NewsRules.displayCategory(article.newsField("category")).uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=11.sp,fontWeight=FontWeight.Bold,color=if(featured)HeritageTokens.onBlue else scheme.primary)
-            Text(article.newsField("date"),fontSize=11.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
+            Text(tr(NewsRules.displayCategory(article.newsField("category"))).uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=11.sp,fontWeight=FontWeight.Bold,color=if(featured)HeritageTokens.onBlue else scheme.primary)
+            Text(appDate(article.newsField("date")),fontSize=11.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
         }
         if(featured)NewsMedia(article,true)
         else if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
@@ -89,12 +89,12 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
         Text(title.text,fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
         TranslationAttribution(title)
         if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
-        Text(article.newsField("publisher")+" · "+article.newsField("date"),color=scheme.onSurfaceVariant,fontSize=12.sp)
+        Text(article.newsField("publisher")+" · "+appDate(article.newsField("date")),color=scheme.onSurfaceVariant,fontSize=12.sp)
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Text("Reading language",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
+            Text(tr("Reading language"),Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
             NewsLanguagePicker(edition){edition=it;original=false}
         }
-        if(hasBilingual||edition!=shownLanguage||title.translated||summary.translated)TextButton(onClick={original=!original}){Text(if(original)"Use selected edition" else "Show original text")}
+        if(hasBilingual||edition!=shownLanguage||title.translated||summary.translated)TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
         Text("Headline language: "+(NewsRules.languages[if(title.translated)edition else shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
         if(summary.text.isNotBlank()) {
             HorizontalDivider()
@@ -102,7 +102,7 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
             TranslationAttribution(summary)
         }else Text("Read the complete story on the original publisher's website.",fontSize=14.sp,color=scheme.onSurfaceVariant)
         if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text("Enable automatic translation in the News tab or More.",fontSize=12.sp,color=scheme.onSurfaceVariant)
-        Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text("Read original article ↗")}
+        Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text(tr("Read original article ↗"))}
         Text("Source: "+article.newsField("publisher")+". Full article remains on the publisher’s site.",fontSize=12.sp,color=scheme.onSurfaceVariant)
     }
 }

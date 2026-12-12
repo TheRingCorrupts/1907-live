@@ -30,7 +30,7 @@ internal fun ArchiveHeader(count:Int,language:String,onLanguage:(String)->Unit) 
         Text("$count sourced stories · available offline",fontSize=12.sp,color=HeritageTokens.onBlue)
     }
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-        Text("Story language",Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Story language"),Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         Box{
             TextButton(onClick={menu=true}){Text((archiveLanguages[language]?:"English")+" ▾")}
             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){archiveLanguages.forEach{(code,label)->DropdownMenuItem(text={Text(label)},onClick={onLanguage(code);menu=false})}}
@@ -58,7 +58,7 @@ internal fun ArchiveStoryReader(story:JSONObject,language:String,saved:Boolean,o
         Text(story.field("year"),fontSize=44.sp,color=scheme.primary,fontWeight=FontWeight.Black,style=HeritageTokens.numberStyle)
         Text(story.archiveText("titles",language),fontSize=30.sp,lineHeight=36.sp,fontWeight=FontWeight.Black)
         Row(verticalAlignment=Alignment.CenterVertically){
-            Text("Available offline",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
+            Text(tr("Available offline"),Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
             OutlinedButton(onClick=onSave){Text(if(saved)"Remove saved story" else "Save story")}
         }
         HorizontalDivider()
