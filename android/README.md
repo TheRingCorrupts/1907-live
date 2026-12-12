@@ -21,6 +21,9 @@ base64 -w0 1907-test-signing.p12
 ```
 Store the base64 output in GitHub Settings → Secrets and variables → Actions → New repository secret (ANDROID_KEYSTORE_B64), and add ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (PKCS12 generally uses the same key/store password). Keep an offline backup. Review publisher and provider permissions before enabling the public test prerelease job. Set repository variable ANDROID_TEST_RELEASES=true only after those checks. Each successful Android push can then publish a signed prerelease; increment versionCode for each new signed build. Do not switch signing keys between releases. A debug installation normally needs a one-time uninstall before installing a permanently signed build; this clears local app data.
 
+### First signed release verification
+The first successful signed prerelease for versionCode 6 should provide a direct APK at `https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-6/1907-plus-android.apk`. Verify the release job and APK installation before declaring signing or updates operational. Retain the same certificate for all subsequent builds; test in-place updates with a higher versionCode.
+
 ## 0.4.1 visual foundation
 The Android Heritage theme now follows iOS HeritageDesign, AppFont and MatchdayEdition: named colour and type roles, 18 dp gutters, full-width Edition banners, underlined segments, editorial dividers, adaptive launcher icon and system-bar contrast. Team selection persists and editorial news follows the selected team. See [parity plan](docs/parity-plan.md) for staged work and acceptance checks. Actual visual parity still requires side-by-side device screenshots.
 
