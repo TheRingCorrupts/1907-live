@@ -1145,7 +1145,8 @@ private fun MatchdaySimulation() {
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             scenarios.forEachIndexed { index,name -> FilterChip(selected=stage==index,onClick={stage=index},label={Text(name)}) }
         }
-        CompositionLocalProvider(LocalLive provides observations,LocalNow provides tick,LocalGoals provides cache) {
+        val simulationClock=remember(tick){mutableStateOf(tick)}
+        CompositionLocalProvider(LocalLive provides observations,LocalClock provides simulationClock,LocalGoals provides cache) {
             if(stage==7) {
                 val next=JSONObject(match.toString()).put("id","lab-next").put("date","2026-01-08").put("utcKickoff",kickoff.plusSeconds(7*86400).toString()).put("away","Example City")
                 Text("Next fixture",fontWeight=FontWeight.Bold);EditionScoreboard(next)
