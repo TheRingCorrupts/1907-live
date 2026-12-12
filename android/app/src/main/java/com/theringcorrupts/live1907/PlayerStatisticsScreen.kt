@@ -79,19 +79,26 @@ private fun StatisticsPanel(name:String,birth:String,position:String,coach:Boole
         if(!loading) Text("Statistics unavailable · no verified data received.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    // Historical aggregate is deferred; expose each verified season/competition independently.
     val scopes=snapshot.scopes.filter{it.id!="history"}.sortedWith(compareByDescending<StatScope>{it.season}.thenBy{it.competition})
-    val seasons=scopes.map{it.season}.filter{it.isNotBlank()}.distinct()
-    val actualSeason=season.takeIf{it in seasons} ?: seasons.firstOrNull().orEmpty()
-    val available=scopes.filter{it.season==actualSeason}
+    val history=snapshot.scopes.firstOrNull{it.id=="history"}
+    val seasons=listOfNotNull(history?.let{"Covered history"})+scopes.map{it.season}.filter{it.isNotBlank()}.distinct()
+    val preferred=if(history?.person(name,birth,coach)!=null)"Covered history" else scopes.firstOrNull{it.person(name,birth,coach)!=null}?.season
+    val actualSeason=season.takeIf{it in seasons} ?: preferred ?: seasons.firstOrNull().orEmpty()
+    val historical=actualSeason=="Covered history"
+    val available=if(historical)listOfNotNull(history) else scopes.filter{it.season==actualSeason}
     if(seasons.isNotEmpty()) Box{
         OutlinedButton(onClick={menu=true}){Text(actualSeason+"  ▾")}
         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){seasons.forEach{s->DropdownMenuItem(text={Text(s)},onClick={season=s;scopeId="";menu=false})}}
     }
+    if(historical) {
+        val coveredSeasons=scopes.filter{it.complete&&it.covered>0}.map{it.season}.filter{it.isNotBlank()}.distinct().sorted()
+        Text("Como matches in the provider's covered seasons only. Not a full career or all-time club record.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(coveredSeasons.isNotEmpty())Text("Covered seasons: "+coveredSeasons.joinToString(", "),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     val chosen=available.firstOrNull{it.id==scopeId} ?: available.firstOrNull{it.person(name,birth,coach)!=null} ?: available.firstOrNull()
     var compMenu by remember{mutableStateOf(false)}
     if(chosen!=null) {
-        Box{
+        if(!historical) Box{
             OutlinedButton(onClick={compMenu=true}){Text(chosen.competition+"  ▾")}
             DropdownMenu(expanded=compMenu,onDismissRequest={compMenu=false}){available.forEach{s->DropdownMenuItem(text={Text(s.competition)},onClick={scopeId=s.id;compMenu=false})}}
         }

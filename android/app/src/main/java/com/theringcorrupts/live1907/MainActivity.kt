@@ -315,6 +315,16 @@ private fun ClubApp(initial: ClubData) {
     val newsPrefs=remember{context.getSharedPreferences("news-edition",Context.MODE_PRIVATE)}
     var newsLanguage by rememberSaveable{mutableStateOf(newsPrefs.getString("language","en") ?: "en")}
     var selectedNews by rememberSaveable{mutableStateOf("")}
+    val archivePrefs=remember{context.getSharedPreferences("club-archive",Context.MODE_PRIVATE)}
+    var archiveLanguage by rememberSaveable{mutableStateOf(archivePrefs.getString("language","en") ?: "en")}
+    var archiveSearch by rememberSaveable{mutableStateOf("")}
+    var archiveCategory by rememberSaveable{mutableStateOf("All")}
+    var savedStories by remember{mutableStateOf(archivePrefs.getStringSet("saved",emptySet())?.toSet().orEmpty())}
+    var selectedStory by rememberSaveable{mutableStateOf("")}
+    var archiveParent by rememberSaveable{mutableStateOf("")}
+    val archiveIndex=remember(data.archive){data.archive.map{it.archiveIndex()}.filter{it.id.isNotBlank()}.distinctBy{it.id}}
+    fun showStory(story:JSONObject){archiveParent=detail;selectedStory=story.str("id");detail="Archive story"}
+    fun closeDetail(){detail=if(detail=="Archive story")archiveParent else "";archiveParent=""}
     fun showNews(article:JSONObject){selectedNews=article.str("id").ifBlank{article.str("url")};detail="News preview"}
     fun showMatch(m: JSONObject) { selectedMatch = SharedBackend.liveKey(m); detail = "Match centre" }
     val homeState = rememberLazyListState()
@@ -325,8 +335,8 @@ private fun ClubApp(initial: ClubData) {
     val detailState = rememberLazyListState()
     val listState = if(detail.isNotEmpty()) detailState else when(tab) { Tab.HOME -> homeState; Tab.MATCHES -> matchesState; Tab.NEWS -> newsState; Tab.SQUAD -> squadState; Tab.MORE -> moreState }
     val scope = rememberCoroutineScope()
-    BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) detail = "" else if(tab==Tab.MATCHES && matchTab=="Standings") matchTab="Fixtures" else tab = Tab.HOME }
-    LaunchedEffect(detail, selectedMatch, selectedPlayer, selectedNews) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
+    BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) closeDetail() else if(tab==Tab.MATCHES && matchTab=="Standings") matchTab="Fixtures" else tab = Tab.HOME }
+    LaunchedEffect(detail, selectedMatch, selectedPlayer, selectedNews,selectedStory) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
     LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
     LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
     val sourceData = if(women) data.women else data.snapshot
@@ -397,7 +407,7 @@ private fun ClubApp(initial: ClubData) {
                 HeritageMasthead(dark,detail.isEmpty() && tab != Tab.MORE,women,onTeam={selected ->
                     women=selected; prefs.edit().putBoolean("preferredWomenTeam",selected).apply()
                     matchFilter="All";competition="Serie A";newsFilter="All";newsSource="All";newsSearch="";squadSearch=""
-                },onBack=if(detail.isEmpty()) null else { { detail="" } })
+                },onBack=if(detail.isEmpty()) null else { { closeDetail() } })
             },
             bottomBar = {
                 Surface(color = scheme.surface) {
@@ -439,6 +449,12 @@ private fun ClubApp(initial: ClubData) {
                         item(key="match-centre:"+SharedBackend.centreKey(match)) {
                             MatchCentreScreen(match,seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),onLink={openLink(context,it)})
                         }
+                        val opponent=if(isComo(match.str("home")))match.str("away") else match.str("home")
+                        val related=ArchiveRules.related(archiveIndex,opponent,women).take(3)
+                        if(related.isNotEmpty()){
+                            item{HeritageSection("From the archive")}
+                            items(related,key={"related:"+it.id}){entry->data.archive.firstOrNull{it.str("id")==entry.id}?.let{story->ArchiveStoryRow(story,archiveLanguage){showStory(story)}}}
+                        }
                     } else item { Text("Match unavailable") }
                 } else if(detail=="News preview") {
                     val article=teamArticles.firstOrNull{it.str("id").ifBlank{it.str("url")}==selectedNews}
@@ -479,17 +495,28 @@ private fun ClubApp(initial: ClubData) {
                             }
                         }
                     }
+                } else if(detail=="Archive story"){
+                    val story=data.archive.firstOrNull{it.str("id")==selectedStory}
+                    if(story!=null)item(key="story:"+selectedStory){
+                        ArchiveStoryReader(story,archiveLanguage,selectedStory in savedStories,onSave={
+                            savedStories=if(selectedStory in savedStories)savedStories-selectedStory else savedStories+selectedStory
+                            archivePrefs.edit().putStringSet("saved",savedStories).apply()
+                        },onLink={openLink(context,it)})
+                    }else item{Text("Story unavailable")}
                 } else if (detail == "Club archive") {
-                    items(data.archive.sortedByDescending { it.optInt("year") }) { story ->
-                        Panel {
-                            Text(story.str("year"), color = scheme.primary, fontWeight = FontWeight.Bold)
-                            Text(story.optJSONObject("titles")?.str("en").orEmpty(), fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                            Text(story.optJSONObject("bodies")?.str("en").orEmpty())
-                            story.rows("sources").forEach { source ->
-                                TextButton(onClick = { openLink(context, source.str("url")) }) { Text(source.str("name")) }
-                            }
+                    item{ArchiveHeader(archiveIndex.size,archiveLanguage){archiveLanguage=it;archivePrefs.edit().putString("language",it).apply()}}
+                    item{
+                        OutlinedTextField(value=archiveSearch,onValueChange={archiveSearch=it},label={Text("Search history")},singleLine=true,modifier=Modifier.fillMaxWidth())
+                        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                            archiveCategories.forEach{(key,label)->HeritageSegment(label,archiveCategory==key,{archiveCategory=key})}
                         }
                     }
+                    val filtered=data.archive.filter{story->
+                        (archiveCategory=="All"||archiveCategory=="Saved"&&story.str("id") in savedStories||story.str("category")==archiveCategory)&&
+                        ArchiveRules.matches(archiveSearch,story.archiveText("titles",archiveLanguage),story.archiveText("bodies",archiveLanguage),story.str("year"))
+                    }.distinctBy{it.str("id")}.sortedByDescending{it.optInt("year")}
+                    items(filtered,key={"archive:"+it.str("id")}){story->ArchiveStoryRow(story,archiveLanguage){showStory(story)}}
+                    if(filtered.isEmpty())item{Text("No stories found.")}
                 } else when (tab) {
                     Tab.HOME -> {
                         item { HeritageSection(if(activeMatch!=null) "Matchday" else "Next match",if(refreshing) "Refreshing…" else "Refresh") { if(!refreshing) refreshRequest++ } }
@@ -528,6 +555,18 @@ private fun ClubApp(initial: ClubData) {
                             HeritageSection("Latest news","See all") { tab=Tab.NEWS }
                         }
                         items(teamArticles.take(3)) { article -> NewsEditionRow(article,newsLanguage,false){showNews(article)} }
+                        val archiveToday=LocalDate.parse(today)
+                        val teamArchive=archiveIndex.filter{(it.category=="women")==women}
+                        val anniversaries=ArchiveRules.anniversaries(teamArchive,archiveToday)
+                        if(anniversaries.isNotEmpty()){
+                            item{HeritageSection("On this day","Explore"){detail="Club archive"}}
+                            items(anniversaries,key={"anniversary:"+it.id}){entry->data.archive.firstOrNull{it.str("id")==entry.id}?.let{story->ArchiveStoryRow(story,archiveLanguage){showStory(story)}}}
+                        }
+                        ArchiveRules.daily(teamArchive,archiveToday)?.let{entry->
+                            data.archive.firstOrNull{it.str("id")==entry.id}?.let{story->
+                                item(key="daily-archive"){HeritageSection("Did you know?","Explore"){detail="Club archive"};ArchiveStoryRow(story,archiveLanguage){showStory(story)}}
+                            }
+                        }
                         item {
                             HeritageSection("Upcoming fixtures","See all") { tab=Tab.MATCHES;matchTab="Fixtures" }
                         }

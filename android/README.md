@@ -57,3 +57,6 @@ Team-coded timeline for all events (Como blue, opponent neutral; card colors and
 
 ## 0.5.2 News Edition
 Tutto Calcio Como direct RSS (headline/link only) with bounded XML parser, recent cache and source-host validation. TUTTOmercatoWEB automatic feed paused on Android pending separate publisher permission; other existing editorial links preserved. Source filtering, category cleanup, featured headline, bilingual editorial fields, preview with original publisher link. No new photographs or machine translation enabled pending rights/privacy review; do not treat RSS permission as an image grant. No iOS or Worker change. Signed build 13.
+
+## 0.5.3 Historical Statistics & Club Records
+Expose validated history aggregate only with complete provider coverage, explicit covered-seasons label and per-season/competition options; never imply full career or complete all-time data. Archive reader, searchable categories, local bookmarks, six existing story languages, daily fact and exact dated anniversaries, related-opponent stories on match centre. Bundled sourced archive; no new API-Football redistribution or media. Full UI localisation and broader verified historical coverage remain pending. Signed build 14; iOS/Worker unchanged.
