@@ -50,4 +50,12 @@ class MatchdayRulesTest {
         assertEquals(listOf(goal,own),valid?.goals)
         assertTrue(own.label.contains("58+2′"))
     }
+
+    @org.junit.Test fun finalScoresRequireTerminalStatus() {
+        org.junit.Assert.assertTrue(MatchdayRules.confirmedFinal("FINISHED",2,1))
+        org.junit.Assert.assertTrue(MatchdayRules.confirmedFinal("",1,0))
+        org.junit.Assert.assertFalse(MatchdayRules.confirmedFinal("TIMED",0,0))
+        org.junit.Assert.assertFalse(MatchdayRules.confirmedFinal("IN_PLAY",2,1))
+        org.junit.Assert.assertFalse(MatchdayRules.confirmedFinal("FINISHED",-1,0))
+    }
 }

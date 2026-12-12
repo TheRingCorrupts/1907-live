@@ -178,7 +178,7 @@ internal object SharedBackend {
                     it.rows("men").isNotEmpty() && it.rows("women").isNotEmpty())
             } } }
             val newsRequest = async { runCatching { json(raw+"snapshot.json").also {
-                require(it.optInt("schema") == 1 && it.valStr("season") == old.valStr("season") && it.rows("news").isNotEmpty())
+                require(it.optInt("schema") == 1 && it.valStr("season") == old.valStr("season") && it.optInt("revision") >= old.optInt("revision") && it.rows("news").isNotEmpty())
             } } }
             val l = league.await().getOrNull(); val e = europe.await().getOrNull()
             val w = womenRequest.await().getOrNull(); val r = rosterRequest.await().getOrNull()
@@ -199,6 +199,13 @@ internal object SharedBackend {
             if(editorial != null) {
                 val news = (editorial.rows("news") + old.rows("news")).distinctBy { it.valStr("id").ifBlank { it.valStr("url") } }
                 next.put("news",array(news.sortedByDescending { it.valStr("date") }.take(100)))
+                // Use the main snapshot for cup fixtures only, retaining any previously confirmed final.
+                val oldCup=matches.filter { it.valStr("competition")=="Coppa Italia" }
+                val newCup=editorial.rows("matches").filter { it.valStr("competition")=="Coppa Italia" }
+                if(newCup.isNotEmpty() && oldCup.filter { MatchdayRules.confirmedFinal(it.valStr("status"),it.optInt("homeScore",-1),it.optInt("awayScore",-1)) }.all { previous ->
+                    newCup.any { candidate -> liveKey(previous)==liveKey(candidate) && previous.optInt("homeScore",-1)==candidate.optInt("homeScore",-2) && previous.optInt("awayScore",-1)==candidate.optInt("awayScore",-2) }
+                }) matches=matches.filter { it.valStr("competition")!="Coppa Italia" }+newCup
+                next.put("revision",editorial.optInt("revision"))
                 status.put("editorial",now)
             }
             next.put("matches",array(matches.sortedBy { it.valStr("date")+it.valStr("time") }))

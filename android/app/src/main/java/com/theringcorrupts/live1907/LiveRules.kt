@@ -60,6 +60,9 @@ internal object LiveRules {
 
 internal object MatchdayRules {
     private val terminal = setOf("FINISHED","POSTPONED","SUSPENDED","CANCELLED","AWARDED")
+    // Legacy editorial fixtures omit a status; only explicit finals or legacy completed scores qualify.
+    fun confirmedFinal(status:String,home:Int,away:Int):Boolean =
+        home in 0..30 && away in 0..30 && status in setOf("","FINISHED","AWARDED")
     fun eligible(finished: Boolean, status: String, observed: String?): Boolean =
         !finished && status !in terminal && observed !in terminal
     fun pending(kickoff: Instant?, now: Instant, finished: Boolean, status: String, observed: String?): Boolean =

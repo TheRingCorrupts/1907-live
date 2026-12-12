@@ -1,4 +1,4 @@
-# 1907 Plus for Android — 0.4.1-alpha01
+# 1907 Plus for Android — 0.4.2-alpha01
 
 Native Kotlin / Jetpack Compose implementation, Android 10+. Development is isolated from iOS on the android-development branch.
 
@@ -36,3 +36,6 @@ The Android Heritage theme now follows iOS HeritageDesign, AppFont and MatchdayE
 - Google Play requirements and rights review before public store distribution.
 
 No backend or iOS files are changed by this Android milestone.
+
+## 0.4.2 stability
+Team segments measure their own label rather than a full-width underline; team switches clear news search; standings remain within Matches; pull-to-refresh; stable keys for matches/news/table; startup and final-cache writes off the main thread; correct terminal-score checks; Coppa Italia refresh from validated main snapshot; shared security documentation. Main and Android bundled snapshot, roster, women's and archive blobs were already identical at inspection. No full branch merge, no claim of device parity. Signed build 7 is the first in-place upgrade test from signed build 6.

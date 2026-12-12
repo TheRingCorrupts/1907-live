@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -80,7 +81,9 @@ internal object HeritageTokens {
 internal fun HeritageSegment(label:String,selected:Boolean,onClick:()->Unit,modifier:Modifier=Modifier,uppercase:Boolean=false) {
     val scheme=MaterialTheme.colorScheme
     val haptic=LocalHapticFeedback.current
-    Box(modifier.heightIn(min=HeritageTokens.hitTarget).selectable(selected=selected,role=Role.Tab,onClick={
+    Box(modifier.heightIn(min=HeritageTokens.hitTarget).drawBehind {
+        if(selected) { val thickness=3.dp.toPx(); drawRect(scheme.primary,topLeft=Offset(0f,size.height-thickness),size=androidx.compose.ui.geometry.Size(size.width,thickness)) }
+    }.selectable(selected=selected,role=Role.Tab,onClick={
         if(!selected) {haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);onClick()}
     })) {
         Box(Modifier.align(Alignment.Center).padding(horizontal=8.dp,vertical=8.dp)) {
@@ -88,7 +91,6 @@ internal fun HeritageSegment(label:String,selected:Boolean,onClick:()->Unit,modi
                 color=if(selected) scheme.primary else scheme.onSurfaceVariant,
                 fontWeight=if(selected) FontWeight.Bold else FontWeight.Medium,textAlign=TextAlign.Center,maxLines=2)
         }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(if(selected) scheme.primary else Color.Transparent))
     }
 }
 @Composable

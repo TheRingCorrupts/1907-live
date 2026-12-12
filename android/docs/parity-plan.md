@@ -27,3 +27,6 @@ Keep UI in Compose; share provider contracts rather than Swift UI code. Move new
 - Confirm provider/publisher rights, privacy links, accessibility and all six languages before public release.
 
 No changes to iOS or backend are required by this plan. Completion status must be recorded separately from build success.
+
+## Revised target: iOS 0.6.5
+0.4.2 is a stability foundation and first signed update; shared core data files checked identical to main, security docs selectively synchronized. Full branch rebase deferred to avoid overwriting iOS workflow configuration. Prioritize iOS 0.6.5 parity, not Android 1.0 numbering. News worker/authorized photos, full match centre, statistics and device verification remain incomplete.

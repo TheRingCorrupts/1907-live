@@ -55,6 +55,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -127,14 +130,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val data = runCatching { ClubData.load(this) }
         setContent {
-            val value = data.getOrNull()
+            val loaded by produceState<Result<ClubData>?>(initialValue=null) {
+                value = withContext(Dispatchers.IO) { runCatching { ClubData.load(this@MainActivity) } }
+            }
+            val value = loaded?.getOrNull()
             if (value != null) ClubApp(value)
-            else MaterialTheme {
+            else MaterialTheme(colorScheme=HeritageTokens.colors(isSystemInDarkTheme())) {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text("Bundled club data could not be loaded. Reinstall this development build.")
+                        if(loaded == null) CircularProgressIndicator()
+                        else Text("Bundled club data could not be loaded. Reinstall this development build.")
                     }
                 }
             }
@@ -161,18 +167,18 @@ private fun JSONArray?.objects(): List<JSONObject> =
 private fun JSONObject.rows(key: String) = optJSONArray(key).objects()
 private fun JSONObject.str(key: String): String = if (isNull(key)) "" else optString(key)
 private fun JSONObject.score(key: String): String = if (isNull(key)) "–" else optInt(key).toString()
-private fun JSONObject.finished() = !isNull("homeScore") && !isNull("awayScore") && str("status") !in listOf("IN_PLAY","PAUSED","POSTPONED","SUSPENDED","CANCELLED")
+private fun JSONObject.finished() = MatchdayRules.confirmedFinal(str("status"),optInt("homeScore",-1),optInt("awayScore",-1))
 private fun JSONObject.result(): String {
     if (!finished()) return "Awaiting result"
     val home = optInt("homeScore")
     val away = optInt("awayScore")
-    val ours = if (str("home") == "Como") home else away
-    val theirs = if (str("home") == "Como") away else home
+    val ours = if (isComo(str("home"))) home else away
+    val theirs = if (isComo(str("home"))) away else home
     return when { ours > theirs -> "Win"; ours < theirs -> "Defeat"; else -> "Draw" }
 }
 private fun openLink(context: Context, link: String): Boolean {
     val uri = Uri.parse(link)
-    if (uri.scheme != "https" || uri.host.isNullOrBlank()) return false
+    if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.userInfo != null || uri.port != -1) return false
     return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)); true }.getOrElse {
         android.widget.Toast.makeText(context,"Could not open link",android.widget.Toast.LENGTH_SHORT).show()
         false
@@ -210,7 +216,11 @@ private fun ClubApp(initial: ClubData) {
     var refreshing by remember { mutableStateOf(false) }
     var refreshMessage by remember { mutableStateOf("Saved data · refresh to check for updates") }
     var refreshRequest by remember { mutableIntStateOf(0) }
-    var live by remember { mutableStateOf(SharedBackend.loadFinals(context)) }
+    var live by remember { mutableStateOf<Map<String,LiveScore>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        val saved=withContext(Dispatchers.IO) { SharedBackend.loadFinals(context) }
+        live=saved+live
+    }
     var verifiedGoals by remember { mutableStateOf<Map<String,VerifiedGoals>>(emptyMap()) }
     var now by remember { mutableStateOf(Instant.now()) }
     val latestSnapshot by rememberUpdatedState(data.snapshot)
@@ -229,7 +239,7 @@ private fun ClubApp(initial: ClubData) {
                         val newFinal=next.any { (key,value) -> value.final && live[key]?.final != true }
                         if(next!=live) {
                             live=next
-                            SharedBackend.saveFinals(context,live)
+                            withContext(Dispatchers.IO) { SharedBackend.saveFinals(context,next) }
                         }
                         if(newFinal && !refreshing) refreshRequest++
                     } catch(e:kotlinx.coroutines.CancellationException) { throw e }
@@ -292,7 +302,7 @@ private fun ClubApp(initial: ClubData) {
     val detailState = rememberLazyListState()
     val listState = if(detail.isNotEmpty()) detailState else when(tab) { Tab.HOME -> homeState; Tab.MATCHES -> matchesState; Tab.NEWS -> newsState; Tab.SQUAD -> squadState; Tab.MORE -> moreState }
     val scope = rememberCoroutineScope()
-    BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) { detail = ""; if(matchTab=="Standings") matchTab="Fixtures" } else tab = Tab.HOME }
+    BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) detail = "" else if(tab==Tab.MATCHES && matchTab=="Standings") matchTab="Fixtures" else tab = Tab.HOME }
     LaunchedEffect(detail, selectedMatch, selectedPlayer) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
     LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
     LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
@@ -300,7 +310,7 @@ private fun ClubApp(initial: ClubData) {
     val teamArticles=remember(data.snapshot,women) { data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") } }
     val matches = remember(sourceData,live,women) { sourceData.rows("matches")
         .map { if(women) it else SharedBackend.resolved(it,live) }
-        .sortedBy { it.str("date") + it.str("time") } }
+        .distinctBy { SharedBackend.liveKey(it) }.sortedBy { it.str("date") + it.str("time") } }
     val today = now.atZone(Rome).toLocalDate().toString()
     fun observed(m:JSONObject) = if(women) null else live[SharedBackend.liveKey(m)]?.takeIf { it.final || SharedBackend.kickoff(m)?.let { kick -> Duration.between(kick,now).seconds in -900 until 21600 } == true }
     fun eligible(m:JSONObject) = MatchdayRules.eligible(m.finished(),m.str("status"),observed(m)?.status)
@@ -344,7 +354,7 @@ private fun ClubApp(initial: ClubData) {
     }
     val table = if (women) data.women.rows("table") else data.snapshot.rows(
         if (competition == "Serie A") "leagueTable" else "championsTable")
-    val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { it.str("team") == "Como" }
+    val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { isComo(it.str("team")) }
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalNow provides now, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
         Scaffold(
@@ -352,8 +362,8 @@ private fun ClubApp(initial: ClubData) {
             topBar = {
                 HeritageMasthead(dark,detail.isEmpty() && tab != Tab.MORE,women,onTeam={selected ->
                     women=selected; prefs.edit().putBoolean("preferredWomenTeam",selected).apply()
-                    matchFilter="All";competition="Serie A";newsFilter="All";newsSource="All"
-                },onBack=if(detail.isEmpty()) null else { { detail="";if(matchTab=="Standings") matchTab="Fixtures" } })
+                    matchFilter="All";competition="Serie A";newsFilter="All";newsSource="All";newsSearch=""
+                },onBack=if(detail.isEmpty()) null else { { detail="" } })
             },
             bottomBar = {
                 Surface(color = scheme.surface) {
@@ -381,6 +391,7 @@ private fun ClubApp(initial: ClubData) {
             }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding),contentAlignment=Alignment.TopCenter) {
+            PullToRefreshBox(isRefreshing=refreshing,onRefresh={if(!refreshing) refreshRequest++},modifier=Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxSize()) {
             LazyColumn(Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxWidth().fillMaxHeight(), state = listState, contentPadding = PaddingValues(horizontal = HeritageTokens.inset, vertical = HeritageTokens.gap),
                 verticalArrangement = Arrangement.spacedBy(HeritageTokens.gap)) {
                 if(detail.isNotEmpty()) item { HeritageSection(detail) }
@@ -425,20 +436,29 @@ private fun ClubApp(initial: ClubData) {
                             Text("Player season statistics are not connected yet.",fontSize=12.sp,color=scheme.onSurfaceVariant)
                         }
                     } else item { Text("Player unavailable") }
-                } else if (detail == "Standings") {
+                } else if (detail == "Standings" || (detail.isEmpty() && tab==Tab.MATCHES && matchTab=="Standings")) {
+                    if(detail.isEmpty()) item {
+                        HeritageSegments(listOf("Fixtures","Results","Standings"),matchTab) { matchTab=it }
+                    }
                     item {
                         if(!women) HeritageSegments(listOf("Serie A","Champions League"),competition) { competition=it }
                     }
                     val currentRank=table.firstOrNull { isComo(it.str("team")) }
                     if(currentRank!=null) item { EditionQualification(currentRank,table.size,women,!women && competition!="Serie A",sourceData.str("season")) }
-                    item { Text("Projected qualification zones · P / GD / Pts", color = scheme.onSurfaceVariant,fontSize=12.sp) }
-                    items(table) { row ->
-                        Panel(color = if (row.str("team") == "Como") scheme.secondaryContainer else scheme.surface) {
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Text("#",Modifier.width(32.dp),fontSize=12.sp,color=scheme.onSurfaceVariant)
+                            Text("Club",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
+                            listOf("P","GD","Pts").forEach { label -> Text(label,Modifier.width(34.dp),fontSize=12.sp,textAlign=TextAlign.End,color=scheme.onSurfaceVariant) }
+                        }
+                    }
+                    items(table,key={ "table:"+it.str("team") }) { row ->
+                        Panel(color = if (isComo(row.str("team"))) scheme.secondaryContainer else scheme.surface) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(row.str("position"), Modifier.width(32.dp), color = zoneTone(zone(row.optInt("position"), women, !women && competition != "Serie A"), dark).ink, fontWeight = FontWeight.Bold)
                                 Text(row.str("team"), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 listOf("played", "goalDifference", "points").forEach { k ->
-                                    Text(row.str(k), Modifier.width(34.dp), fontWeight = if (k == "points") FontWeight.Bold else FontWeight.Normal)
+                                    Text(if(k=="goalDifference" && row.optInt(k)>0) "+"+row.str(k) else row.str(k), Modifier.width(34.dp), textAlign=TextAlign.End,style=HeritageTokens.numberStyle,fontWeight = if (k == "points") FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
                         }
@@ -514,7 +534,7 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             HeritageSegments(listOf("Fixtures","Results","Standings"),matchTab) { label ->
                                 matchTab=label
-                                if(label=="Standings") detail="Standings"
+                                if(label=="Standings") competition="Serie A"
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 (listOf("All")+matches.map { it.str("competition") }.distinct()).forEach { label ->
@@ -529,14 +549,14 @@ private fun ClubApp(initial: ClubData) {
                         val filtered=matches.filter { matchFilter=="All" || it.str("competition")==matchFilter }
                         val displayed=if(matchTab=="Results") filtered.filter { it.finished() }.reversed()
                             else filtered.filter { m -> upcoming.contains(m) || m==activeMatch }
-                        items(displayed) { match ->
+                        items(displayed,key={ "fixture:"+SharedBackend.liveKey(it) }) { match ->
                             MatchCard(match, if(match.finished()) "FULL TIME" else match.str("status").ifBlank { "FIXTURE" }, false) { showMatch(match) }
                         }
                         if(displayed.isEmpty()) item { Text("No matching fixtures or results",color=scheme.onSurfaceVariant) }
                         if(matchTab!="Results") {
                             val pending=filtered.filter { !it.finished() && it !in displayed }.reversed()
                             if(pending.isNotEmpty()) item { Text("Other fixtures · pending or rescheduled",fontWeight=FontWeight.Bold) }
-                            items(pending) { match -> MatchCard(match,match.str("status").ifBlank { "RESULT UNAVAILABLE" },false) { showMatch(match) } }
+                            items(pending,key={ "pending:"+SharedBackend.liveKey(it) }) { match -> MatchCard(match,match.str("status").ifBlank { "RESULT UNAVAILABLE" },false) { showMatch(match) } }
                         }
                     }
                     Tab.NEWS -> {
@@ -556,7 +576,7 @@ private fun ClubApp(initial: ClubData) {
                             Text("Editorial headlines · original publisher links",color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         val filtered=articles.filter { (newsFilter=="All" || it.str("category")==newsFilter) && (newsSource=="All" || it.str("publisher")==newsSource) && it.str("title").contains(newsSearch,true) }
-                        items(filtered) { NewsCard(it) }
+                        items(filtered.distinctBy { it.str("id").ifBlank { it.str("url") } },key={ "article:"+it.str("id").ifBlank { it.str("url") } }) { NewsCard(it) }
                         if(filtered.isEmpty()) item { Text("No matching news") }
                     }
                     Tab.SQUAD -> {
@@ -564,7 +584,9 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             Panel {
                                 Text("HEAD COACH", color = scheme.primary, fontWeight = FontWeight.Bold)
-                                Text(data.rosters.optJSONObject("coaches")?.optJSONObject(key)?.str("name").orEmpty(), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                val coach=data.rosters.optJSONObject("coaches")?.optJSONObject(key)
+                                Text(coach?.str("name")?.ifBlank { "Not verified" } ?: "Not verified", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                if(coach?.str("role")=="interim") Text("Interim coach",color=scheme.onSurfaceVariant,fontSize=12.sp)
                             }
                         }
                         data.rosters.rows(key).groupBy { it.str("position") }.forEach { (position,players) ->
@@ -636,6 +658,7 @@ private fun ClubApp(initial: ClubData) {
                     Text(if(women) "Women’s data · " + data.women.str("tableAsOf") else refreshMessage, color = scheme.onSurfaceVariant, fontSize = 12.sp)
                     Text("Kickoffs: Europe/Rome",color=scheme.onSurfaceVariant,fontSize=12.sp)
                 }
+            }
             }
             }
         }
@@ -770,7 +793,9 @@ private fun EditionScoreboard(match:JSONObject,onOpen:(()->Unit)?=null) {
     Column(Modifier.editionBleed()) {
         Box(Modifier.fillMaxWidth()) {
             EditionBackdrop(Modifier.matchParentSize())
-            Text("07",Modifier.align(Alignment.BottomEnd).padding(end=7.dp),fontSize=HeritageTokens.watermark,letterSpacing=(-8).sp,fontWeight=FontWeight.Black,color=Color.White.copy(alpha=.075f),lineHeight=HeritageTokens.watermark)
+            Box(Modifier.matchParentSize().clip(androidx.compose.ui.graphics.RectangleShape),contentAlignment=Alignment.BottomEnd) {
+                Text("07",Modifier.padding(end=7.dp),fontSize=HeritageTokens.watermark,letterSpacing=(-8).sp,fontWeight=FontWeight.Black,color=Color.White.copy(alpha=.075f),lineHeight=HeritageTokens.watermark)
+            }
             Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text(prettyDate(match.str("date")).uppercase(Locale.ROOT),color=OnEditionBlue,fontWeight=FontWeight.Bold,fontSize=11.sp,letterSpacing=1.5.sp)
                 Text(match.str("competition").uppercase(Locale.ROOT)+(if(match.str("matchday").isNotBlank()) " · MD "+match.str("matchday") else if(match.str("stage") in listOf("LAST_16","QUARTER_FINALS","SEMI_FINALS","FINAL","PLAYOFFS")) " · "+match.str("stage").replace("_"," ") else ""),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
@@ -853,11 +878,8 @@ private fun EditionQualification(row:JSONObject,count:Int,women:Boolean,european
                         rankContent();Box(Modifier.weight(1f)) { metrics() }
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(34.dp),horizontalArrangement=Arrangement.spacedBy(2.dp),verticalAlignment=Alignment.Bottom) {
-                    for(pos in 1..count) Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                        if(pos==rank) Text(pos.toString(),color=Color.White,fontSize=8.sp,maxLines=1)
-                        Box(Modifier.fillMaxWidth().height(if(pos==rank) 18.dp else 7.dp).background(if(pos==rank) Color.White else editionZoneInk(zone(pos,women,european))))
-                    }
+                Row(Modifier.fillMaxWidth().height(20.dp),horizontalArrangement=Arrangement.spacedBy(2.dp),verticalAlignment=Alignment.Bottom) {
+                    for(pos in 1..count) Box(Modifier.weight(1f).height(if(pos==rank) 18.dp else 7.dp).background(if(pos==rank) Color.White else editionZoneInk(zone(pos,women,european))))
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     legends.forEach { (key,text) -> Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {Box(Modifier.width(3.dp).height(10.dp).background(editionZoneInk(key)));Text(text,color=OnEditionBlue,fontSize=10.sp)} }
