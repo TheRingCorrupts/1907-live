@@ -17,12 +17,37 @@ import org.json.JSONObject
 import java.util.Locale
 
 internal fun JSONObject.newsField(k:String)=if(isNull(k))"" else optString(k)
-internal fun headline(article:JSONObject,lang:String)=if(lang=="it")article.newsField("titleIT").ifBlank{article.newsField("title")}else article.newsField("title")
-internal fun newsSummary(article:JSONObject,lang:String)=if(lang=="it")article.newsField("summaryIT").ifBlank{article.newsField("summary")}else article.newsField("summary").ifBlank{article.newsField("summaryIT")}
-internal fun originalNewsLink(article:JSONObject,lang:String)=if(lang=="it")article.newsField("urlIT").ifBlank{article.newsField("url")}else article.newsField("url")
+internal fun hasBilingualTitle(article:JSONObject)=article.newsField("titleIT").isNotBlank()&&article.newsField("titleIT")!=article.newsField("title")
 internal fun newsLanguage(article:JSONObject):String {
-    if(article.newsField("publisher")==NewsRules.directPublisher || article.newsField("credit")=="RSS")return "it"
+    if(article.newsField("publisher")==NewsRules.directPublisher&&article.newsField("credit")=="RSS")return "it"
     return if(article.newsField("url").contains("/en/"))"en" else "it"
+}
+internal fun displayedLanguage(article:JSONObject,lang:String)=if(hasBilingualTitle(article))if(lang=="it")"it" else "en" else newsLanguage(article)
+internal fun headline(article:JSONObject,lang:String)=if(displayedLanguage(article,lang)=="it")article.newsField("titleIT").ifBlank{article.newsField("title")}else article.newsField("title")
+internal fun newsSummary(article:JSONObject,lang:String)=if(displayedLanguage(article,lang)=="it")article.newsField("summaryIT")else article.newsField("summary")
+internal fun originalNewsLink(article:JSONObject,lang:String)=if(displayedLanguage(article,lang)=="it")article.newsField("urlIT").ifBlank{article.newsField("url")}else article.newsField("url")
+
+internal fun deduplicateNews(articles:List<JSONObject>):List<JSONObject> {
+    val urls=mutableSetOf<String>()
+    val titles=mutableSetOf<String>()
+    val ids=mutableSetOf<String>()
+    return articles.filter{a->
+        val keys=listOfNotNull(NewsRules.key(a.newsField("url")),NewsRules.key(a.newsField("urlIT"))).distinct()
+        val titleKeys=listOfNotNull(NewsRules.sameTitleKey(a.newsField("publisher"),a.newsField("date"),a.newsField("title")),NewsRules.sameTitleKey(a.newsField("publisher"),a.newsField("date"),a.newsField("titleIT"))).distinct()
+        val id=a.newsField("id").ifBlank{a.newsField("url")}
+        if(keys.isEmpty()||keys.any{it in urls}||titleKeys.any{it in titles}||id in ids)false
+        else {urls.addAll(keys);titles.addAll(titleKeys);ids.add(id);true}
+    }
+}
+@Composable
+internal fun NewsLanguagePicker(language:String,onChange:(String)->Unit) {
+    var expanded by remember{mutableStateOf(false)}
+    Box {
+        TextButton(onClick={expanded=true}){Text((NewsRules.languages[language]?:"English")+" ▾")}
+        DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
+            NewsRules.languages.forEach{(code,label)->DropdownMenuItem(text={Text(label)},onClick={onChange(code);expanded=false})}
+        }
+    }
 }
 
 @Composable
@@ -38,7 +63,7 @@ internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onCl
         if(featured&&newsSummary(article,lang).isNotBlank())Text(newsSummary(article,lang),fontSize=13.sp,maxLines=3,overflow=TextOverflow.Ellipsis,color=HeritageTokens.onBlue)
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text(article.newsField("publisher"),Modifier.weight(1f),fontSize=12.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
-            Text("↗",fontSize=18.sp,color=if(featured)Color.White else scheme.primary)
+            Text("›",fontSize=22.sp,color=if(featured)Color.White else scheme.primary)
         }
     }
     if(!featured)HorizontalDivider(color=scheme.outlineVariant)
@@ -47,20 +72,36 @@ internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onCl
 @Composable
 internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
     val scheme=MaterialTheme.colorScheme
-    val hasBilingual=article.newsField("titleIT").isNotBlank()&&article.newsField("titleIT")!=article.newsField("title")
+    val hasBilingual=hasBilingualTitle(article)
     var edition by rememberSaveable(article.newsField("id")){mutableStateOf(lang)}
+    var original by rememberSaveable(article.newsField("id")){mutableStateOf(false)}
+    val selected=if(original)newsLanguage(article) else edition
+    val shownLanguage=displayedLanguage(article,selected)
+    val translationTarget=edition
+    val translationText=listOf(headline(article,selected),newsSummary(article,selected)).filter{it.isNotBlank()}.joinToString("\n\n").take(2000)
+    val translationLink=NewsRules.translationUrl(translationText,shownLanguage,translationTarget)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(NewsRules.displayCategory(article.newsField("category")).uppercase(Locale.ROOT),color=scheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)
-        Text(headline(article,edition),fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
+        Text(headline(article,selected),fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
         Text(article.newsField("publisher")+" · "+article.newsField("date"),color=scheme.onSurfaceVariant,fontSize=12.sp)
-        if(hasBilingual) HeritageSegments(listOf("English","Italian"),if(edition=="it")"Italian" else "English"){edition=if(it=="Italian")"it" else "en"}
-        val summary=newsSummary(article,edition)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text("Reading language",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
+            NewsLanguagePicker(edition){edition=it;original=false}
+        }
+        if(hasBilingual)TextButton(onClick={original=!original}){Text(if(original)"Use selected edition" else "Show publisher-language version")}
+        Text("Displayed text: "+(NewsRules.languages[shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
+        val summary=newsSummary(article,selected)
         if(summary.isNotBlank()) {
             HorizontalDivider()
             Text(summary,fontSize=16.sp,lineHeight=24.sp)
         }else Text("Read the complete story on the original publisher's website.",fontSize=14.sp,color=scheme.onSurfaceVariant)
-        if(!hasBilingual&&newsLanguage(article)!=edition)Text("Original publisher language · translation not available",fontSize=12.sp,color=scheme.onSurfaceVariant)
-        Button(onClick={onLink(originalNewsLink(article,edition))},modifier=Modifier.fillMaxWidth()){Text("Read original article ↗")}
+        if(!original&&translationLink!=null) {
+            HorizontalDivider()
+            Text("An in-app translation is not available in this language.",fontSize=13.sp,color=scheme.onSurfaceVariant)
+            OutlinedButton(onClick={onLink(translationLink)},modifier=Modifier.fillMaxWidth()){Text("Translate with Google ↗")}
+            Text("Opens Google Translate in your browser and sends only the displayed headline and preview. No automatic translation request is made by 1907 Plus.",fontSize=12.sp,color=scheme.onSurfaceVariant)
+        }
+        Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text("Read original article ↗")}
         Text("Source: "+article.newsField("publisher")+". Full article remains on the publisher’s site.",fontSize=12.sp,color=scheme.onSurfaceVariant)
     }
 }

@@ -33,4 +33,23 @@ class NewsRulesTest {
         assertEquals("Club",NewsRules.normalizedCategory("Stadium"))
         assertFalse("TUTTOmercatoWEB" in NewsRules.permittedAutomatic)
     }
+
+    @Test fun feedPermissionsArePublisherSpecific(){
+        assertTrue("Tutto Calcio Como · Women" in NewsRules.permittedFeedNames)
+        assertFalse("TUTTOmercatoWEB" in NewsRules.permittedFeedNames)
+        assertTrue(NewsRules.feedSection("https://www.tuttocalciocomo.it/women/story","women"))
+        assertFalse(NewsRules.feedSection("https://www.tuttocalciocomo.it/mercato/story","women"))
+    }
+    @Test fun languageLinksEncodeOnlyRequestedText(){
+        val link=NewsRules.translationUrl("Como & Bologna","it","fr")!!
+        assertTrue(link.startsWith("https://translate.google.com/?sl=it&tl=fr&text="))
+        assertTrue(link.contains("%26"))
+        assertNull(NewsRules.translationUrl("Headline","it","it"))
+        assertNull(NewsRules.translationUrl("Headline","it","unknown"))
+    }
+    @Test fun samePublisherAndDateForTitleDedupe(){
+        val text="Cesc Fàbregas commenta la prossima partita"
+        assertEquals(NewsRules.sameTitleKey("Tutto Calcio Como","2026-12-12",text),NewsRules.sameTitleKey("Tutto Calcio Como","2026-12-12","Cesc Fabregas commenta la prossima partita!"))
+        assertNotEquals(NewsRules.sameTitleKey("Tutto Calcio Como","2026-12-12",text),NewsRules.sameTitleKey("Calcio Como","2026-12-12",text))
+    }
 }

@@ -166,24 +166,59 @@ internal object SharedBackend {
         return Competition(rows,matches)
     }
     private data class NewsRefresh(val articles: List<JSONObject>,val status:String)
-    private fun newsRefresh(old:JSONObject):NewsRefresh {
+    private fun readPublisherFeed(address:String,website:String):String {
+        var next=address
+        repeat(3) {
+            require(NewsRules.allowed(next,website))
+            val connection=URL(next).openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects=false
+                connection.connectTimeout=8000
+                connection.readTimeout=10000
+                connection.setRequestProperty("Accept","application/rss+xml, application/atom+xml, application/xml, text/xml")
+                connection.setRequestProperty("User-Agent","1907Plus-Android")
+                val status=connection.responseCode
+                if(status in setOf(301,302,303,307,308)) {
+                    val location=connection.getHeaderField("Location") ?: error("Missing redirect")
+                    next=URL(URL(next),location).toString()
+                }else {
+                    require(status in 200..299){"HTTP $status"}
+                    return connection.inputStream.use{input->
+                        val buffer=ByteArray(8192);val out=java.io.ByteArrayOutputStream()
+                        while(true){val n=input.read(buffer);if(n<0)break;require(out.size()+n<=2_000_000);out.write(buffer,0,n)}
+                        out.toString("UTF-8")
+                    }
+                }
+            }finally{connection.disconnect()}
+        }
+        error("Too many redirects")
+    }
+    private suspend fun newsRefresh(old:JSONObject):NewsRefresh=coroutineScope {
         val config=runCatching { json(raw+"news-sources.json").also {
             require(it.optInt("schema")==1 && it.optInt("revision")>=9)
-        } }.getOrNull() ?: return NewsRefresh(emptyList(),"Publisher configuration unavailable · editorial news only")
-        val sources=config.rows("sources").filter { it.valStr("name") in NewsRules.permittedAutomatic &&
-            it.valStr("feed").isNotBlank() && NewsRules.allowed(it.valStr("feed"),it.valStr("website")) }.associateBy { it.valStr("name") }
-        val source=sources[NewsRules.directPublisher] ?: return NewsRefresh(emptyList(),"No approved automatic feed configured")
+        } }.getOrNull() ?: return@coroutineScope NewsRefresh(emptyList(),"Publisher configuration unavailable · editorial news only")
+        val sources=config.rows("sources").filter { it.valStr("name") in NewsRules.permittedFeedNames &&
+            NewsRules.allowed(it.valStr("website"),"https://www.tuttocalciocomo.it/")&&NewsRules.allowed(it.valStr("feed"),it.valStr("website")) }.distinctBy{it.valStr("name")}
+        val source=sources.firstOrNull{it.valStr("name")==NewsRules.directPublisher}
+            ?: return@coroutineScope NewsRefresh(emptyList(),"No approved automatic feed configured")
         val today=java.time.LocalDate.now(rome)
         val cached=old.rows("androidCentralNews").filter { it.valStr("publisher")==NewsRules.directPublisher &&
             NewsRules.allowed(it.valStr("url"),source.valStr("website")) && NewsRules.recent(it.valStr("date"),today) }
-        val incoming=runCatching { PublisherFeed.read(get(source.valStr("feed"),"application/rss+xml, application/atom+xml, application/xml, text/xml"),source.valStr("website"),today) }.getOrNull()
-        val merged=(incoming.orEmpty()+cached).distinctBy{NewsRules.key(it.valStr("url"))}.sortedByDescending{it.valStr("date")}.take(150)
+        val requests=sources.map{entry->async(Dispatchers.IO){
+            runCatching {PublisherFeed.read(readPublisherFeed(entry.valStr("feed"),entry.valStr("website")),entry.valStr("website"),today,
+                entry.valStr("forcedCategory"),entry.valStr("requiredSection"))}.getOrNull()
+        }}
+        val results=requests.map{it.await()}
+        val fresh=results.filterNotNull().flatten().sortedBy{if(it.valStr("category") in setOf("Women","Academy","Transfers","Tickets"))0 else 1}
+        val merged=(fresh+cached).distinctBy{NewsRules.key(it.valStr("url"))}.sortedByDescending{it.valStr("date")}.take(200)
+        val count=results.count{it!=null}
         val message=when {
-            incoming==null -> "Tutto Calcio Como feed unavailable · saved headlines"
-            incoming.isEmpty() -> "Tutto Calcio Como checked · no recent headlines"
-            else -> "Tutto Calcio Como RSS refreshed · "+incoming.size+" headlines"
+            count==0 -> "Tutto Calcio Como unavailable · saved headlines"
+            count<sources.size -> "Tutto Calcio Como · $count/${sources.size} feeds checked · saved headlines retained"
+            fresh.isEmpty() -> "Tutto Calcio Como checked · no recent headlines"
+            else -> "Tutto Calcio Como · $count feeds checked"
         }
-        return NewsRefresh(merged,message)
+        NewsRefresh(merged,message)
     }
 
     suspend fun refresh(context: Context, old: JSONObject, women: JSONObject, rosters: JSONObject): Refreshed =

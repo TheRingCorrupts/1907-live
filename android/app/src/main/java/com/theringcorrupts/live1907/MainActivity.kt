@@ -372,10 +372,9 @@ private fun ClubApp(initial: ClubData) {
     val sourceData = if(women) data.women else data.snapshot
     val teamArticles=remember(data.snapshot,women) {
         val editorial=data.snapshot.rows("news")
-        val keys=editorial.flatMap { listOfNotNull(NewsRules.key(it.str("url")),NewsRules.key(it.str("urlIT"))) }.toSet()
-        (editorial+data.snapshot.rows("androidCentralNews").filter { it.str("publisher") in NewsRules.permittedAutomatic && NewsRules.key(it.str("url")) !in keys })
-            .filter { it.str("publisher") !in NewsRules.pausedPublishers && NewsRules.key(it.str("url"))!=null && articleWomen(it)==women }
-            .distinctBy { NewsRules.key(it.str("url")) }.sortedByDescending { it.str("date") }
+        deduplicateNews((editorial+data.snapshot.rows("androidCentralNews").filter { it.str("publisher") in NewsRules.permittedAutomatic })
+            .filter { it.str("publisher") !in NewsRules.pausedPublishers && NewsRules.key(it.str("url"))!=null && articleWomen(it)==women })
+            .sortedByDescending { it.str("date") }
     }
     LaunchedEffect(teamArticles) {
         if(newsFilter!="All" && teamArticles.none { NewsRules.normalizedCategory(it.str("category"))==newsFilter }) newsFilter="All"
@@ -689,11 +688,9 @@ private fun ClubApp(initial: ClubData) {
                             }
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                                 Text("News edition",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
-                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                    HeritageSegment("EN",newsLanguage=="en",{newsLanguage="en";newsPrefs.edit().putString("language","en").apply()})
-                                    HeritageSegment("IT",newsLanguage=="it",{newsLanguage="it";newsPrefs.edit().putString("language","it").apply()})
-                                }
+                                NewsLanguagePicker(newsLanguage){newsLanguage=it;newsPrefs.edit().putString("language",it).apply()}
                             }
+                            if(newsLanguage !in setOf("en","it"))Text("Published text is retained. Open a story to translate externally.",fontSize=12.sp,color=scheme.onSurfaceVariant)
                             Text(data.snapshot.str("androidNewsStatus").ifBlank { "Saved headlines · original publisher links" },color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         val filtered=filteredNews

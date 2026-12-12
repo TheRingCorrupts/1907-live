@@ -10,7 +10,7 @@ import java.util.Locale
 
 internal object PublisherFeed {
     // Only reduced RSS headlines and original links; no HTML articles or photographs.
-    fun read(xml:String,website:String,today:LocalDate):List<JSONObject> {
+    fun read(xml:String,website:String,today:LocalDate,forced:String="",section:String=""):List<JSONObject> {
         require(xml.length<=2_000_000 && !Regex("<!DOCTYPE|<!ENTITY",RegexOption.IGNORE_CASE).containsMatchIn(xml))
         val parser=Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false)
@@ -43,10 +43,11 @@ internal object PublisherFeed {
                             ?:runCatching{OffsetDateTime.parse(date.trim()).toLocalDate()}.getOrNull()
                             ?:runCatching{LocalDate.parse(date.trim())}.getOrNull()
                         val url=link.trim()
-                        if(headline.length in 4..350&&day!=null&&NewsRules.recent(day.toString(),today)&&NewsRules.allowed(url,website)) {
+                        val relevantWomen=forced!="Women"||Regex("como 1907|1907 women|como femminil|lariane",RegexOption.IGNORE_CASE).containsMatchIn(headline+" "+metadata)
+                        if(headline.length in 4..350&&day!=null&&NewsRules.recent(day.toString(),today)&&NewsRules.allowed(url,website)&&NewsRules.feedSection(url,section)&&relevantWomen) {
                             val key=NewsRules.key(url)
                             if(key!=null)output.add(JSONObject().put("id","rss-"+key).put("title",headline).put("titleIT",headline).put("date",day.toString())
-                                .put("publisher",NewsRules.directPublisher).put("category",NewsRules.category(headline,metadata)).put("url",url).put("urlIT",url).put("credit","RSS"))
+                                .put("publisher",NewsRules.directPublisher).put("category",NewsRules.category(headline,metadata,forced)).put("url",url).put("urlIT",url).put("credit","RSS"))
                         }
                         field=""
                     } else if(inside&&parser.depth==fieldDepth)field=""

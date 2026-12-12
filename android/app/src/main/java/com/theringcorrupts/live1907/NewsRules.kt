@@ -10,6 +10,20 @@ internal object NewsRules {
     // RSS permission is publisher-specific; TUTTOmercatoWEB is a different publisher.
     val directPublisher = "Tutto Calcio Como"
     val permittedAutomatic = setOf(directPublisher)
+    val permittedFeedNames=setOf(directPublisher,"Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women")
+    val languages=linkedMapOf("en" to "English","it" to "Italian","fr" to "French","es" to "Spanish","de" to "German","id" to "Indonesian")
+    fun fold(text:String)=java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"),"").lowercase(Locale.ROOT).replace(Regex("\\s+")," ").trim()
+    fun translationUrl(text:String,source:String,target:String):String? {
+        if(source !in languages||target !in languages||source==target||text.length !in 4..2000)return null
+        return "https://translate.google.com/?sl="+source+"&tl="+target+"&text="+java.net.URLEncoder.encode(text,"UTF-8")+"&op=translate"
+    }
+    fun feedSection(link:String,required:String):Boolean=runCatching {
+        required.isBlank()||URI(link).path.split('/').firstOrNull{it.isNotBlank()}==required
+    }.getOrDefault(false)
+    fun sameTitleKey(publisher:String,date:String,title:String):String? {
+        val normalized=fold(title).replace(Regex("[^\\p{L}\\p{N}]+")," ").trim()
+        return if(normalized.length>=30&&publisher.isNotBlank()&&date.isNotBlank())fold(publisher)+"|"+date+"|"+normalized else null
+    }
     val categories = setOf("Football","Matchday","Transfers","Stadium","Academy","Women","Club","Tickets")
     private fun host(value: String) = value.lowercase(Locale.ROOT).removePrefix("www.")
     fun allowed(link:String, website:String):Boolean = runCatching {
@@ -24,12 +38,13 @@ internal object NewsRules {
         val query=uri.rawQuery?.split("&")?.filterNot { it.startsWith("utm_",true) || it.startsWith("fbclid=",true) || it.startsWith("gclid=",true) }?.joinToString("&").orEmpty()
         host(uri.host)+uri.rawPath.orEmpty().trimEnd('/')+if(query.isEmpty()) "" else "?"+query
     }.getOrNull()
-    fun category(title:String,metadata:String=""):String {
+    fun category(title:String,metadata:String="",forced:String=""):String {
         val t=java.text.Normalizer.normalize(title+" "+metadata,java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"),"").lowercase(Locale.ROOT)
         return when {
             Regex("bigliett|ticket|abbonament|settore ospiti|christmas pack").containsMatchIn(t)->"Tickets"
-            Regex("femminil|women|lariane").containsMatchIn(t)->"Women"
-            Regex("primavera|academy|giovanil|under [0-9]+|\\bu[0-9]+\\b|youth").containsMatchIn(t)->"Academy"
+            forced=="Women"||Regex("femminil|women|lariane").containsMatchIn(t)->"Women"
+            forced=="Academy"||Regex("primavera|academy|giovanil|under [0-9]+|\\bu[0-9]+\\b|youth").containsMatchIn(t)->"Academy"
+            forced=="Transfers"->"Transfers"
             Regex("calciomercato|\\bmercato\\b|trattativ|prestito|cessione|ceduto|signing|rumou?r|nel mirino|rinnovo|transfer").containsMatchIn(t)->"Transfers"
             Regex("sinigaglia.*progetto|riqualific|partnership|sponsor|hall of fame|societa").containsMatchIn(t)->"Club"
             Regex("conferenza|press conference|match report|preview|pagelle|derby|convocat|matchday").containsMatchIn(t)->"Matchday"
