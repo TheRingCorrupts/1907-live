@@ -121,5 +121,11 @@ internal fun NewsTranslationSettings(enabled:Boolean,available:Boolean,onEnabled
         TextButton(onClick={onLink("https://cloud.google.com/translate")}){Text("Google Translate information")}
         Text("THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.",fontSize=10.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if(consent)AlertDialog(onDismissRequest={consent=false},title={Text("Enable Google Translate?")},text={Text("News text is translated on your device. Language models may be downloaded over Wi-Fi. The Google ML Kit SDK can collect diagnostics and usage information, including configured translation languages. Translations can be inaccurate. You can turn translation off and clear cached text at any time.")},confirmButton={TextButton(onClick={consent=false;onEnabled(true)}){Text(tr("Translate with Google"))}},dismissButton={TextButton(onClick={consent=false}){Text(tr("Not now"))}})
+    if(consent)NewsTranslationConsentDialog(onAccept={consent=false;onEnabled(true)},onDecline={consent=false})
+}
+@Composable
+internal fun NewsTranslationConsentDialog(onAccept:()->Unit,onDecline:()->Unit){
+    AlertDialog(onDismissRequest=onDecline,title={Text(tr("Enable Google Translate?"))},text={Text("News text is translated on your device. Language models may be downloaded over Wi-Fi. The Google ML Kit SDK can collect diagnostics and usage information, including configured translation languages. Translations can be inaccurate. You can turn translation off and clear cached text in More → Local data.")},
+        confirmButton={TextButton(onClick=onAccept){Text(tr("Translate with Google"))}},
+        dismissButton={TextButton(onClick=onDecline){Text(tr("Not now"))}})
 }

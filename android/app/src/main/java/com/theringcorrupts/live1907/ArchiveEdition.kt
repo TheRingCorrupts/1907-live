@@ -21,22 +21,15 @@ internal fun JSONObject.archiveText(field:String,language:String)=optJSONObject(
 internal val archiveCategories=linkedMapOf("All" to "All stories","origins" to "Origins","stadium" to "Sinigaglia","people" to "Notable figures","honours" to "Milestones & honours","matches" to "Memorable matches","culture" to "Supporter culture","women" to "Women's football","Saved" to "Saved")
 internal val archiveLanguages=linkedMapOf("en" to "English","it" to "Italian","fr" to "French","es" to "Spanish","de" to "German","id" to "Indonesian")
 @Composable
-internal fun ArchiveHeader(count:Int,language:String,onLanguage:(String)->Unit) {
-    var menu by remember{mutableStateOf(false)}
+internal fun ArchiveHeader(count:Int) {
     Column(Modifier.fillMaxWidth().background(HeritageTokens.signature).padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Text("SINCE 1907",color=HeritageTokens.onBlue,fontSize=11.sp,fontWeight=FontWeight.Bold)
-        Text("The Club",fontSize=32.sp,fontWeight=FontWeight.Black,color=Color.White)
-        Text("A football club, a city, a history.",fontSize=15.sp,color=HeritageTokens.onBlue)
-        Text("$count sourced stories · available offline",fontSize=12.sp,color=HeritageTokens.onBlue)
-    }
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-        Text(tr("Story language"),Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        Box{
-            TextButton(onClick={menu=true}){Text((archiveLanguages[language]?:"English")+" ▾")}
-            DropdownMenu(expanded=menu,onDismissRequest={menu=false}){archiveLanguages.forEach{(code,label)->DropdownMenuItem(text={Text(label)},onClick={onLanguage(code);menu=false})}}
-        }
+        Text(tr("SINCE 1907"),color=HeritageTokens.onBlue,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Text(tr("The Club"),fontSize=32.sp,fontWeight=FontWeight.Black,color=Color.White)
+        Text(tr("A football club, a city, a history."),fontSize=15.sp,color=HeritageTokens.onBlue)
+        Text("$count · "+tr("Available offline"),fontSize=12.sp,color=HeritageTokens.onBlue)
     }
 }
+
 @Composable
 internal fun ArchiveStoryRow(story:JSONObject,language:String,onOpen:()->Unit) {
     val scheme=MaterialTheme.colorScheme

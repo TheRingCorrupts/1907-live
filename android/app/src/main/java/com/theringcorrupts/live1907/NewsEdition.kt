@@ -78,7 +78,7 @@ internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onCl
 internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
     val scheme=MaterialTheme.colorScheme
     val hasBilingual=hasBilingualTitle(article)
-    var edition by rememberSaveable(article.newsField("id")){mutableStateOf(lang)}
+    val edition=lang
     var original by rememberSaveable(article.newsField("id")){mutableStateOf(false)}
     val selected=if(original)newsLanguage(article) else edition
     val shownLanguage=displayedLanguage(article,selected)
@@ -90,10 +90,6 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
         TranslationAttribution(title)
         if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
         Text(article.newsField("publisher")+" · "+appDate(article.newsField("date")),color=scheme.onSurfaceVariant,fontSize=12.sp)
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Text(tr("Reading language"),Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
-            NewsLanguagePicker(edition){edition=it;original=false}
-        }
         if(hasBilingual||edition!=shownLanguage||title.translated||summary.translated)TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
         Text("Headline language: "+(NewsRules.languages[if(title.translated)edition else shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
         if(summary.text.isNotBlank()) {
@@ -101,7 +97,7 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
             Text(summary.text,fontSize=16.sp,lineHeight=24.sp)
             TranslationAttribution(summary)
         }else Text("Read the complete story on the original publisher's website.",fontSize=14.sp,color=scheme.onSurfaceVariant)
-        if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text("Enable automatic translation in the News tab or More.",fontSize=12.sp,color=scheme.onSurfaceVariant)
+        if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text("Translation is optional. Manage it in More → Local data.",fontSize=12.sp,color=scheme.onSurfaceVariant)
         Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text(tr("Read original article ↗"))}
         Text("Source: "+article.newsField("publisher")+". Full article remains on the publisher’s site.",fontSize=12.sp,color=scheme.onSurfaceVariant)
     }

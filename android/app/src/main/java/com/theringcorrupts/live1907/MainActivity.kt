@@ -333,15 +333,20 @@ private fun ClubApp(initial: ClubData) {
     var newsSource by rememberSaveable { mutableStateOf("All") }
     var newsSearch by rememberSaveable { mutableStateOf("") }
     val newsPrefs=remember{context.getSharedPreferences("news-edition",Context.MODE_PRIVATE)}
-    var newsLanguage by rememberSaveable{mutableStateOf(newsPrefs.getString("language","en") ?: "en")}
+    val newsLanguage=appLanguage
+    var translationDecision by rememberSaveable{mutableStateOf(newsPrefs.getBoolean("translation-decision-v2",newsPrefs.contains("translate-consent-v1")))}
+    var showTranslationConsent by rememberSaveable{mutableStateOf(false)}
     var translateNews by rememberSaveable{mutableStateOf(newsPrefs.getBoolean("translate-consent-v1",false))}
     var translationGeneration by remember{mutableIntStateOf(0)}
     val translationScope=rememberCoroutineScope()
-    fun setTranslation(enabled:Boolean){translateNews=enabled;newsPrefs.edit().putBoolean("translate-consent-v1",enabled).apply()}
+    fun setTranslation(enabled:Boolean){
+        translateNews=enabled;translationDecision=true
+        newsPrefs.edit().putBoolean("translate-consent-v1",enabled).putBoolean("translation-decision-v2",true).apply()
+    }
     fun clearTranslations(){setTranslation(false);translationScope.launch{NewsTranslationCache.clear(context.applicationContext);translationGeneration++}}
     var selectedNews by rememberSaveable{mutableStateOf("")}
     val archivePrefs=remember{context.getSharedPreferences("club-archive",Context.MODE_PRIVATE)}
-    var archiveLanguage by rememberSaveable{mutableStateOf(archivePrefs.getString("language","en") ?: "en")}
+    val archiveLanguage=appLanguage
     var archiveSearch by rememberSaveable{mutableStateOf("")}
     var archiveCategory by rememberSaveable{mutableStateOf("All")}
     var savedStories by remember{mutableStateOf(archivePrefs.getStringSet("saved",emptySet())?.toSet().orEmpty())}
@@ -441,8 +446,14 @@ private fun ClubApp(initial: ClubData) {
     val centreSession=if(centreMatch!=null)rememberCentreSession(centreMatch) else null
     CompositionLocalProvider(LocalAppLanguage provides appLanguage) {
     TranslationHost(translateNews,translationGeneration){translationAvailable->
+    LaunchedEffect(tab,detail,appLanguage,translationAvailable,translationDecision,teamArticles){
+        if(tab==Tab.NEWS&&detail.isEmpty()&&translationAvailable&&!translationDecision&&teamArticles.any{displayedLanguage(it,appLanguage)!=appLanguage})showTranslationConsent=true
+    }
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalClock provides clock, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
+        if(showTranslationConsent&&translationAvailable)NewsTranslationConsentDialog(
+            onAccept={showTranslationConsent=false;setTranslation(true)},
+            onDecline={showTranslationConsent=false;setTranslation(false)})
         Scaffold(
             containerColor = scheme.background,
             topBar = {
@@ -481,9 +492,68 @@ private fun ClubApp(initial: ClubData) {
             LazyColumn(Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxWidth().fillMaxHeight(), state = listState, contentPadding = PaddingValues(horizontal = HeritageTokens.inset, vertical = HeritageTokens.gap),
                 verticalArrangement = Arrangement.spacedBy(HeritageTokens.gap)) {
                 if(detail.isNotEmpty()) item { HeritageSection(detail) }
-                else if(tab!=Tab.HOME && tab!=Tab.SQUAD && !(tab==Tab.MATCHES && matchTab=="Standings")) item { Box(Modifier.editionBleed()) { HeritageBanner(if(tab==Tab.MORE) "Como 1907" else tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
+                else if(tab!=Tab.HOME && tab!=Tab.SQUAD && tab!=Tab.MORE && !(tab==Tab.MATCHES && matchTab=="Standings")) item { Box(Modifier.editionBleed()) { HeritageBanner(tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
                 if (detail == "Matchday simulation" && isDebug(context)) {
                     item { MatchdaySimulation() }
+                } else if(detail=="App updates"){
+                        item {
+                            Panel {
+                                Text("Installed: "+packageInfo.versionName+" ("+installedCode+")")
+                                Button(enabled=!checkingUpdate && !installer.busy,onClick={
+                                    checkingUpdate=true; updateStatus="Checking…";
+                                    scope.launch {
+                                        try {
+                                            update=SharedBackend.latestUpdate(installedCode,isDebug(context))
+                                            updateStatus=if(update==null) "No newer compatible build found" else "Update available"
+                                            if(!isDebug(context)) rememberUpdate(updatePrefs,installedCode,update,System.currentTimeMillis())
+                                        } catch(e: kotlinx.coroutines.CancellationException) {throw e}
+                                        catch(e: Exception) { updateStatus=UpdateRules.failure(e)+(if(update!=null)" · saved update available" else "") }
+                                        finally { checkingUpdate=false }
+                                    }
+                                }) { Text(tr("Check for updates")) }
+                                if(updateStatus.isNotBlank()) Text(updateStatus,fontSize=12.sp,color=scheme.onSurfaceVariant)
+                                update?.let { available ->
+                                    Text(available.versionName,fontWeight=FontWeight.Bold)
+                                    if(available.notes.isNotBlank()) Text(available.notes,fontSize=12.sp)
+                                    if(!installer.ready) Button(enabled=!installer.busy,onClick={
+                                        if(available.development) {
+                                            updateStatus=if(openLink(context,available.url)) "Opened GitHub download" else "Download could not start"
+                                        } else installer.start(available)
+                                    }) { Text(if(available.development) "Download development ZIP" else "Download and install") }
+                                    Text(if(available.development) "Development ZIP requires manual installation." else "The Android installer opens after the APK is verified. Confirm the system installation prompt.",fontSize=12.sp)
+                                }
+                                if(installer.status.isNotBlank()) Text(installer.status,fontSize=12.sp,color=scheme.onSurfaceVariant)
+                                if(installer.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                if(installer.ready) Button(onClick={installerScope.launch { installer.install { intent -> permissionLauncher.launch(intent) } }}) {Text(tr("Install update"))}
+                                if(installer.ready && !installer.busy) TextButton(onClick={installer.discard()}){Text("Discard downloaded update")}
+                                if(isDebug(context)) TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions/workflows/android-debug.yml")}) { Text("All Android development builds") }
+                            }
+                        }
+                } else if(detail=="Local data"){
+                    item {
+                        HeritageSection("News translation")
+                        NewsTranslationSettings(translateNews,translationAvailable,::setTranslation,::clearTranslations){openLink(context,it)}
+                    }
+                    item {
+                        HeritageSection("Club archive")
+                        SettingsRow("Saved stories",value=savedStories.size.toString(),onClick={archiveCategory="Saved";detail="Club archive"})
+                        var clearSaved by rememberSaveable{mutableStateOf(false)}
+                        TextButton(onClick={clearSaved=true},enabled=savedStories.isNotEmpty()){Text(tr("Clear saved stories"))}
+                        if(clearSaved)AlertDialog(onDismissRequest={clearSaved=false},title={Text(tr("Clear saved stories"))},text={Text("Remove all bookmarks? The archive remains available.")},
+                            confirmButton={TextButton(onClick={savedStories=emptySet();archivePrefs.edit().remove("saved").apply();clearSaved=false}){Text(tr("Clear"))}},
+                            dismissButton={TextButton(onClick={clearSaved=false}){Text(tr("Cancel"))}})
+                    }
+                } else if(detail=="Broadcast country"){
+                    item{BroadcastCountrySettings()}
+                } else if(detail=="Data sources"){
+                    item{
+                        Text("PitchAPI · match reports, verified player and coach statistics")
+                        Text("Football-Data.org · scores and standings")
+                        Text("Club and publisher sources · editorial links and authorised RSS headlines")
+                        Text("Data may be delayed or incomplete.",fontSize=12.sp,color=scheme.onSurfaceVariant)
+                        SettingsRow("Credits",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"credits"))})
+                        SettingsRow("GitHub",external=true,onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live")})
+                    }
                 } else if (detail == "Match centre") {
                     val match = matches.firstOrNull { SharedBackend.liveKey(it) == selectedMatch || it.str("id") == selectedMatch }
                     if(match != null) {
@@ -549,7 +619,7 @@ private fun ClubApp(initial: ClubData) {
                         },onLink={openLink(context,it)})
                     }else item{Text("Story unavailable")}
                 } else if (detail == "Club archive") {
-                    item{ArchiveHeader(archiveIndex.size,archiveLanguage){archiveLanguage=it;archivePrefs.edit().putString("language",it).apply()}}
+                    item{ArchiveHeader(archiveIndex.size)}
                     item{
                         OutlinedTextField(value=archiveSearch,onValueChange={archiveSearch=it},label={Text(tr("Search history"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -693,11 +763,6 @@ private fun ClubApp(initial: ClubData) {
                                     HeritageSegment(if(label=="All") "All sources" else label,newsSource==label,{newsSource=label})
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                                Text(tr("News edition"),Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
-                                NewsLanguagePicker(newsLanguage){newsLanguage=it;newsPrefs.edit().putString("language",it).apply()}
-                            }
-                            NewsTranslationSettings(translateNews,translationAvailable,::setTranslation,::clearTranslations){openLink(context,it)}
                             Text(data.snapshot.str("androidNewsStatus").ifBlank { "Saved headlines · original publisher links" },color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         val filtered=filteredNews
@@ -785,65 +850,43 @@ private fun ClubApp(initial: ClubData) {
                         if(ordered.isEmpty()) item { Text(tr("No matching players"),color=scheme.onSurfaceVariant) }
                     }
                     Tab.MORE -> {
-                        if(isDebug(context)) item { Panel(onClick={detail="Matchday simulation"}) { Text("Matchday simulation",fontWeight=FontWeight.Bold,color=scheme.primary);Text("Debug only · synthetic offline scenarios",fontSize=12.sp) } }
-                        item { Panel(onClick = { detail = "Club archive" }) { Text(tr("Club archive"), fontWeight = FontWeight.Bold); Text(tr("History and heritage")) } }
-                        item {
-                            Panel {
-                                Text(tr("App language"), fontWeight = FontWeight.Bold)
-                                AppLanguagePicker(appLanguage){code->appLanguage=code;languagePrefs.edit().putString("code",code).apply()}
-                                Text(tr("Appearance"), fontWeight = FontWeight.Bold)
-                                HeritageSegments(listOf("System","Light","Dark"),mode) { label ->
-                                    mode=label; prefs.edit().putString("mode",label).apply()
-                                }
+                        item(key="more-title"){Text(tr("More"),style=MaterialTheme.typography.headlineLarge)}
+                        item(key="more-archive"){Box(Modifier.editionBleed()){SettingsArchiveBanner{detail="Club archive"}}}
+                        item(key="more-preferences"){
+                            HeritageSection("Preferences")
+                            SettingsChoice("Language",AppStrings.languages[appLanguage]?:"English",AppStrings.languages.toList()){code->
+                                appLanguage=code;languagePrefs.edit().putString("code",code).apply()
                             }
-                        }
-                        item {
-                            Panel {
-                                Text(tr("News translation"),fontWeight=FontWeight.Bold,fontSize=18.sp)
-                                NewsTranslationSettings(translateNews,translationAvailable,::setTranslation,::clearTranslations){openLink(context,it)}
+                            SettingsChoice("Appearance",tr(mode),listOf("System","Light","Dark").map{it to tr(it)}){label->
+                                mode=label;prefs.edit().putString("mode",label).apply()
                             }
+                            SettingsRow("Broadcast country",onClick={detail="Broadcast country"})
+                            SettingsRow("Refresh data",value=if(refreshing)tr("Checking…") else "",onClick={if(!refreshing)refreshRequest++})
                         }
-                        item {
-                            Panel {
-                                Text(tr("App updates"),fontWeight=FontWeight.Bold,fontSize=18.sp)
-                                Text("Installed: "+packageInfo.versionName+" ("+installedCode+")")
-                                Button(enabled=!checkingUpdate && !installer.busy,onClick={
-                                    checkingUpdate=true; updateStatus="Checking…";
-                                    scope.launch {
-                                        try {
-                                            update=SharedBackend.latestUpdate(installedCode,isDebug(context))
-                                            updateStatus=if(update==null) "No newer compatible build found" else "Update available"
-                                            if(!isDebug(context)) rememberUpdate(updatePrefs,installedCode,update,System.currentTimeMillis())
-                                        } catch(e: kotlinx.coroutines.CancellationException) {throw e}
-                                        catch(e: Exception) { updateStatus=UpdateRules.failure(e)+(if(update!=null)" · saved update available" else "") }
-                                        finally { checkingUpdate=false }
-                                    }
-                                }) { Text(tr("Check for updates")) }
-                                if(updateStatus.isNotBlank()) Text(updateStatus,fontSize=12.sp,color=scheme.onSurfaceVariant)
-                                update?.let { available ->
-                                    Text(available.versionName,fontWeight=FontWeight.Bold)
-                                    if(available.notes.isNotBlank()) Text(available.notes,fontSize=12.sp)
-                                    if(!installer.ready) Button(enabled=!installer.busy,onClick={
-                                        if(available.development) {
-                                            updateStatus=if(openLink(context,available.url)) "Opened GitHub download" else "Download could not start"
-                                        } else installer.start(available)
-                                    }) { Text(if(available.development) "Download development ZIP" else "Download and install") }
-                                    Text(if(available.development) "Development ZIP requires manual installation." else "The Android installer opens after the APK is verified. Confirm the system installation prompt.",fontSize=12.sp)
-                                }
-                                if(installer.status.isNotBlank()) Text(installer.status,fontSize=12.sp,color=scheme.onSurfaceVariant)
-                                if(installer.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                if(installer.ready) Button(onClick={installerScope.launch { installer.install { intent -> permissionLauncher.launch(intent) } }}) {Text(tr("Install update"))}
-                                if(installer.ready && !installer.busy) TextButton(onClick={installer.discard()}){Text("Discard downloaded update")}
-                                if(isDebug(context)) TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions/workflows/android-debug.yml")}) { Text("All Android development builds") }
-                            }
+                        item(key="more-application"){
+                            HeritageSection("Application")
+                            SettingsRow("App updates",value=if(update!=null)tr("Update available") else packageInfo.versionName.orEmpty(),onClick={detail="App updates"})
+                            SettingsRow("Data sources",onClick={detail="Data sources"})
+                            SettingsRow("Local data",onClick={detail="Local data"})
+                            SettingsRow("Feedback & support",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"support"))})
                         }
-                        item {
-                            Panel {
-                                Text("1907 Plus · "+packageInfo.versionName,fontWeight=FontWeight.Bold)
-                                Text("Independent, unofficial Como 1907 supporter app. No accounts or ads. Optional Google ML Kit translation uses on-device models; its SDK may process diagnostic and usage information. See translation privacy information in settings. PitchAPI match reports and delayed Football-Data.org scores and tables via the shared backend. Women’s, news and squad data are editorial. No real-time score guarantee.")
-                                TextButton(onClick = { openLink(context, "https://github.com/TheRingCorrupts/1907-live") }) { Text("Project and data sources") }
-                            }
+                        item(key="more-club"){
+                            HeritageSection("Club")
+                            SettingsRow("Tickets",external=true,onClick={openLink(context,"https://tickets.comofootball.com/")})
+                            SettingsRow("Como TV",external=true,onClick={openLink(context,"https://tv.comofootball.com/")})
+                            SettingsRow("Official website",external=true,onClick={openLink(context,if(appLanguage=="it")"https://comofootball.com/" else "https://comofootball.com/en/")})
+                            SettingsRow("UEFA competitions",external=true,onClick={openLink(context,"https://www.uefa.com/")})
+                            SettingsRow("FIGC",external=true,onClick={openLink(context,"https://www.figc.it/")})
                         }
+                        item(key="more-about"){
+                            HeritageSection("About")
+                            SettingsRow("Privacy policy",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"privacy"))})
+                            SettingsRow("Legal information",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"terms"))})
+                            SettingsRow("Credits",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"credits"))})
+                            SettingsRow("GitHub",external=true,onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live")})
+                            if(isDebug(context))SettingsRow("Matchday simulation",onClick={detail="Matchday simulation"})
+                        }
+                        item(key="more-footer"){SettingsFooter(packageInfo.versionName.orEmpty(),installedCode)}
                     }
                 }
                 item {
