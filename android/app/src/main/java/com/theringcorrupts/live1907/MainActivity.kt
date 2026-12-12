@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 private val Blue = Color(0xFF0068E8)
@@ -307,6 +308,8 @@ private fun ClubApp(initial: ClubData) {
     var matchFilter by rememberSaveable { mutableStateOf("All") }
     var selectedMatch by rememberSaveable { mutableStateOf("") }
     var selectedPlayer by rememberSaveable { mutableStateOf("") }
+    var squadSearch by rememberSaveable { mutableStateOf("") }
+    var squadSort by rememberSaveable { mutableStateOf("Position") }
     var newsFilter by rememberSaveable { mutableStateOf("All") }
     var newsSource by rememberSaveable { mutableStateOf("All") }
     var newsSearch by rememberSaveable { mutableStateOf("") }
@@ -390,7 +393,7 @@ private fun ClubApp(initial: ClubData) {
             topBar = {
                 HeritageMasthead(dark,detail.isEmpty() && tab != Tab.MORE,women,onTeam={selected ->
                     women=selected; prefs.edit().putBoolean("preferredWomenTeam",selected).apply()
-                    matchFilter="All";competition="Serie A";newsFilter="All";newsSource="All";newsSearch=""
+                    matchFilter="All";competition="Serie A";newsFilter="All";newsSource="All";newsSearch="";squadSearch=""
                 },onBack=if(detail.isEmpty()) null else { { detail="" } })
             },
             bottomBar = {
@@ -423,7 +426,7 @@ private fun ClubApp(initial: ClubData) {
             LazyColumn(Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxWidth().fillMaxHeight(), state = listState, contentPadding = PaddingValues(horizontal = HeritageTokens.inset, vertical = HeritageTokens.gap),
                 verticalArrangement = Arrangement.spacedBy(HeritageTokens.gap)) {
                 if(detail.isNotEmpty()) item { HeritageSection(detail) }
-                else if(tab!=Tab.HOME) item { Box(Modifier.editionBleed()) { HeritageBanner(if(tab==Tab.MORE) "Como 1907" else tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
+                else if(tab!=Tab.HOME && tab!=Tab.SQUAD && !(tab==Tab.MATCHES && matchTab=="Standings")) item { Box(Modifier.editionBleed()) { HeritageBanner(if(tab==Tab.MORE) "Como 1907" else tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
                 if (detail == "Matchday simulation" && isDebug(context)) {
                     item { MatchdaySimulation() }
                 } else if (detail == "Match centre") {
@@ -513,7 +516,7 @@ private fun ClubApp(initial: ClubData) {
                             val leagueRows=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable")
                             EditionQualification(rank,leagueRows.size,women,false,sourceData.str("season"), onOpen={ competition="Serie A";detail="Standings" })
                         }
-                        if(last!=null) item { EditionLastResult(last) { showMatch(last) } }
+                        if(last!=null) item { EditionLastResult(last,{showMatch(last)}) }
                         item {
                             val form = matches.filter { it.finished() }.takeLast(5)
                             if(form.isNotEmpty()) Panel {
@@ -577,14 +580,34 @@ private fun ClubApp(initial: ClubData) {
                         val filtered=matches.filter { matchFilter=="All" || it.str("competition")==matchFilter }
                         val displayed=if(matchTab=="Results") filtered.filter { it.finished() }.reversed()
                             else filtered.filter { m -> upcoming.contains(m) || m==activeMatch }
-                        items(displayed,key={ "fixture:"+SharedBackend.liveKey(it) }) { match ->
-                            MatchCard(match, if(match.finished()) "FULL TIME" else match.str("status").ifBlank { "FIXTURE" }, false) { showMatch(match) }
+                        if(matchTab=="Results" && displayed.isNotEmpty()) item {
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                                listOf("Win","Draw","Defeat").forEach { label ->
+                                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                        Box(Modifier.size(8.dp).background(outcome(label,dark).ink))
+                                        Text(label,color=scheme.onSurfaceVariant,fontSize=12.sp)
+                                    }
+                                }
+                            }
+                        }
+                        val active=if(matchTab=="Fixtures") displayed.filter { it==activeMatch } else emptyList()
+                        if(active.isNotEmpty()) {
+                            item(key="matchday-heading") { HeritageSection("Matchday") }
+                            items(active,key={ "active:"+SharedBackend.liveKey(it) }) { match -> MatchCard(match,"Waiting for live data",false) { showMatch(match) } }
+                        }
+                        displayed.filter { it !in active }.groupBy { it.str("date").take(7) }.forEach { (month,rows) ->
+                            item(key="month:"+month) { HeritageSection(monthTitle(month)) }
+                            items(rows,key={ "fixture:"+SharedBackend.liveKey(it) }) { match ->
+                                if(matchTab=="Results") EditionLastResult(match,{showMatch(match)},title="FULL TIME")
+                                else MatchCard(match,fixtureStatus(match),false) { showMatch(match) }
+                            }
                         }
                         if(displayed.isEmpty()) item { Text("No matching fixtures or results",color=scheme.onSurfaceVariant) }
                         if(matchTab!="Results") {
                             val pending=filtered.filter { !it.finished() && it !in displayed }.reversed()
-                            if(pending.isNotEmpty()) item { Text("Other fixtures · pending or rescheduled",fontWeight=FontWeight.Bold) }
-                            items(pending,key={ "pending:"+SharedBackend.liveKey(it) }) { match -> MatchCard(match,match.str("status").ifBlank { "RESULT UNAVAILABLE" },false) { showMatch(match) } }
+                            if(pending.isNotEmpty()) item { HeritageSection("Pending or rescheduled") }
+                            items(pending,key={ "pending:"+SharedBackend.liveKey(it) }) { match -> MatchCard(match,fixtureStatus(match),false) { showMatch(match) } }
+                            item { Text("Future dates and times may change. TBD means kickoff is not confirmed.",fontSize=12.sp,color=scheme.onSurfaceVariant) }
                         }
                     }
                     Tab.NEWS -> {
@@ -611,32 +634,78 @@ private fun ClubApp(initial: ClubData) {
                         }
                     }
                     Tab.SQUAD -> {
-                        val key = if (women) "women" else "men"
-                        item {
-                            Panel {
-                                Text("HEAD COACH", color = scheme.primary, fontWeight = FontWeight.Bold)
-                                val coach=data.rosters.optJSONObject("coaches")?.optJSONObject(key)
-                                Text(coach?.str("name")?.ifBlank { "Not verified" } ?: "Not verified", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                if(coach?.str("role")=="interim") Text("Interim coach",color=scheme.onSurfaceVariant,fontSize=12.sp)
-                            }
+                        val key=if(women) "women" else "men"
+                        val players=data.rosters.rows(key).distinctBy { it.str("name") }
+                        val day=now.atZone(Rome).toLocalDate()
+                        val ages=players.mapNotNull { SquadRules.age(it.optJSONObject("profile")?.str("birthDate").orEmpty(),day) }
+                        val visible=players.filter { it.str("name").contains(squadSearch.trim(),true) || it.str("number")==squadSearch.trim() }
+                        val ordered=when(squadSort) {
+                            "Age" -> visible.sortedWith(compareBy({SquadRules.age(it.optJSONObject("profile")?.str("birthDate").orEmpty(),day) ?: Int.MAX_VALUE},{it.optInt("number",999)}))
+                            "Name" -> visible.sortedBy { it.str("name").lowercase(Locale.ROOT) }
+                            else -> visible.sortedBy { it.optInt("number",999) }
                         }
-                        data.rosters.rows(key).groupBy { it.str("position") }.forEach { (position,players) ->
-                            item { HeritageSection(position) }
-                        items(players) { player ->
-                            Panel(onClick={ selectedPlayer=player.str("name"); detail="Player profile" }) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(player.str("number"), Modifier.width(50.dp), color = scheme.primary, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                                    Column(Modifier.weight(1f)) {
-                                        Text(player.str("name"), fontWeight = FontWeight.Bold)
-                                        Text(player.str("position"), color = scheme.onSurfaceVariant)
-                                        val nationality = player.optJSONObject("profile")?.str("nationality").orEmpty()
-                                        if (nationality.isNotBlank()) Text(nationality, fontSize = 12.sp)
+                        item(key="squad-overview") {
+                            Box(Modifier.editionBleed().fillMaxWidth()) {
+                                EditionBackdrop(Modifier.matchParentSize())
+                                Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    Text(if(women) "COMO 1907 FEMMINILE" else "COMO 1907",color=OnEditionBlue,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                    Text("Squad",color=Color.White,style=MaterialTheme.typography.headlineLarge)
+                                    Row(horizontalArrangement=Arrangement.spacedBy(28.dp)) {
+                                        Column { Text(players.size.toString(),color=Color.White,fontSize=34.sp,fontWeight=FontWeight.Black,style=HeritageTokens.numberStyle);Text("PLAYERS",color=OnEditionBlue,fontSize=11.sp) }
+                                        Column { Text(if(ages.isNotEmpty() && ages.size==players.size) String.format(Locale.ENGLISH,"%.1f",ages.average()) else "—",color=Color.White,fontSize=34.sp,fontWeight=FontWeight.Black,style=HeritageTokens.numberStyle);Text("AVERAGE AGE",color=OnEditionBlue,fontSize=11.sp) }
                                     }
-                                    Text("›",color=scheme.primary,fontSize=21.sp)
                                 }
                             }
                         }
+                        item(key="squad-controls") {
+                            OutlinedTextField(value=squadSearch,onValueChange={squadSearch=it},label={Text("Find player")},singleLine=true,modifier=Modifier.fillMaxWidth(),trailingIcon={if(squadSearch.isNotEmpty()) TextButton(onClick={squadSearch=""}) {Text("Clear")}})
+                            HeritageSegments(listOf("Position","Age","Name"),squadSort){squadSort=it}
                         }
+                        if(squadSearch.isBlank()) {
+                            val upcomingBirthdays=players.mapNotNull { player ->
+                                SquadRules.daysUntilBirthday(player.optJSONObject("profile")?.str("birthDate").orEmpty(),day)?.takeIf { it<=30 }?.let { player to it }
+                            }.sortedBy { it.second }
+                            if(upcomingBirthdays.isNotEmpty()) item(key="birthdays") {
+                                var expanded by rememberSaveable { mutableStateOf(false) }
+                                Panel {
+                                    TextButton(onClick={expanded=!expanded}) { Text("Upcoming birthdays ("+upcomingBirthdays.size+") "+if(expanded) "−" else "+") }
+                                    if(expanded) upcomingBirthdays.forEach { (player,days) ->
+                                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { selectedPlayer=player.str("name");detail="Player profile" },verticalAlignment=Alignment.CenterVertically) {
+                                            Text(player.str("name"),Modifier.weight(1f),fontWeight=FontWeight.Medium)
+                                            Text(if(days==0) "Today" else "In $days days",fontSize=12.sp,color=scheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                            item(key="coach") {
+                                Panel {
+                                    Text("HEAD COACH",color=scheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                    val coach=data.rosters.optJSONObject("coaches")?.optJSONObject(key)
+                                    Text(coach?.str("name")?.ifBlank { "Not verified" } ?: "Not verified",fontSize=22.sp,fontWeight=FontWeight.Bold)
+                                    if(coach?.str("role")=="interim") Text("Interim coach",color=scheme.onSurfaceVariant,fontSize=12.sp)
+                                    coach?.str("sourceURL")?.takeIf { it.isNotBlank() }?.let { url -> TextButton(onClick={openLink(context,url)}) {Text("Official coach information")} }
+                                }
+                            }
+                        }
+                        val groups=if(squadSort=="Position") ordered.groupBy { it.str("position") }.entries.map { it.key to it.value } else listOf("Players" to ordered)
+                        groups.forEach { (position,rows) ->
+                            if(rows.isNotEmpty()) item(key="squad-group:"+position) { HeritageSection(position) }
+                            items(rows,key={ "player:"+key+":"+it.str("name") }) { player ->
+                                Panel(onClick={selectedPlayer=player.str("name");detail="Player profile"}) {
+                                    Row(Modifier.fillMaxWidth().heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        Text(player.str("number"),Modifier.width(42.dp),color=scheme.primary,fontSize=24.sp,fontWeight=FontWeight.Black,style=HeritageTokens.numberStyle)
+                                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                            Text(player.str("name"),fontWeight=FontWeight.Bold)
+                                            val profile=player.optJSONObject("profile")
+                                            val age=SquadRules.age(profile?.str("birthDate").orEmpty(),day)
+                                            Text(listOf(player.str("position"),profile?.str("nationality").orEmpty(),age?.let { "$it yrs" }.orEmpty()).filter{it.isNotBlank()}.joinToString(" · "),color=scheme.onSurfaceVariant,fontSize=12.sp)
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.ArrowForward,contentDescription=null,tint=scheme.primary,modifier=Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                        }
+                        if(ordered.isEmpty()) item { Text("No matching players",color=scheme.onSurfaceVariant) }
                     }
                     Tab.MORE -> {
                         if(isDebug(context)) item { Panel(onClick={detail="Matchday simulation"}) { Text("Matchday simulation",fontWeight=FontWeight.Bold,color=scheme.primary);Text("Debug only · synthetic offline scenarios",fontSize=12.sp) } }
@@ -707,32 +776,53 @@ private fun Panel(color: Color = MaterialTheme.colorScheme.surface, onClick: (()
     }
 }
 
+private fun monthTitle(value:String):String=runCatching { YearMonth.parse(value).format(DateTimeFormatter.ofPattern("MMMM yyyy",Locale.ENGLISH)) }.getOrDefault(value)
+private fun fixtureStatus(match:JSONObject):String = when(match.str("status")) {
+    "POSTPONED" -> "Postponed"
+    "SUSPENDED" -> "Suspended"
+    "CANCELLED" -> "Cancelled"
+    "FINISHED","AWARDED" -> if(match.finished()) "Full time" else "Result unavailable"
+    "IN_PLAY","LIVE","PAUSED" -> "Waiting for live data"
+    else -> if(match.str("time")=="TBD") "Time TBC" else "Fixture"
+}
 @Composable
 private fun MatchCard(match: JSONObject, label: String, featured: Boolean, onClick: (() -> Unit)? = null) {
     val observation = liveFor(match)
     val scheme = MaterialTheme.colorScheme
-    val foreground = if (featured) Color.White else scheme.onSurface
-    Panel(color = if (featured) Navy else scheme.surface,onClick=onClick) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(reportLabel(match,label), color = if (featured) Color(0xFFB7D6FF) else scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            if (match.finished()) {
-                val result = match.result()
-                Text(result, color = if (featured) Color.White else scheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    val dark=LocalDark.current
+    val foreground = scheme.onSurface
+    val pending=MatchdayRules.pending(SharedBackend.kickoff(match),LocalNow.current,match.finished(),match.str("status"),observation?.status)
+    Panel(onClick=onClick) {
+        Row(Modifier.fillMaxWidth().heightIn(min=76.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.width(54.dp),horizontalAlignment=Alignment.Start) {
+                Text(match.str("date").takeLast(2),fontSize=28.sp,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black,color=foreground)
+                Text(runCatching { LocalDate.parse(match.str("date")).format(DateTimeFormatter.ofPattern("EEE, MMM",Locale.ENGLISH)) }.getOrDefault(""),fontSize=11.sp,color=scheme.onSurfaceVariant,maxLines=2)
+            }
+            Box(Modifier.width(1.dp).height(62.dp).background(scheme.outlineVariant))
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text(match.str("competition"),fontSize=11.sp,color=scheme.onSurfaceVariant,maxLines=2)
+                listOf("home","away").forEach { side ->
+                    val name=match.str(side)
+                    Text(name,fontSize=15.sp,color=if(isComo(name)) scheme.primary else foreground,fontWeight=if(isComo(name)) FontWeight.Bold else FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                }
+            }
+            Column(Modifier.widthIn(max=96.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                if(match.finished() || observation?.hasScore==true) {
+                    val score=if(match.finished()) match.score("homeScore")+" – "+match.score("awayScore") else "${observation?.home} – ${observation?.away}"
+                    Text(score,fontSize=23.sp,style=HeritageTokens.numberStyle,fontWeight=FontWeight.Black,color=foreground,maxLines=1)
+                    if(match.finished()) Text(match.result(),fontSize=11.sp,fontWeight=FontWeight.Bold,color=outcome(match.result(),dark).ink)
+                    else Text(reportLabel(match,label),fontSize=11.sp,color=scheme.primary,textAlign=TextAlign.End)
+                } else {
+                    val status=when {
+                        observation!=null -> reportLabel(match,label)
+                        pending -> "Waiting for live data"
+                        label=="Fixture" || label=="FIXTURE" -> match.str("time").ifBlank { "TBD" }
+                        else -> label
+                    }
+                    Text(status,fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=scheme.onSurfaceVariant,textAlign=TextAlign.End)
+                }
             }
         }
-        Text(match.str("competition"), color = foreground, fontSize = 13.sp)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(match.str("home"), color = foreground, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                Text(match.str("away"), color = foreground, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            }
-            if (match.finished() || observation?.hasScore==true) Column(horizontalAlignment = Alignment.End) {
-                Text(if(match.finished()) match.score("homeScore") else observation?.home.toString(), color = foreground, fontSize = 24.sp, fontFamily=ScoreFont,fontWeight = FontWeight.Black)
-                Text(if(match.finished()) match.score("awayScore") else observation?.away.toString(), color = foreground, fontSize = 24.sp,fontFamily=ScoreFont,fontWeight = FontWeight.Black)
-            } else Text(match.str("time").ifBlank { "TBD" }, color = foreground, fontWeight = FontWeight.Black, fontSize = 25.sp)
-        }
-        HorizontalDivider(color = foreground.copy(alpha = 0.15f))
-        Text(listOf(prettyDate(match.str("date")), match.str("venue")).filter { it.isNotBlank() }.joinToString(" · "), color = foreground, fontSize = 12.sp)
         LiveSource(match)
     }
 }
@@ -927,7 +1017,7 @@ private fun EditionQualification(row:JSONObject,count:Int,women:Boolean,european
     if(!women&&!european) Text("Projected zones · cup results or extra UEFA places can change qualification.",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }
 @Composable
-private fun EditionLastResult(match:JSONObject,onOpen:()->Unit) {
+private fun EditionLastResult(match:JSONObject,onOpen:()->Unit,title:String="LAST RESULT") {
     val dark=LocalDark.current
     val result=match.result()
     val accent=outcome(result,dark).ink
@@ -937,7 +1027,7 @@ private fun EditionLastResult(match:JSONObject,onOpen:()->Unit) {
         Box(Modifier.fillMaxWidth().height(3.dp).background(accent))
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("LAST RESULT",fontWeight=FontWeight.Bold,color=fg,fontSize=11.sp,letterSpacing=1.sp,modifier=Modifier.weight(1f))
+                Text(title,fontWeight=FontWeight.Bold,color=fg,fontSize=11.sp,letterSpacing=1.sp,modifier=Modifier.weight(1f))
                 Text(prettyDate(match.str("date")),color=fg,fontSize=11.sp)
             }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {

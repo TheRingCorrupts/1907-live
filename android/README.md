@@ -1,4 +1,4 @@
-# 1907 Plus for Android — 0.4.3-alpha01
+# 1907 Plus for Android — 0.4.4-alpha01
 
 Native Kotlin / Jetpack Compose implementation, Android 10+. Development is isolated from iOS on the android-development branch.
 
@@ -42,3 +42,6 @@ Team segments measure their own label rather than a full-width underline; team s
 
 ## 0.4.3 news and update reliability
 Android reads the same central news endpoint and current source manifest as iOS, with an enabled-source/HTTPS publisher-host allowlist, recent headline cache, deduplication and feed-status reporting. Sky Sport and Corriere dello Sport paused on Android as broad, currently server-disabled sources; no shared source configuration or iOS changes. Not a measured feed-outage finding. No new publisher enabled, no images or article text fetched. Editorial/local news preserved; an unreachable config fails closed for automated headlines. Signed installations check daily on launch (manual check remains). Physical-device and live Worker verification outstanding.
+
+## 0.4.4 match and squad parity
+Matches follows iOS MatchRow and MatchesView: month groups, dedicated matchday section, compact fixtures, result bands, result legend and human-readable fixture state. Squad adds the blue edition overview, search, age/name sorting, known-age metadata, upcoming birthdays and official coach link. Missing birthdays remain unknown; average appears only when all ages are available. No player statistics or images invented. Signed build 9 remains compatible with prior stable signatures. Device checks still required.
