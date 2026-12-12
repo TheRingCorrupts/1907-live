@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "versionCode": 16,
-  "versionName": "0.5.4.1-alpha01",
-  "url": "https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-16/1907-plus-android.apk",
-  "sha256": "48f50bc89de3f9febae40f7bb8bc7cc6899fe18583119f2619049c7f55f59343",
-  "size": 18975785,
+  "versionCode": 17,
+  "versionName": "0.5.5-alpha01",
+  "url": "https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-17/1907-plus-android.apk",
+  "sha256": "0ddddecb4f10686c9aba1e4e0a390362935265312d30ba16faffa5ad9e7002f0",
+  "size": 18975781,
   "notes": "Signed Android testing build."
 }
