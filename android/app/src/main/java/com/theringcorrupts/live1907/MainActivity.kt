@@ -272,7 +272,8 @@ private fun ClubApp(initial: ClubData) {
             val pending=updatePrefs.getInt("pendingCode",0)
             if(pending>installedCode) {
                 val url="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+pending+"/1907-plus-android.apk"
-                update=SharedBackend.Update(pending,updatePrefs.getString("pendingName","Android build $pending") ?: "Android build $pending",url,updatePrefs.getString("pendingNotes","").orEmpty())
+                update=SharedBackend.Update(pending,updatePrefs.getString("pendingName","Android build $pending") ?: "Android build $pending",url,updatePrefs.getString("pendingNotes","").orEmpty(),
+                    sha256=updatePrefs.getString("pendingDigest",null)?.takeIf{UpdateRules.validDigest(it)},size=updatePrefs.getLong("pendingSize",-1).takeIf{it in 1..150_000_000L})
                 updateStatus="Update available"
             }
             if(nowMs-checkedAt>=86_400_000L || nowMs<checkedAt || updatePrefs.getInt("checkedBuild",0)!=installedCode) {
@@ -282,7 +283,7 @@ private fun ClubApp(initial: ClubData) {
                     updateStatus=if(update==null) "No newer compatible build found" else "Update available"
                     rememberUpdate(updatePrefs,installedCode,update,nowMs)
                 } catch(e:kotlinx.coroutines.CancellationException) { throw e }
-                catch(e:Exception) { updateStatus="Could not check for updates" }
+                catch(e:Exception) { updateStatus=UpdateRules.failure(e)+(if(update!=null)" · saved update available" else "") }
                 finally { checkingUpdate=false }
             }
         }
@@ -793,14 +794,14 @@ private fun ClubApp(initial: ClubData) {
                                 Text("App updates",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 Text("Installed: "+packageInfo.versionName+" ("+installedCode+")")
                                 Button(enabled=!checkingUpdate && !installer.busy,onClick={
-                                    checkingUpdate=true; updateStatus="Checking…"; update=null
+                                    checkingUpdate=true; updateStatus="Checking…";
                                     scope.launch {
                                         try {
                                             update=SharedBackend.latestUpdate(installedCode,isDebug(context))
                                             updateStatus=if(update==null) "No newer compatible build found" else "Update available"
                                             if(!isDebug(context)) rememberUpdate(updatePrefs,installedCode,update,System.currentTimeMillis())
                                         } catch(e: kotlinx.coroutines.CancellationException) {throw e}
-                                        catch(e: Exception) { updateStatus="Could not check for updates" }
+                                        catch(e: Exception) { updateStatus=UpdateRules.failure(e)+(if(update!=null)" · saved update available" else "") }
                                         finally { checkingUpdate=false }
                                     }
                                 }) { Text("Check for updates") }
@@ -1181,5 +1182,7 @@ private fun rememberUpdate(prefs:android.content.SharedPreferences,installed:Int
     val editor=prefs.edit().putLong("checkedAt",now).putInt("checkedBuild",installed)
     if(update!=null&&!update.development&&update.versionCode>installed)editor.putInt("pendingCode",update.versionCode).putString("pendingName",update.versionName).putString("pendingNotes",update.notes)
     else editor.remove("pendingCode").remove("pendingName").remove("pendingNotes")
+    if(update?.sha256!=null)editor.putString("pendingDigest",update.sha256) else editor.remove("pendingDigest")
+    if(update?.size!=null)editor.putLong("pendingSize",update.size) else editor.remove("pendingSize")
     editor.apply()
 }

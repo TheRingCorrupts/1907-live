@@ -108,7 +108,40 @@ jobs:
           test -n "$code" && test -n "$version"
           tag="android-build-$code"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Version already released; increment versionCode to publish another APK."
-            exit 0
+            echo "Version already released; using the existing immutable APK."
+          else
+            gh release create "$tag" "$RUNNER_TEMP/1907-plus-android.apk" --target "$GITHUB_SHA" --prerelease --latest=false --title "1907 Plus Android $version" --notes "Independent Android development build. Delayed football data; coverage remains incomplete. Review source permissions before public distribution."
           fi
-          gh release create "$tag" "$RUNNER_TEMP/1907-plus-android.apk" --target "$GITHUB_SHA" --prerelease --latest=false --title "1907 Plus Android $version" --notes "Independent Android development build. Delayed football data; coverage remains incomplete. Review source permissions before public distribution."
+      - name: Publish static Android update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)$/\1/p' android/app/build.gradle.kts)
+          version=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)"$/\1/p' android/app/build.gradle.kts)
+          test -n "$code" && test -n "$version"
+          tag="android-build-$code"
+          mkdir -p "$RUNNER_TEMP/channel-apk"
+          gh release download "$tag" --pattern 1907-plus-android.apk --dir "$RUNNER_TEMP/channel-apk" --clobber
+          apk="$RUNNER_TEMP/channel-apk/1907-plus-android.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          digest=$(sha256sum "$apk" | cut -d ' ' -f1)
+          size=$(stat -c%s "$apk")
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/1907-plus-android.apk"
+          jq -n --argjson versionCode "$code" --arg versionName "$version" --arg url "$url" --arg sha256 "$digest" --argjson size "$size" --arg notes "Signed Android testing build." '{schema:1,versionCode:$versionCode,versionName:$versionName,url:$url,sha256:$sha256,size:$size,notes:$notes}' > "$RUNNER_TEMP/android-update.json"
+          branch=android-update-channel
+          if ! git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git push origin "$GITHUB_SHA:refs/heads/$branch"
+          fi
+          path="repos/$GITHUB_REPOSITORY/contents/android-update.json"
+          content=$(base64 -w0 "$RUNNER_TEMP/android-update.json")
+          if gh api "$path?ref=$branch" > "$RUNNER_TEMP/previous-update.json" 2>/dev/null; then
+            old=$(jq -r '.content' "$RUNNER_TEMP/previous-update.json" | base64 --decode | jq -r '.versionCode // 0')
+            if [ "$old" -gt "$code" ]; then echo "Newer update already published"; exit 0; fi
+            sha=$(jq -r '.sha' "$RUNNER_TEMP/previous-update.json")
+            gh api --method PUT "$path" -f branch="$branch" -f message="Publish signed Android build $code" -f content="$content" -f sha="$sha" --silent
+          else
+            gh api --method PUT "$path" -f branch="$branch" -f message="Publish signed Android build $code" -f content="$content" --silent
+          fi
+          gh api "$path?ref=$branch" --jq .content | base64 --decode | jq -e --argjson code "$code" '.versionCode == $code'

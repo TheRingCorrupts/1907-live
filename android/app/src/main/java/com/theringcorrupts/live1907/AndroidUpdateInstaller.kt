@@ -18,6 +18,8 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
     private val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private var id=prefs.getLong("id",-1)
     private var code=prefs.getInt("code",0)
+    private var digest=prefs.getString("digest",null)
+    private var expectedSize=prefs.getLong("size",-1)
     private var offered=prefs.getBoolean("offered",false)
     private var permissionPending=false
     var status by mutableStateOf("")
@@ -34,7 +36,7 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
         if(id>=0) runCatching{manager.remove(id)}
         runCatching{file()?.delete()}
         prefs.edit().clear().apply()
-        id=-1;code=0;offered=false;permissionPending=false;busy=false;ready=false;status=""
+        id=-1;code=0;digest=null;expectedSize=-1;offered=false;permissionPending=false;busy=false;ready=false;status=""
     }
     fun start(update:SharedBackend.Update) {
         if(busy||update.development||update.versionCode<=installed) return
@@ -42,6 +44,8 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
         if(update.url!=expected) {status="Untrusted update address";return}
         discard()
         code=update.versionCode
+        digest=update.sha256?.takeIf{UpdateRules.validDigest(it)}
+        expectedSize=update.size ?: -1
         try {
             val destination=file() ?: error("Storage unavailable")
             if(destination.exists()&&!destination.delete()) error("Old download cannot be removed")
@@ -52,7 +56,7 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalFilesDir(context,"updates",destination.name)
             id=manager.enqueue(request)
-            prefs.edit().putLong("id",id).putInt("code",code).putBoolean("offered",false).apply()
+            prefs.edit().putLong("id",id).putInt("code",code).putBoolean("offered",false).putString("digest",digest).putLong("size",expectedSize).apply()
             busy=true;status="Downloading signed update…"
         } catch(e:Exception) {discard();status="Could not start download"}
     }
@@ -67,7 +71,16 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
     private suspend fun verified():File?=withContext(Dispatchers.IO) {
         runCatching {
             val f=file() ?: return@runCatching null
-            if(!f.isFile||f.length() !in 1..150_000_000L) return@runCatching null
+            if(!f.isFile||f.length() !in 1..150_000_000L||(expectedSize>0&&f.length()!=expectedSize)) return@runCatching null
+            digest?.let{expected->
+                val md=java.security.MessageDigest.getInstance("SHA-256")
+                f.inputStream().use{input->
+                    val buffer=ByteArray(32768)
+                    while(true){val n=input.read(buffer);if(n<0)break;md.update(buffer,0,n)}
+                }
+                val actual=md.digest().joinToString(""){byte->"%02x".format(byte.toInt() and 255)}
+                if(actual!=expected)return@runCatching null
+            }
             val pm=context.packageManager
             val flag=PackageManager.GET_SIGNING_CERTIFICATES
             val apk=pm.getPackageArchiveInfo(f.absolutePath,flag) ?: return@runCatching null

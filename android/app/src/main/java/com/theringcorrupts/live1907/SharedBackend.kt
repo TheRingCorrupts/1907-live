@@ -437,9 +437,23 @@ internal object SharedBackend {
             .put("status","FINISHED").put("finalSource",final.source)
     }
 
-    data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String, val development: Boolean = false)
+    data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String, val development: Boolean = false, val sha256:String?=null, val size:Long?=null)
     suspend fun latestUpdate(installed: Int, allowDevelopment: Boolean): Update? = withContext(Dispatchers.IO) {
         val root = "https://api.github.com/repos/TheRingCorrupts/1907-live"
+        // Small static manifest, published only after the signed APK is available.
+        val manifest=runCatching {
+            val raw=get("https://raw.githubusercontent.com/TheRingCorrupts/1907-live/android-update-channel/android-update.json?minute="+(System.currentTimeMillis()/60000),"application/json, text/plain")
+            require(raw.length<=12_000)
+            val doc=JSONObject(raw)
+            require(doc.optInt("schema")==1)
+            val code=doc.opt("versionCode") as? Number ?: error("Invalid release code")
+            val size=doc.opt("size") as? Number ?: error("Invalid release size")
+            val record=UpdateRules.record(code.toDouble(),doc.valStr("versionName"),doc.valStr("url"),doc.valStr("sha256"),size.toDouble()) ?: error("Invalid update manifest")
+            Update(record.code,"1907 Plus Android "+record.version,record.url,doc.valStr("notes").take(1500),sha256=record.digest,size=record.size)
+        }.getOrNull()
+        if(manifest!=null && manifest.versionCode>installed) return@withContext manifest
+        if(manifest!=null && !allowDevelopment && manifest.versionCode==installed) return@withContext null
+        // Compatibility fallback if the static endpoint is unavailable or older than this installation.
         val signed = runCatching {
             JSONArray(get(root+"/releases?per_page=30")).list().mapNotNull { release ->
                 if(release.optBoolean("draft")) return@mapNotNull null
@@ -448,8 +462,10 @@ internal object SharedBackend {
                 if(!tag.startsWith("android-build-") || code <= installed) return@mapNotNull null
                 val asset = release.rows("assets").singleOrNull { it.optString("name") == "1907-plus-android.apk" } ?: return@mapNotNull null
                 val link = asset.optString("browser_download_url")
-                if(link != "https://github.com/TheRingCorrupts/1907-live/releases/download/"+tag+"/1907-plus-android.apk") return@mapNotNull null
-                Update(code,release.optString("name",tag),link,release.optString("body").take(1500))
+                if(link != UpdateRules.url(code)) return@mapNotNull null
+                val size=asset.optLong("size",-1).takeIf{it in 1..150_000_000L}
+                val digest=asset.optString("digest").removePrefix("sha256:").takeIf{UpdateRules.validDigest(it)}
+                Update(code,release.optString("name",tag),link,release.optString("body").take(1500),sha256=digest,size=size)
             }.maxByOrNull { it.versionCode }
         }
         if(!allowDevelopment || signed.getOrNull()!=null) return@withContext signed.getOrThrow()
