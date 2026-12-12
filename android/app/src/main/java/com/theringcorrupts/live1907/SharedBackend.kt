@@ -26,7 +26,7 @@ internal object SharedBackend {
     private fun JSONObject.rows(key: String) = optJSONArray(key)?.list().orEmpty()
     private fun JSONObject.valStr(key: String) = if(isNull(key)) "" else getString(key)
     private fun array(rows: List<JSONObject>) = JSONArray().apply { rows.forEach { put(it) } }
-    private fun get(address: String): String {
+    private fun get(address: String, accept:String="application/json"): String {
         val url = URL(address)
         require(url.protocol == "https")
         val connection = url.openConnection() as HttpURLConnection
@@ -34,7 +34,7 @@ internal object SharedBackend {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 12_000
             connection.readTimeout = 15_000
-            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Accept", accept)
             connection.setRequestProperty("User-Agent", "1907Plus-Android")
             require(connection.responseCode in 200..299) { "HTTP " + connection.responseCode }
             return connection.inputStream.use { input ->
@@ -169,37 +169,21 @@ internal object SharedBackend {
     private fun newsRefresh(old:JSONObject):NewsRefresh {
         val config=runCatching { json(raw+"news-sources.json").also {
             require(it.optInt("schema")==1 && it.optInt("revision")>=9)
-            require(it.valStr("newsEndpoint")=="https://1907-live-news.ekowasamoa.workers.dev/news")
         } }.getOrNull() ?: return NewsRefresh(emptyList(),"Publisher configuration unavailable · editorial news only")
-        val sources=config.rows("sources").filter { it.optBoolean("serverEnabled") && it.valStr("name") !in NewsRules.pausedPublishers &&
+        val sources=config.rows("sources").filter { it.valStr("name") in NewsRules.permittedAutomatic &&
             it.valStr("feed").isNotBlank() && NewsRules.allowed(it.valStr("feed"),it.valStr("website")) }.associateBy { it.valStr("name") }
-        if(sources.isEmpty()) return NewsRefresh(emptyList(),"No enabled automatic news sources · editorial news only")
+        val source=sources[NewsRules.directPublisher] ?: return NewsRefresh(emptyList(),"No approved automatic feed configured")
         val today=java.time.LocalDate.now(rome)
-        fun validate(a:JSONObject):JSONObject? {
-            val source=sources[a.valStr("publisher")] ?: return null
-            val title=a.valStr("title").trim()
-            if(title.isEmpty() || title.length>350 || a.valStr("id").isBlank() || a.valStr("category") !in NewsRules.categories ||
-                !NewsRules.recent(a.valStr("date"),today) || !NewsRules.allowed(a.valStr("url"),source.valStr("website")) ||
-                !NewsRules.allowed(a.valStr("urlIT"),source.valStr("website"))) return null
-            // Headline/link metadata only; no images or full articles from unverified rights sources.
-            return JSONObject().put("id",a.valStr("id")).put("title",title).put("titleIT",a.valStr("titleIT").take(350))
-                .put("date",a.valStr("date")).put("category",a.valStr("category")).put("publisher",a.valStr("publisher"))
-                .put("url",a.valStr("url")).put("urlIT",a.valStr("urlIT")).put("credit","RSS")
+        val cached=old.rows("androidCentralNews").filter { it.valStr("publisher")==NewsRules.directPublisher &&
+            NewsRules.allowed(it.valStr("url"),source.valStr("website")) && NewsRules.recent(it.valStr("date"),today) }
+        val incoming=runCatching { PublisherFeed.read(get(source.valStr("feed"),"application/rss+xml, application/atom+xml, application/xml, text/xml"),source.valStr("website"),today) }.getOrNull()
+        val merged=(incoming.orEmpty()+cached).distinctBy{NewsRules.key(it.valStr("url"))}.sortedByDescending{it.valStr("date")}.take(150)
+        val message=when {
+            incoming==null -> "Tutto Calcio Como feed unavailable · saved headlines"
+            incoming.isEmpty() -> "Tutto Calcio Como checked · no recent headlines"
+            else -> "Tutto Calcio Como RSS refreshed · "+incoming.size+" headlines"
         }
-        val cached=old.rows("androidCentralNews").mapNotNull(::validate)
-        val payload=runCatching { json("https://1907-live-news.ekowasamoa.workers.dev/news").also {
-            require(it.optInt("schema")==1 && it.optInt("configRevision",-1)==config.optInt("revision") && it.optString("configStatus")=="ok")
-        } }.getOrNull()
-        val active=payload?.optJSONArray("activeSources")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it in sources }.toSet() }.orEmpty()
-        val fresh=payload?.rows("articles").orEmpty().filter { it.valStr("publisher") in active }.mapNotNull(::validate)
-        val merged=(fresh+cached).distinctBy { NewsRules.key(it.valStr("url")) }.sortedByDescending { it.valStr("date") }.take(200)
-        val status=when {
-            payload==null || active.isEmpty() -> "News feed unavailable · saved headlines"
-            fresh.isEmpty() -> "News checked · no recent matching headlines"
-            active.size<sources.size -> "News partially refreshed · "+active.size+" source(s)"
-            else -> "News refreshed · "+active.size+" active source(s)"
-        }
-        return NewsRefresh(merged,status)
+        return NewsRefresh(merged,message)
     }
 
     suspend fun refresh(context: Context, old: JSONObject, women: JSONObject, rosters: JSONObject): Refreshed =

@@ -54,3 +54,6 @@ Pre-match preview (known table, Como form and verified lineup status), three mat
 
 ## 0.5.1 player and coach profiles
 Team-coded timeline for all events (Como blue, opponent neutral; card colors and green/red substitution arrows retained). Profile overview, verified shared statistics endpoint, strict name/birth matching, complete competition scopes, no inferred zero, cached snapshots, season/competition selection and coach records. Women's profile snapshot metrics only when present. Historical aggregate, lineup-to-profile navigation and live coverage remain pending. Signed build 12 is the first test of the new installer from build 11. No iOS or Worker modifications.
+
+## 0.5.2 News Edition
+Tutto Calcio Como direct RSS (headline/link only) with bounded XML parser, recent cache and source-host validation. TUTTOmercatoWEB automatic feed paused on Android pending separate publisher permission; other existing editorial links preserved. Source filtering, category cleanup, featured headline, bilingual editorial fields, preview with original publisher link. No new photographs or machine translation enabled pending rights/privacy review; do not treat RSS permission as an image grant. No iOS or Worker change. Signed build 13.

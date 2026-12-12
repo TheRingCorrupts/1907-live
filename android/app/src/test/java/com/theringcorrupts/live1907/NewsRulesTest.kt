@@ -24,4 +24,13 @@ class NewsRulesTest {
         assertFalse(NewsRules.recent("2027-01-01",today))
         assertFalse(NewsRules.recent("invalid",today))
     }
+
+    @Test fun categoriesKeepYouthAndWomenSeparate(){
+        assertEquals("Women",NewsRules.category("Como femminile: vittoria"))
+        assertEquals("Academy",NewsRules.category("Primavera: convocati"))
+        assertEquals("Transfers",NewsRules.category("Calciomercato: nuova trattativa"))
+        assertEquals("Tickets",NewsRules.category("Biglietti Como"))
+        assertEquals("Club",NewsRules.normalizedCategory("Stadium"))
+        assertFalse("TUTTOmercatoWEB" in NewsRules.permittedAutomatic)
+    }
 }

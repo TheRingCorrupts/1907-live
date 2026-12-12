@@ -312,6 +312,10 @@ private fun ClubApp(initial: ClubData) {
     var newsFilter by rememberSaveable { mutableStateOf("All") }
     var newsSource by rememberSaveable { mutableStateOf("All") }
     var newsSearch by rememberSaveable { mutableStateOf("") }
+    val newsPrefs=remember{context.getSharedPreferences("news-edition",Context.MODE_PRIVATE)}
+    var newsLanguage by rememberSaveable{mutableStateOf(newsPrefs.getString("language","en") ?: "en")}
+    var selectedNews by rememberSaveable{mutableStateOf("")}
+    fun showNews(article:JSONObject){selectedNews=article.str("id").ifBlank{article.str("url")};detail="News preview"}
     fun showMatch(m: JSONObject) { selectedMatch = SharedBackend.liveKey(m); detail = "Match centre" }
     val homeState = rememberLazyListState()
     val matchesState = rememberLazyListState()
@@ -322,19 +326,19 @@ private fun ClubApp(initial: ClubData) {
     val listState = if(detail.isNotEmpty()) detailState else when(tab) { Tab.HOME -> homeState; Tab.MATCHES -> matchesState; Tab.NEWS -> newsState; Tab.SQUAD -> squadState; Tab.MORE -> moreState }
     val scope = rememberCoroutineScope()
     BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) detail = "" else if(tab==Tab.MATCHES && matchTab=="Standings") matchTab="Fixtures" else tab = Tab.HOME }
-    LaunchedEffect(detail, selectedMatch, selectedPlayer) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
+    LaunchedEffect(detail, selectedMatch, selectedPlayer, selectedNews) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
     LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
     LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
     val sourceData = if(women) data.women else data.snapshot
     val teamArticles=remember(data.snapshot,women) {
         val editorial=data.snapshot.rows("news")
         val keys=editorial.flatMap { listOfNotNull(NewsRules.key(it.str("url")),NewsRules.key(it.str("urlIT"))) }.toSet()
-        (editorial+data.snapshot.rows("androidCentralNews").filter { NewsRules.key(it.str("url")) !in keys })
+        (editorial+data.snapshot.rows("androidCentralNews").filter { it.str("publisher") in NewsRules.permittedAutomatic && NewsRules.key(it.str("url")) !in keys })
             .filter { it.str("publisher") !in NewsRules.pausedPublishers && NewsRules.key(it.str("url"))!=null && articleWomen(it)==women }
             .distinctBy { NewsRules.key(it.str("url")) }.sortedByDescending { it.str("date") }
     }
     LaunchedEffect(teamArticles) {
-        if(newsFilter!="All" && teamArticles.none { it.str("category")==newsFilter }) newsFilter="All"
+        if(newsFilter!="All" && teamArticles.none { NewsRules.normalizedCategory(it.str("category"))==newsFilter }) newsFilter="All"
         if(newsSource!="All" && teamArticles.none { it.str("publisher")==newsSource }) newsSource="All"
     }
     LaunchedEffect(newsFilter,newsSource,newsSearch) { newsState.scrollToItem(0) }
@@ -436,6 +440,10 @@ private fun ClubApp(initial: ClubData) {
                             MatchCentreScreen(match,seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),onLink={openLink(context,it)})
                         }
                     } else item { Text("Match unavailable") }
+                } else if(detail=="News preview") {
+                    val article=teamArticles.firstOrNull{it.str("id").ifBlank{it.str("url")}==selectedNews}
+                    if(article!=null)item(key="preview:"+selectedNews){NewsPreview(article,newsLanguage,onLink={openLink(context,it)})}
+                    else item{Text("This headline is no longer available. Return to News to refresh.")}
                 } else if (detail == "Player profile") {
                     val player = data.rosters.rows(if(women) "women" else "men").firstOrNull { it.str("name") == selectedPlayer }
                     if(player != null) item(key="profile:"+player.str("name")) { ProfileOverview(player,women,onLink={openLink(context,it)}) }
@@ -519,7 +527,7 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             HeritageSection("Latest news","See all") { tab=Tab.NEWS }
                         }
-                        items(teamArticles.take(3)) { article -> NewsCard(article) }
+                        items(teamArticles.take(3)) { article -> NewsEditionRow(article,newsLanguage,false){showNews(article)} }
                         item {
                             HeritageSection("Upcoming fixtures","See all") { tab=Tab.MATCHES;matchTab="Fixtures" }
                         }
@@ -592,8 +600,8 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             OutlinedTextField(value=newsSearch,onValueChange={newsSearch=it},label={Text("Search news")},singleLine=true,modifier=Modifier.fillMaxWidth())
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                                (listOf("All")+articles.map { it.str("category") }.filter { it.isNotBlank() }.distinct()).forEach { label ->
-                                    HeritageSegment(label,newsFilter==label,{newsFilter=label})
+                                (listOf("All")+listOf("Football","Matchday","Transfers","Academy","Women","Tickets","Club").filter{k->articles.any{NewsRules.normalizedCategory(it.str("category"))==k}}).forEach { label ->
+                                    HeritageSegment(NewsRules.displayCategory(label),newsFilter==label,{newsFilter=label})
                                 }
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -601,10 +609,20 @@ private fun ClubApp(initial: ClubData) {
                                     HeritageSegment(if(label=="All") "All sources" else label,newsSource==label,{newsSource=label})
                                 }
                             }
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                                Text("News edition",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    HeritageSegment("EN",newsLanguage=="en",{newsLanguage="en";newsPrefs.edit().putString("language","en").apply()})
+                                    HeritageSegment("IT",newsLanguage=="it",{newsLanguage="it";newsPrefs.edit().putString("language","it").apply()})
+                                }
+                            }
                             Text(data.snapshot.str("androidNewsStatus").ifBlank { "Saved headlines · original publisher links" },color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
-                        val filtered=articles.filter { (newsFilter=="All" || it.str("category")==newsFilter) && (newsSource=="All" || it.str("publisher")==newsSource) && it.str("title").contains(newsSearch,true) }
-                        items(filtered.distinctBy { it.str("id").ifBlank { it.str("url") } },key={ "article:"+it.str("id").ifBlank { it.str("url") } }) { NewsCard(it) }
+                        val filtered=articles.filter { (newsFilter=="All" || NewsRules.normalizedCategory(it.str("category"))==newsFilter) && (newsSource=="All" || it.str("publisher")==newsSource) && listOf(it.str("title"),it.str("titleIT"),it.str("publisher")).any{v->v.contains(newsSearch.trim(),true)} }.distinctBy { it.str("id").ifBlank { it.str("url") } }
+                        if(filtered.isNotEmpty()){
+                            item(key="featured:"+filtered.first().str("id")){NewsEditionRow(filtered.first(),newsLanguage,true){showNews(filtered.first())}}
+                            items(filtered.drop(1),key={ "article:"+it.str("id").ifBlank { it.str("url") } }) {article->NewsEditionRow(article,newsLanguage,false){showNews(article)}}
+                        }
                         if(filtered.isEmpty()) item {
                             Text(if(articles.isEmpty()) "No recent headlines for this team" else "No matching news")
                             TextButton(onClick={newsFilter="All";newsSource="All";newsSearch=""}) { Text("Clear filters") }
