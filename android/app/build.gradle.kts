@@ -10,8 +10,8 @@ android {
         applicationId = "com.theringcorrupts.live1907"
         minSdk = 29
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.5.6-alpha01"
+        versionCode = 19
+        versionName = "0.5.6.1-alpha01"
     }
     sourceSets.getByName("main").assets.srcDir("../../data")
     val keyFile = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -41,6 +41,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("com.google.mlkit:translate:17.0.3")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }

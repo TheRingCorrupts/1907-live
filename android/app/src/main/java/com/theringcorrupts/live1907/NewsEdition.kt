@@ -53,14 +53,19 @@ internal fun NewsLanguagePicker(language:String,onChange:(String)->Unit) {
 @Composable
 internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onClick:()->Unit) {
     val scheme=MaterialTheme.colorScheme
-    val title=headline(article,lang)
+    val source=displayedLanguage(article,lang)
+    val title=rememberNewsText(headline(article,lang),source,lang)
+    val summary=if(featured)rememberNewsText(newsSummary(article,lang),source,lang) else NewsText("")
     Column(Modifier.fillMaxWidth().clickable(onClick=onClick).then(if(featured)Modifier.background(HeritageTokens.signature).padding(16.dp) else Modifier.padding(vertical=12.dp)),verticalArrangement=Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text(NewsRules.displayCategory(article.newsField("category")).uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=11.sp,fontWeight=FontWeight.Bold,color=if(featured)HeritageTokens.onBlue else scheme.primary)
             Text(article.newsField("date"),fontSize=11.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
         }
-        Text(title,fontSize=if(featured)24.sp else 17.sp,fontWeight=if(featured)FontWeight.Black else FontWeight.SemiBold,color=if(featured)Color.White else scheme.onSurface,lineHeight=if(featured)30.sp else 23.sp)
-        if(featured&&newsSummary(article,lang).isNotBlank())Text(newsSummary(article,lang),fontSize=13.sp,maxLines=3,overflow=TextOverflow.Ellipsis,color=HeritageTokens.onBlue)
+        if(featured)NewsMedia(article,true)
+        else if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
+        Text(title.text,fontSize=if(featured)24.sp else 17.sp,fontWeight=if(featured)FontWeight.Black else FontWeight.SemiBold,color=if(featured)Color.White else scheme.onSurface,lineHeight=if(featured)30.sp else 23.sp)
+        if(featured&&summary.text.isNotBlank())Text(summary.text,fontSize=13.sp,maxLines=3,overflow=TextOverflow.Ellipsis,color=HeritageTokens.onBlue)
+        TranslationAttribution(if(title.translated||!summary.translated)title else summary,if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text(article.newsField("publisher"),Modifier.weight(1f),fontSize=12.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
             Text("›",fontSize=22.sp,color=if(featured)Color.White else scheme.primary)
@@ -77,30 +82,26 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
     var original by rememberSaveable(article.newsField("id")){mutableStateOf(false)}
     val selected=if(original)newsLanguage(article) else edition
     val shownLanguage=displayedLanguage(article,selected)
-    val translationTarget=edition
-    val translationText=listOf(headline(article,selected),newsSummary(article,selected)).filter{it.isNotBlank()}.joinToString("\n\n").take(2000)
-    val translationLink=NewsRules.translationUrl(translationText,shownLanguage,translationTarget)
+    val title=rememberNewsText(headline(article,selected),shownLanguage,edition,original)
+    val summary=rememberNewsText(newsSummary(article,selected),shownLanguage,edition,original)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(NewsRules.displayCategory(article.newsField("category")).uppercase(Locale.ROOT),color=scheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)
-        Text(headline(article,selected),fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
+        Text(title.text,fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
+        TranslationAttribution(title)
+        if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
         Text(article.newsField("publisher")+" · "+article.newsField("date"),color=scheme.onSurfaceVariant,fontSize=12.sp)
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text("Reading language",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
             NewsLanguagePicker(edition){edition=it;original=false}
         }
-        if(hasBilingual)TextButton(onClick={original=!original}){Text(if(original)"Use selected edition" else "Show publisher-language version")}
-        Text("Displayed text: "+(NewsRules.languages[shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
-        val summary=newsSummary(article,selected)
-        if(summary.isNotBlank()) {
+        if(hasBilingual||edition!=shownLanguage||title.translated||summary.translated)TextButton(onClick={original=!original}){Text(if(original)"Use selected edition" else "Show original text")}
+        Text("Headline language: "+(NewsRules.languages[if(title.translated)edition else shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
+        if(summary.text.isNotBlank()) {
             HorizontalDivider()
-            Text(summary,fontSize=16.sp,lineHeight=24.sp)
+            Text(summary.text,fontSize=16.sp,lineHeight=24.sp)
+            TranslationAttribution(summary)
         }else Text("Read the complete story on the original publisher's website.",fontSize=14.sp,color=scheme.onSurfaceVariant)
-        if(!original&&translationLink!=null) {
-            HorizontalDivider()
-            Text("An in-app translation is not available in this language.",fontSize=13.sp,color=scheme.onSurfaceVariant)
-            OutlinedButton(onClick={onLink(translationLink)},modifier=Modifier.fillMaxWidth()){Text("Translate with Google ↗")}
-            Text("Opens Google Translate in your browser and sends only the displayed headline and preview. No automatic translation request is made by 1907 Plus.",fontSize=12.sp,color=scheme.onSurfaceVariant)
-        }
+        if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text("Enable automatic translation in the News tab or More.",fontSize=12.sp,color=scheme.onSurfaceVariant)
         Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text("Read original article ↗")}
         Text("Source: "+article.newsField("publisher")+". Full article remains on the publisher’s site.",fontSize=12.sp,color=scheme.onSurfaceVariant)
     }

@@ -29,6 +29,18 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-read-only: false
+      - name: Fetch official Google translation attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          file=android/app/src/main/assets/google-translation-attribution.png
+          if curl --fail --location --retry 2 --max-time 30 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/text-attribution.png' -o "$file" && python3 -c 'import struct,sys; p=open(sys.argv[1],"rb").read(24); assert p[:8]==b"\\x89PNG\\r\\n\\x1a\\n"; w,h=struct.unpack(">II",p[16:24]); assert 600<=w<=2000 and 75<=h<=350 and w/h>5' "$file"; then
+            echo "Official attribution available"
+          else
+            rm -f "$file"
+            echo "::warning::Translation disabled if attribution cannot be bundled"
+          fi
       - name: Assemble and check
         working-directory: android
         shell: bash
@@ -76,6 +88,18 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-read-only: false
+      - name: Fetch official Google translation attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          file=android/app/src/main/assets/google-translation-attribution.png
+          if curl --fail --location --retry 2 --max-time 30 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/text-attribution.png' -o "$file" && python3 -c 'import struct,sys; p=open(sys.argv[1],"rb").read(24); assert p[:8]==b"\\x89PNG\\r\\n\\x1a\\n"; w,h=struct.unpack(">II",p[16:24]); assert 600<=w<=2000 and 75<=h<=350 and w/h>5' "$file"; then
+            echo "Official attribution available"
+          else
+            rm -f "$file"
+            echo "::warning::Translation disabled if attribution cannot be bundled"
+          fi
       - name: Build signed testing APK
         working-directory: android
         shell: bash

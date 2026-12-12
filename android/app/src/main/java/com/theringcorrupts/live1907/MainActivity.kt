@@ -334,6 +334,11 @@ private fun ClubApp(initial: ClubData) {
     var newsSearch by rememberSaveable { mutableStateOf("") }
     val newsPrefs=remember{context.getSharedPreferences("news-edition",Context.MODE_PRIVATE)}
     var newsLanguage by rememberSaveable{mutableStateOf(newsPrefs.getString("language","en") ?: "en")}
+    var translateNews by rememberSaveable{mutableStateOf(newsPrefs.getBoolean("translate-consent-v1",false))}
+    var translationGeneration by remember{mutableIntStateOf(0)}
+    val translationScope=rememberCoroutineScope()
+    fun setTranslation(enabled:Boolean){translateNews=enabled;newsPrefs.edit().putBoolean("translate-consent-v1",enabled).apply()}
+    fun clearTranslations(){setTranslation(false);translationScope.launch{NewsTranslationCache.clear(context.applicationContext);translationGeneration++}}
     var selectedNews by rememberSaveable{mutableStateOf("")}
     val archivePrefs=remember{context.getSharedPreferences("club-archive",Context.MODE_PRIVATE)}
     var archiveLanguage by rememberSaveable{mutableStateOf(archivePrefs.getString("language","en") ?: "en")}
@@ -434,6 +439,7 @@ private fun ClubApp(initial: ClubData) {
     val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { isComo(it.str("team")) }
     val centreMatch=if(detail=="Match centre")matches.firstOrNull{SharedBackend.liveKey(it)==selectedMatch||it.str("id")==selectedMatch} else null
     val centreSession=if(centreMatch!=null)rememberCentreSession(centreMatch) else null
+    TranslationHost(translateNews,translationGeneration){translationAvailable->
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalClock provides clock, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
         Scaffold(
@@ -690,7 +696,7 @@ private fun ClubApp(initial: ClubData) {
                                 Text("News edition",Modifier.weight(1f),fontSize=12.sp,color=scheme.onSurfaceVariant)
                                 NewsLanguagePicker(newsLanguage){newsLanguage=it;newsPrefs.edit().putString("language",it).apply()}
                             }
-                            if(newsLanguage !in setOf("en","it"))Text("Published text is retained. Open a story to translate externally.",fontSize=12.sp,color=scheme.onSurfaceVariant)
+                            NewsTranslationSettings(translateNews,translationAvailable,::setTranslation,::clearTranslations){openLink(context,it)}
                             Text(data.snapshot.str("androidNewsStatus").ifBlank { "Saved headlines · original publisher links" },color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         val filtered=filteredNews
@@ -790,6 +796,12 @@ private fun ClubApp(initial: ClubData) {
                         }
                         item {
                             Panel {
+                                Text("News translation",fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                NewsTranslationSettings(translateNews,translationAvailable,::setTranslation,::clearTranslations){openLink(context,it)}
+                            }
+                        }
+                        item {
+                            Panel {
                                 Text("App updates",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 Text("Installed: "+packageInfo.versionName+" ("+installedCode+")")
                                 Button(enabled=!checkingUpdate && !installer.busy,onClick={
@@ -825,7 +837,7 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             Panel {
                                 Text("1907 Plus · "+packageInfo.versionName,fontWeight=FontWeight.Bold)
-                                Text("Independent, unofficial Como 1907 supporter app. No accounts, ads or analytics. PitchAPI match reports and delayed Football-Data.org scores and tables via the shared backend. Women’s, news and squad data are editorial. No real-time score guarantee.")
+                                Text("Independent, unofficial Como 1907 supporter app. No accounts or ads. Optional Google ML Kit translation uses on-device models; its SDK may process diagnostic and usage information. See translation privacy information in settings. PitchAPI match reports and delayed Football-Data.org scores and tables via the shared backend. Women’s, news and squad data are editorial. No real-time score guarantee.")
                                 TextButton(onClick = { openLink(context, "https://github.com/TheRingCorrupts/1907-live") }) { Text("Project and data sources") }
                             }
                         }
@@ -839,6 +851,7 @@ private fun ClubApp(initial: ClubData) {
             }
             }
         }
+    }
     }
     }
 }
