@@ -21,7 +21,7 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
     private var digest=prefs.getString("digest",null)
     private var expectedSize=prefs.getLong("size",-1)
     private var offered=prefs.getBoolean("offered",false)
-    private var permissionPending=false
+    private var permissionPending=prefs.getBoolean("permissionPending",false)
     var status by mutableStateOf("")
         private set
     var busy by mutableStateOf(id>=0 && code>installed && !offered)
@@ -107,23 +107,27 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
         }
     }
     suspend fun install(openPermission:(Intent)->Unit) {
-        if(!ready||busy||permissionPending) return
+        if(!ready||busy) return
+        // A restored permission request may no longer have an activity result. Explicit retry is safe.
+        if(permissionPending){permissionPending=false;prefs.edit().remove("permissionPending").apply()}
         busy=true
-        val f=verified()
-        busy=false
+        val f=try{verified()}finally{busy=false}
         if(f==null){discard();status="Update verification failed. Download again.";return}
         if(!context.packageManager.canRequestPackageInstalls()) {
             permissionPending=true
+            prefs.edit().putBoolean("permissionPending",true).apply()
             status="Allow installs from 1907 Plus once, then return to finish."
             try {openPermission(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+context.packageName)))}
-            catch(e:Exception){permissionPending=false;status="Could not open installation permission settings"}
+            catch(e:Exception){permissionPending=false;prefs.edit().remove("permissionPending").apply();status="Could not open installation permission settings"}
         } else launchInstaller(f)
     }
     suspend fun onPermissionReturn() {
         if(!permissionPending) return
         permissionPending=false
+        prefs.edit().remove("permissionPending").apply()
         if(!context.packageManager.canRequestPackageInstalls()){status="Installation permission not granted. Tap Install update to retry.";return}
-        val f=verified()
+        busy=true
+        val f=try{verified()}finally{busy=false}
         if(f==null){discard();status="Update verification failed. Download again.";return}
         launchInstaller(f)
     }

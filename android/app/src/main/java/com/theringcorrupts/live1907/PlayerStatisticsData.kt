@@ -14,13 +14,26 @@ internal data class StatScope(val id:String,val season:String,val competition:St
     }
 }
 internal data class StatSnapshot(val updated:Instant,val scopes:List<StatScope>) {
+    fun preservesCoverage(old:StatSnapshot?):Boolean {
+        if(old==null)return true
+        if(updated.isBefore(old.updated))return false
+        return old.scopes.filter{it.complete&&it.covered>0}.all{previous->
+            val next=scopes.singleOrNull{it.id==previous.id}
+            next!=null&&next.complete&&next.covered>=previous.covered
+        }
+    }
     companion object {
+        private fun exactCount(value:Any?):Int {
+            val n=(value as? Number)?.toDouble() ?: error("Missing count")
+            require(n.isFinite()&&n in 0.0..10000.0&&n==n.toInt().toDouble())
+            return n.toInt()
+        }
         fun parse(root:JSONObject,now:Instant=Instant.now()):StatSnapshot?=runCatching {
             require(root.optInt("schema")==1)
             val updated=Instant.parse(root.strValue("updated"));require(!updated.isAfter(now.plusSeconds(3600)))
             val rows=root.getJSONArray("scopes");require(rows.length() in 1..40)
             val scopes=(0 until rows.length()).map{i->
-                val r=rows.getJSONObject(i);val id=r.strValue("id");val covered=r.getInt("covered");val expected=r.getInt("expected");val complete=r.getBoolean("complete")
+                val r=rows.getJSONObject(i);val id=r.strValue("id");val covered=exactCount(r.opt("covered"));val expected=exactCount(r.opt("expected"));val complete=r.opt("complete") as? Boolean ?: error("Invalid completeness")
                 require(id.isNotBlank()&&id.length<=60&&covered>=0&&expected in covered..10000&&(!complete||covered==expected))
                 fun people(key:String,max:Int):List<StatPerson> {
                     val arr=r.getJSONArray(key);require(arr.length()<=max)

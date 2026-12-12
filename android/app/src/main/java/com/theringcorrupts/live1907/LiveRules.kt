@@ -7,8 +7,8 @@ internal data class LiveScore(
     val status: String, val home: Int?, val away: Int?, val minute: Int?,
     val clock: String?, val checked: Instant, val updated: Instant?, val source: String
 ) {
-    val final: Boolean get() = status == "FINISHED" && home != null && away != null && home >= 0 && away >= 0
-    val hasScore: Boolean get() = home != null && away != null && home >= 0 && away >= 0
+    val final: Boolean get() = status == "FINISHED" && home != null && away != null && home in 0..30 && away in 0..30
+    val hasScore: Boolean get() = home != null && away != null && home in 0..30 && away in 0..30
     val playing: Boolean get() = status in setOf("IN_PLAY","LIVE","PAUSED")
     fun fresh(now: Instant): Boolean {
         if(final) return true
@@ -50,6 +50,7 @@ internal object LiveRules {
     fun preferred(old: LiveScore?, incoming: LiveScore, now: Instant): LiveScore {
         if(old == null) return incoming
         if(old.final) return old
+        if(incoming.status=="FINISHED"&&!incoming.final)return old
         if(incoming.final) return incoming
         if(old.source == "PitchAPI" && incoming.source != "PitchAPI" && old.fresh(now)) return old
         if(old.source == incoming.source && old.updated != null && incoming.updated != null && incoming.updated < old.updated) return old

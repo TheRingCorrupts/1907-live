@@ -53,4 +53,10 @@ class LiveRulesTest {
         val incoming=score(updated=now.minusSeconds(10)).copy(home=1)
         assertEquals(old,LiveRules.preferred(old,incoming,now))
     }
+
+    @Test fun outOfRangeScoreIsNotFinal(){
+        assertFalse(score("FINISHED").copy(home=31).final)
+        assertFalse(score().copy(away=31).hasScore)
+        assertEquals(score(),LiveRules.preferred(score(),score("FINISHED").copy(home=31),now))
+    }
 }

@@ -103,7 +103,8 @@ internal object SharedBackend {
             val t = r.getJSONObject("team"); val id = t.getInt("id"); val nameLabel = label(t,known)
             require(labels.put(id,nameLabel) == null)
             val played = r.getInt("playedGames"); val won = r.getInt("won"); val drawn = r.getInt("draw"); val lost = r.getInt("lost")
-            require(listOf(played,won,drawn,lost).all { it >= 0 } && played == won+drawn+lost)
+            require(listOf(played,won,drawn,lost).all { it in 0..expected } && played == won+drawn+lost)
+            require(r.getInt("points") in -100..(expected*3) && r.getInt("goalDifference") in -expected*30..expected*30)
             JSONObject().put("position",r.getInt("position")).put("team",nameLabel).put("providerTeamID",id)
                 .put("played",played).put("won",won).put("drawn",drawn).put("lost",lost)
                 .put("points",r.getInt("points")).put("goalDifference",r.getInt("goalDifference"))
@@ -137,9 +138,11 @@ internal object SharedBackend {
             val full = m.optJSONObject("score")?.optJSONObject("fullTime")
             val scoreHome = if(status == "FINISHED") requireNotNull(full).getInt("home") else null
             val scoreAway = if(status == "FINISHED") requireNotNull(full).getInt("away") else null
-            if(scoreHome != null && scoreAway != null) require(scoreHome >= 0 && scoreAway >= 0)
-            // Never replace a recorded final with an unfinished provider record.
-            require(previous == null || previous.isNull("homeScore") || status == "FINISHED")
+            if(scoreHome != null && scoreAway != null) require(scoreHome in 0..30 && scoreAway in 0..30)
+            // Conflicting finals need a reviewed correction, never an automatic overwrite.
+            if(previous!=null&&MatchdayRules.confirmedFinal(previous.valStr("status"),previous.optInt("homeScore",-1),previous.optInt("awayScore",-1))){
+                require(status=="FINISHED"&&scoreHome==previous.optInt("homeScore")&&scoreAway==previous.optInt("awayScore"))
+            }
             val result = JSONObject().put("id","fd-"+id).put("providerMatchID",id).put("date",day)
                 .put("time",if(status == "SCHEDULED") "TBD" else kick.format(clock)).put("utcKickoff",m.getString("utcDate"))
                 .put("competition",name).put("home",home).put("away",away).put("status",status).put("stage",stage)
@@ -152,6 +155,12 @@ internal object SharedBackend {
             result
         }
         require(phaseCount == expected && matches.map { it.getString("id") }.toSet().size == matches.size)
+        require(oldMatches.filter{MatchdayRules.confirmedFinal(it.valStr("status"),it.optInt("homeScore",-1),it.optInt("awayScore",-1))}.all{oldFinal->
+            matches.any{candidate->
+                (oldFinal.optInt("providerMatchID",-1)>0&&oldFinal.optInt("providerMatchID")==candidate.optInt("providerMatchID",-2)||liveKey(oldFinal)==liveKey(candidate))&&
+                candidate.optInt("homeScore",-2)==oldFinal.optInt("homeScore",-1)&&candidate.optInt("awayScore",-2)==oldFinal.optInt("awayScore",-1)
+            }
+        })
         if(route == "serie-a") {
             val row = rows.single { it.getString("team") == "Como" }
             val completed = matches.filter { !it.isNull("homeScore") && !it.isNull("awayScore") }
@@ -194,16 +203,18 @@ internal object SharedBackend {
         error("Too many redirects")
     }
     private suspend fun newsRefresh(old:JSONObject):NewsRefresh=coroutineScope {
+        val today=java.time.LocalDate.now(rome)
+        val lastGood=old.rows("androidCentralNews").filter{
+            it.valStr("publisher")==NewsRules.directPublisher&&NewsRules.allowed(it.valStr("url"),"https://www.tuttocalciocomo.it/")&&NewsRules.recent(it.valStr("date"),today)
+        }
         val config=runCatching { json(raw+"news-sources.json").also {
             require(it.optInt("schema")==1 && it.optInt("revision")>=9)
-        } }.getOrNull() ?: return@coroutineScope NewsRefresh(emptyList(),"Publisher configuration unavailable · editorial news only")
+        } }.getOrNull() ?: return@coroutineScope NewsRefresh(lastGood,"Publisher configuration unavailable · saved headlines retained")
         val sources=config.rows("sources").filter { it.valStr("name") in NewsRules.permittedFeedNames &&
             NewsRules.allowed(it.valStr("website"),"https://www.tuttocalciocomo.it/")&&NewsRules.allowed(it.valStr("feed"),it.valStr("website")) }.distinctBy{it.valStr("name")}
         val source=sources.firstOrNull{it.valStr("name")==NewsRules.directPublisher}
             ?: return@coroutineScope NewsRefresh(emptyList(),"No approved automatic feed configured")
-        val today=java.time.LocalDate.now(rome)
-        val cached=old.rows("androidCentralNews").filter { it.valStr("publisher")==NewsRules.directPublisher &&
-            NewsRules.allowed(it.valStr("url"),source.valStr("website")) && NewsRules.recent(it.valStr("date"),today) }
+        val cached=lastGood.filter{NewsRules.allowed(it.valStr("url"),source.valStr("website"))}
         val requests=sources.map{entry->async(Dispatchers.IO){
             runCatching {PublisherFeed.read(readPublisherFeed(entry.valStr("feed"),entry.valStr("website")),entry.valStr("website"),today,
                 entry.valStr("forcedCategory"),entry.valStr("requiredSection"))}.getOrNull()
@@ -271,17 +282,18 @@ internal object SharedBackend {
             next.put("androidNewsStatus",central.status)
             next.put("androidRefresh",status)
             // Persist validated headline state as well as football updates.
+            var cacheFailed=false
             if(l != null || e != null || editorial != null || central.status!=old.valStr("androidNewsStatus") ||
-                central.articles.map { it.toString() }!=old.rows("androidCentralNews").map { it.toString() }) save(context,"football-cache.json",next)
-            if(w != null) save(context,"women-cache.json",w)
-            if(r != null) save(context,"rosters-cache.json",r)
+                central.articles.map { it.toString() }!=old.rows("androidCentralNews").map { it.toString() }) if(runCatching{save(context,"football-cache.json",next)}.isFailure)cacheFailed=true
+            if(w != null&&runCatching{save(context,"women-cache.json",w)}.isFailure)cacheFailed=true
+            if(r != null&&runCatching{save(context,"rosters-cache.json",r)}.isFailure)cacheFailed=true
             val message = when {
                 l != null && e != null -> "Serie A and Champions League checked · delayed data"
                 l != null -> "Serie A checked · Champions League saved data"
                 e != null -> "Champions League checked · Serie A saved data"
                 else -> "Football refresh unavailable · showing saved data"
             }
-            Refreshed(next,w ?: women,r ?: rosters,message)
+            Refreshed(next,w ?: women,r ?: rosters,message+if(cacheFailed)" · offline save unavailable" else "")
         } }
 
     fun liveKey(match: JSONObject): String = listOf("competition","date","home","away").joinToString("|") { match.valStr(it) }
@@ -308,7 +320,7 @@ internal object SharedBackend {
         val status = row.valStr("status")
         if(status !in setOf("LIVE","IN_PLAY","PAUSED","FINISHED","SUSPENDED","POSTPONED","CANCELLED")) return null
         if(source == "PitchAPI" && (row.opt("stale") !is Boolean || row.optBoolean("stale"))) return null
-        val h = number(row,"homeScore",99); val a = number(row,"awayScore",99)
+        val h = number(row,"homeScore",30); val a = number(row,"awayScore",30)
         if(status == "FINISHED" && (h == null || a == null)) return null
         val valid = h != null && a != null
         val clock = row.valStr("clock").takeIf { it.matches(Regex("[0-9]{1,3}([+][0-9]{1,2})?['′]")) }
@@ -389,7 +401,7 @@ internal object SharedBackend {
                 val raw=json(football+"/pitch/como-statistics")
                 require(raw.toString().toByteArray().size<=1_000_000)
                 val parsed=requireNotNull(StatSnapshot.parse(raw,now))
-                require(old==null||!parsed.updated.isBefore(old.updated))
+                require(parsed.preservesCoverage(old))
                 runCatching{save(context,"statistics-cache.json",raw)}
                 parsed
             }.getOrNull()
@@ -450,11 +462,11 @@ internal object SharedBackend {
         val prefs = context.getSharedPreferences("confirmed-finals",Context.MODE_PRIVATE)
         val rows = JSONArray(prefs.getString("v1","[]")).list()
         rows.mapNotNull { r ->
-            val h=number(r,"homeScore",99); val a=number(r,"awayScore",99)
+            val h=number(r,"homeScore",30); val a=number(r,"awayScore",30)
             val checked=instant(r.valStr("checked")) ?: return@mapNotNull null
             val key=r.valStr("key")
             val source=r.valStr("source")
-            if(key.isBlank() || h==null || a==null || source !in setOf("PitchAPI","Football-Data.org")) null
+            if(key.split('|').size!=4 || checked.isAfter(Instant.now().plusSeconds(3600)) || h==null || a==null || source !in setOf("PitchAPI","Football-Data.org")) null
             else key to LiveScore("FINISHED",h,a,null,null,checked,null,source)
         }.take(32).toMap()
     }.getOrDefault(emptyMap())
@@ -487,8 +499,8 @@ internal object SharedBackend {
             Update(record.code,"1907 Plus Android "+record.version,record.url,doc.valStr("notes").take(1500),sha256=record.digest,size=record.size)
         }.getOrNull()
         if(manifest!=null && manifest.versionCode>installed) return@withContext manifest
-        if(manifest!=null && !allowDevelopment && manifest.versionCode==installed) return@withContext null
-        // Compatibility fallback if the static endpoint is unavailable or older than this installation.
+        // A manifest matching this installation can be stale if a newer APK was published before its manifest.
+        // On fallback failure, a valid current manifest is still sufficient to report no known update.
         val signed = runCatching {
             JSONArray(get(root+"/releases?per_page=30")).list().mapNotNull { release ->
                 if(release.optBoolean("draft")) return@mapNotNull null
@@ -503,7 +515,10 @@ internal object SharedBackend {
                 Update(code,release.optString("name",tag),link,release.optString("body").take(1500),sha256=digest,size=size)
             }.maxByOrNull { it.versionCode }
         }
-        if(!allowDevelopment || signed.getOrNull()!=null) return@withContext signed.getOrThrow()
+        if(!allowDevelopment || signed.getOrNull()!=null) {
+            if(signed.isFailure&&manifest?.versionCode==installed)return@withContext null
+            return@withContext signed.getOrThrow()
+        }
         // Public CI artifacts are a testing fallback, never an update channel for a signed release.
         val artifacts=json(root+"/actions/artifacts?per_page=100").rows("artifacts")
         val development = artifacts.mapNotNull { artifact ->
