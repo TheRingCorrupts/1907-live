@@ -73,11 +73,10 @@ internal fun TranslationHost(enabled:Boolean,generation:Int,content:@Composable 
     val context=LocalContext.current
     val badge by produceState<Bitmap?>(null) {
         value=withContext(Dispatchers.IO){runCatching{
-            // The official Google attribution example contains three columns and two rows.
-            // Extract the first complete, unaltered badge from the supplied image.
+            // Use Google's original individual badge, unchanged, from the official ZIP.
             val original=context.assets.open("google-translation-attribution.png").use{BitmapFactory.decodeStream(it)} ?: error("No attribution")
-            require(original.width in 600..2000&&original.height in 75..350&&original.width.toFloat()/original.height>5f)
-            Bitmap.createBitmap(original,0,0,original.width/3,original.height/2)
+            require(original.width in 80..2000&&original.height in 8..350&&original.width>original.height*3)
+            original
         }.getOrNull()}
     }
     CompositionLocalProvider(LocalTranslationEnabled provides (enabled&&badge!=null),LocalTranslationBadge provides badge,LocalTranslationGeneration provides generation){content(badge!=null)}

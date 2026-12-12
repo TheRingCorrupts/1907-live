@@ -35,7 +35,8 @@ jobs:
           set -euo pipefail
           mkdir -p android/app/src/main/assets
           file=android/app/src/main/assets/google-translation-attribution.png
-          if curl --fail --location --retry 2 --max-time 30 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/text-attribution.png' -o "$file" && python3 -c 'import struct,sys; p=open(sys.argv[1],"rb").read(24); assert p[:8]==b"\\x89PNG\\r\\n\\x1a\\n"; w,h=struct.unpack(">II",p[16:24]); assert 600<=w<=2000 and 75<=h<=350 and w/h>5' "$file"; then
+          archive="$RUNNER_TEMP/google-translate-attribution.zip"
+          if curl --fail --location --retry 2 --max-time 60 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/google-translate-attribution.zip' -o "$archive" && python3 -c 'import struct,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); candidates=[n for n in z.namelist() if n.rstrip("/").endswith("png/color-regular.png")]; assert len(candidates)==1, z.namelist(); p=z.read(candidates[0]); assert p[:8]==bytes.fromhex("89504e470d0a1a0a"); w,h=struct.unpack(">II",p[16:24]); assert 80<=w<=2000 and 8<=h<=350 and w>h*3; open(sys.argv[2],"wb").write(p); print("Official individual badge:",w,h)' "$archive" "$file"; then
             echo "Official attribution available"
           else
             rm -f "$file"
@@ -94,7 +95,8 @@ jobs:
           set -euo pipefail
           mkdir -p android/app/src/main/assets
           file=android/app/src/main/assets/google-translation-attribution.png
-          if curl --fail --location --retry 2 --max-time 30 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/text-attribution.png' -o "$file" && python3 -c 'import struct,sys; p=open(sys.argv[1],"rb").read(24); assert p[:8]==b"\\x89PNG\\r\\n\\x1a\\n"; w,h=struct.unpack(">II",p[16:24]); assert 600<=w<=2000 and 75<=h<=350 and w/h>5' "$file"; then
+          archive="$RUNNER_TEMP/google-translate-attribution.zip"
+          if curl --fail --location --retry 2 --max-time 60 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/google-translate-attribution.zip' -o "$archive" && python3 -c 'import struct,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); candidates=[n for n in z.namelist() if n.rstrip("/").endswith("png/color-regular.png")]; assert len(candidates)==1, z.namelist(); p=z.read(candidates[0]); assert p[:8]==bytes.fromhex("89504e470d0a1a0a"); w,h=struct.unpack(">II",p[16:24]); assert 80<=w<=2000 and 8<=h<=350 and w>h*3; open(sys.argv[2],"wb").write(p); print("Official individual badge:",w,h)' "$archive" "$file"; then
             echo "Official attribution available"
           else
             rm -f "$file"

@@ -79,7 +79,11 @@ private object NewsMediaCache {
 internal fun NewsMedia(article:JSONObject,featured:Boolean,modifier:Modifier=Modifier) {
     val context=LocalContext.current
     val key=article.newsField("imageURL")+"|"+article.newsField("imageRights")+"|"+article.newsField("imageCredit")
-    val image by produceState<Pair<Bitmap,String>?>(null,key){value=NewsMediaCache.load(context.applicationContext,article)}
+    var image by remember(key){mutableStateOf<Pair<Bitmap,String>?>(null)}
+    LaunchedEffect(key){
+        val loaded=NewsMediaCache.load(context.applicationContext,article)
+        image=loaded
+    }
     val current=image
     if(current!=null)Column(modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Image(current.first.asImageBitmap(),contentDescription="Article photograph",modifier=Modifier.fillMaxWidth().aspectRatio(if(featured)16f/9 else 4f/3),contentScale=ContentScale.Crop)
