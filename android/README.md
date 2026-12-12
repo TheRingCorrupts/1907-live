@@ -51,3 +51,6 @@ Dedicated MatchCentreScreen, MatchCentreData and MatchCentreRules modules. Share
 
 ## 0.5.0.1 device feedback
 Pre-match preview (known table, Como form and verified lineup status), three match tabs, matchday broadcasts within overview, green/red substitution indicators. Missing TV listing stays missing, not guessed. Signed updater downloads to app-specific storage, validates package name/version/signature, opens system installer on completion in foreground; permission screen only if needed. No silent install. First transition from build 10 still uses old download flow; test build 11 to later version in-app. No new publisher rights or iOS changes.
+
+## 0.5.1 player and coach profiles
+Team-coded timeline for all events (Como blue, opponent neutral; card colors and green/red substitution arrows retained). Profile overview, verified shared statistics endpoint, strict name/birth matching, complete competition scopes, no inferred zero, cached snapshots, season/competition selection and coach records. Women's profile snapshot metrics only when present. Historical aggregate, lineup-to-profile navigation and live coverage remain pending. Signed build 12 is the first test of the new installer from build 11. No iOS or Worker modifications.

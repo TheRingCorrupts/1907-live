@@ -352,6 +352,32 @@ internal object SharedBackend {
             val keep = merged.filterValues { it.final }.entries.sortedByDescending { it.value.checked }.take(32).map { it.key }.toSet()
             merged.filter { (key,value) -> !value.final || key in keep }
         }
+    private val statsMutex=kotlinx.coroutines.sync.Mutex()
+    private var statsMemory:StatSnapshot?=null
+    private var statsChecked:Instant?=null
+    suspend fun playerStatistics(context:Context,force:Boolean=false):LoadedStatistics?=withContext(Dispatchers.IO) {
+        statsMutex.lock()
+        try {
+            val now=Instant.now()
+            if(statsMemory==null) statsMemory=runCatching {
+                val bytes=android.util.AtomicFile(java.io.File(context.filesDir,"statistics-cache.json")).readFully()
+                require(bytes.size<=1_000_000)
+                StatSnapshot.parse(JSONObject(bytes.toString(Charsets.UTF_8)),now)
+            }.getOrNull()
+            val old=statsMemory
+            if(!force&&old!=null&&statsChecked?.let{java.time.Duration.between(it,now).seconds in 0..299}==true) return@withContext LoadedStatistics(old,false)
+            val incoming=runCatching {
+                val raw=json(football+"/pitch/como-statistics")
+                require(raw.toString().toByteArray().size<=1_000_000)
+                val parsed=requireNotNull(StatSnapshot.parse(raw,now))
+                require(old==null||!parsed.updated.isBefore(old.updated))
+                runCatching{save(context,"statistics-cache.json",raw)}
+                parsed
+            }.getOrNull()
+            if(incoming!=null){statsMemory=incoming;statsChecked=now;LoadedStatistics(incoming,false)}
+            else old?.let{LoadedStatistics(it,true)}
+        } finally {statsMutex.unlock()}
+    }
     private val centreMutex=kotlinx.coroutines.sync.Mutex()
     private val centrePayloads=linkedMapOf<String,Pair<Instant,JSONObject>>()
     internal fun centreKey(match:JSONObject):String=liveKey(match)+"|"+(kickoff(match)?.epochSecond ?: "")

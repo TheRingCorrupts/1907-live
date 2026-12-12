@@ -438,21 +438,12 @@ private fun ClubApp(initial: ClubData) {
                     } else item { Text("Match unavailable") }
                 } else if (detail == "Player profile") {
                     val player = data.rosters.rows(if(women) "women" else "men").firstOrNull { it.str("name") == selectedPlayer }
-                    if(player != null) item {
-                        Panel {
-                            Text(player.str("number"),fontSize=44.sp,fontFamily=ScoreFont,color=scheme.primary,fontWeight=FontWeight.Bold)
-                            Text(player.str("name"),fontSize=25.sp,fontWeight=FontWeight.Bold)
-                            Text(player.str("position"))
-                            val profile=player.optJSONObject("profile")
-                            if(profile != null) {
-                                Text(profile.str("nationality"))
-                                val birth=runCatching { LocalDate.parse(profile.str("birthDate")) }.getOrNull()
-                                if(birth != null) Text("Age " + java.time.Period.between(birth,LocalDate.now(Rome)).years + " · " + birth)
-                                if(profile.str("sourceURL").isNotBlank()) TextButton(onClick={openLink(context,profile.str("sourceURL"))}) { Text("Official profile") }
-                            }
-                            Text("Player season statistics are not connected yet.",fontSize=12.sp,color=scheme.onSurfaceVariant)
-                        }
-                    } else item { Text("Player unavailable") }
+                    if(player != null) item(key="profile:"+player.str("name")) { ProfileOverview(player,women,onLink={openLink(context,it)}) }
+                    else item { Text("Player unavailable") }
+                } else if(detail=="Coach profile") {
+                    val coach=data.rosters.optJSONObject("coaches")?.optJSONObject(if(women)"women" else "men")
+                    if(coach!=null) item(key="coach-profile") { ProfileOverview(coach,women,coach=true,onLink={openLink(context,it)}) }
+                    else item {Text("Coach unavailable")}
                 } else if (detail == "Standings" || (detail.isEmpty() && tab==Tab.MATCHES && matchTab=="Standings")) {
                     if(detail.isEmpty()) item {
                         HeritageSegments(listOf("Fixtures","Results","Standings"),matchTab) { matchTab=it }
@@ -669,7 +660,7 @@ private fun ClubApp(initial: ClubData) {
                                     val coach=data.rosters.optJSONObject("coaches")?.optJSONObject(key)
                                     Text(coach?.str("name")?.ifBlank { "Not verified" } ?: "Not verified",fontSize=22.sp,fontWeight=FontWeight.Bold)
                                     if(coach?.str("role")=="interim") Text("Interim coach",color=scheme.onSurfaceVariant,fontSize=12.sp)
-                                    coach?.str("sourceURL")?.takeIf { it.isNotBlank() }?.let { url -> TextButton(onClick={openLink(context,url)}) {Text("Official coach information")} }
+                                    if(coach!=null) TextButton(onClick={detail="Coach profile"}) {Text("Coach profile and statistics")}
                                 }
                             }
                         }

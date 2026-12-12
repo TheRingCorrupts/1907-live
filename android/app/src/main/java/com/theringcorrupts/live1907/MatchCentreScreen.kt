@@ -137,18 +137,25 @@ private fun CentreTimeline(events:List<CentreEvent>,match:JSONObject) {
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
         events.forEach {e ->
             val label=when(e.type){"goal"->"Goal";"own_goal"->"Own goal";"penalty"->"Penalty";"yellow_card"->"Yellow card";"red_card"->"Red card";"second_yellow"->"Second yellow";else->"Substitution"}
-            val accent=when(e.type){"yellow_card"->Color(0xFFD8A126);"red_card","second_yellow"->Color(0xFFD65262);else->MaterialTheme.colorScheme.primary}
-            Row(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            val scheme=MaterialTheme.colorScheme
+            val team=if(e.side in setOf("home","away"))match.value(e.side) else ""
+            val como=team.trim().equals("Como",true)||team.trim().equals("Como 1907",true)||team.trim().equals("Como 1907 Femminile",true)
+            val teamInk=if(como)scheme.primary else scheme.onSurfaceVariant
+            val eventInk=when(e.type){"yellow_card"->Color(0xFFD8A126);"red_card","second_yellow"->Color(0xFFD65262);else->teamInk}
+            Row(Modifier.fillMaxWidth().padding(vertical=5.dp).height(IntrinsicSize.Min),verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(e.minute.toString()+(if(e.added>0) "+${e.added}" else "")+"′",Modifier.width(44.dp),style=HeritageTokens.numberStyle,fontWeight=FontWeight.Bold,fontSize=13.sp)
-                Box(Modifier.padding(top=6.dp).size(8.dp).background(accent,RoundedCornerShape(2.dp)))
-                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                    Text(label,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Box(Modifier.width(3.dp).fillMaxHeight().background(teamInk,RoundedCornerShape(2.dp)))
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text(team.ifBlank{"Team unavailable"}.uppercase(Locale.ROOT),fontSize=11.sp,color=teamInk,fontWeight=FontWeight.Bold)
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        if(e.type in setOf("yellow_card","red_card","second_yellow")) Box(Modifier.size(8.dp).background(eventInk,RoundedCornerShape(2.dp)))
+                        Text(label,fontSize=12.sp,color=scheme.onSurfaceVariant)
+                    }
                     if(e.type=="substitution") {
                         if(e.incoming.isNotBlank()) SubstitutionLabel(e.incoming,true)
                         if(e.outgoing.isNotBlank()||e.player.isNotBlank()) SubstitutionLabel(e.outgoing.ifBlank{e.player},false)
                     } else if(e.player.isNotBlank()) Text(e.player,fontWeight=FontWeight.SemiBold)
                 }
-                if(e.side.isNotBlank()) Text(match.value(e.side),Modifier.widthIn(max=86.dp),textAlign=TextAlign.End,fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
         }
@@ -192,7 +199,7 @@ private fun PersonRow(person:CentrePerson,ratings:Boolean) {
                 if(notes.isNotEmpty()) Text(notes.joinToString(" · "),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if(ratings&&person.rating!=null) Text(String.format(Locale.ENGLISH,"%.1f",person.rating),style=HeritageTokens.numberStyle,fontWeight=FontWeight.Bold)
+        if(ratings&&person.rating!=null) RatingLabel(person.rating)
     }
     HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
 }
@@ -365,4 +372,15 @@ private fun PreMatchOverview(match:JSONObject,seasonMatches:List<JSONObject>,tab
             Text(when{confirmed->"Confirmed";lineup?.confirmed==true->"Incomplete official XI";lineup!=null->"Predicted";else->"Not available"},fontSize=12.sp,color=if(confirmed)Color(if(dark)0xFF65DC99 else 0xFF087F55) else scheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+private fun RatingLabel(rating:Double) {
+    val dark=MaterialTheme.colorScheme.background==HeritageTokens.night
+    val ink=when {
+        rating>=7.5->Color(if(dark)0xFF65DC99 else 0xFF087F55)
+        rating>=6.5->Color(if(dark)0xFFFFC574 else 0xFF956100)
+        else->Color(if(dark)0xFFFF8796 else 0xFFB32436)
+    }
+    Text(String.format(Locale.ENGLISH,"%.1f",rating),Modifier.background(ink.copy(alpha=.14f),RoundedCornerShape(4.dp)).padding(horizontal=6.dp,vertical=3.dp),color=ink,fontWeight=FontWeight.Bold,fontSize=12.sp)
 }
