@@ -165,6 +165,43 @@ internal object SharedBackend {
         }
         return Competition(rows,matches)
     }
+    private data class NewsRefresh(val articles: List<JSONObject>,val status:String)
+    private fun newsRefresh(old:JSONObject):NewsRefresh {
+        val config=runCatching { json(raw+"news-sources.json").also {
+            require(it.optInt("schema")==1 && it.optInt("revision")>=9)
+            require(it.valStr("newsEndpoint")=="https://1907-live-news.ekowasamoa.workers.dev/news")
+        } }.getOrNull() ?: return NewsRefresh(emptyList(),"Publisher configuration unavailable · editorial news only")
+        val sources=config.rows("sources").filter { it.optBoolean("serverEnabled") && it.valStr("name") !in NewsRules.pausedPublishers &&
+            it.valStr("feed").isNotBlank() && NewsRules.allowed(it.valStr("feed"),it.valStr("website")) }.associateBy { it.valStr("name") }
+        if(sources.isEmpty()) return NewsRefresh(emptyList(),"No enabled automatic news sources · editorial news only")
+        val today=java.time.LocalDate.now(rome)
+        fun validate(a:JSONObject):JSONObject? {
+            val source=sources[a.valStr("publisher")] ?: return null
+            val title=a.valStr("title").trim()
+            if(title.isEmpty() || title.length>350 || a.valStr("id").isBlank() || a.valStr("category") !in NewsRules.categories ||
+                !NewsRules.recent(a.valStr("date"),today) || !NewsRules.allowed(a.valStr("url"),source.valStr("website")) ||
+                !NewsRules.allowed(a.valStr("urlIT"),source.valStr("website"))) return null
+            // Headline/link metadata only; no images or full articles from unverified rights sources.
+            return JSONObject().put("id",a.valStr("id")).put("title",title).put("titleIT",a.valStr("titleIT").take(350))
+                .put("date",a.valStr("date")).put("category",a.valStr("category")).put("publisher",a.valStr("publisher"))
+                .put("url",a.valStr("url")).put("urlIT",a.valStr("urlIT")).put("credit","RSS")
+        }
+        val cached=old.rows("androidCentralNews").mapNotNull(::validate)
+        val payload=runCatching { json("https://1907-live-news.ekowasamoa.workers.dev/news").also {
+            require(it.optInt("schema")==1 && it.optInt("configRevision",-1)==config.optInt("revision") && it.optString("configStatus")=="ok")
+        } }.getOrNull()
+        val active=payload?.optJSONArray("activeSources")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it in sources }.toSet() }.orEmpty()
+        val fresh=payload?.rows("articles").orEmpty().filter { it.valStr("publisher") in active }.mapNotNull(::validate)
+        val merged=(fresh+cached).distinctBy { NewsRules.key(it.valStr("url")) }.sortedByDescending { it.valStr("date") }.take(200)
+        val status=when {
+            payload==null || active.isEmpty() -> "News feed unavailable · saved headlines"
+            fresh.isEmpty() -> "News checked · no recent matching headlines"
+            active.size<sources.size -> "News partially refreshed · "+active.size+" source(s)"
+            else -> "News refreshed · "+active.size+" active source(s)"
+        }
+        return NewsRefresh(merged,status)
+    }
+
     suspend fun refresh(context: Context, old: JSONObject, women: JSONObject, rosters: JSONObject): Refreshed =
         withContext(Dispatchers.IO) { coroutineScope {
             val league = async { runCatching { competition(old,"serie-a","Serie A",20,38) } }
@@ -177,12 +214,14 @@ internal object SharedBackend {
                 require(it.optInt("schema") == 1 && it.optInt("revision") >= rosters.optInt("revision") &&
                     it.rows("men").isNotEmpty() && it.rows("women").isNotEmpty())
             } } }
+            val centralRequest = async { newsRefresh(old) }
             val newsRequest = async { runCatching { json(raw+"snapshot.json").also {
                 require(it.optInt("schema") == 1 && it.valStr("season") == old.valStr("season") && it.optInt("revision") >= old.optInt("revision") && it.rows("news").isNotEmpty())
             } } }
             val l = league.await().getOrNull(); val e = europe.await().getOrNull()
             val w = womenRequest.await().getOrNull(); val r = rosterRequest.await().getOrNull()
             val editorial = newsRequest.await().getOrNull()
+            val central = centralRequest.await()
             val next = JSONObject(old.toString())
             var matches = old.rows("matches")
             val status = JSONObject(old.optJSONObject("androidRefresh")?.toString() ?: "{}")
@@ -209,8 +248,12 @@ internal object SharedBackend {
                 status.put("editorial",now)
             }
             next.put("matches",array(matches.sortedBy { it.valStr("date")+it.valStr("time") }))
+            next.put("androidCentralNews",array(central.articles))
+            next.put("androidNewsStatus",central.status)
             next.put("androidRefresh",status)
-            if(l != null || e != null || editorial != null) save(context,"football-cache.json",next)
+            // Persist validated headline state as well as football updates.
+            if(l != null || e != null || editorial != null || central.status!=old.valStr("androidNewsStatus") ||
+                central.articles.map { it.toString() }!=old.rows("androidCentralNews").map { it.toString() }) save(context,"football-cache.json",next)
             if(w != null) save(context,"women-cache.json",w)
             if(r != null) save(context,"rosters-cache.json",r)
             val message = when {

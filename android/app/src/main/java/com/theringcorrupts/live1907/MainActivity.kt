@@ -255,6 +255,23 @@ private fun ClubApp(initial: ClubData) {
     var checkingUpdate by remember { mutableStateOf(false) }
     val packageInfo = remember { context.packageManager.getPackageInfo(context.packageName,0) }
     val installedCode = packageInfo.longVersionCode.toInt()
+    LaunchedEffect(installedCode) {
+        if(!isDebug(context)) {
+            val updatePrefs=context.getSharedPreferences("updates",Context.MODE_PRIVATE)
+            val checkedAt=updatePrefs.getLong("checkedAt",0)
+            val nowMs=System.currentTimeMillis()
+            if(nowMs-checkedAt>=86_400_000L || nowMs<checkedAt) {
+                checkingUpdate=true
+                try {
+                    update=SharedBackend.latestUpdate(installedCode,false)
+                    updateStatus=if(update==null) "No newer compatible build found" else "Update available"
+                    updatePrefs.edit().putLong("checkedAt",nowMs).apply()
+                } catch(e:kotlinx.coroutines.CancellationException) { throw e }
+                catch(e:Exception) { updateStatus="Could not check for updates" }
+                finally { checkingUpdate=false }
+            }
+        }
+    }
     LaunchedEffect(refreshRequest) {
         refreshing = true
         try {
@@ -307,7 +324,18 @@ private fun ClubApp(initial: ClubData) {
     LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
     LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
     val sourceData = if(women) data.women else data.snapshot
-    val teamArticles=remember(data.snapshot,women) { data.snapshot.rows("news").filter { articleWomen(it)==women }.sortedByDescending { it.str("date") } }
+    val teamArticles=remember(data.snapshot,women) {
+        val editorial=data.snapshot.rows("news")
+        val keys=editorial.flatMap { listOfNotNull(NewsRules.key(it.str("url")),NewsRules.key(it.str("urlIT"))) }.toSet()
+        (editorial+data.snapshot.rows("androidCentralNews").filter { NewsRules.key(it.str("url")) !in keys })
+            .filter { it.str("publisher") !in NewsRules.pausedPublishers && NewsRules.key(it.str("url"))!=null && articleWomen(it)==women }
+            .distinctBy { NewsRules.key(it.str("url")) }.sortedByDescending { it.str("date") }
+    }
+    LaunchedEffect(teamArticles) {
+        if(newsFilter!="All" && teamArticles.none { it.str("category")==newsFilter }) newsFilter="All"
+        if(newsSource!="All" && teamArticles.none { it.str("publisher")==newsSource }) newsSource="All"
+    }
+    LaunchedEffect(newsFilter,newsSource,newsSearch) { newsState.scrollToItem(0) }
     val matches = remember(sourceData,live,women) { sourceData.rows("matches")
         .map { if(women) it else SharedBackend.resolved(it,live) }
         .distinctBy { SharedBackend.liveKey(it) }.sortedBy { it.str("date") + it.str("time") } }
@@ -381,7 +409,7 @@ private fun ClubApp(initial: ClubData) {
                                 }), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Box(Modifier.fillMaxWidth().height(3.dp).background(if(selected) tint else Color.Transparent))
                                     Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=2.dp,vertical=5.dp),contentAlignment=Alignment.Center) {
-                                        Text(item.title.uppercase(Locale.ROOT), color = tint, style=MaterialTheme.typography.labelMedium, fontWeight = if(selected) FontWeight.Bold else FontWeight.Medium, maxLines = 2,textAlign=TextAlign.Center)
+                                        Text(item.title.uppercase(Locale.ROOT)+(if(item==Tab.MORE && update!=null) " •" else ""), color = tint, style=MaterialTheme.typography.labelMedium, fontWeight = if(selected) FontWeight.Bold else FontWeight.Medium, maxLines = 2,textAlign=TextAlign.Center)
                                     }
                                 }
                             }
@@ -573,11 +601,14 @@ private fun ClubApp(initial: ClubData) {
                                     HeritageSegment(if(label=="All") "All sources" else label,newsSource==label,{newsSource=label})
                                 }
                             }
-                            Text("Editorial headlines · original publisher links",color=scheme.onSurfaceVariant,fontSize=12.sp)
+                            Text(data.snapshot.str("androidNewsStatus").ifBlank { "Saved headlines · original publisher links" },color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
                         val filtered=articles.filter { (newsFilter=="All" || it.str("category")==newsFilter) && (newsSource=="All" || it.str("publisher")==newsSource) && it.str("title").contains(newsSearch,true) }
                         items(filtered.distinctBy { it.str("id").ifBlank { it.str("url") } },key={ "article:"+it.str("id").ifBlank { it.str("url") } }) { NewsCard(it) }
-                        if(filtered.isEmpty()) item { Text("No matching news") }
+                        if(filtered.isEmpty()) item {
+                            Text(if(articles.isEmpty()) "No recent headlines for this team" else "No matching news")
+                            TextButton(onClick={newsFilter="All";newsSource="All";newsSearch=""}) { Text("Clear filters") }
+                        }
                     }
                     Tab.SQUAD -> {
                         val key = if (women) "women" else "men"
