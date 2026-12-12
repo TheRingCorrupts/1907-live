@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -186,23 +188,6 @@ private fun openLink(context: Context, link: String): Boolean {
     }
 }
 
-private fun downloadUpdate(context: Context, update: SharedBackend.Update): Boolean {
-    if(update.development) return openLink(context,update.url)
-    val expected="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+update.versionCode+"/1907-plus-android.apk"
-    if(update.url!=expected) return false
-    return runCatching {
-        val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-        val request=android.app.DownloadManager.Request(Uri.parse(update.url))
-            .setTitle("1907 Plus · "+update.versionName)
-            .setDescription("Android application update")
-            .setMimeType("application/vnd.android.package-archive")
-            .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS,"1907-plus-"+update.versionCode+".apk")
-        manager.enqueue(request)
-        true
-    }.getOrElse { false }
-}
-
 private enum class Tab(val title: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home), MATCHES("Matches", Icons.Filled.List),
     NEWS("News", Icons.Filled.Info), SQUAD("Squad", Icons.Filled.Person),
@@ -256,6 +241,20 @@ private fun ClubApp(initial: ClubData) {
     var checkingUpdate by remember { mutableStateOf(false) }
     val packageInfo = remember { context.packageManager.getPackageInfo(context.packageName,0) }
     val installedCode = packageInfo.longVersionCode.toInt()
+    val installer=remember(installedCode) { AndroidUpdateInstaller(context,installedCode) }
+    val installerScope=rememberCoroutineScope()
+    val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        installerScope.launch { installer.onPermissionReturn() }
+    }
+    LaunchedEffect(installer) {
+        val owner=context as? LifecycleOwner ?: return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while(true) {
+                installer.observe { intent -> permissionLauncher.launch(intent) }
+                delay(750)
+            }
+        }
+    }
     LaunchedEffect(installedCode) {
         if(!isDebug(context)) {
             val updatePrefs=context.getSharedPreferences("updates",Context.MODE_PRIVATE)
@@ -434,7 +433,7 @@ private fun ClubApp(initial: ClubData) {
                     if(match != null) {
                         item { EditionScoreboard(match) }
                         item(key="match-centre:"+SharedBackend.centreKey(match)) {
-                            MatchCentreScreen(match,onLink={openLink(context,it)})
+                            MatchCentreScreen(match,seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),onLink={openLink(context,it)})
                         }
                     } else item { Text("Match unavailable") }
                 } else if (detail == "Player profile") {
@@ -709,7 +708,7 @@ private fun ClubApp(initial: ClubData) {
                             Panel {
                                 Text("App updates",fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 Text("Installed: "+packageInfo.versionName+" ("+installedCode+")")
-                                Button(enabled=!checkingUpdate,onClick={
+                                Button(enabled=!checkingUpdate && !installer.busy,onClick={
                                     checkingUpdate=true; updateStatus="Checking…"; update=null
                                     scope.launch {
                                         try {
@@ -723,12 +722,17 @@ private fun ClubApp(initial: ClubData) {
                                 update?.let { available ->
                                     Text(available.versionName,fontWeight=FontWeight.Bold)
                                     if(available.notes.isNotBlank()) Text(available.notes,fontSize=12.sp)
-                                    Button(onClick={
-                                        val accepted=downloadUpdate(context,available)
-                                        updateStatus=if(!accepted) "Download could not start" else if(available.development) "Opened GitHub download" else "Download requested · check Downloads or Android notifications"
-                                    }) { Text(if(available.development) "Download development ZIP" else "Download APK") }
-                                    Text(if(available.development) "GitHub sign-in may be required. Extract the APK before installing." else "Open the APK from Downloads and confirm installation. Android verifies the app signature.",fontSize=12.sp)
+                                    if(!installer.ready) Button(enabled=!installer.busy,onClick={
+                                        if(available.development) {
+                                            updateStatus=if(openLink(context,available.url)) "Opened GitHub download" else "Download could not start"
+                                        } else installer.start(available)
+                                    }) { Text(if(available.development) "Download development ZIP" else "Download and install") }
+                                    Text(if(available.development) "Development ZIP requires manual installation." else "The Android installer opens after the APK is verified. Confirm the system installation prompt.",fontSize=12.sp)
                                 }
+                                if(installer.status.isNotBlank()) Text(installer.status,fontSize=12.sp,color=scheme.onSurfaceVariant)
+                                if(installer.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                if(installer.ready) Button(onClick={installerScope.launch { installer.install { intent -> permissionLauncher.launch(intent) } }}) {Text("Install update")}
+                                if(installer.ready && !installer.busy) TextButton(onClick={installer.discard()}){Text("Discard downloaded update")}
                                 if(isDebug(context)) TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions/workflows/android-debug.yml")}) { Text("All Android development builds") }
                             }
                         }

@@ -41,7 +41,7 @@ private fun JSONObject.list(k:String)=optJSONArray(k)?.let{a->(0 until a.length(
 private val RomeCentre=ZoneId.of("Europe/Rome")
 
 @Composable
-internal fun MatchCentreScreen(match:JSONObject,onLink:(String)->Unit) {
+internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,leagueTable:List<JSONObject>,europeTable:List<JSONObject>,onLink:(String)->Unit) {
     val context=LocalContext.current
     val identity=SharedBackend.centreKey(match)
     val selectedMatch by rememberUpdatedState(match)
@@ -93,28 +93,36 @@ internal fun MatchCentreScreen(match:JSONObject,onLink:(String)->Unit) {
         }
     }
     val current=detail
-    val tabs=listOf("Overview","Lineups","Statistics")+(if(match.value("date")==LocalDate.now(RomeCentre).toString()) listOf("TV") else emptyList())
+    val tabs=listOf("Overview","Lineups","Statistics")
+    val preMatch=kick?.isAfter(Instant.now())==true
+    val isMatchday=match.value("date")==LocalDate.now(RomeCentre).toString()
+    val final=MatchdayRules.confirmedFinal(match.value("status"),match.optInt("homeScore",-1),match.optInt("awayScore",-1))
+    val showBroadcast=isMatchday && !final && match.value("status") !in setOf("CANCELLED","POSTPONED","SUSPENDED")
     val shown=if(activeTab in tabs) activeTab else "Overview"
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("MATCH CENTRE",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+            Text(if(preMatch) "MATCH PREVIEW" else "MATCH CENTRE",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             if(loading) CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
             TextButton(onClick={refresh++},enabled=!loading){Text("Refresh")}
         }
         HeritageSegments(tabs,shown){activeTab=it}
-        if(saved) Text("Showing saved match data",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(saved && !preMatch) Text("Showing saved match data",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         else if(current?.incomplete==true) Text("Some match data is unavailable",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         when(shown) {
             "Lineups" -> if(current?.home!=null||current?.away!=null) CentreLineups(current!!,match)
                          else EditorialLineup(match)
             "Statistics" -> if(current!=null&&current.stats.isNotEmpty()) CentreStats(current.stats,match)
                             else Text(if(loading) "Updating match statistics…" else "Match statistics unavailable",color=MaterialTheme.colorScheme.onSurfaceVariant)
-            "TV" -> CentreBroadcastView(broadcasts,onLink)
             else -> {
-                if(current!=null&&current.events.isNotEmpty()) CentreTimeline(current.events,match)
-                else EditorialEvents(match,loading)
+                if(preMatch) {
+                    PreMatchOverview(match,seasonMatches,if(match.value("competition")=="UEFA Champions League") europeTable else leagueTable,current)
+                } else {
+                    if(current!=null&&current.events.isNotEmpty()) CentreTimeline(current.events,match)
+                    else EditorialEvents(match,loading)
+                }
                 HeritageSection("Match information")
                 CentreInformation(match,onLink)
+                if(showBroadcast) CentreBroadcastView(broadcasts,onLink)
             }
         }
         if(current!=null) {
@@ -136,8 +144,8 @@ private fun CentreTimeline(events:List<CentreEvent>,match:JSONObject) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                     Text(label,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     if(e.type=="substitution") {
-                        if(e.incoming.isNotBlank()) Text("IN · "+e.incoming,fontSize=14.sp)
-                        if(e.outgoing.isNotBlank()||e.player.isNotBlank()) Text("OUT · "+e.outgoing.ifBlank{e.player},fontSize=14.sp)
+                        if(e.incoming.isNotBlank()) SubstitutionLabel(e.incoming,true)
+                        if(e.outgoing.isNotBlank()||e.player.isNotBlank()) SubstitutionLabel(e.outgoing.ifBlank{e.player},false)
                     } else if(e.player.isNotBlank()) Text(e.player,fontWeight=FontWeight.SemiBold)
                 }
                 if(e.side.isNotBlank()) Text(match.value(e.side),Modifier.widthIn(max=86.dp),textAlign=TextAlign.End,fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -260,7 +268,13 @@ private fun EditorialLineup(match:JSONObject) {
         val subs=report.list("substitutions")
         if(subs.isNotEmpty()) {
             HeritageSection("Substitutions")
-            subs.forEach{Text(it.value("minute")+"′ · IN #"+it.value("in")+" · OUT #"+it.value("out"))}
+            subs.forEach{ sub ->
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Text(sub.value("minute")+"′",Modifier.width(42.dp),fontWeight=FontWeight.Bold,fontSize=13.sp)
+                    Column(Modifier.weight(1f)) {SubstitutionLabel("#"+sub.value("in"),true);SubstitutionLabel("#"+sub.value("out"),false)}
+                }
+                HorizontalDivider()
+            }
         }
         Text("Shirt numbers from the match report; player positions unavailable.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     } else Text("Lineups unavailable",color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -292,10 +306,63 @@ private fun CentreBroadcastView(data:CentreBroadcasts?,onLink:(String)->Unit) {
     }
     val options=data?.listings?.filter{country in it.countries}.orEmpty()
     val listing=options.firstOrNull{it.region.isBlank()} ?: options.firstOrNull()
-    if(listing==null) Text("No verified matchday broadcast listing for this country.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    if(listing==null) Text(if(data==null) "Official match-specific TV listing not yet available." else "No verified listing for this country.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
     else listing.services.forEach{Text(it,fontWeight=FontWeight.Bold,modifier=Modifier.padding(vertical=4.dp))}
     if(data!=null) {
         if(data.saved) Text("Saved official listing",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick={onLink(data.source)}){Text("Official broadcast information")}
+    }
+}
+
+@Composable
+private fun SubstitutionLabel(name:String,incoming:Boolean) {
+    val dark=MaterialTheme.colorScheme.background==HeritageTokens.night
+    val tone=if(incoming) Color(if(dark) 0xFF65DC99 else 0xFF087F55) else Color(if(dark) 0xFFFF8796 else 0xFFB32436)
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Text(if(incoming) "↑ IN" else "↓ OUT",color=tone,fontWeight=FontWeight.Bold,fontSize=11.sp,modifier=Modifier.width(42.dp))
+        Text(name,fontSize=14.sp,fontWeight=FontWeight.Medium)
+    }
+}
+@Composable
+private fun PreMatchOverview(match:JSONObject,seasonMatches:List<JSONObject>,table:List<JSONObject>,detail:CentreDetail?) {
+    val scheme=MaterialTheme.colorScheme
+    val dark=scheme.background==HeritageTokens.night
+    HeritageSection("Before kickoff")
+    Text("Match has not started",fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium)
+    Text("Match events and live statistics appear after kickoff.",fontSize=12.sp,color=scheme.onSurfaceVariant)
+    val home=match.value("home");val away=match.value("away")
+    val isLeague=match.value("competition") in setOf("Serie A","Serie A Women","UEFA Champions League")
+    val h=table.firstOrNull{it.value("team").equals(home,true)}
+    val a=table.firstOrNull{it.value("team").equals(away,true)}
+    if(isLeague && h!=null && a!=null) {
+        HeritageSection("League position")
+        listOf(h,a).forEach{row->
+            Row(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text(row.value("position"),Modifier.width(32.dp),fontWeight=FontWeight.Black,color=scheme.primary,fontSize=20.sp)
+                Text(row.value("team"),Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+                Text(row.value("played")+" P  ·  "+row.value("points")+" pts",fontSize=13.sp)
+            }
+            HorizontalDivider(color=scheme.outlineVariant)
+        }
+    }
+    val recent=seasonMatches.filter{m->m.value("date")<match.value("date") && MatchdayRules.confirmedFinal(m.value("status"),m.optInt("homeScore",-1),m.optInt("awayScore",-1)) && (m.value("home")=="Como"||m.value("away")=="Como")}.sortedByDescending{it.value("date")}.take(5).reversed()
+    if(recent.isNotEmpty()) {
+        HeritageSection("Como · recent form")
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            recent.forEach{m->
+                val hScore=m.optInt("homeScore");val aScore=m.optInt("awayScore");val diff=if(m.value("home")=="Como") hScore-aScore else aScore-hScore
+                val ink=when{diff>0->Color(if(dark)0xFF65DC99 else 0xFF087F55);diff<0->Color(if(dark)0xFFFF8796 else 0xFFB32436);else->scheme.onSurfaceVariant}
+                Box(Modifier.size(33.dp).background(ink.copy(alpha=.14f),RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center){Text(if(diff>0)"W" else if(diff<0)"L" else "D",color=ink,fontWeight=FontWeight.Bold)}
+            }
+        }
+        Text("Last "+recent.size+" completed matches · oldest to newest",fontSize=11.sp,color=scheme.onSurfaceVariant)
+    }
+    HeritageSection("Lineup status")
+    listOf(home to detail?.home,away to detail?.away).forEach{(team,lineup)->
+        val confirmed=lineup?.confirmed==true && lineup.starters.size==11
+        Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text(team,Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+            Text(when{confirmed->"Confirmed";lineup?.confirmed==true->"Incomplete official XI";lineup!=null->"Predicted";else->"Not available"},fontSize=12.sp,color=if(confirmed)Color(if(dark)0xFF65DC99 else 0xFF087F55) else scheme.onSurfaceVariant)
+        }
     }
 }
