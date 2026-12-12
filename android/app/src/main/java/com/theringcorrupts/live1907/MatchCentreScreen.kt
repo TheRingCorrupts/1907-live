@@ -42,62 +42,80 @@ private fun JSONObject.value(k:String)=if(isNull(k)) "" else optString(k)
 private fun JSONObject.list(k:String)=optJSONArray(k)?.let{a->(0 until a.length()).mapNotNull{a.optJSONObject(it)}}.orEmpty()
 private val RomeCentre=ZoneId.of("Europe/Rome")
 
+internal class CentreSession {
+    var detail by mutableStateOf<CentreDetail?>(null)
+    var saved by mutableStateOf(false)
+    var checked by mutableStateOf<Instant?>(null)
+    var loading by mutableStateOf(false)
+    var refresh by mutableIntStateOf(0)
+    var broadcasts by mutableStateOf<CentreBroadcasts?>(null)
+    var broadcastLoading by mutableStateOf(false)
+}
+
+// The polling effect belongs to the selected screen, not a lazily disposed list item.
 @Composable
-internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,leagueTable:List<JSONObject>,europeTable:List<JSONObject>,roster:List<JSONObject>,onPlayer:(String)->Unit,onLink:(String)->Unit) {
+internal fun rememberCentreSession(match:JSONObject):CentreSession {
     val context=LocalContext.current
     val identity=SharedBackend.centreKey(match)
     val selectedMatch by rememberUpdatedState(match)
-    var detail by remember(identity){mutableStateOf<CentreDetail?>(null)}
-    var saved by remember(identity){mutableStateOf(false)}
-    var checked by remember(identity){mutableStateOf<Instant?>(null)}
-    var loading by remember(identity){mutableStateOf(false)}
-    var refresh by remember(identity){mutableIntStateOf(0)}
-    var activeTab by rememberSaveable(identity){mutableStateOf("Overview")}
-    val sectionState=rememberSaveableStateHolder()
-    var broadcasts by remember(identity){mutableStateOf<CentreBroadcasts?>(null)}
+    val session=remember(identity){CentreSession()}
     val supported=match.value("competition") in setOf("Serie A","UEFA Champions League")
     val kick=SharedBackend.kickoff(match)
-    LaunchedEffect(identity,refresh) {
+    LaunchedEffect(identity,session.refresh) {
         val owner=context as? LifecycleOwner ?: return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launch {
-                broadcasts=SharedBackend.matchBroadcasts(context,selectedMatch)
+                session.broadcastLoading=true
+                try { session.broadcasts=SharedBackend.matchBroadcasts(context,selectedMatch) }
+                finally{session.broadcastLoading=false}
             }
             if(!supported || kick==null) return@repeatOnLifecycle
             val cached=CentreCache.load(context,selectedMatch)
-            if(detail==null && cached!=null) {
-                detail=CentreDetail.parse(cached.row)
-                checked=cached.checked
-                saved=detail!=null
+            if(session.detail==null && cached!=null) {
+                session.detail=CentreDetail.parse(cached.row)
+                session.checked=cached.checked
+                session.saved=session.detail!=null
             }
             var attempts=0
             while(true) {
-                loading=true
+                session.loading=true
                 try {
                     val raw=SharedBackend.fetchCentre(selectedMatch)
                     val incoming=raw?.let{CentreDetail.parse(it)}
                     if(incoming!=null) {
-                        val before=detail
+                        val before=session.detail
                         val merged=incoming.retaining(before)
-                        detail=merged
-                        saved=merged===before || incoming.stale
-                        if(merged!==before) checked=Instant.now()
-                        // Persist only complete, validated provider snapshots; retain richer prior cache on partial data.
+                        session.detail=merged
+                        session.saved=merged===before || incoming.stale
+                        if(merged!==before) session.checked=Instant.now()
                         if(raw!=null && merged==incoming && incoming.finished && !incoming.stale && !incoming.incomplete) CentreCache.save(context,selectedMatch,raw,Instant.now())
-                    } else saved=detail!=null
+                    } else session.saved=session.detail!=null
                 } catch(e:CancellationException) {throw e}
-                catch(e:Exception) {saved=detail!=null}
-                finally {loading=false}
+                catch(e:Exception) {session.saved=session.detail!=null}
+                finally {session.loading=false}
                 attempts++
-                val current=detail
+                val current=session.detail
                 val wait=MatchCentreRules.nextPoll(kick,Instant.now(),current?.finished==true,current?.incomplete==true||current?.stale==true,attempts) ?: break
                 delay(wait)
             }
         }
     }
+    return session
+}
+@Composable
+internal fun MatchCentreScreen(match:JSONObject,session:CentreSession,seasonMatches:List<JSONObject>,leagueTable:List<JSONObject>,europeTable:List<JSONObject>,roster:List<JSONObject>,onPlayer:(String)->Unit,onLink:(String)->Unit) {
+    val identity=SharedBackend.centreKey(match)
+    var activeTab by rememberSaveable(identity){mutableStateOf("Overview")}
+    val sectionState=rememberSaveableStateHolder()
+    val supported=match.value("competition") in setOf("Serie A","UEFA Champions League")
+    val kick=SharedBackend.kickoff(match)
+    val loading=session.loading
+    val saved=session.saved
+    val checked=session.checked
+    val detail=session.detail
     val current=detail
     val tabs=listOf("Overview","Lineups","Statistics")
-    val preMatch=kick?.isAfter(Instant.now())==true
+    val preMatch=current?.status !in setOf("started","finished") && kick?.isAfter(Instant.now())==true
     val isMatchday=match.value("date")==LocalDate.now(RomeCentre).toString()
     val final=MatchdayRules.confirmedFinal(match.value("status"),match.optInt("homeScore",-1),match.optInt("awayScore",-1))
     val showBroadcast=isMatchday && !final && match.value("status") !in setOf("CANCELLED","POSTPONED","SUSPENDED")
@@ -106,7 +124,7 @@ internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,l
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text(if(preMatch) "MATCH PREVIEW" else "MATCH CENTRE",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             if(loading) CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
-            TextButton(onClick={refresh++},enabled=!loading){Text("Refresh")}
+            TextButton(onClick={session.refresh++},enabled=!loading&&!session.broadcastLoading){Text("Refresh")}
         }
         HeritageSegments(tabs,shown){activeTab=it}
         if(saved && !preMatch) Text("Showing saved match data",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -121,12 +139,13 @@ internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,l
                 if(preMatch) {
                     PreMatchOverview(match,seasonMatches,if(match.value("competition")=="UEFA Champions League") europeTable else leagueTable,current)
                 } else {
+                    if(current!=null&&current.stats.isNotEmpty()) CentreOverviewStats(current.stats,match)
                     if(current!=null&&current.events.isNotEmpty()) CentreTimeline(current.events,match)
                     else EditorialEvents(match,loading)
                 }
                 HeritageSection("Match information")
                 CentreInformation(match,onLink)
-                if(showBroadcast) CentreBroadcastView(broadcasts,onLink)
+                if(showBroadcast) CentreBroadcastView(session.broadcasts,session.broadcastLoading,onLink)
             }
         }
         }
@@ -137,6 +156,31 @@ internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,l
     }
 }
 @Composable
+private fun CentreOverviewStats(stats:List<CentreStat>,match:JSONObject) {
+    val primary=MaterialTheme.colorScheme.primary
+    val scheme=MaterialTheme.colorScheme
+    val top=stats.filter{MatchCentreRules.statPriority(it.key)<=3}.take(4)
+    if(top.isEmpty())return
+    HeritageSection("Match at a glance")
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+        Text(match.value("home"),color=if(MatchCentreRules.isComo(match.value("home")))primary else scheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
+        Text(match.value("away"),color=if(MatchCentreRules.isComo(match.value("away")))primary else scheme.onSurfaceVariant,fontWeight=FontWeight.Bold)
+    }
+    top.forEach{stat->
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text(stat.home,Modifier.weight(1f),fontWeight=FontWeight.Bold,style=HeritageTokens.numberStyle)
+            Text(stat.title,Modifier.weight(2f),textAlign=TextAlign.Center,fontSize=12.sp,color=scheme.onSurfaceVariant)
+            Text(stat.away,Modifier.weight(1f),textAlign=TextAlign.End,fontWeight=FontWeight.Bold,style=HeritageTokens.numberStyle)
+        }
+        val ratio=MatchCentreRules.ratio(stat.home,stat.away)
+        if(ratio!=null)Canvas(Modifier.fillMaxWidth().height(4.dp)){
+            val neutral=scheme.onSurfaceVariant.copy(alpha=.45f)
+            drawRect(if(MatchCentreRules.isComo(match.value("home")))primary else neutral,size=Size(size.width*ratio,size.height))
+            drawRect(if(MatchCentreRules.isComo(match.value("away")))primary else neutral,topLeft=Offset(size.width*ratio,0f),size=Size(size.width*(1-ratio),size.height))
+        }
+    }
+}
+@Composable
 private fun CentreTimeline(events:List<CentreEvent>,match:JSONObject) {
     HeritageSection("Match timeline")
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -144,7 +188,7 @@ private fun CentreTimeline(events:List<CentreEvent>,match:JSONObject) {
             val label=when(e.type){"goal"->"Goal";"own_goal"->"Own goal";"penalty"->"Penalty";"yellow_card"->"Yellow card";"red_card"->"Red card";"second_yellow"->"Second yellow";else->"Substitution"}
             val scheme=MaterialTheme.colorScheme
             val team=if(e.side in setOf("home","away"))match.value(e.side) else ""
-            val como=team.trim().equals("Como",true)||team.trim().equals("Como 1907",true)||team.trim().equals("Como 1907 Femminile",true)
+            val como=MatchCentreRules.isComo(team)
             val teamInk=if(como)scheme.primary else scheme.onSurfaceVariant
             val eventInk=when(e.type){"yellow_card"->Color(0xFFD8A126);"red_card","second_yellow"->Color(0xFFD65262);else->teamInk}
             Row(Modifier.fillMaxWidth().padding(vertical=5.dp).height(IntrinsicSize.Min),verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -168,7 +212,7 @@ private fun CentreTimeline(events:List<CentreEvent>,match:JSONObject) {
 }
 @Composable
 private fun CentreLineups(detail:CentreDetail,match:JSONObject,roster:List<JSONObject>,onPlayer:(String)->Unit) {
-    var side by rememberSaveable {mutableStateOf(if(match.value("away")=="Como") "away" else "home")}
+    var side by rememberSaveable {mutableStateOf(if(MatchCentreRules.isComo(match.value("away"))) "away" else "home")}
     var pitch by rememberSaveable {mutableStateOf(true)}
     var bench by rememberSaveable {mutableStateOf(false)}
     if(detail.home!=null&&detail.away!=null) HeritageSegments(listOf(match.value("home"),match.value("away")),match.value(side)){
@@ -180,15 +224,20 @@ private fun CentreLineups(detail:CentreDetail,match:JSONObject,roster:List<JSONO
         Text(match.value(actual),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
         if(lineup.formation.isNotBlank()) Text(lineup.formation,fontWeight=FontWeight.Bold)
     }
-    Text(if(lineup.confirmed&&lineup.starters.size==11) "Confirmed lineup" else if(lineup.confirmed) "Official lineup · incomplete" else "Predicted lineup · not confirmed",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    val confirmed=lineup.confirmed&&lineup.starters.size==11
+    val dark=MaterialTheme.colorScheme.background==HeritageTokens.night
+    val ink=if(confirmed)Color(if(dark)0xFF65DC99 else 0xFF087F55) else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(if(confirmed) "✓ CONFIRMED STARTING XI" else if(lineup.confirmed) "Official lineup · incomplete" else "Predicted lineup · not confirmed",fontSize=12.sp,color=ink,fontWeight=if(confirmed)FontWeight.Bold else FontWeight.Medium)
     val points=if(lineup.starters.all{it.point!=null}) MatchCentreRules.formation(lineup.starters.mapNotNull{it.point}) else null
     if(points!=null) HeritageSegments(listOf("Pitch","List"),if(pitch) "Pitch" else "List"){pitch=it=="Pitch"}
     val ratings=lineup.confirmed&&detail.status!="not_started"
     val team=match.value(actual).trim().lowercase(Locale.ROOT)
     val local=if(team in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women"))roster.map{it.value("name") to it.value("number")} else emptyList()
     fun destination(person:CentrePerson):String?=PerformanceRules.matchingPlayer(person.name,person.number,local)
-    if(pitch&&points!=null) FormationPitch(lineup,points,ratings,::destination,onPlayer) else {
+    val fontScale=androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if(pitch&&points!=null&&fontScale<=1.3f) FormationPitch(lineup,points,ratings,::destination,onPlayer) else {
         if(points==null) Text("Verified player positions unavailable",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        else if(fontScale>1.3f) Text("List view for larger accessibility text",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         lineup.starters.forEach{PersonRow(it,ratings,destination(it)?.let{name->{onPlayer(name)}})}
     }
     if(lineup.bench.isNotEmpty()) {
@@ -258,8 +307,8 @@ private fun CentreStats(stats:List<CentreStat>,match:JSONObject) {
             if(ratio!=null) {
                 val blue=MaterialTheme.colorScheme.primary;val neutral=MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.45f)
                 Canvas(Modifier.fillMaxWidth().height(4.dp)) {
-                    drawRect(if(match.value("home")=="Como") blue else neutral,size=Size(size.width*ratio,size.height))
-                    drawRect(if(match.value("away")=="Como") blue else neutral,topLeft=Offset(size.width*ratio,0f),size=Size(size.width*(1-ratio),size.height))
+                    drawRect(if(MatchCentreRules.isComo(match.value("home"))) blue else neutral,size=Size(size.width*ratio,size.height))
+                    drawRect(if(MatchCentreRules.isComo(match.value("away"))) blue else neutral,topLeft=Offset(size.width*ratio,0f),size=Size(size.width*(1-ratio),size.height))
                 }
             }
         }
@@ -306,12 +355,12 @@ private fun CentreInformation(match:JSONObject,onLink:(String)->Unit) {
     report?.value("sourceURL")?.takeIf{it.isNotBlank()}?.let{url->TextButton(onClick={onLink(url)}){Text("Official match report")}}
 }
 @Composable
-private fun CentreBroadcastView(data:CentreBroadcasts?,onLink:(String)->Unit) {
+private fun CentreBroadcastView(data:CentreBroadcasts?,loading:Boolean,onLink:(String)->Unit) {
     val context=LocalContext.current
     val prefs=remember{context.getSharedPreferences("broadcast",Context.MODE_PRIVATE)}
     var country by rememberSaveable{mutableStateOf(prefs.getString("country",Locale.getDefault().country.ifBlank{"IT"}) ?: "IT")}
     var expanded by remember{mutableStateOf(false)}
-    val countries=remember(data){data?.listings?.flatMap{it.countries}?.distinct()?.sortedBy{Locale("",it).displayCountry}.orEmpty()}
+    val countries=remember(data){(data?.listings?.flatMap{it.countries}.orEmpty()+Locale.getISOCountries().toList()).distinct().sortedBy{Locale("",it).displayCountry}}
     HeritageSection("Where to watch")
     Box {
         OutlinedButton(onClick={expanded=true}) {Text(Locale("",country).displayCountry.ifBlank{country}+"  ▾")}
@@ -322,9 +371,13 @@ private fun CentreBroadcastView(data:CentreBroadcasts?,onLink:(String)->Unit) {
         }
     }
     val options=data?.listings?.filter{country in it.countries}.orEmpty()
-    val listing=options.firstOrNull{it.region.isBlank()} ?: options.firstOrNull()
-    if(listing==null) Text(if(data==null) "Official match-specific TV listing not yet available." else "No verified listing for this country.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    else listing.services.forEach{Text(it,fontWeight=FontWeight.Bold,modifier=Modifier.padding(vertical=4.dp))}
+    val nationwide=options.filter{it.region.isBlank()}
+    val shown=if(nationwide.isNotEmpty())nationwide else options
+    if(shown.isEmpty()) Text(if(loading) "Checking official broadcasting information…" else if(data==null) "Official match-specific TV listing not yet available." else "No verified listing for this country.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    else shown.forEach{listing->
+        if(listing.region.isNotBlank())Text(listing.region,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        listing.services.distinct().forEach{Text(it,fontWeight=FontWeight.Bold,modifier=Modifier.padding(vertical=4.dp))}
+    }
     if(data!=null) {
         if(data.saved) Text("Saved official listing",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick={onLink(data.source)}){Text("Official broadcast information")}
@@ -349,8 +402,8 @@ private fun PreMatchOverview(match:JSONObject,seasonMatches:List<JSONObject>,tab
     Text("Match events and live statistics appear after kickoff.",fontSize=12.sp,color=scheme.onSurfaceVariant)
     val home=match.value("home");val away=match.value("away")
     val isLeague=match.value("competition") in setOf("Serie A","Serie A Women","UEFA Champions League")
-    val h=table.firstOrNull{it.value("team").equals(home,true)}
-    val a=table.firstOrNull{it.value("team").equals(away,true)}
+    val h=table.firstOrNull{MatchCentreRules.sameTeam(it.value("team"),home)}
+    val a=table.firstOrNull{MatchCentreRules.sameTeam(it.value("team"),away)}
     if(isLeague && h!=null && a!=null) {
         HeritageSection("League position")
         listOf(h,a).forEach{row->
@@ -362,12 +415,12 @@ private fun PreMatchOverview(match:JSONObject,seasonMatches:List<JSONObject>,tab
             HorizontalDivider(color=scheme.outlineVariant)
         }
     }
-    val recent=seasonMatches.filter{m->m.value("date")<match.value("date") && MatchdayRules.confirmedFinal(m.value("status"),m.optInt("homeScore",-1),m.optInt("awayScore",-1)) && (m.value("home")=="Como"||m.value("away")=="Como")}.sortedByDescending{it.value("date")}.take(5).reversed()
+    val recent=seasonMatches.filter{m->m.value("date")<match.value("date") && MatchdayRules.confirmedFinal(m.value("status"),m.optInt("homeScore",-1),m.optInt("awayScore",-1)) && (MatchCentreRules.isComo(m.value("home"))||MatchCentreRules.isComo(m.value("away")))}.sortedByDescending{it.value("date")}.take(5).reversed()
     if(recent.isNotEmpty()) {
         HeritageSection("Como · recent form")
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             recent.forEach{m->
-                val hScore=m.optInt("homeScore");val aScore=m.optInt("awayScore");val diff=if(m.value("home")=="Como") hScore-aScore else aScore-hScore
+                val hScore=m.optInt("homeScore");val aScore=m.optInt("awayScore");val diff=if(MatchCentreRules.isComo(m.value("home"))) hScore-aScore else aScore-hScore
                 val ink=when{diff>0->Color(if(dark)0xFF65DC99 else 0xFF087F55);diff<0->Color(if(dark)0xFFFF8796 else 0xFFB32436);else->scheme.onSurfaceVariant}
                 Box(Modifier.size(33.dp).background(ink.copy(alpha=.14f),RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center){Text(if(diff>0)"W" else if(diff<0)"L" else "D",color=ink,fontWeight=FontWeight.Bold)}
             }

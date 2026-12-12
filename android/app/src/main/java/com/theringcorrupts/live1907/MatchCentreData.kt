@@ -23,10 +23,14 @@ internal data class CentreDetail(val status:String,val stale:Boolean,val incompl
     val finished get()=status=="finished"
     fun retaining(old:CentreDetail?):CentreDetail {
         if(old==null) return this
-        if(old.finished && (!finished || old.home!=null&&home==null || old.away!=null&&away==null ||
-                old.events.isNotEmpty()&&events.isEmpty() || old.stats.isNotEmpty()&&stats.isEmpty())) return old
-        return copy(home=if(old.home?.confirmed==true && home?.confirmed!=true) old.home else home,
-            away=if(old.away?.confirmed==true && away?.confirmed!=true) old.away else away)
+        if(old.finished && (!finished || stale || incomplete || old.home!=null&&home==null || old.away!=null&&away==null ||
+                old.events.size>events.size || old.stats.size>stats.size)) return old
+        if(stale&&!old.stale)return old
+        fun lineup(previous:CentreLineup?,incoming:CentreLineup?):CentreLineup? =
+            if(previous?.confirmed==true&&(incoming?.confirmed!=true||incoming.starters.size<previous.starters.size)) previous else incoming
+        return copy(home=lineup(old.home,home),away=lineup(old.away,away),
+            events=if(incomplete&&events.isEmpty())old.events else events,
+            stats=if(incomplete&&stats.isEmpty())old.stats else stats)
     }
     companion object {
         fun parse(row:JSONObject):CentreDetail? {

@@ -25,4 +25,10 @@ class MatchCentreRulesTest {
         assertNull(MatchCentreRules.nextPoll(now.minusSeconds(15000),now,false,false,1))
         assertEquals(30000L,MatchCentreRules.nextPoll(now,now,false,false,1))
     }
+
+    @Test fun recognizesComoAliases(){
+        assertTrue(MatchCentreRules.sameTeam("Como 1907 Femminile","Como Women"))
+        assertTrue(MatchCentreRules.isComo("Como 1907"))
+        assertFalse(MatchCentreRules.sameTeam("Bologna","Como"))
+    }
 }

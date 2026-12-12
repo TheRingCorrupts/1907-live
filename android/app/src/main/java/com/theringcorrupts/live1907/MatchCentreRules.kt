@@ -8,6 +8,8 @@ import kotlin.math.roundToInt
 
 internal data class PitchPoint(val x:Double,val y:Double)
 internal object MatchCentreRules {
+    fun isComo(team:String)=team.trim().lowercase(Locale.ROOT) in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women")
+    fun sameTeam(a:String,b:String)=a.trim().equals(b.trim(),true)||(isComo(a)&&isComo(b))
     fun formation(raw:List<PitchPoint>):List<PitchPoint>? {
         if(raw.size!=11 || raw.any{!it.x.isFinite() || !it.y.isFinite() || it.x !in 0.0..1.0 || it.y !in 0.0..1.0}) return null
         val keeper=raw.first()

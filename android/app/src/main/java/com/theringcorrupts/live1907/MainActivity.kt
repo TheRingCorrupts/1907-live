@@ -433,6 +433,8 @@ private fun ClubApp(initial: ClubData) {
     val table = if (women) data.women.rows("table") else data.snapshot.rows(
         if (competition == "Serie A") "leagueTable" else "championsTable")
     val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { isComo(it.str("team")) }
+    val centreMatch=if(detail=="Match centre")matches.firstOrNull{SharedBackend.liveKey(it)==selectedMatch||it.str("id")==selectedMatch} else null
+    val centreSession=if(centreMatch!=null)rememberCentreSession(centreMatch) else null
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalClock provides clock, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
         Scaffold(
@@ -482,7 +484,7 @@ private fun ClubApp(initial: ClubData) {
                         item { EditionScoreboard(match) }
                         item(key="match-centre:"+SharedBackend.centreKey(match)) {
                             screenStateHolder.SaveableStateProvider("match:"+selectedMatch){
-                                MatchCentreScreen(match,seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),
+                                MatchCentreScreen(match,session=requireNotNull(centreSession),seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),
                                     roster=rosterPlayers,onPlayer={name->playerParent="Match centre";selectedPlayer=name;detail="Player profile"},onLink={openLink(context,it)})
                             }
                         }
