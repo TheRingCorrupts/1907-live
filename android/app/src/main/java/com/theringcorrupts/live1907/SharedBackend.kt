@@ -352,15 +352,45 @@ internal object SharedBackend {
             val keep = merged.filterValues { it.final }.entries.sortedByDescending { it.value.checked }.take(32).map { it.key }.toSet()
             merged.filter { (key,value) -> !value.final || key in keep }
         }
+    private val centreMutex=kotlinx.coroutines.sync.Mutex()
+    private val centrePayloads=linkedMapOf<String,Pair<Instant,JSONObject>>()
+    internal fun centreKey(match:JSONObject):String=liveKey(match)+"|"+(kickoff(match)?.epochSecond ?: "")
+    internal fun validCentreIdentity(row:JSONObject,match:JSONObject):Boolean=pitchMatches(row,match)
+    suspend fun fetchCentre(match:JSONObject):JSONObject?=withContext(Dispatchers.IO) {
+        if(match.valStr("competition") !in setOf("Serie A","UEFA Champions League")) return@withContext null
+        val kick=kickoff(match) ?: return@withContext null
+        if(kick.isAfter(Instant.now().plusSeconds(172800))) return@withContext null
+        val date=kick.atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+        centreMutex.lock()
+        try {
+            val now=Instant.now()
+            val old=centrePayloads[date]
+            val payload=if(old!=null && java.time.Duration.between(old.first,now).seconds in 0..20) old.second else {
+                val value=json(football+"/pitch/details/"+date)
+                require(value.valStr("provider")=="PitchAPI")
+                centrePayloads[date]=now to value
+                while(centrePayloads.size>4) centrePayloads.remove(centrePayloads.keys.first())
+                value
+            }
+            payload.rows("matches").filter{pitchMatches(it,match)}.singleOrNull()
+        } finally {centreMutex.unlock()}
+    }
+    suspend fun matchBroadcasts(context:Context,match:JSONObject):CentreBroadcasts?=withContext(Dispatchers.IO) {
+        if(match.valStr("date")!=java.time.LocalDate.now(rome).toString()) return@withContext null
+        val bundle=runCatching{JSONObject(context.assets.open("broadcasts.json").bufferedReader().use{it.readText()})}.getOrNull()
+        val local=runCatching{JSONObject(android.util.AtomicFile(java.io.File(context.filesDir,"broadcast-cache.json")).readFully().toString(Charsets.UTF_8))}.getOrNull()
+        val cached=listOfNotNull(bundle,local).filter{it.optInt("schema")==1&&it.optInt("revision")>=1}.maxByOrNull{it.optInt("revision")}
+        val fresh=runCatching{json(raw+"broadcasts.json").also{require(it.optInt("schema")==1&&it.optInt("revision")>= (cached?.optInt("revision") ?: 1)&&it.rows("matches").size<=120)}}.getOrNull()
+        if(fresh!=null) runCatching{save(context,"broadcast-cache.json",fresh)}
+        val value=fresh ?: cached ?: return@withContext null
+        parseBroadcasts(value,match,fresh==null)
+    }
     suspend fun fetchGoals(match: JSONObject, home: Int, away: Int): VerifiedGoals? = withContext(Dispatchers.IO) {
         if(home+away <= 0 || home !in 0..30 || away !in 0..30) return@withContext null
         if(match.valStr("competition") !in setOf("Serie A","UEFA Champions League")) return@withContext null
         val kick=kickoff(match) ?: return@withContext null
         if(java.time.Duration.between(kick,Instant.now()).seconds !in 0 until 21600) return@withContext null
-        val date=kick.atZone(java.time.ZoneOffset.UTC).toLocalDate()
-        val payload=json(football+"/pitch/details/"+date)
-        if(payload.valStr("provider")!="PitchAPI") return@withContext null
-        val detail=payload.rows("matches").filter { pitchMatches(it,match) }.singleOrNull() ?: return@withContext null
+        val detail=fetchCentre(match) ?: return@withContext null
         if(detail.opt("stale") !is Boolean || detail.optBoolean("stale") || detail.valStr("status") !in setOf("started","finished")) return@withContext null
         val events=detail.rows("events").filter { it.valStr("type") in setOf("goal","penalty","own_goal") }
         val goals=events.map { event ->

@@ -433,21 +433,8 @@ private fun ClubApp(initial: ClubData) {
                     val match = matches.firstOrNull { SharedBackend.liveKey(it) == selectedMatch || it.str("id") == selectedMatch }
                     if(match != null) {
                         item { EditionScoreboard(match) }
-                        item {
-                            Panel {
-                                Text("Match information",fontWeight = FontWeight.Bold,fontSize = 19.sp)
-                                Text(prettyDate(match.str("date")) + " · " + match.str("time") + " · Europe/Rome")
-                                if(match.str("venue").isNotBlank()) Text(match.str("venue"))
-                                val d = match.optJSONObject("details")
-                                val scorers = d?.rows("scorers").orEmpty()
-                                if(scorers.isNotEmpty()) {
-                                    Text("Goals",fontWeight = FontWeight.Bold,color=scheme.primary)
-                                    scorers.forEach { goal -> Text(goal.str("minute") + "′  " + goal.str("player") + " · " + goal.str("team")) }
-                                }
-                                val report = d?.str("sourceURL").orEmpty()
-                                if(report.isNotBlank()) TextButton(onClick={openLink(context,report)}) { Text("Official match report") }
-                                Text("Match events, full lineups, statistics and broadcast details are not integrated in this build.",color=scheme.onSurfaceVariant,fontSize=12.sp)
-                            }
+                        item(key="match-centre:"+SharedBackend.centreKey(match)) {
+                            MatchCentreScreen(match,onLink={openLink(context,it)})
                         }
                     } else item { Text("Match unavailable") }
                 } else if (detail == "Player profile") {

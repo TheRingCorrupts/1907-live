@@ -1,4 +1,4 @@
-# 1907 Plus for Android — 0.4.4-alpha01
+# 1907 Plus for Android — 0.5.0-alpha01
 
 Native Kotlin / Jetpack Compose implementation, Android 10+. Development is isolated from iOS on the android-development branch.
 
@@ -45,3 +45,6 @@ Android reads the same central news endpoint and current source manifest as iOS,
 
 ## 0.4.4 match and squad parity
 Matches follows iOS MatchRow and MatchesView: month groups, dedicated matchday section, compact fixtures, result bands, result legend and human-readable fixture state. Squad adds the blue edition overview, search, age/name sorting, known-age metadata, upcoming birthdays and official coach link. Missing birthdays remain unknown; average appears only when all ages are available. No player statistics or images invented. Signed build 9 remains compatible with prior stable signatures. Device checks still required.
+
+## 0.5.0 Match Centre
+Dedicated MatchCentreScreen, MatchCentreData and MatchCentreRules modules. Shared validated PitchAPI detail endpoint and request coalescing for goals and match centre; overview/events, confirmed or predicted lineups, coordinate-validated pitch/list, substitutes, ratings when present, statistics and matchday country-specific official TV listings. Complete final details cached; partial results retain richer existing detail. Editorial fallback preserves report goals, shirt numbers, substitutions, attendance and source. No inferred positions, fabricated statistics, or unverified photos. Referee and match-specific coaches are not in the inspected Pitch detail contract and remain pending. Provider and device validation still required; no iOS/Worker changes.
