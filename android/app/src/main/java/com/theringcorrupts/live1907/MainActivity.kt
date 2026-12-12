@@ -62,6 +62,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -86,7 +88,8 @@ private val Rome = ZoneId.of("Europe/Rome")
 private val ScoreFont = FontFamily.Default
 private val LocalDark = compositionLocalOf { false }
 private val LocalLive = compositionLocalOf<Map<String,LiveScore>> { emptyMap() }
-private val LocalNow = compositionLocalOf { Instant.EPOCH }
+private val LocalClock = compositionLocalOf<State<Instant>> { error("Live clock not provided") }
+@Composable private fun clockNow():Instant = LocalClock.current.value
 private val LocalGoals = compositionLocalOf<Map<String,VerifiedGoals>> { emptyMap() }
 private val EditionBlue = HeritageTokens.signature
 private val EditionFooter = HeritageTokens.footer
@@ -94,13 +97,13 @@ private val OnEditionBlue = HeritageTokens.onBlue
 private fun isComo(name:String) = name.trim().lowercase(Locale.ROOT) in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women")
 @Composable
 private fun liveFor(match: JSONObject): LiveScore? {
-    val now=LocalNow.current
+    val now=clockNow()
     return if(match.finished()) null else LocalLive.current[SharedBackend.liveKey(match)]?.takeIf { !it.final && SharedBackend.kickoff(match)?.let { kick -> Duration.between(kick,now).seconds in -900 until 21600 } == true }
 }
 @Composable
 private fun reportLabel(match: JSONObject, fallback: String): String {
     val value=liveFor(match)
-    return value?.displayStatus(SharedBackend.kickoff(match),LocalNow.current) ?: fallback
+    return value?.displayStatus(SharedBackend.kickoff(match),clockNow()) ?: fallback
 }
 private data class Tone(val surface: Color, val ink: Color, val footer: Color)
 private fun tone(dark: Boolean, light: Long, night: Long, ink: Long, nightInk: Long, footer: Long, nightFooter: Long) =
@@ -208,34 +211,40 @@ private fun ClubApp(initial: ClubData) {
         live=saved+live
     }
     var verifiedGoals by remember { mutableStateOf<Map<String,VerifiedGoals>>(emptyMap()) }
-    var now by remember { mutableStateOf(Instant.now()) }
+    val clock=remember{mutableStateOf(Instant.now())}
+    var scheduleTick by remember{mutableStateOf(Instant.now())}
+    val now=scheduleTick
     val latestSnapshot by rememberUpdatedState(data.snapshot)
     LaunchedEffect(Unit) {
         val owner=context as? LifecycleOwner ?: return@LaunchedEffect
         var lastFallback=Instant.EPOCH
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while(true) {
-                now=Instant.now()
-                val candidates=SharedBackend.liveCandidates(latestSnapshot,now,live)
+                val tick=Instant.now()
+                clock.value=tick
+                if(tick.epochSecond/60!=scheduleTick.epochSecond/60) scheduleTick=tick
+                val candidates=SharedBackend.liveCandidates(latestSnapshot,tick,live)
                 if(candidates.isNotEmpty()) {
-                    val fallback=Duration.between(lastFallback,now).seconds >= 60
-                    if(fallback) lastFallback=now
+                    val fallback=Duration.between(lastFallback,tick).seconds >= 60
+                    if(fallback) lastFallback=tick
                     try {
                         val next=SharedBackend.pollLive(latestSnapshot,live,fallback)
                         val newFinal=next.any { (key,value) -> value.final && live[key]?.final != true }
                         if(next!=live) {
+                            val finalsChanged=next.filterValues{it.final}!=live.filterValues{it.final}
                             live=next
-                            withContext(Dispatchers.IO) { SharedBackend.saveFinals(context,next) }
+                            if(finalsChanged) withContext(Dispatchers.IO) { SharedBackend.saveFinals(context,next) }
                         }
                         if(newFinal && !refreshing) refreshRequest++
                     } catch(e:kotlinx.coroutines.CancellationException) { throw e }
                     catch(e:Exception) { /* retain last observations; age labels expose stale reports */ }
                 }
-                now=Instant.now()
-                delay(15_000)
+                clock.value=Instant.now()
+                delay(PerformanceRules.pollDelay(candidates.isNotEmpty()))
             }
         }
     }
+    val updatePrefs=remember{context.getSharedPreferences("updates",Context.MODE_PRIVATE)}
     var update by remember { mutableStateOf<SharedBackend.Update?>(null) }
     var updateStatus by remember { mutableStateOf("") }
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -250,6 +259,7 @@ private fun ClubApp(initial: ClubData) {
         val owner=context as? LifecycleOwner ?: return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while(true) {
+                snapshotFlow { installer.busy }.first { it }
                 installer.observe { intent -> permissionLauncher.launch(intent) }
                 delay(750)
             }
@@ -257,15 +267,20 @@ private fun ClubApp(initial: ClubData) {
     }
     LaunchedEffect(installedCode) {
         if(!isDebug(context)) {
-            val updatePrefs=context.getSharedPreferences("updates",Context.MODE_PRIVATE)
             val checkedAt=updatePrefs.getLong("checkedAt",0)
             val nowMs=System.currentTimeMillis()
-            if(nowMs-checkedAt>=86_400_000L || nowMs<checkedAt) {
+            val pending=updatePrefs.getInt("pendingCode",0)
+            if(pending>installedCode) {
+                val url="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+pending+"/1907-plus-android.apk"
+                update=SharedBackend.Update(pending,updatePrefs.getString("pendingName","Android build $pending") ?: "Android build $pending",url,updatePrefs.getString("pendingNotes","").orEmpty())
+                updateStatus="Update available"
+            }
+            if(nowMs-checkedAt>=86_400_000L || nowMs<checkedAt || updatePrefs.getInt("checkedBuild",0)!=installedCode) {
                 checkingUpdate=true
                 try {
                     update=SharedBackend.latestUpdate(installedCode,false)
                     updateStatus=if(update==null) "No newer compatible build found" else "Update available"
-                    updatePrefs.edit().putLong("checkedAt",nowMs).apply()
+                    rememberUpdate(updatePrefs,installedCode,update,nowMs)
                 } catch(e:kotlinx.coroutines.CancellationException) { throw e }
                 catch(e:Exception) { updateStatus="Could not check for updates" }
                 finally { checkingUpdate=false }
@@ -283,9 +298,12 @@ private fun ClubApp(initial: ClubData) {
         finally { refreshing = false }
     }
     LaunchedEffect(Unit) {
-        while(true) {
-            delay(300_000)
-            if(!refreshing && (context as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != false) refreshRequest++
+        val owner=context as? LifecycleOwner ?: return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while(true) {
+                delay(300_000)
+                if(!refreshing) refreshRequest++
+            }
         }
     }
     val prefs = remember { context.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
@@ -307,6 +325,7 @@ private fun ClubApp(initial: ClubData) {
     var matchFilter by rememberSaveable { mutableStateOf("All") }
     var selectedMatch by rememberSaveable { mutableStateOf("") }
     var selectedPlayer by rememberSaveable { mutableStateOf("") }
+    var playerParent by rememberSaveable{mutableStateOf("")}
     var squadSearch by rememberSaveable { mutableStateOf("") }
     var squadSort by rememberSaveable { mutableStateOf("Position") }
     var newsFilter by rememberSaveable { mutableStateOf("All") }
@@ -324,8 +343,14 @@ private fun ClubApp(initial: ClubData) {
     var archiveParent by rememberSaveable{mutableStateOf("")}
     val archiveIndex=remember(data.archive){data.archive.map{it.archiveIndex()}.filter{it.id.isNotBlank()}.distinctBy{it.id}}
     fun showStory(story:JSONObject){archiveParent=detail;selectedStory=story.str("id");detail="Archive story"}
-    fun closeDetail(){detail=if(detail=="Archive story")archiveParent else "";archiveParent=""}
+    fun closeDetail(){
+        detail=when(detail){"Archive story"->archiveParent;"Player profile"->playerParent;else->""}
+        archiveParent="";playerParent=""
+    }
     fun showNews(article:JSONObject){selectedNews=article.str("id").ifBlank{article.str("url")};detail="News preview"}
+    val matchDetailState=rememberLazyListState()
+    val archiveDetailState=rememberLazyListState()
+    val screenStateHolder=rememberSaveableStateHolder()
     fun showMatch(m: JSONObject) { selectedMatch = SharedBackend.liveKey(m); detail = "Match centre" }
     val homeState = rememberLazyListState()
     val matchesState = rememberLazyListState()
@@ -333,12 +358,16 @@ private fun ClubApp(initial: ClubData) {
     val squadState = rememberLazyListState()
     val moreState = rememberLazyListState()
     val detailState = rememberLazyListState()
-    val listState = if(detail.isNotEmpty()) detailState else when(tab) { Tab.HOME -> homeState; Tab.MATCHES -> matchesState; Tab.NEWS -> newsState; Tab.SQUAD -> squadState; Tab.MORE -> moreState }
+    val listState = if(detail=="Match centre")matchDetailState else if(detail=="Club archive")archiveDetailState else if(detail.isNotEmpty()) detailState else when(tab) { Tab.HOME -> homeState; Tab.MATCHES -> matchesState; Tab.NEWS -> newsState; Tab.SQUAD -> squadState; Tab.MORE -> moreState }
     val scope = rememberCoroutineScope()
     BackHandler(enabled = detail.isNotEmpty() || tab != Tab.HOME) { if (detail.isNotEmpty()) closeDetail() else if(tab==Tab.MATCHES && matchTab=="Standings") matchTab="Fixtures" else tab = Tab.HOME }
-    LaunchedEffect(detail, selectedMatch, selectedPlayer, selectedNews,selectedStory) { if(detail.isNotEmpty()) detailState.scrollToItem(0) }
-    LaunchedEffect(women) { homeState.scrollToItem(0); matchesState.scrollToItem(0); squadState.scrollToItem(0); newsState.scrollToItem(0) }
-    LaunchedEffect(matchTab,matchFilter) { matchesState.scrollToItem(0) }
+    var previousMatch by rememberSaveable{mutableStateOf(selectedMatch)}
+    LaunchedEffect(selectedMatch) {if(previousMatch!=selectedMatch){matchDetailState.scrollToItem(0);screenStateHolder.removeState("match:"+previousMatch);previousMatch=selectedMatch}}
+    LaunchedEffect(detail, selectedPlayer, selectedNews,selectedStory) { if(detail.isNotEmpty()&&detail!="Match centre"&&detail!="Club archive") detailState.scrollToItem(0) }
+    var previousTeam by rememberSaveable{mutableStateOf(women)}
+    LaunchedEffect(women) { if(previousTeam!=women){homeState.scrollToItem(0);matchesState.scrollToItem(0);squadState.scrollToItem(0);newsState.scrollToItem(0);previousTeam=women} }
+    var previousMatchFilter by rememberSaveable{mutableStateOf(matchTab+"|"+matchFilter)}
+    LaunchedEffect(matchTab,matchFilter) {val key=matchTab+"|"+matchFilter;if(previousMatchFilter!=key){matchesState.scrollToItem(0);previousMatchFilter=key}}
     val sourceData = if(women) data.women else data.snapshot
     val teamArticles=remember(data.snapshot,women) {
         val editorial=data.snapshot.rows("news")
@@ -351,9 +380,11 @@ private fun ClubApp(initial: ClubData) {
         if(newsFilter!="All" && teamArticles.none { NewsRules.normalizedCategory(it.str("category"))==newsFilter }) newsFilter="All"
         if(newsSource!="All" && teamArticles.none { it.str("publisher")==newsSource }) newsSource="All"
     }
-    LaunchedEffect(newsFilter,newsSource,newsSearch) { newsState.scrollToItem(0) }
-    val matches = remember(sourceData,live,women) { sourceData.rows("matches")
-        .map { if(women) it else SharedBackend.resolved(it,live) }
+    var previousNewsFilter by rememberSaveable{mutableStateOf(newsFilter+"|"+newsSource+"|"+newsSearch)}
+    LaunchedEffect(newsFilter,newsSource,newsSearch) {val key=newsFilter+"|"+newsSource+"|"+newsSearch;if(previousNewsFilter!=key){newsState.scrollToItem(0);previousNewsFilter=key}}
+    val finals=remember(live){live.filterValues{it.final}}
+    val matches = remember(sourceData,finals,women) { sourceData.rows("matches")
+        .map { if(women) it else SharedBackend.resolved(it,finals) }
         .distinctBy { SharedBackend.liveKey(it) }.sortedBy { it.str("date") + it.str("time") } }
     val today = now.atZone(Rome).toLocalDate().toString()
     fun observed(m:JSONObject) = if(women) null else live[SharedBackend.liveKey(m)]?.takeIf { it.final || SharedBackend.kickoff(m)?.let { kick -> Duration.between(kick,now).seconds in -900 until 21600 } == true }
@@ -363,7 +394,9 @@ private fun ClubApp(initial: ClubData) {
         (observed(m)?.playing == true || MatchdayRules.pending(SharedBackend.kickoff(m),now,m.finished(),m.str("status"),observed(m)?.status)) }
         .maxByOrNull { SharedBackend.kickoff(it) ?: Instant.EPOCH }
     val next = activeMatch ?: upcoming.firstOrNull()
-    val last = matches.lastOrNull { it.finished() }
+    val last = remember(matches){matches.lastOrNull { it.finished() }}
+    val filteredNews=remember(teamArticles,newsFilter,newsSource,newsSearch){teamArticles.filter { (newsFilter=="All" || NewsRules.normalizedCategory(it.str("category"))==newsFilter) && (newsSource=="All" || it.str("publisher")==newsSource) && listOf(it.str("title"),it.str("titleIT"),it.str("publisher")).any{v->v.contains(newsSearch.trim(),true)} }.distinctBy { it.str("id").ifBlank { it.str("url") } }}
+    val rosterPlayers=remember(data.rosters,women){data.rosters.rows(if(women)"women" else "men").distinctBy{it.str("name")}}
     val latestMatches by rememberUpdatedState(matches)
     val latestWomen by rememberUpdatedState(women)
     LaunchedEffect(Unit) {
@@ -399,7 +432,7 @@ private fun ClubApp(initial: ClubData) {
     val table = if (women) data.women.rows("table") else data.snapshot.rows(
         if (competition == "Serie A") "leagueTable" else "championsTable")
     val rank = (if (women) data.women.rows("table") else data.snapshot.rows("leagueTable")).firstOrNull { isComo(it.str("team")) }
-    CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalNow provides now, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
+    CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalClock provides clock, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
         Scaffold(
             containerColor = scheme.background,
@@ -421,7 +454,7 @@ private fun ClubApp(initial: ClubData) {
                                 Column(Modifier.weight(1f).selectable(selected = selected, role = Role.Tab, onClick = {
                                     if(tab == item && detail.isEmpty()) scope.launch { listState.animateScrollToItem(0) }
                                     if(tab != item) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    tab = item; detail = ""
+                                    tab = item; detail = "";playerParent="";archiveParent=""
                                 }), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Box(Modifier.fillMaxWidth().height(3.dp).background(if(selected) tint else Color.Transparent))
                                     Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=2.dp,vertical=5.dp),contentAlignment=Alignment.Center) {
@@ -447,7 +480,10 @@ private fun ClubApp(initial: ClubData) {
                     if(match != null) {
                         item { EditionScoreboard(match) }
                         item(key="match-centre:"+SharedBackend.centreKey(match)) {
-                            MatchCentreScreen(match,seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),onLink={openLink(context,it)})
+                            screenStateHolder.SaveableStateProvider("match:"+selectedMatch){
+                                MatchCentreScreen(match,seasonMatches=matches,leagueTable=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable"),europeTable=if(women) emptyList() else data.snapshot.rows("championsTable"),
+                                    roster=rosterPlayers,onPlayer={name->playerParent="Match centre";selectedPlayer=name;detail="Player profile"},onLink={openLink(context,it)})
+                            }
                         }
                         val opponent=if(isComo(match.str("home")))match.str("away") else match.str("home")
                         val related=ArchiveRules.related(archiveIndex,opponent,women).take(3)
@@ -554,7 +590,7 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             HeritageSection("Latest news","See all") { tab=Tab.NEWS }
                         }
-                        items(teamArticles.take(3)) { article -> NewsEditionRow(article,newsLanguage,false){showNews(article)} }
+                        items(teamArticles.take(3),key={"home-news:"+it.str("id").ifBlank{it.str("url")}}) { article -> NewsEditionRow(article,newsLanguage,false){showNews(article)} }
                         val archiveToday=LocalDate.parse(today)
                         val teamArchive=archiveIndex.filter{(it.category=="women")==women}
                         val anniversaries=ArchiveRules.anniversaries(teamArchive,archiveToday)
@@ -570,7 +606,7 @@ private fun ClubApp(initial: ClubData) {
                         item {
                             HeritageSection("Upcoming fixtures","See all") { tab=Tab.MATCHES;matchTab="Fixtures" }
                         }
-                        items(upcoming.filter { SharedBackend.liveKey(it)!=next?.let(SharedBackend::liveKey) }.take(3)) { match -> MatchCard(match, "FIXTURE", false) { showMatch(match) } }
+                        items(upcoming.filter { SharedBackend.liveKey(it)!=next?.let(SharedBackend::liveKey) }.take(3),key={"home-fixture:"+SharedBackend.liveKey(it)}) { match -> MatchCard(match, "FIXTURE", false) { showMatch(match) } }
                         if(rank!=null) item {
                             val rows=if(women) data.women.rows("table") else data.snapshot.rows("leagueTable")
                             Panel(onClick={competition="Serie A";detail="Standings"}) {
@@ -657,7 +693,7 @@ private fun ClubApp(initial: ClubData) {
                             }
                             Text(data.snapshot.str("androidNewsStatus").ifBlank { "Saved headlines · original publisher links" },color=scheme.onSurfaceVariant,fontSize=12.sp)
                         }
-                        val filtered=articles.filter { (newsFilter=="All" || NewsRules.normalizedCategory(it.str("category"))==newsFilter) && (newsSource=="All" || it.str("publisher")==newsSource) && listOf(it.str("title"),it.str("titleIT"),it.str("publisher")).any{v->v.contains(newsSearch.trim(),true)} }.distinctBy { it.str("id").ifBlank { it.str("url") } }
+                        val filtered=filteredNews
                         if(filtered.isNotEmpty()){
                             item(key="featured:"+filtered.first().str("id")){NewsEditionRow(filtered.first(),newsLanguage,true){showNews(filtered.first())}}
                             items(filtered.drop(1),key={ "article:"+it.str("id").ifBlank { it.str("url") } }) {article->NewsEditionRow(article,newsLanguage,false){showNews(article)}}
@@ -669,7 +705,7 @@ private fun ClubApp(initial: ClubData) {
                     }
                     Tab.SQUAD -> {
                         val key=if(women) "women" else "men"
-                        val players=data.rosters.rows(key).distinctBy { it.str("name") }
+                        val players=rosterPlayers
                         val day=now.atZone(Rome).toLocalDate()
                         val ages=players.mapNotNull { SquadRules.age(it.optJSONObject("profile")?.str("birthDate").orEmpty(),day) }
                         val visible=players.filter { it.str("name").contains(squadSearch.trim(),true) || it.str("number")==squadSearch.trim() }
@@ -704,7 +740,7 @@ private fun ClubApp(initial: ClubData) {
                                 Panel {
                                     TextButton(onClick={expanded=!expanded}) { Text("Upcoming birthdays ("+upcomingBirthdays.size+") "+if(expanded) "−" else "+") }
                                     if(expanded) upcomingBirthdays.forEach { (player,days) ->
-                                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { selectedPlayer=player.str("name");detail="Player profile" },verticalAlignment=Alignment.CenterVertically) {
+                                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { playerParent="";selectedPlayer=player.str("name");detail="Player profile" },verticalAlignment=Alignment.CenterVertically) {
                                             Text(player.str("name"),Modifier.weight(1f),fontWeight=FontWeight.Medium)
                                             Text(if(days==0) "Today" else "In $days days",fontSize=12.sp,color=scheme.onSurfaceVariant)
                                         }
@@ -762,7 +798,9 @@ private fun ClubApp(initial: ClubData) {
                                         try {
                                             update=SharedBackend.latestUpdate(installedCode,isDebug(context))
                                             updateStatus=if(update==null) "No newer compatible build found" else "Update available"
-                                        } catch(e: Exception) { updateStatus="Could not check for updates" }
+                                            if(!isDebug(context)) rememberUpdate(updatePrefs,installedCode,update,System.currentTimeMillis())
+                                        } catch(e: kotlinx.coroutines.CancellationException) {throw e}
+                                        catch(e: Exception) { updateStatus="Could not check for updates" }
                                         finally { checkingUpdate=false }
                                     }
                                 }) { Text("Check for updates") }
@@ -830,7 +868,7 @@ private fun MatchCard(match: JSONObject, label: String, featured: Boolean, onCli
     val scheme = MaterialTheme.colorScheme
     val dark=LocalDark.current
     val foreground = scheme.onSurface
-    val pending=MatchdayRules.pending(SharedBackend.kickoff(match),LocalNow.current,match.finished(),match.str("status"),observation?.status)
+    val pending=MatchdayRules.pending(SharedBackend.kickoff(match),clockNow(),match.finished(),match.str("status"),observation?.status)
     Panel(onClick=onClick) {
         Row(Modifier.fillMaxWidth().heightIn(min=76.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             Column(Modifier.width(54.dp),horizontalAlignment=Alignment.Start) {
@@ -932,7 +970,7 @@ private fun goalsFor(match:JSONObject,observation:LiveScore?):List<MatchGoal> {
 @Composable
 private fun EditionScoreboard(match:JSONObject,onOpen:(()->Unit)?=null) {
     val obs=liveFor(match)
-    val now=LocalNow.current
+    val now=clockNow()
     val kickoff=SharedBackend.kickoff(match)
     val pending=MatchdayRules.pending(kickoff,now,match.finished(),match.str("status"),obs?.status)
     val score=when {
@@ -1136,4 +1174,11 @@ private fun articleWomen(article:JSONObject):Boolean {
     if(article.optJSONArray("feedPublishers")?.let { a -> (0 until a.length()).any { a.optString(it).endsWith(" · Women",true) } }==true) return true
     val text=listOf("title","titleIT","publisher","url","urlIT").joinToString(" ") { article.str(it) }
     return Regex("\\b(women(?:['’]s)?|femminil\\w*|lariane)\\b",RegexOption.IGNORE_CASE).containsMatchIn(text)
+}
+
+private fun rememberUpdate(prefs:android.content.SharedPreferences,installed:Int,update:SharedBackend.Update?,now:Long){
+    val editor=prefs.edit().putLong("checkedAt",now).putInt("checkedBuild",installed)
+    if(update!=null&&!update.development&&update.versionCode>installed)editor.putInt("pendingCode",update.versionCode).putString("pendingName",update.versionName).putString("pendingNotes",update.notes)
+    else editor.remove("pendingCode").remove("pendingName").remove("pendingNotes")
+    editor.apply()
 }

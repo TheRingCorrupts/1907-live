@@ -3,6 +3,8 @@ package com.theringcorrupts.live1907
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -41,7 +43,7 @@ private fun JSONObject.list(k:String)=optJSONArray(k)?.let{a->(0 until a.length(
 private val RomeCentre=ZoneId.of("Europe/Rome")
 
 @Composable
-internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,leagueTable:List<JSONObject>,europeTable:List<JSONObject>,onLink:(String)->Unit) {
+internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,leagueTable:List<JSONObject>,europeTable:List<JSONObject>,roster:List<JSONObject>,onPlayer:(String)->Unit,onLink:(String)->Unit) {
     val context=LocalContext.current
     val identity=SharedBackend.centreKey(match)
     val selectedMatch by rememberUpdatedState(match)
@@ -51,6 +53,7 @@ internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,l
     var loading by remember(identity){mutableStateOf(false)}
     var refresh by remember(identity){mutableIntStateOf(0)}
     var activeTab by rememberSaveable(identity){mutableStateOf("Overview")}
+    val sectionState=rememberSaveableStateHolder()
     var broadcasts by remember(identity){mutableStateOf<CentreBroadcasts?>(null)}
     val supported=match.value("competition") in setOf("Serie A","UEFA Champions League")
     val kick=SharedBackend.kickoff(match)
@@ -108,8 +111,9 @@ internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,l
         HeritageSegments(tabs,shown){activeTab=it}
         if(saved && !preMatch) Text("Showing saved match data",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
         else if(current?.incomplete==true) Text("Some match data is unavailable",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        sectionState.SaveableStateProvider(shown) {
         when(shown) {
-            "Lineups" -> if(current?.home!=null||current?.away!=null) CentreLineups(current!!,match)
+            "Lineups" -> if(current?.home!=null||current?.away!=null) CentreLineups(current!!,match,roster,onPlayer)
                          else EditorialLineup(match)
             "Statistics" -> if(current!=null&&current.stats.isNotEmpty()) CentreStats(current.stats,match)
                             else Text(if(loading) "Updating match statistics…" else "Match statistics unavailable",color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -124,6 +128,7 @@ internal fun MatchCentreScreen(match:JSONObject,seasonMatches:List<JSONObject>,l
                 CentreInformation(match,onLink)
                 if(showBroadcast) CentreBroadcastView(broadcasts,onLink)
             }
+        }
         }
         if(current!=null) {
             val time=checked?.atZone(RomeCentre)?.format(DateTimeFormatter.ofPattern("d MMM · HH:mm",Locale.ENGLISH))
@@ -162,7 +167,7 @@ private fun CentreTimeline(events:List<CentreEvent>,match:JSONObject) {
     }
 }
 @Composable
-private fun CentreLineups(detail:CentreDetail,match:JSONObject) {
+private fun CentreLineups(detail:CentreDetail,match:JSONObject,roster:List<JSONObject>,onPlayer:(String)->Unit) {
     var side by rememberSaveable {mutableStateOf(if(match.value("away")=="Como") "away" else "home")}
     var pitch by rememberSaveable {mutableStateOf(true)}
     var bench by rememberSaveable {mutableStateOf(false)}
@@ -179,18 +184,21 @@ private fun CentreLineups(detail:CentreDetail,match:JSONObject) {
     val points=if(lineup.starters.all{it.point!=null}) MatchCentreRules.formation(lineup.starters.mapNotNull{it.point}) else null
     if(points!=null) HeritageSegments(listOf("Pitch","List"),if(pitch) "Pitch" else "List"){pitch=it=="Pitch"}
     val ratings=lineup.confirmed&&detail.status!="not_started"
-    if(pitch&&points!=null) FormationPitch(lineup,points,ratings) else {
+    val team=match.value(actual).trim().lowercase(Locale.ROOT)
+    val local=if(team in setOf("como","como 1907","como 1907 femminile","como 1907 women","como women"))roster.map{it.value("name") to it.value("number")} else emptyList()
+    fun destination(person:CentrePerson):String?=PerformanceRules.matchingPlayer(person.name,person.number,local)
+    if(pitch&&points!=null) FormationPitch(lineup,points,ratings,::destination,onPlayer) else {
         if(points==null) Text("Verified player positions unavailable",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        lineup.starters.forEach{PersonRow(it,ratings)}
+        lineup.starters.forEach{PersonRow(it,ratings,destination(it)?.let{name->{onPlayer(name)}})}
     }
     if(lineup.bench.isNotEmpty()) {
         TextButton(onClick={bench=!bench}){Text("Substitutes ("+lineup.bench.size+") "+if(bench) "−" else "+")}
-        if(bench) lineup.bench.forEach{PersonRow(it,ratings)}
+        if(bench) lineup.bench.forEach{PersonRow(it,ratings,destination(it)?.let{name->{onPlayer(name)}})}
     }
 }
 @Composable
-private fun PersonRow(person:CentrePerson,ratings:Boolean) {
-    Row(Modifier.fillMaxWidth().heightIn(min=44.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+private fun PersonRow(person:CentrePerson,ratings:Boolean,onOpen:(()->Unit)?=null) {
+    Row(Modifier.fillMaxWidth().heightIn(min=48.dp).then(if(onOpen!=null)Modifier.clickable(onClick=onOpen) else Modifier),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         Text(person.number.ifBlank{"—"},Modifier.width(28.dp),fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(person.name+(if(person.captain) " (C)" else ""),fontWeight=FontWeight.Medium)
@@ -200,11 +208,12 @@ private fun PersonRow(person:CentrePerson,ratings:Boolean) {
             }
         }
         if(ratings&&person.rating!=null) RatingLabel(person.rating)
+        if(onOpen!=null)Text("›",color=MaterialTheme.colorScheme.primary,fontSize=20.sp)
     }
     HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
 }
 @Composable
-private fun FormationPitch(lineup:CentreLineup,points:List<PitchPoint>,ratings:Boolean) {
+private fun FormationPitch(lineup:CentreLineup,points:List<PitchPoint>,ratings:Boolean,destination:(CentrePerson)->String?,onPlayer:(String)->Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(420.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF214D3D))) {
         Canvas(Modifier.matchParentSize()) {
             val line=Color.White.copy(alpha=.35f);val margin=10.dp.toPx();val w=size.width-2*margin;val h=size.height-2*margin
@@ -220,7 +229,8 @@ private fun FormationPitch(lineup:CentreLineup,points:List<PitchPoint>,ratings:B
         val safeX=(maxWidth-markerWidth).coerceAtLeast(0.dp)
         lineup.starters.forEachIndexed{i,p->
             val point=points[i]
-            Column(Modifier.offset(x=safeX*point.x.toFloat(),y=12.dp+350.dp*point.y.toFloat()).width(markerWidth).semantics{contentDescription=p.name},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            val name=destination(p)
+            Column(Modifier.offset(x=safeX*point.x.toFloat(),y=12.dp+350.dp*point.y.toFloat()).width(markerWidth).then(if(name!=null)Modifier.clickable{onPlayer(name)} else Modifier).semantics{contentDescription=p.name},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp)) {
                 Box(Modifier.size(26.dp).background(Color.Black.copy(alpha=.48f),RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center){
                     Text(p.number.ifBlank{"—"},color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp)
                 }
