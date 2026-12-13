@@ -95,3 +95,32 @@ test("fresh independently researched evidence precedes historical backlog and ma
   assert.ok(!c.some(a=>a.url.includes("finale-como-bologna-2-1")));
  }finally{sqlite.close();}
 });
+
+test("exact evidence fallback rechecks all editions, never marks reviewed, and current generation replaces it",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const {savedDraft}=await import("./library.mjs");
+  const c=(await candidates(db,model,now)).find(x=>x.evidenceKind==="fresh-editorial"&&x.category==="Matchday"&&x.publisher==="Calcio Como");
+  const oldDraft=input=>({mode:"draft",publishable:false,category:input.category,status:input.status,editions:Object.fromEntries(LANGS.map(l=>[l,{headline:"Editorial match reaction "+input.headlineAnchors.join(" ")+" "+l,summary:input.sources[0].name+" reports original notes "+l}]))});
+  const old=await savedDraft(db,c.input,"old-model",async input=>oldDraft(input));
+  sqlite.prepare("UPDATE editorial_drafts SET review_state='accepted' WHERE id=?").run(old.id);
+  const oldCards=await pipelineCards(db,model,"fr",now);
+  assert.equal(oldCards.length,1);assert.equal(oldCards[0].previousDraft,true);assert.equal(oldCards[0].reviewed,false);
+  const {pipelineStatus}=await import("./pipeline.mjs");
+  let s=await pipelineStatus(db,model,now,true);assert.equal(s.saved,0);assert.equal(s.previousCompatibleDrafts,1);
+  sqlite.prepare("UPDATE editorial_drafts SET review_state='rejected' WHERE id=?").run(old.id);
+  assert.equal((await pipelineCards(db,model,"fr",now)).length,0);
+  sqlite.prepare("UPDATE editorial_drafts SET review_state='pending' WHERE id=?").run(old.id);
+  const changed=structuredClone(c.input);changed.sources[0].factNotes+=" Changed evidence.";
+  await savedDraft(db,changed,"other-model",async input=>oldDraft(input));
+  assert.equal((await pipelineCards(db,model,"fr",now)).length,1);
+  const malformed=oldDraft(c.input);malformed.editions.de.headline="generic";
+  sqlite.prepare("UPDATE editorial_drafts SET draft_json=? WHERE id=?").run(JSON.stringify(malformed),old.id);
+  assert.equal((await pipelineCards(db,model,"fr",now)).length,0);
+  sqlite.prepare("UPDATE editorial_drafts SET draft_json=? WHERE id=?").run(JSON.stringify(oldDraft(c.input)),old.id);
+  await savedDraft(db,c.input,model,async input=>oldDraft(input));
+  const current=await pipelineCards(db,model,"fr",now);
+  assert.equal(current.length,1);assert.ok(!current[0].previousDraft);
+  s=await pipelineStatus(db,model,now,true);assert.equal(s.saved,1);assert.equal(s.previousCompatibleDrafts,0);
+ }finally{sqlite.close();}
+});

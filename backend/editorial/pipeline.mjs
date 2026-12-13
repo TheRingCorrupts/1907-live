@@ -5,7 +5,8 @@ import {localizeEditorial} from "./editorial-locale.mjs";
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
 import {SEED} from "./pipeline-seed.mjs";
 import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
-import {draftKey,savedDraft,LibraryError} from "./library.mjs";
+import {draftKey,savedDraft,LibraryError,evidenceKey} from "./library.mjs";
+import {validateOutput,checkEvidence,checkEditorialQuality} from "./editorial-quality.mjs";
 const DAY=86400000, LIMIT=6, BATCH=2;
 const canonical=raw=>{const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");};
 const hosts={"Como 1907":"comofootball.com","Calcio Como":"calciocomo.it","Lariosport":"lariosport.it","Espansione TV":"espansionetv.it","TUTTOmercatoWEB":"tuttomercatoweb.com","Gianluca Di Marzio":"gianlucadimarzio.com","UEFA":"uefa.com"};
@@ -55,6 +56,28 @@ async function existing(db,items){
  const rows=await db.prepare("SELECT id,draft_json,review_state FROM editorial_drafts WHERE id IN ("+items.map(()=>"?").join(",")+")").bind(...items.map(c=>c.id)).all();
  return new Map(rows.results.map(r=>[r.id,r]));
 }
+// A bounded, read-only fallback for exactly the same evidence. It is never
+// a current cache hit, review approval, or a reason to skip regeneration.
+async function previousDrafts(db,items,cached){
+ const wanted=new Map(items.filter(c=>!cached.has(c.id)).map(c=>[evidenceKey(c.input),c]));
+ const out=new Map(),seen=new Set();
+ if(!wanted.size)return out;
+ const rows=await db.prepare("SELECT id,input_json,draft_json,review_state FROM editorial_drafts ORDER BY created_at DESC,id LIMIT 80").all();
+ for(const r of rows.results){
+  try{
+   const input=JSON.parse(r.input_json),key=evidenceKey(input),c=wanted.get(key);
+   if(!c||seen.has(key))continue;
+   seen.add(key); // newest record controls, including rejection or invalid output
+   if(r.review_state==="rejected")continue;
+   const d=JSON.parse(r.draft_json);
+   if(d.mode!=="draft"||d.publishable!==false||d.category!==c.category||d.status!==c.status)continue;
+   const editions=localizeEditorial(validateOutput({response:{editions:d.editions}}),c.input);
+   checkEvidence(editions,c.input);checkEditorialQuality(editions,c.input);
+   out.set(c.id,{id:r.id,editions});
+  }catch{} // incompatible historical record is not a fallback
+ }
+ return out;
+}
 export async function runPipeline(db,model,generate,now=Date.now()){
  const items=await candidates(db,model,now),cached=await existing(db,items),day=new Date(now).toISOString().slice(0,10),attempted=[];
  for(const c of items){
@@ -72,8 +95,14 @@ export async function runPipeline(db,model,generate,now=Date.now()){
 }
 export async function pipelineCards(db,model,lang,now=Date.now()){
  const items=await candidates(db,model,now),cached=await existing(db,items),cards=[];
+ const previous=await previousDrafts(db,items,cached);
  for(const c of items){
-  const row=cached.get(c.id);if(!row||row.review_state==="rejected")continue;
+  const row=cached.get(c.id),old=previous.get(c.id);
+  if(!row){
+   if(old)cards.push({id:old.id,publisher:c.publisher,url:c.url,category:c.category,status:c.status,publishedAt:c.publishedAt,datePrecision:c.datePrecision,language:lang,integration:"editorial",headline:old.editions[lang].headline,summary:old.editions[lang].summary,reviewed:false,aiDraft:true,previousDraft:true,evidenceKind:c.evidenceKind});
+   continue;
+  }
+  if(row.review_state==="rejected")continue;
   const draft=JSON.parse(row.draft_json),edition=localizeEditorial(draft.editions??{},c.input)?.[lang];
   if(draft.mode!=="draft"||typeof edition?.headline!=="string"||typeof edition?.summary!=="string")continue;
   cards.push({id:c.id,publisher:c.publisher,url:c.url,category:c.category,status:c.status,publishedAt:c.publishedAt,datePrecision:c.datePrecision,language:lang,integration:"editorial",headline:edition.headline,summary:edition.summary,reviewed:row.review_state==="accepted",aiDraft:true,evidenceKind:c.evidenceKind});
@@ -82,11 +111,12 @@ export async function pipelineCards(db,model,lang,now=Date.now()){
 }
 
 export async function pipelineStatus(db,model,now=Date.now(),aiConfigured=false){
- const base={schema:1,mode:"private-pipeline-status",publishable:false,aiConfigured,dailyAttemptLimit:LIMIT,eligible:0,saved:0,rejected:0,waiting:0,automatedAttemptsToday:0,attemptsWithStoredDraft:0,attemptsWithoutStoredDraft:0,attemptsForPreviousOrOutOfScopeInputs:0,editions:{en:0,it:0,fr:0,es:0,de:0,id:0}};
+ const base={schema:1,mode:"private-pipeline-status",publishable:false,aiConfigured,dailyAttemptLimit:LIMIT,eligible:0,saved:0,previousCompatibleDrafts:0,rejected:0,waiting:0,automatedAttemptsToday:0,attemptsWithStoredDraft:0,attemptsWithoutStoredDraft:0,attemptsForPreviousOrOutOfScopeInputs:0,editions:{en:0,it:0,fr:0,es:0,de:0,id:0}};
  let items,cached;
  try{items=await candidates(db,model,now);cached=await existing(db,items);}
  catch{return {...base,ready:false,code:"library_tables_unavailable"};}
  const result={...base,eligible:items.length,waiting:items.length-cached.size};
+ try{result.previousCompatibleDrafts=(await previousDrafts(db,items,cached)).size;}catch{}
  for(const row of cached.values()){
   if(row.review_state==="rejected"){result.rejected++;continue;}
   let draft;try{draft=JSON.parse(row.draft_json);}catch{continue;}

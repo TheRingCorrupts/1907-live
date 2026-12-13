@@ -17,10 +17,12 @@ function canonicalSource(url){
  for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);
  u.searchParams.sort();return u.href;
 }
-export async function draftKey(input,model){
+function evidenceIdentity(input){
  const sources=input.sources.map(s=>({name:s.name,url:canonicalSource(s.url),factNotes:s.factNotes.normalize("NFC")})).sort((a,b)=>a.url.localeCompare(b.url)||a.name.localeCompare(b.name)||a.factNotes.localeCompare(b.factNotes));
- return digest({version:"draft-prompt-2",model,category:input.category,status:input.status,sources,mustPreserve:[...new Set(input.mustPreserve)].sort(),headlineAnchors:[...new Set(input.headlineAnchors??[])].sort()});
+ return {category:input.category,status:input.status,sources,mustPreserve:[...new Set(input.mustPreserve)].sort(),headlineAnchors:[...new Set(input.headlineAnchors??[])].sort()};
 }
+export function evidenceKey(input){return JSON.stringify(evidenceIdentity(input));}
+export async function draftKey(input,model){return digest({version:"draft-prompt-2",model,...evidenceIdentity(input)});}
 export async function savedDraft(db,input,model,generate){
  const id=await draftKey(input,model);
  const query=()=>db.prepare("SELECT id,created_at,draft_json,review_state,reviewed_at FROM editorial_drafts WHERE id=?").bind(id).first();
