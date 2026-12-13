@@ -1,3 +1,4 @@
+import { reviewStories } from "./story-review.mjs";
 import { FEEDS, fetchPublisherFeed } from "./publisher-feed.mjs";
 export const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const LANGS=["en","it","fr","es","de","id"];
@@ -111,16 +112,20 @@ async function readJson(request){
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:5,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:6,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:5,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL});
+    return json({service:"1907-editorial-pilot",revision:6,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
+  if(path==="/story-review"&&request.method==="POST"){
+    try{return json(await reviewStories(await readJson(request),env.AI,MODEL));}
+    catch{return json({error:"Invalid or unapproved story batch",publishable:false},400);}
+  }
   if(path==="/publisher-feed"&&request.method==="GET"){
     const url=new URL(request.url),section=url.searchParams.get("section")??"all";
     if(!Object.hasOwn(FEEDS,section)||[...url.searchParams.keys()].some(k=>k!=="section"))return json({error:"Invalid feed section"},400);

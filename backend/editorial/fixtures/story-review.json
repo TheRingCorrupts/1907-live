@@ -1,0 +1,40 @@
+{
+  "notesAreOriginal": true,
+  "rightsAttested": true,
+  "stories": [
+    {
+      "id": "editorial",
+      "publisher": "Calcio Como",
+      "url": "https://www.calciocomo.it/example-fixture",
+      "title": "Fictional editorial: Como consider a player",
+      "factNotes": "Fictional test: Como are reportedly considering Example Player. No offer or agreement.",
+      "category": "Transfers",
+      "event": "interest",
+      "status": "reported",
+      "team": "men",
+      "subjects": [
+        "Como",
+        "Example Player"
+      ],
+      "publishedAt": "2026-12-13T04:00:00Z",
+      "editorialTitleAttested": true
+    },
+    {
+      "id": "tutto",
+      "publisher": "Tutto Calcio Como",
+      "url": "https://www.tuttocalciocomo.it/mercato/example-fixture",
+      "title": "Titolo fittizio: Como valuta Example Player",
+      "factNotes": "Fictional test: Como are reportedly considering Example Player. No offer or agreement.",
+      "category": "Transfers",
+      "event": "interest",
+      "status": "reported",
+      "team": "men",
+      "subjects": [
+        "Como",
+        "Example Player"
+      ],
+      "publishedAt": "2026-12-13T03:00:00Z",
+      "rssRightsAttested": true
+    }
+  ]
+}
