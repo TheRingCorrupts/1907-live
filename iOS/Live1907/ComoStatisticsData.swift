@@ -158,8 +158,9 @@ actor ComoStatisticsCache {
     }
 
     private static func fetchSnapshot() async throws -> ComoStatsEnvelope {
-        let url = URL(string:"https://1907-live-api.ekowasamoa.workers.dev/pitch/como-statistics")!
-        let request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:10)
+        let url = URL(string:"https://api.1907plus.com/pitch/como-statistics")!
+        var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:10)
+        request.setValue("1907Plus-iOS", forHTTPHeaderField: "User-Agent")
         let (data,response) = try await URLSession.shared.data(for:request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
               http.url?.host == url.host, http.url?.path == url.path,

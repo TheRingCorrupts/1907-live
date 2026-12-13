@@ -1,0 +1,76 @@
+name: iOS branded endpoints compile check
+on:
+  push:
+    branches: [production-migration]
+    paths:
+      - 'iOS/**'
+      - 'scripts/test_production_news_endpoint.swift'
+      - '.github/workflows/ios-domain-migration-checks.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Record build environment
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: Validate data
+        run: |
+          python3 -m json.tool data/snapshot.json >/dev/null
+          python3 scripts/validate_snapshot.py data/snapshot.json
+          python3 scripts/test_validation.py
+          cat iOS/Live1907/ProductionNewsEndpoint.swift scripts/test_production_news_endpoint.swift | swift -
+          python3 scripts/test_worker_adapter.py
+          python3 scripts/test_knockout_sync.py
+          python3 scripts/test_news_classifier.py
+          python3 scripts/test_news_filters.py
+          python3 scripts/test_release_order.py
+          python3 scripts/test_release_security.py
+          python3 scripts/test_broadcast_rights.py
+          python3 scripts/test_broadcasts.py
+          python3 scripts/test_football_zones.py
+          python3 scripts/test_interface_navigation.py
+          python3 scripts/test_dashboard_design.py
+          python3 scripts/test_logo_presentation.py
+          cat iOS/Live1907/LeagueLogoCleanup.swift scripts/test_logo_pixels.swift | swift -
+          cat iOS/Live1907/PlayerStatVisibility.swift scripts/test_player_stat_visibility.swift | swift -
+          cat iOS/Live1907/ComoStatisticsData.swift scripts/test_como_statistics_data.swift | swift -
+          node scripts/api-football-history-validate.mjs --self-test
+          node scripts/api-football-history-reconcile.mjs --self-test
+          node scripts/api-football-history-audit.mjs --self-test
+          python3 scripts/test_club_archive.py
+          cat iOS/Live1907/ClubArchive.swift scripts/test_club_archive.swift | swift -
+          python3 scripts/test_language_coverage.py
+          python3 scripts/test_squad_quality.py
+          python3 scripts/test_coach_sync.py
+          python3 scripts/test_match_centre.py
+          python3 scripts/test_live_observation.py
+          node --test backend/football/pitch.test.mjs
+          python3 scripts/test_preview_markup.py
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Prepare app icon
+        run: |
+          swift iOS/prepare-icon.swift
+          sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Generate project
+        working-directory: iOS
+        run: xcodegen generate
+      - name: Build unsigned application
+        working-directory: iOS
+        run: |
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/live1907-build" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Compile isolated matchday simulator (Debug, PR only)
+        if: github.event_name == 'pull_request'
+        working-directory: iOS
+        run: |
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/live1907-debug" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build

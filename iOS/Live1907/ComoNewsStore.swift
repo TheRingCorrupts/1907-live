@@ -332,10 +332,11 @@ final class ComoNewsStore: ObservableObject {
                 if centralSourceCount != 0 {centralSourceCount=0}
             }
         }
-        guard let config, let url = config.newsEndpoint, url.scheme == "https",
-              url.host == "1907-live-news.ekowasamoa.workers.dev", url.path == "/news", url.query == nil else { return [] }
+        guard let url = ProductionNewsEndpoint.resolve(config?.newsEndpoint) else { return [] }
         do {
-            let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12))
+            var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
+            request.setValue("1907Plus-iOS", forHTTPHeaderField: "User-Agent")
+            let (bytes,response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
                   http.url?.host == url.host, bytes.count < 2_000_000 else { return [] }
             let payload = try JSONDecoder().decode(CentralPayload.self, from:bytes)

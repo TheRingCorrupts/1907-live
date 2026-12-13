@@ -251,7 +251,7 @@ extension Snapshot {
 }
 
 enum WorkerFootball {
-    static let base = URL(string: "https://1907-live-api.ekowasamoa.workers.dev")!
+    static let base = URL(string: "https://api.1907plus.com")!
     struct Team: Decodable {
         let id: Int
         let name: String
@@ -302,7 +302,8 @@ enum WorkerFootball {
     }
     static func fetch<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
         let url = path.split(separator: "/").reduce(base) { $0.appendingPathComponent(String($1)) }
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        request.setValue("1907Plus-iOS", forHTTPHeaderField: "User-Agent")
         do {
             let (bytes, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.url?.scheme == "https",
