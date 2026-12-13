@@ -18,3 +18,6 @@ Record each grant's scope, territory, platform, duration, attribution, translati
 - Original historical articles: cite factual references; verify database rights, avoid wholesale copying, do not depend on museum permission for independently sourced facts. No publisher photos or full articles without applicable lawful basis.
 - Apple: https://developer.apple.com/app-store/review/guidelines/ (5.2.1) and https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/ — maintain rights evidence, never treat review approval as permission.
 - Public build: allowlist cleared assets only, plain text fallback, transparent review notes. Record evidence privately. Rights concerns: 1907plus.app@gmail.com.
+
+## 13 December 2026 review
+See [data publication decision](public-data-rights-decision-2026-12-13.md) for updated provider terms, exact release candidate disposition and remaining gates. PitchAPI's 11 December terms expressly permit redistribution of its API output, without granting underlying competition rights. The full mixed candidate remains unapproved. Private correspondence must not be committed.
