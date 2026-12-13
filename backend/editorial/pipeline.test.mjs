@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {runPipeline,pipelineCards,candidates} from "./pipeline.mjs";
+import {handle,LANGS} from "./worker.mjs";
 const now=Date.parse("2026-12-13T10:00:00Z"),model="test-model";
 function setup(){
  const sqlite=new DatabaseSync(":memory:");
- for(const name of ["0001_library.sql","0003_pipeline.sql"])sqlite.exec(readFileSync(new URL("./migrations/"+name,import.meta.url),"utf8"));
+ for(const name of ["0001_library.sql","0002_feed_preview.sql","0003_pipeline.sql"])sqlite.exec(readFileSync(new URL("./migrations/"+name,import.meta.url),"utf8"));
  const statement=(sql,args=[])=>({bind(...v){return statement(sql,v);},first:async()=>sqlite.prepare(sql).get(...args)??null,all:async()=>({results:sqlite.prepare(sql).all(...args)}),run:async()=>({meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}})});
  return {sqlite,db:{prepare:statement}};
 }
@@ -33,5 +34,40 @@ test("failed inference counts against daily budget and is not retried on same da
   assert.ok(first.attempted.every(a=>!second.attempted.some(b=>a.id===b.id)));
   for(let i=0;i<3;i++)await runPipeline(db,model,fail,now);
   assert.equal(calls,6);assert.equal((await pipelineCards(db,model,"it",now)).length,0);
+ }finally{sqlite.close();}
+});
+
+test("real worker route generates, saves and reads different language editions without new inference on reads",async()=>{
+ const {db,sqlite}=setup();let calls=0;
+ const token="test-only-secret-0123456789-abcdefgh";
+ const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_DB:db,AI:{run:async()=>{calls++;return {response:{editions:Object.fromEntries(LANGS.map(l=>[l,{headline:"Headline "+l,summary:"Independent summary "+l}]))}};}}};
+ const req=(path,method="GET")=>new Request("https://example.test"+path,{method,headers:{Authorization:"Bearer "+token}});
+ const deps={now,fetcher:async()=>new Response("unavailable",{status:503})};
+ try{
+  const initial=await handle(req("/library/pipeline/status"),env,{},deps).then(r=>r.json());
+  assert.equal(initial.ready,true);assert.equal(initial.saved,0);
+  const run=await handle(req("/library/pipeline/run","POST"),env,{},deps).then(r=>r.json());
+  assert.equal(run.diagnostics.saved,2);assert.equal(run.attempted.length,2);
+  for(const lang of LANGS){
+   const feed=await handle(req("/preview/news?lang="+lang),env,{},deps).then(r=>r.json());
+   assert.equal(feed.translationCoverage.prepared,2);assert.equal(feed.articles.length,2);
+   assert.ok(feed.articles.every(a=>a.language===lang&&a.headline==="Headline "+lang&&a.aiDraft&&!a.reviewed));
+  }
+  assert.equal(calls,2);
+  sqlite.exec("DROP TABLE editorial_pipeline_attempts");
+  const missing=await handle(req("/library/pipeline/status"),env,{},deps).then(r=>r.json());
+  assert.equal(missing.code,"pipeline_migration_missing_or_unavailable");assert.equal(missing.saved,2);
+  const denied=await handle(req("/library/pipeline/run","POST"),env,{},deps);
+  assert.equal(denied.status,503);assert.equal((await denied.json()).code,"pipeline_migration_missing_or_unavailable");assert.equal(calls,2);
+ }finally{sqlite.close();}
+});
+test("provider failures are separated from invalid model output without leaking raw provider errors",async()=>{
+ const {db,sqlite}=setup(),token="test-only-secret-0123456789-abcdefgh";
+ const req=()=>new Request("https://example.test/library/pipeline/run",{method:"POST",headers:{Authorization:"Bearer "+token}});
+ try{
+  const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_DB:db,AI:{run:async()=>{throw Error("quota exhausted secret-"+token);}}};
+  const first=await handle(req(),env,{},{now}).then(r=>r.json());assert.ok(first.attempted.every(a=>a.code==="ai_quota_or_rate_limit"));assert.ok(!JSON.stringify(first).includes(token));
+  env.AI.run=async()=>({response:"invalid"});
+  const second=await handle(req(),env,{},{now}).then(r=>r.json());assert.ok(second.attempted.every(a=>a.code==="ai_output_invalid"));
  }finally{sqlite.close();}
 });

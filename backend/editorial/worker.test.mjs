@@ -23,7 +23,7 @@ test("invalid input does not invoke AI",async()=>{
 });
 test("six complete editions, no publish capability, source identity fixed outside model",async()=>{
  let calls=0;
- const r=await handle(req(fixture),{EDITORIAL_TEST_TOKEN:token,AI:{run:async(_model,options)=>{calls++;assert.equal(options.max_tokens,1600);return {response:{editions}};}}});
+ const r=await handle(req(fixture),{EDITORIAL_TEST_TOKEN:token,AI:{run:async(_model,options)=>{calls++;assert.equal(options.max_tokens,2400);return {response:{editions}};}}});
  assert.equal(r.status,200);const body=await r.json();assert.equal(body.reviewRequired,true);assert.equal(body.publishable,false);assert.equal(body.status,"reported");assert.deepEqual(Object.keys(body.editions),LANGS);assert.equal(body.sources[0].url,fixture.sources[0].url);assert.equal(calls,1);
 });
 test("malformed and incomplete model output rejected",async()=>{
@@ -41,7 +41,7 @@ test("liveness and health diagnostics never invoke AI or expose token",async()=>
  const env={AI,EDITORIAL_TEST_TOKEN:token};
  const request=(path,bearer)=>new Request("https://example.test"+path,{headers:bearer?{Authorization:"Bearer "+bearer}:{}});
  const ready=await handle(request("/ready"),{});
- assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:19,mode:"draft-only"});
+ assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:20,mode:"draft-only"});
  const missing=await handle(request("/health",token),{AI});
  assert.equal(missing.status,503);assert.equal((await missing.json()).code,"secret_not_configured");
  assert.equal((await handle(request("/health",token),{AI,EDITORIAL_TEST_TOKEN:"short"})).status,503);

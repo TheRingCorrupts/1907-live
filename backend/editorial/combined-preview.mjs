@@ -16,7 +16,7 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  const results=[];
  for(let i=0;i<jobs.length;i+=4)results.push(...await Promise.all(jobs.slice(i,i+4).map(run=>run())));
  const reviewed=results.at(-1),byURL=new Map(),hidden=new Set((reviewed.suppressed??[]).map(key));
- let generated=[];if(model)try{generated=await pipelineCards(db,model,lang,now);}catch{/* RSS and reviewed preview stay available. */}
+ let generated=[],editionStatus=model?"loaded":"not_configured";if(model)try{generated=await pipelineCards(db,model,lang,now);}catch{editionStatus="unavailable";}
  // Official tab retains club-origin news even when a reviewed group gives
  // a different publisher priority in the main feed.
  const officialMap=new Map();
@@ -29,5 +29,5 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  for(const a of generated){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,a);}
  for(const r of results.slice(0,-1))for(const a of r.articles){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,{...a,reviewed:false});}
  const articles=[...byURL.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
+ return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
 }

@@ -1,7 +1,7 @@
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
 import {SEED} from "./pipeline-seed.mjs";
-import {draftKey,savedDraft} from "./library.mjs";
+import {draftKey,savedDraft,LibraryError} from "./library.mjs";
 const DAY=86400000, LIMIT=6, BATCH=2;
 const canonical=raw=>{const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");};
 const hosts={"Como 1907":"comofootball.com","Calcio Como":"calciocomo.it","Lariosport":"lariosport.it","Espansione TV":"espansionetv.it","TUTTOmercatoWEB":"tuttomercatoweb.com","Gianluca Di Marzio":"gianlucadimarzio.com","UEFA":"uefa.com"};
@@ -50,10 +50,10 @@ export async function runPipeline(db,model,generate,now=Date.now()){
   const reservation=await db.prepare("INSERT OR IGNORE INTO editorial_pipeline_attempts (day,draft_id,attempted_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM editorial_pipeline_attempts WHERE day=?)<?").bind(day,c.id,new Date(now).toISOString(),day,LIMIT).run();
   if(reservation.meta?.changes!==1)continue;
   try{const result=await savedDraft(db,c.input,model,generate);attempted.push({id:c.id,publisher:c.publisher,status:result.cacheHit?"cached":"draft_saved"});}
-  catch{attempted.push({id:c.id,publisher:c.publisher,status:"failed_validation_or_ai"});}
+  catch(error){attempted.push({id:c.id,publisher:c.publisher,status:"failed_validation_or_ai",code:error instanceof LibraryError?error.code:"draft_storage_or_generation_failed"});}
  }
  const count=await db.prepare("SELECT COUNT(*) AS n FROM editorial_pipeline_attempts WHERE day=?").bind(day).first();
- return {schema:1,mode:"private-pipeline",publishable:false,eligible:items.length,alreadyCached:cached.size,attempted,automatedAttemptsToday:Number(count?.n??0),dailyAttemptLimit:LIMIT};
+ return {schema:1,mode:"private-pipeline",publishable:false,eligible:items.length,alreadyCached:cached.size,attempted,automatedAttemptsToday:Number(count?.n??0),dailyAttemptLimit:LIMIT,diagnostics:await pipelineStatus(db,model,now,true)};
 }
 export async function pipelineCards(db,model,lang,now=Date.now()){
  const items=await candidates(db,model,now),cached=await existing(db,items),cards=[];
@@ -64,4 +64,25 @@ export async function pipelineCards(db,model,lang,now=Date.now()){
   cards.push({id:c.id,publisher:c.publisher,url:c.url,category:c.category,status:c.status,publishedAt:c.publishedAt,datePrecision:c.datePrecision,language:lang,integration:"editorial",headline:edition.headline,summary:edition.summary,reviewed:row.review_state==="accepted",aiDraft:true,evidenceKind:c.evidenceKind});
  }
  return cards;
+}
+
+export async function pipelineStatus(db,model,now=Date.now(),aiConfigured=false){
+ const base={schema:1,mode:"private-pipeline-status",publishable:false,aiConfigured,dailyAttemptLimit:LIMIT,eligible:0,saved:0,rejected:0,waiting:0,automatedAttemptsToday:0,editions:{en:0,it:0,fr:0,es:0,de:0,id:0}};
+ let items,cached;
+ try{items=await candidates(db,model,now);cached=await existing(db,items);}
+ catch{return {...base,ready:false,code:"library_tables_unavailable"};}
+ const result={...base,eligible:items.length,waiting:items.length-cached.size};
+ for(const row of cached.values()){
+  if(row.review_state==="rejected"){result.rejected++;continue;}
+  let draft;try{draft=JSON.parse(row.draft_json);}catch{continue;}
+  if(draft.mode!=="draft")continue;
+  result.saved++;
+  for(const lang of Object.keys(result.editions))if(typeof draft.editions?.[lang]?.headline==="string"&&typeof draft.editions?.[lang]?.summary==="string")result.editions[lang]++;
+ }
+ try{
+  const day=new Date(now).toISOString().slice(0,10);
+  const count=await db.prepare("SELECT COUNT(*) AS n FROM editorial_pipeline_attempts WHERE day=?").bind(day).first();
+  result.automatedAttemptsToday=Number(count?.n??0);
+ }catch{return {...result,ready:false,code:"pipeline_migration_missing_or_unavailable"};}
+ return {...result,ready:aiConfigured,code:!aiConfigured?"ai_unavailable":result.saved===0&&result.automatedAttemptsToday>=LIMIT?"daily_limit_no_saved_drafts":result.waiting===0?"queue_complete":"ready"};
 }

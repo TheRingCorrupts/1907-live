@@ -1,4 +1,4 @@
-import {runPipeline} from "./pipeline.mjs";
+import {runPipeline,pipelineStatus} from "./pipeline.mjs";
 import {combinedPreview} from "./combined-preview.mjs";
 import {discover,SOURCES} from "./discovery.mjs";
 import {servePreview} from "./preview-assets.mjs";
@@ -118,8 +118,12 @@ async function readJson(request){
   return JSON.parse(new TextDecoder().decode(data));
 }
 async function generateEditorialDraft(input,ai){
-  const result=await ai.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
-  const editions=validateOutput(result);checkEvidence(editions,input);
+  let result;
+  try{result=await ai.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:2400,temperature:0.1});}
+  catch(e){const message=String(e?.message??"");throw new LibraryError(/quota|rate.limit|neurons|429/i.test(message)?"ai_quota_or_rate_limit":"ai_provider_failed",502);}
+  let editions;
+  try{editions=validateOutput(result);}catch{throw new LibraryError("ai_output_invalid",502);}
+  try{checkEvidence(editions,input);}catch{throw new LibraryError("ai_evidence_check_failed",502);}
   return {schema:1,mode:"draft",reviewRequired:true,publishable:false,model:MODEL,category:input.category,status:input.status,sources:input.sources.map(({name,url})=>({name,url})),mustPreserve:input.mustPreserve,editions};
 }
 export async function handle(request,env,ctx={},deps={}){
@@ -127,22 +131,25 @@ export async function handle(request,env,ctx={},deps={}){
   // Content-free shell; every data route below remains authenticated.
   if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:19,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:20,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:19,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:20,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
     if(!libraryConfigured(env))return json({error:"Editorial database binding missing",code:"library_not_configured",publishable:false},503);
     const db=env.EDITORIAL_DB;
     try{
+      if(path==="/library/pipeline/status"&&request.method==="GET")return json(await pipelineStatus(db,MODEL,deps.now??Date.now(),typeof env.AI?.run==="function"));
       if(path==="/library/pipeline/run"&&request.method==="POST"){
         if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
+        const state=await pipelineStatus(db,MODEL,deps.now??Date.now(),true);
+        if(!state.ready)throw new LibraryError(state.code,503);
         return json(await runPipeline(db,MODEL,evidence=>generateEditorialDraft(evidence,env.AI),deps.now??Date.now()));
       }
       if(path==="/library/feed-preview"&&request.method==="GET")return json(await previewFeed(db,new URL(request.url).searchParams));
@@ -155,7 +162,7 @@ export async function handle(request,env,ctx={},deps={}){
         let input;try{input=validateInput(await readJson(request));}catch{return json({error:"Invalid or unapproved editorial input",publishable:false},400);}
         return json(await savedDraft(db,input,MODEL,async evidence=>{
           if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
-          try{return await generateEditorialDraft(evidence,env.AI);}catch{throw new LibraryError("draft_or_validation_failed",502);}
+          return await generateEditorialDraft(evidence,env.AI);
         }));
       }
       const reviewMatch=path.match(/^\/library\/drafts\/([a-f0-9]{64})\/review$/);
