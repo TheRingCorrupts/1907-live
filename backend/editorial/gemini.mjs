@@ -40,16 +40,22 @@ async function diagnose(response){
   else if(httpStatus>=500)code="gemini_provider_unavailable";
   return new GeminiError(code,httpStatus===429?429:502,httpStatus);
 }
-export async function generateGemini(env,{system,evidence,schema},fetcher=globalThis.fetch){
+export async function generateGemini(env,{system,evidence,schema},fetcher=(url,options)=>globalThis.fetch(url,options)){
   if(!geminiConfigured(env))throw new GeminiError("gemini_key_missing",503);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
   let reader;
   try{
-    const response=await fetcher(endpoint,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({
+    const response=await fetcher(endpoint,{method:"POST",redirect:"manual",signal:controller.signal,headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({
       systemInstruction:{parts:[{text:system}]},
       contents:[{role:"user",parts:[{text:JSON.stringify(evidence)}]}],
       generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,maxOutputTokens:2400,temperature:0.1}
     })});
+    // Older Workers compatibility dates reject redirect:"error" before I/O.
+    // Manual mode plus explicit rejection prevents forwarding API credentials.
+    if(response.status>=300&&response.status<400){
+      try{await response.body?.cancel();}catch{}
+      throw new GeminiError("gemini_redirect_rejected",502,response.status);
+    }
     if(!response.ok)throw await diagnose(response);
     if(!response.body)throw new GeminiError("gemini_invalid_response",502);
     reader=response.body.getReader();
@@ -63,6 +69,11 @@ export async function generateGemini(env,{system,evidence,schema},fetcher=global
     return {response:text};
   }catch(error){
     if(error instanceof GeminiError)throw error;
-    throw new GeminiError(controller.signal.aborted?"gemini_timeout":"gemini_transport_or_decode_failed",502);
+    const message=typeof error?.message==="string"?error.message:"";
+    const code=controller.signal.aborted?"gemini_timeout":
+      /illegal invocation/i.test(message)?"gemini_runtime_invocation_failed":
+      error instanceof SyntaxError?"gemini_response_decode_failed":
+      /redirect/i.test(message)?"gemini_runtime_redirect_failed":"gemini_transport_or_decode_failed";
+    throw new GeminiError(code,502);
   }finally{clearTimeout(timer);if(reader){try{await reader.cancel();}catch{}reader.releaseLock();}}
 }

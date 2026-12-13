@@ -10,7 +10,7 @@ const req=(data=body,auth=true)=>new Request("https://example.test/benchmark",{m
 test("both providers compare the same fixed fictional evidence, with separate results",async()=>{
  let cf=0,g=0,notes;
  const env={EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key,AI:{run:async(_model,opts)=>{cf++;notes=JSON.parse(opts.messages[1].content);return {response:{editions}};}}};
- const fetcher=async(url,opts)=>{g++;assert.equal(url,"https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent");assert.equal(opts.headers["x-goog-api-key"],key);assert.equal(opts.redirect,"error");assert.ok(!url.includes(key));const input=JSON.parse(opts.body);assert.deepEqual(JSON.parse(input.contents[0].parts[0].text),notes);assert.equal(input.generationConfig.responseMimeType,"application/json");return geminiResponse();};
+ const fetcher=async(url,opts)=>{g++;assert.equal(url,"https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent");assert.equal(opts.headers["x-goog-api-key"],key);assert.equal(opts.redirect,"manual");assert.ok(!url.includes(key));const input=JSON.parse(opts.body);assert.deepEqual(JSON.parse(input.contents[0].parts[0].text),notes);assert.equal(input.generationConfig.responseMimeType,"application/json");return geminiResponse();};
  const r=await handle(req(),env,{}, {geminiFetcher:fetcher});assert.equal(r.status,200);const out=await r.json();assert.equal(out.publishable,false);assert.equal(out.fictional,true);assert.equal(out.results.cloudflare.status,"passed_structural_checks");assert.equal(out.results.gemini.status,"passed_structural_checks");assert.equal(cf,1);assert.equal(g,1);assert.ok(!JSON.stringify(out).includes(key));
 });
 test("reject unauthenticated, custom input, and missing free-project attestation",async()=>{
@@ -47,5 +47,27 @@ test("classifies provider rejection without returning message, key or project ID
   let calls=0;
   const r=await handle(req({...body,provider:"gemini"}),env,{}, {geminiFetcher:async()=>{calls++;return Response.json({error:{status:providerCode,message:message+" secret "+key+" project private123"}},{status});}});
   const b=await r.json();assert.equal(r.status,502);assert.equal(b.results.gemini.code,code);assert.equal(b.results.gemini.providerHttpStatus,status);assert.equal(calls,1);assert.ok(!JSON.stringify(b).includes(key));assert.ok(!JSON.stringify(b).includes("private123"));
+ }
+});
+
+test("redirects are rejected without following the location or leaking credentials",async()=>{
+ let calls=0;
+ const r=await handle(req({...body,provider:"gemini"}),{EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key},{},{geminiFetcher:async(url,opts)=>{
+  calls++;assert.equal(opts.redirect,"manual");return new Response(null,{status:307,headers:{Location:"https://other.invalid/"+key}});
+ }});
+ const b=await r.json();assert.equal(r.status,502);assert.equal(calls,1);assert.equal(b.results.gemini.code,"gemini_redirect_rejected");assert.equal(b.results.gemini.providerHttpStatus,307);assert.ok(!JSON.stringify(b).includes(key));
+});
+test("default transport preserves runtime fetch receiver and uses compatible redirect mode",async()=>{
+ const original=globalThis.fetch;let calls=0;
+ try{
+  globalThis.fetch=function(url,opts){assert.equal(this,globalThis);assert.equal(opts.redirect,"manual");calls++;return Promise.resolve(geminiResponse());};
+  const r=await handle(req({...body,provider:"gemini"}),{EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key});
+  assert.equal(r.status,200);assert.equal(calls,1);
+ }finally{globalThis.fetch=original;}
+});
+test("runtime errors return safe fixed diagnostics",async()=>{
+ for(const [error,code] of [[new TypeError("Illegal invocation "+key),"gemini_runtime_invocation_failed"],[new TypeError("Unsupported redirect mode "+key),"gemini_runtime_redirect_failed"],[new SyntaxError("Bad JSON "+key),"gemini_response_decode_failed"]]){
+  const r=await handle(req({...body,provider:"gemini"}),{EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key},{},{geminiFetcher:async()=>{throw error;}});
+  const b=await r.json();assert.equal(b.results.gemini.code,code);assert.ok(!JSON.stringify(b).includes(key));
  }
 });

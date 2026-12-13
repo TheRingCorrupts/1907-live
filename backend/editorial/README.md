@@ -61,3 +61,6 @@ GEMINI_API_KEY is an encrypted runtime secret. Authenticated health reports pres
 
 ## Revision 8: Gemini diagnostics
 The first real benchmark reached Cloudflare successfully but Gemini returned a generic failure. This revision removes the optional thinking override (Flash-Lite defaults to minimal thinking) and reports fixed diagnostic categories plus provider HTTP status, never raw provider errors, keys, or project identifiers. It does not establish the underlying cause until another manually requested fictional benchmark. Region, billing or access restrictions must be respected, not bypassed. No retries, model fallback, additional inference, billing changes or production integration.
+
+## Revision 9: Workers-compatible Gemini transport
+The deployed revision 8 benchmark failed in zero milliseconds with no upstream HTTP status. The pilot has compatibility_date 2026-12-05; Cloudflare documents that redirect:"error" is not enabled by default until 2026-12-22. Use redirect:"manual", explicitly reject every 3xx response without forwarding credentials, and call global fetch with its original receiver. Tests cover redirects, receiver binding and safe runtime diagnostics. No secret changes, retries, model fallback, billing changes or production integration. Root cause remains to be confirmed through a live authenticated benchmark.

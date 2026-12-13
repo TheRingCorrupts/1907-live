@@ -114,14 +114,14 @@ async function readJson(request){
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:8,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:9,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:8,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only"});
+    return json({service:"1907-editorial-pilot",revision:9,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only"});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path==="/benchmark"&&request.method==="POST"){
@@ -134,7 +134,7 @@ export async function handle(request,env,ctx={},deps={}){
       const model=provider==="gemini"?GEMINI_MODEL:MODEL;
       const start=Date.now();
       try{
-        const result=provider==="gemini"?await generateGemini(env,{system:SYSTEM,evidence:input.evidence,schema},deps.geminiFetcher??globalThis.fetch):await env.AI.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input.evidence)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
+        const result=provider==="gemini"?await generateGemini(env,{system:SYSTEM,evidence:input.evidence,schema},deps.geminiFetcher??((url,options)=>globalThis.fetch(url,options))):await env.AI.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input.evidence)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
         const editions=validateOutput(result);checkEvidence(editions,input.evidence);
         results[provider]={model,status:"passed_structural_checks",elapsedMs:Date.now()-start,editions};
       }catch(error){
