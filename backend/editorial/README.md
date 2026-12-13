@@ -23,3 +23,6 @@ Use an authenticated GET /health to verify the binding, then POST /draft with JS
 }
 ```
 The returned six editions are drafts only. Structural checks are not independent fact checking or language verification. A human must compare every edition with evidence, check names/numbers/uncertainty and source permission. No app displays pilot output. Future stages: approved source ingestion, deduplication, persisted reviewed editions, shared API contract and controlled publication. Model: Llama 3.3 70B Fast with JSON mode. Real model inference and account limits require deployment testing. Mock tests do not establish translation quality. No new recurring jobs.
+
+## Deployment branch
+Production branch for this separate pilot Worker must be `editorial-ai-pilot`, not `main`. After changing branch settings, a new push to `backend/editorial/` triggers a fresh build rather than retrying the previous main-branch commit.
