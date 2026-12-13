@@ -1,0 +1,33 @@
+name: Download infrastructure checks
+on:
+  push:
+    branches: [production-migration]
+    paths: ['backend/downloads/**', '.github/workflows/download-infrastructure-checks.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: node --test backend/downloads/worker.test.mjs
+      - run: python3 -m py_compile backend/downloads/verify_apk.py
+      - name: Check deployment configs stay disabled
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          root=Path("backend/downloads")
+          a=tomllib.loads((root/"wrangler.bootstrap.toml").read_text())
+          b=tomllib.loads((root/"wrangler.r2.toml").read_text())
+          for c in (a,b):
+              assert c["name"]=="1907-downloads"
+              assert c["vars"]["DOWNLOADS_ENABLED"]=="false"
+              assert c["routes"]==[{"pattern":"downloads.1907plus.com","custom_domain":True}]
+              assert c["workers_dev"] is False and c["preview_urls"] is False
+          assert "r2_buckets" not in a and "ratelimits" not in a
+          assert b["r2_buckets"]==[{"binding":"RELEASES","bucket_name":"1907-plus-releases"}]
+          PY

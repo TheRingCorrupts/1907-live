@@ -1,0 +1,21 @@
+name = "1907-downloads"
+main = "worker.mjs"
+compatibility_date = "2026-12-13"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "downloads.1907plus.com", custom_domain = true }]
+
+[vars]
+DOWNLOADS_ENABLED = "false"
+
+[observability]
+enabled = false
+
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "1907-plus-releases"
+
+[[ratelimits]]
+name = "DOWNLOAD_LIMIT"
+namespace_id = "190702"
+simple = { limit = 20, period = 60 }
