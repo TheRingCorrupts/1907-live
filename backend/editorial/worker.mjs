@@ -124,14 +124,14 @@ export async function handle(request,env,ctx={},deps={}){
   // Content-free shell; every data route below remains authenticated.
   if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:13,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:14,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:13,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:14,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
@@ -194,7 +194,7 @@ export async function handle(request,env,ctx={},deps={}){
     const url=new URL(request.url),section=url.searchParams.get("section")??"all";
     if(!Object.hasOwn(FEEDS,section)||[...url.searchParams.keys()].some(k=>k!=="section"))return json({error:"Invalid feed section"},400);
     try{
-      const articles=await fetchPublisherFeed(section,deps.fetcher??globalThis.fetch,deps.now??Date.now());
+      const articles=await fetchPublisherFeed(section,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now());
       return json({schema:1,mode:"publisher-feed-preview",integration:"direct-rss",publisher:DIRECT_PUBLISHER,section,reviewRequired:true,publishable:false,translationPubliclyEnabled:false,articles});
     }catch{return json({error:"Publisher feed unavailable or invalid",publishable:false,articles:[]},502);}
   }

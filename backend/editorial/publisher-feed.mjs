@@ -65,7 +65,7 @@ export function normalizePublisherFeed(xml,sectionName="all",now=Date.now()){
   }
   return [...byLink.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,20);
 }
-export async function fetchPublisherFeed(section,fetcher=globalThis.fetch,now=Date.now()){
+export async function fetchPublisherFeed(section,fetcher=(url,options)=>globalThis.fetch(url,options),now=Date.now()){
   if(!Object.hasOwn(FEEDS,section))throw Error("Invalid feed section");
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),9000);

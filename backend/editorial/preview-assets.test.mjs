@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Script} from "node:vm";
+import {Script,createContext} from "node:vm";
+import {JS} from "./preview-assets.mjs";
 import {handle} from "./worker.mjs";
 const token="test-only-secret-0123456789-abcdefgh";
 test("content-free browser shell, scripts and CSS are public but protected data is not",async()=>{
@@ -12,4 +13,36 @@ test("content-free browser shell, scripts and CSS are public but protected data 
  }
  for(const path of ["/library/feed-preview","/publisher-feed","/library/drafts"])assert.equal((await handle(new Request("https://example.test"+path),env)).status,404);
  assert.equal((await handle(new Request("https://example.test/preview",{method:"POST"}),env)).status,404);
+});
+
+function browser(fetch){
+ const elements=new Map();
+ function el(id){
+  if(!elements.has(id))elements.set(id,{value:({lang:"it",publisher:"all","rss-section":"all",category:"all"})[id]??"",hidden:id==="workspace",disabled:id==="unlock",textContent:"",listeners:{},children:[],dataset:{},addEventListener(k,f){this.listeners[k]=f;},setAttribute(){},replaceChildren(){this.children=[];},append(...nodes){this.children.push(...nodes);}});
+  return elements.get(id);
+ }
+ const document={getElementById:el,createElement:tag=>el("generated-"+tag+"-"+elements.size),querySelectorAll:()=>[],documentElement:{dataset:{}}};
+ new Script(JS).runInContext(createContext({document,fetch,URL,URLSearchParams,AbortController,Intl,Date,Set,addEventListener(){},matchMedia:()=>({matches:false})}));
+ return {el,submit:async value=>{el("token").value=value;await el("login").listeners.submit({preventDefault(){}});}};
+}
+test("browser unlock verifies token before loading data; empty feed remains unlocked",async()=>{
+ const paths=[];
+ const b=browser(async(path,options)=>{
+  paths.push(path);assert.equal(options.headers.Authorization,"Bearer "+token);
+  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:14,mode:"draft-only"}):Response.json({mode:"private-feed-preview",publishable:false,snapshotId:null,articles:[]});
+ });
+ assert.equal(b.el("unlock").disabled,false);assert.equal(b.el("startup").hidden,true);
+ await b.submit(token);
+ assert.deepEqual(paths,["/health","/library/feed-preview?lang=it&publisher=all"]);
+ assert.equal(b.el("gate").hidden,true);assert.equal(b.el("workspace").hidden,false);
+ assert.match(b.el("status").textContent,/No reviewed snapshot/);
+ b.el("lock").listeners.click();
+ assert.equal(b.el("workspace").hidden,true);assert.equal(b.el("token").value,"");
+});
+test("incorrect token never loads feed; D1 failure after valid token leaves workspace open",async()=>{
+ let calls=0;
+ const rejected=browser(async()=>{calls++;return Response.json({code:"token_mismatch"},{status:401});});
+ await rejected.submit(token);assert.equal(calls,1);assert.equal(rejected.el("gate").hidden,false);assert.match(rejected.el("status").textContent,/Incorrect editorial token/);
+ const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:14,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
+ await missing.submit(token);assert.equal(missing.el("workspace").hidden,false);assert.match(missing.el("status").textContent,/Private library unavailable/);
 });

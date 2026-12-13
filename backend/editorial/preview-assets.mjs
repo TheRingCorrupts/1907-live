@@ -1,10 +1,10 @@
 // Public, content-free UI shell. All data requests require the operator token.
 // No third-party assets, storage, analytics, credentials in URLs or publishing.
 export const HTML='<!doctype html>'+
-'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css"><script defer src="/preview/app.js"></script></head>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=14"><script defer src="/preview/app.js?v=14"></script></head>'+
 '<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
 '<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
-'<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button class="primary" type="submit">Unlock preview</button></form></section>'+
+'<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button id="unlock" class="primary" type="submit" disabled>Unlock preview</button></form><p id="startup" role="status">Starting preview… If this message remains, reload the page.</p></section>'+
 '<section id="workspace" hidden><div class="controlbar"><span class="eyebrow">Preview mode</span><button id="lock" type="button">Lock</button></div>'+
 '<nav class="tabs" aria-label="Preview mode"><button type="button" data-mode="reviewed" aria-pressed="true">Reviewed feed</button><button type="button" data-mode="rss" aria-pressed="false">Tutto Calcio Como RSS</button></nav>'+
 '<p class="note" id="mode-note"></p><div class="filters"><label id="lang-label">Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="id">Indonesia</option></select></label>'+
@@ -20,7 +20,7 @@ export const CSS=':root{color-scheme:light dark;--bg:#f5f5f2;--surface:#fff;--in
 ':root[data-theme=dark]{color-scheme:dark;--bg:#0c0d10;--surface:#17191e;--ink:#eef3fa;--muted:#a9b5c5;--line:#353c46;--accent:#459bff}:root[data-theme=light]{color-scheme:light}'+
 '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:18px}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button,input,select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}input{width:100%}button.primary{background:#0756d9;color:#fff;border-color:#0756d9;margin-top:8px}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}.masthead{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0 14px;gap:12px}.brand{font-size:38px;line-height:1;font-weight:900;letter-spacing:-2.5px}.brand span{color:var(--accent)}.edition,.eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--muted)}.topline,.controlbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}.topline h1{font-size:34px;letter-spacing:-1.3px;margin:0}.tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line)}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:650}.tabs button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}.note,#count,#status,footer{font-size:13px;color:var(--muted)}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:14px 0}label{display:block;font-size:12px;font-weight:650}label select{display:block;width:100%;margin-top:4px}#gate{padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:10px}#gate p{margin-top:0;font-size:14px}.search-label{margin-bottom:4px}.article{display:block;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.article .meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px;color:var(--muted);font-weight:600}.article .tag{color:var(--accent);text-transform:uppercase;letter-spacing:.07em;font-weight:750}.article h2{font-size:19px;line-height:1.28;margin:7px 0;font-weight:680;overflow-wrap:anywhere}.article p{font-size:14px;margin:5px 0 10px}.article .byline{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.article.lead{background:#0756d9;color:#fff;padding:18px;border:0;margin:6px -18px 4px}.article.lead h2{font-size:28px;line-height:1.19;font-weight:800;letter-spacing:-.4px}.article.lead .meta,.article.lead .tag,.article.lead .byline,.article.lead p{color:#dbeaff}.article.lead .byline{border-top:1px solid #ffffff45;padding-top:10px}.article:hover h2{text-decoration:underline;text-decoration-thickness:1px}.empty{padding:24px 0;color:var(--muted)}footer{margin-top:24px;border-top:1px solid var(--line);padding:12px 0}';
 
-export const JS='('+function(){
+export const JS=String.raw`(function(){
  "use strict";
  const $=id=>document.getElementById(id);
  const gate=$("gate"),workspace=$("workspace"),status=$("status");
@@ -56,7 +56,7 @@ export const JS='('+function(){
    });
  }
  function lock(message){
-   sequence++;controller?.abort();controller=null;token="";articles=[];$("token").value="";$("articles").replaceChildren();$("count").textContent="";$("refresh").disabled=false;gate.hidden=false;workspace.hidden=true;status.textContent=message||"Preview locked.";
+   sequence++;controller?.abort();controller=null;token="";articles=[];$("token").value="";$("articles").replaceChildren();$("count").textContent="";$("refresh").disabled=false;$("unlock").disabled=false;gate.hidden=false;workspace.hidden=true;status.textContent=message||"Preview locked.";
  }
  function updateMode(){
    const rss=mode==="rss";
@@ -67,12 +67,13 @@ export const JS='('+function(){
  async function load(){
    if(!token)return;
    const current=++sequence;controller?.abort();controller=new AbortController();
-   $("refresh").disabled=true;status.textContent="Loading private preview…";articles=[];render();
+   $("refresh").disabled=true;status.textContent="Loading private preview…";articles=[];
    try{
+     render();
      const rss=mode==="rss",path=rss?"/publisher-feed?section="+encodeURIComponent($("rss-section").value):"/library/feed-preview?"+new URLSearchParams({lang:$("lang").value,publisher:$("publisher").value});
      const response=await fetch(path,{headers:{Authorization:"Bearer "+token},cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal});
      if(current!==sequence)return;
-     if(response.status===401||response.status===404){lock("Access rejected. Check your editorial token.");return;}
+     if(response.status===401||response.status===404){lock("Access rejected or preview route unavailable. Check your token and deployment.");return;}
      if(!response.ok)throw Error(response.status===503?"Private library unavailable. Check D1 and the latest database migration.":"Preview unavailable. Check the selected feed.");
      const body=await response.json();
      if(current!==sequence)return;
@@ -83,7 +84,27 @@ export const JS='('+function(){
    }catch(e){if(current!==sequence)return;status.textContent=e.name==="AbortError"?"Preview cancelled.":e.message==="Failed to fetch"?"Unable to reach the Worker.":String(e.message).slice(0,160);}
    finally{if(current===sequence)$("refresh").disabled=false;}
  }
- $("login").addEventListener("submit",e=>{e.preventDefault();token=$("token").value.trim();$("token").value="";if(token.length<32){lock("Enter a valid editorial token.");return;}gate.hidden=true;workspace.hidden=false;load();});
+ async function unlock(e){
+   e.preventDefault();
+   const candidate=$("token").value.trim();
+   $("token").value="";
+   if(candidate.length<32){lock("Enter a valid editorial token.");return;}
+   const current=++sequence;controller?.abort();controller=new AbortController();
+   $("unlock").disabled=true;status.textContent="Verifying editorial access…";
+   try{
+     const response=await fetch("/health",{headers:{Authorization:"Bearer "+candidate},cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal});
+     if(current!==sequence)return;
+     const body=await response.json();
+     if(!response.ok){
+       lock(body.code==="token_mismatch"?"Incorrect editorial token. Copy the current TOKEN from your terminal.":body.code==="secret_not_configured"?"The Worker editorial secret is missing.":"Authentication unavailable. Check the Worker deployment.");return;
+     }
+     if(body.service!=="1907-editorial-pilot"||body.revision<14||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 14 is deployed.");return;}
+     token=candidate;gate.hidden=true;workspace.hidden=false;status.textContent="Access verified.";
+     await load();
+   }catch(error){if(current===sequence)lock("Could not verify access. Check the network and reload.");}
+   finally{if(current===sequence)$("unlock").disabled=false;}
+ }
+ $("login").addEventListener("submit",unlock);
  $("lock").addEventListener("click",()=>lock());
  document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;$("category").value="all";$("search").value="";updateMode();load();}));
  ["lang","publisher","rss-section"].forEach(id=>$(id).addEventListener("change",load));
@@ -91,7 +112,9 @@ export const JS='('+function(){
  $("theme").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark";});
  addEventListener("pagehide",()=>lock());
  updateMode();
-}.toString()+')();';
+ $("startup").hidden=true;
+ $("unlock").disabled=false;
+})();`;
 
 export function servePreview(path){
  const asset=path==="/preview"?[HTML,"text/html; charset=utf-8"]:path==="/preview/style.css"?[CSS,"text/css; charset=utf-8"]:path==="/preview/app.js"?[JS,"text/javascript; charset=utf-8"]:null;
