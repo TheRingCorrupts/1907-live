@@ -1,10 +1,11 @@
 // Scheduled private collection. RSS is a discovery index, never factual evidence.
 // Only the project's own independently authored summaries may enter AI intake.
 // No publisher body scraping, automatic rights attestations or publication.
-import {discover,SOURCES} from "./discovery.mjs";
+import {discover,discoverOfficial,SOURCES} from "./discovery.mjs";
+import {AUTO_EVIDENCE_PUBLISHERS,COLLECTION_IDS} from "./source-policy.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 const PROJECT_URL="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json";
-const KEYS=["como-it","calcio-como","tmw","espansione","sky","corriere"];
+const KEYS=["como-it","calcio-como"];
 const DAYS=30*86400000;
 const hosts={"Como 1907":"comofootball.com","Calcio Como":"calciocomo.it","Lariosport":"lariosport.it","Espansione TV":"espansionetv.it","TUTTOmercatoWEB":"tuttomercatoweb.com","Gianluca Di Marzio":"gianlucadimarzio.com","UEFA":"uefa.com"};
 const categories=["Football","Matchday","Transfers","Academy","Women","Tickets","Club"];
@@ -17,7 +18,7 @@ export function normalizeProject(snapshot,now=Date.now()){
  if(snapshot?.schema!==1||!Number.isInteger(snapshot.revision)||snapshot.revision<14||!Array.isArray(snapshot.news)||snapshot.news.length>500)throw Error("Invalid project snapshot");
  const seen=new Set(),notes=[];
  for(const a of snapshot.news){
-  if(!a||!Object.hasOwn(hosts,a.publisher)||!["1907 Plus","1907 Live"].includes(a.credit)||!categories.includes(a.category)||typeof a.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!recent(a.date,now)||typeof a.summary!=="string"||a.summary.trim().length<30||a.summary.length>700||/[<>\x00-\x1f]/.test(a.summary))continue;
+  if(!a||!AUTO_EVIDENCE_PUBLISHERS.includes(a.publisher)||!Object.hasOwn(hosts,a.publisher)||!["1907 Plus","1907 Live"].includes(a.credit)||!categories.includes(a.category)||typeof a.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!recent(a.date,now)||typeof a.summary!=="string"||a.summary.trim().length<30||a.summary.length>700||/[<>\x00-\x1f]/.test(a.summary))continue;
   const url=urlKey(a.url,hosts[a.publisher]);if(!url||seen.has(url))continue;
   seen.add(url);
   // Only existing English project summary, never source headline, titleIT,
@@ -57,7 +58,7 @@ export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url
  const jobs=[
   ["project",async()=>{const r=await project(fetcher,now);return {status:"loaded",...r};}],
   ["tcc",async()=>({status:"loaded",items:linkItems(await fetchPublisherFeed("all",fetcher,now),now)})],
-  ...KEYS.map(k=>[k,async()=>{const r=await discover(k,fetcher,now);return {status:r.status,items:linkItems(r.articles,now)};}])
+  ...KEYS.map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now)};}])
  ];
  for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4).map(async([id,run])=>{
   let result;try{result=await run();}catch{result={status:"unavailable"};}
@@ -68,7 +69,7 @@ export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url
 export async function collectedNotes(db,now=Date.now()){
  try{
   const row=await db.prepare("SELECT items_json FROM editorial_collection WHERE source_id='project'").first();
-  return row?JSON.parse(row.items_json).filter(n=>recent(n.date,now)):[];
+  return row?JSON.parse(row.items_json).filter(n=>AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher)&&recent(n.date,now)):[];
  }catch{return [];} // existing seed and operator evidence remain usable
 }
 export async function collectionStatus(db,now=Date.now()){
@@ -77,7 +78,8 @@ export async function collectionStatus(db,now=Date.now()){
  try{rows=(await db.prepare("SELECT source_id,checked_at,last_success_at,status,items_json,source_revision FROM editorial_collection ORDER BY source_id").all()).results;}catch{return {...base,code:"collection_migration_missing_or_unavailable"};}
  const known=new Set(),links=new Set(),sources=[];
  for(const r of rows){
-  const items=JSON.parse(r.items_json).filter(x=>recent(x.date??x.publishedAt,now));
+  if(!COLLECTION_IDS.includes(r.source_id))continue;
+  const items=JSON.parse(r.items_json).filter(x=>recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
   const isProject=r.source_id==="project";
   for(const a of items){
    const host=hosts[a.publisher]??(a.publisher==="Tutto Calcio Como"?"tuttocalciocomo.it":null),url=host?urlKey(a.url,host):a.url;
@@ -88,5 +90,5 @@ export async function collectionStatus(db,now=Date.now()){
  }
  // Account for independently entered evidence as well, without returning notes.
  try{const stored=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 80").all();for(const r of stored.results){const s=JSON.parse(r.story_json),host=hosts[s.publisher];if(host&&recent(s.publishedAt,now)){const url=urlKey(s.url,host);if(url)known.add(url);}}}catch{}
- return {...base,ready:true,code:rows.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,discoveredLinks:links.size,awaitingEvidence:[...links].filter(u=>!known.has(u)).length};
+ return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,discoveredLinks:links.size,awaitingEvidence:[...links].filter(u=>!known.has(u)).length};
 }

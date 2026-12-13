@@ -15,7 +15,7 @@ const draft=input=>({mode:"draft",publishable:false,category:input.category,stat
 test("automatic drafts are cached, bounded, and private; title-only TCC excluded",async()=>{
  const {db,sqlite}=setup();let calls=0;
  try{
-  const eligible=await candidates(db,model,now);assert.ok(eligible.length>=6);assert.ok(eligible.every(c=>c.publisher!=="Tutto Calcio Como"&&c.evidenceKind==="project-summary"));
+  const eligible=await candidates(db,model,now);assert.ok(eligible.length>=6);assert.ok(eligible.every(c=>["Como 1907","Calcio Como"].includes(c.publisher)&&c.evidenceKind==="project-summary"));
   const generate=async input=>{calls++;assert.ok(!JSON.stringify(input).includes("Tutto Calcio Como"));return draft(input);};
   for(let i=0;i<5;i++)await runPipeline(db,model,generate,now);
   assert.equal(calls,6);

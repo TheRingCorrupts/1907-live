@@ -42,3 +42,18 @@ test("scheduled collection persists links only, fresh evidence enters pipeline a
   assert.equal((await collectionStatus(db,now)).ready,false);
  }finally{sqlite.close();}
 });
+
+test("retired publishers are not collected, legacy rows are ignored, and manual data is not deleted",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  sqlite.prepare("INSERT INTO editorial_collection(source_id,checked_at,last_success_at,status,items_json) VALUES (?,?,?,'loaded',?)").run("tmw",new Date(now).toISOString(),new Date(now).toISOString(),JSON.stringify([{publisher:"TUTTOmercatoWEB",url:"https://www.tuttomercatoweb.com/news/example",publishedAt:new Date(now).toISOString(),category:"Transfers"}]));
+  const requests=[];
+  const r=await collectNews(db,async raw=>{requests.push(raw);return fetcher(raw);},now);
+  assert.deepEqual(r.sources.map(s=>s.id).sort(),["calcio-como","como-it","project","tcc"]);
+  assert.equal(r.discoveredLinks,1);
+  assert.ok(sqlite.prepare("SELECT source_id FROM editorial_collection WHERE source_id='tmw'").get());
+  assert.ok(requests.every(raw=>["raw.githubusercontent.com","www.comofootball.com","www.calciocomo.it","www.tuttocalciocomo.it"].includes(new URL(raw).hostname)));
+  const other={...snapshot.news[0],publisher:"Espansione TV",url:"https://www.espansionetv.it/news/example"};
+  assert.equal(normalizeProject({...snapshot,news:[other]},now).items.length,0);
+ }finally{sqlite.close();}
+});

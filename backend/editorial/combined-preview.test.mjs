@@ -15,7 +15,8 @@ test("one private feed includes multiple actual fixture sources even when D1 or 
  const result=await combinedPreview(undefined,"it",fetcher,now);
  assert.equal(result.publishable,false);assert.equal(result.articles.length,3);
  assert.deepEqual(new Set(result.articles.map(a=>a.publisher)),new Set(["Tutto Calcio Como","Calcio Como","Como 1907"]));
- assert.equal(result.sources.find(s=>s.name==="TUTTOmercatoWEB").status,"unavailable");
+ assert.deepEqual(result.sources.map(s=>s.name),["Tutto Calcio Como","Como 1907","Calcio Como","Reviewed editorial"]);
+ assert.deepEqual(result.externalSources.map(s=>s.name),["Lariosport","Espansione TV"]);
  assert.ok(!JSON.stringify(result).includes("Do not copy"));
 });
 test("reviewed grouping suppresses known alternate URLs in combined view",async()=>{
@@ -50,4 +51,16 @@ test("combined feed prefers Tutto for exact RSS matches and preserves official n
  assert.equal(r.officialArticles.length,1);
  assert.equal(r.duplicateCoverage.exactHeadlineSuppressed,2);
  assert.equal(r.articles[0].headline,title);
+});
+
+test("preview requests only core publishers, falls back to original English official feed",async()=>{
+ const requests=[];
+ const r=await combinedPreview(undefined,"it",async raw=>{
+  requests.push(raw);const u=new URL(raw);
+  if(u.hostname==="www.comofootball.com"&&u.pathname==="/feed/")return new Response("Unavailable",{status:503});
+  return fetcher(raw);
+ },now);
+ assert.equal(r.officialArticles[0].language,"en");
+ assert.equal(r.sources.find(s=>s.name==="Como 1907").feedLanguage,"en");
+ assert.ok(requests.every(raw=>["www.comofootball.com","www.calciocomo.it","www.tuttocalciocomo.it"].includes(new URL(raw).hostname)));
 });

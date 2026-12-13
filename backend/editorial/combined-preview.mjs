@@ -1,7 +1,8 @@
 import {collectionStatus} from "./collection.mjs";
 import {pipelineCards} from "./pipeline.mjs";
 // Private reader: one chronological feed, not a publication or ingestion job.
-import {discover,SOURCES} from "./discovery.mjs";
+import {discover,discoverOfficial,SOURCES} from "./discovery.mjs";
+import {OPTIONAL_SOURCE_KEYS} from "./source-policy.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {previewFeed} from "./feed-preview.mjs";
 function key(raw){const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");}
@@ -35,11 +36,11 @@ export function duplicatePreview(articles){
  return {suppressed,candidates};
 }
 export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
- const official=lang==="en"?"como-en":"como-it";
- const keys=[official,"calcio-como","tmw","espansione","sky","corriere"];
+
  const jobs=[
   async()=>{try{const rows=await fetchPublisherFeed("all",fetcher,now);return {publisher:"Tutto Calcio Como",status:"loaded",articles:rows.map(a=>({publisher:a.publisher,url:a.url,headline:a.originalTitle,language:"it",publishedAt:a.publishedAt,integration:"direct-rss",category:a.category,reviewed:false}))};}catch{return {publisher:"Tutto Calcio Como",status:"unavailable",articles:[]};}},
-  ...keys.map(k=>()=>discover(k,fetcher,now)),
+  ()=>discoverOfficial(lang,fetcher,now),
+  ()=>discover("calcio-como",fetcher,now),
   async()=>{try{const r=await previewFeed(db,new URLSearchParams({lang,publisher:"all"}),{internal:true});return {publisher:"Reviewed editorial",status:"loaded",articles:r.articles.map(a=>({...a,reviewed:true})),suppressed:r.suppressed??[]};}catch{return {publisher:"Reviewed editorial",status:"unavailable",articles:[]};}}
  ];
  // Limit upstream concurrency to four (Workers has a finite connection limit).
@@ -61,5 +62,5 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  const all=[...byURL.values()];
  const duplicates=duplicatePreview(all);
  const articles=all.filter(a=>!duplicates.suppressed.has(key(a.url))).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates},collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
+ return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates},collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length,...(r.feedLanguage?{feedLanguage:r.feedLanguage}:{})})),externalSources:OPTIONAL_SOURCE_KEYS.map(k=>({name:SOURCES[k].name,url:SOURCES[k].website}))};
 }

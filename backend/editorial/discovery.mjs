@@ -79,3 +79,13 @@ export async function discover(key,fetcher=(url,options)=>globalThis.fetch(url,o
  }catch{return {...base,status:"unavailable",articles:[]};}
  finally{clearTimeout(timer);if(reader){try{await reader.cancel();}catch{}reader.releaseLock();}}
 }
+
+// One official publisher, two configured language feeds. Fall back only if
+// the preferred feed fails; retain original language and source attribution.
+export async function discoverOfficial(lang,fetcher,now=Date.now()){
+ const primary=lang==="en"?"como-en":"como-it",secondary=primary==="como-en"?"como-it":"como-en";
+ const first=await discover(primary,fetcher,now);
+ if(first.status==="loaded")return {...first,feedLanguage:SOURCES[primary].language};
+ const second=await discover(secondary,fetcher,now);
+ return {...second,feedLanguage:second.status==="loaded"?SOURCES[secondary].language:null};
+}

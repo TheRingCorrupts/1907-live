@@ -1,4 +1,5 @@
 import {collectedNotes} from "./collection.mjs";
+import {AUTO_EVIDENCE_PUBLISHERS} from "./source-policy.mjs";
 import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
@@ -11,6 +12,7 @@ function candidate(s,kind,now){
  try{
   const u=new URL(s.url),host=u.hostname.replace(/^www\./,""),publishedAt=kind==="editor-notes"?s.publishedAt:s.date+"T00:00:00.000Z",t=Date.parse(publishedAt);
   if(!Object.hasOwn(hosts,s.publisher)||host!==hosts[s.publisher]||u.protocol!=="https:"||u.username||u.password||u.port||!Number.isFinite(t)||t>now+3600000||t<now-30*DAY||typeof s.factNotes!=="string"||s.factNotes.trim().length<10||s.factNotes.length>700||!["Football","Matchday","Transfers","Academy","Women","Tickets","Club"].includes(s.category)||!["official","reported","rumor"].includes(s.status)||(s.status==="official"&&host!=="comofootball.com"))return null;
+  if(kind!=="editor-notes"&&!AUTO_EVIDENCE_PUBLISHERS.includes(s.publisher))return null;
   if(kind!=="editor-notes"&&!["1907 Plus","1907 Live"].includes(s.credit))return null;
   const headlineAnchors=kind==="project-summary"?(s.headlineAnchors??[]):[];
   if(headlineAnchors.some(a=>!s.factNotes.includes(a)))return null;
