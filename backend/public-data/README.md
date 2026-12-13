@@ -73,3 +73,31 @@ are satisfied. GitHub scheduled workflows run from the default branch.
 
 All existing sync jobs stay unchanged. Current content rights remain unresolved;
 no source data is redistributed by this dry-run workflow.
+
+## First real infrastructure deployment: empty bootstrap only
+
+The explicitly named `wrangler.bootstrap.toml` is separate from the inactive
+data template. It uses the intended new Worker name and custom domain, but
+serves only `ready.json` and static headers from `bootstrap/`. It must not be
+pointed at dist/. No repository data is exposed. Verify that neither the Worker
+name nor the DNS hostname is already in use before proceeding. Existing
+Workers, website and email must remain untouched. Use an authenticated operator
+terminal; never share credentials.
+
+From a clean checkout of production-migration, run:
+```sh
+cd backend/public-data
+python3 verify_bootstrap.py
+npx wrangler@latest deploy --config wrangler.bootstrap.toml --dry-run
+npx wrangler@latest deploy --config wrangler.bootstrap.toml
+python3 verify_bootstrap.py --live
+```
+
+The deploy command is an explicit manual action, not an automated workflow.
+Stop if Wrangler proposes changing an existing hostname, requests a paid plan,
+or reports a configuration error. The live verifier checks readiness, headers
+and that five non-bootstrap paths return 404. This establishes connectivity
+without exposing uncleared data. Later releases must replace the bootstrap
+only after the publication gates are satisfied; do not redeploy the bootstrap
+over a live data service. No app should consume this origin until a real
+approved data release is verified.

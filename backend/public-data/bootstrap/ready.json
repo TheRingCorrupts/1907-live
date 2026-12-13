@@ -1,0 +1,6 @@
+{
+  "service": "1907-public-data",
+  "schema": 1,
+  "mode": "bootstrap",
+  "dataAvailable": false
+}
