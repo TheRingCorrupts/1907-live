@@ -2651,12 +2651,43 @@ struct MoreView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appliedScrollRevision = 0
     var body: some View {
-        VStack(alignment:.leading, spacing:0) {
-        HeritageMasthead(women:nil).padding(.horizontal,18).padding(.bottom,2)
+        VStack(alignment:.leading,spacing:0) {
+            HeritageMasthead(women:nil).padding(.horizontal,18).padding(.bottom,2)
+            scrollingContent
+        }
+        .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
+        .tint(scheme == .dark ? nightAccent : blue)
+        .toolbar(.hidden,for:.navigationBar)
+    }
+    private var scrollingContent:some View {
         ScrollViewReader { proxy in
-        ScrollView {
-            VStack(alignment:.leading,spacing:10) {
-                Color.clear.frame(height:1).id("more-top").accessibilityHidden(true)
+            ScrollView {
+                settingsContent
+                    .frame(maxWidth:760,alignment:.leading)
+                    .padding(.horizontal,18).padding(.bottom,12)
+                    .frame(maxWidth:.infinity)
+            }
+            .task(id:tabScrollEvent) { @MainActor in
+                let request = tabScrollEvent
+                guard request.revision != appliedScrollRevision else { return }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                request.perform(proxy,to:"more-top",reduceMotion:reduceMotion)
+                appliedScrollRevision = request.revision
+            }
+        }
+    }
+    private var settingsContent:some View {
+        VStack(alignment:.leading,spacing:10) {
+            Color.clear.frame(height:1).id("more-top").accessibilityHidden(true)
+            clubHeader
+            preferencesSection
+            clubSection
+            aboutSection
+            versionFooter
+        }
+    }
+    private var clubHeader:some View {
                 NavigationLink(destination:TheClubView()) {
                     VStack(alignment:.leading,spacing:8) {
                         Text(ClubArchiveLabels.text("since",lang).uppercased()).font(MatchdayEdition.eyebrow).tracking(1.4).foregroundStyle(MatchdayEdition.onBlueSecondary)
@@ -2669,6 +2700,8 @@ struct MoreView: View {
                     }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
                         .background {EditionBackdrop(watermark:"1907")}
                 }.buttonStyle(.plain).padding(.horizontal,-18)
+    }
+    @ViewBuilder private var preferencesSection:some View {
             EditionSectionLabel(title:Words.get("Settings","Impostazioni",lang))
             VStack(spacing:0) {
                 SettingsMenu(title:Words.get("Language", "Lingua", lang), value:InterfaceLanguage.names[lang] ?? lang, icon:"globe") {
@@ -2687,6 +2720,8 @@ struct MoreView: View {
                 detail(Words.get("Broadcast country","Paese TV",lang),"tv",destination:SettingsDetailPage(title:Words.get("Broadcast country","Paese TV",lang)) { BroadcastCountryPicker() })
                 detail(Words.get("News translation","Traduzione notizie",lang),"character.bubble",destination:SettingsDetailPage(title:Words.get("News translation","Traduzione notizie",lang)) { NewsTranslationSettings() })
             }
+    }
+    @ViewBuilder private var clubSection:some View {
             EditionSectionLabel(title:Words.get("Club","Club",lang))
             VStack(alignment:.leading,spacing:0) {
                 link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/")
@@ -2695,16 +2730,11 @@ struct MoreView: View {
                 link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
                 link("FIGC", "sportscourt", "https://www.figc.it/")
             }
+    }
+    @ViewBuilder private var aboutSection:some View {
             EditionSectionLabel(title:Words.get("About","Informazioni",lang))
             VStack(spacing:0) {
-                detail(Words.get("Data and updates","Dati e aggiornamenti",lang),"arrow.triangle.2.circlepath",destination:SettingsDetailPage(title:Words.get("Data and updates","Dati e aggiornamenti",lang)) {
-                    Button { Task { await store.refresh(force:true) } } label: {
-                        Label(Words.get("Refresh data","Aggiorna dati",lang),systemImage:"arrow.clockwise").frame(minHeight:44)
-                    }.disabled(store.loading)
-                    SnapshotNote()
-                    Divider()
-                    DataStatusView()
-                })
+                detail(Words.get("Data and updates","Dati e aggiornamenti",lang),"arrow.triangle.2.circlepath",destination:dataSettings)
                 detail(ClubArchiveLabels.text("localData",lang),"internaldrive",destination:ArchiveLocalDataView())
                 link(ClubArchiveLabels.text("privacy",lang), "hand.raised", legalURL("privacy"))
                 link(ClubArchiveLabels.text("terms",lang), "doc.text", legalURL("terms"))
@@ -2715,26 +2745,30 @@ struct MoreView: View {
             #if DEBUG
             detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
             #endif
+    }
+    private var dataSettings:some View {
+        SettingsDetailPage(title:Words.get("Data and updates","Dati e aggiornamenti",lang)) {
+            Button { Task { await store.refresh(force:true) } } label: {
+                Label(Words.get("Refresh data","Aggiorna dati",lang),systemImage:"arrow.clockwise").frame(minHeight:44)
+            }.disabled(store.loading)
+            SnapshotNote()
+            Divider()
+            DataStatusView()
+        }
+    }
+    private var versionLabel:String {
+        let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—"
+        let versionTitle = Words.get("Version","Versione",lang)
+        let buildTitle = Words.get("Build","Build",lang)
+        return "\(versionTitle) \(version) · \(buildTitle) \(build)"
+    }
+    private var versionFooter:some View {
             VStack(alignment:.center,spacing:5) {
                 Text("1907+").font(.title2.weight(.black)).foregroundStyle(Heritage.controlText(scheme))
-                Text(Words.get("Version","Versione",lang)+" "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")+" · "+Words.get("Build","Build",lang)+" "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")).font(AppFont.font(.caption)).monospacedDigit()
+                Text(versionLabel).font(AppFont.font(.caption)).monospacedDigit()
                 Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).multilineTextAlignment(.center)
             }.foregroundStyle(.secondary).frame(maxWidth:.infinity).padding(.vertical,16)
-            }.frame(maxWidth:760,alignment:.leading).padding(.horizontal,18).padding(.bottom,12).frame(maxWidth:.infinity)
-        }
-        .task(id:tabScrollEvent) { @MainActor in
-            let request = tabScrollEvent
-            guard request.revision != appliedScrollRevision else { return }
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            request.perform(proxy,to:"more-top",reduceMotion:reduceMotion)
-            appliedScrollRevision = request.revision
-        }
-        }
-        }
-            .background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
-            .tint(scheme == .dark ? nightAccent : blue)
-            .toolbar(.hidden,for:.navigationBar)
     }
     private func legalURL(_ page:String)->String {
         "https://theringcorrupts.github.io/1907-live/" + (lang == "it" ? "" : "en/") + page + ".html"
