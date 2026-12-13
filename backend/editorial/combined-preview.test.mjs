@@ -35,6 +35,8 @@ test("specific identical Italian RSS headline prefers Tutto; changed claims, lan
  const r=duplicatePreview(entries);
  assert.deepEqual([...r.suppressed],["https://calciocomo.it/news/exact"]);
  assert.ok(r.candidates.some(a=>a.url.endsWith("/denial")));
+ assert.ok(r.candidates.find(a=>a.url.endsWith("/denial")).comparisons[0].differenceFlags.includes("denial_differs"));
+ assert.equal(r.groups.length,1);assert.equal(r.groups[0].leadUrl,lead.url);assert.deepEqual(r.groups[0].alternateSources,[{publisher:"Calcio Como",url:"https://calciocomo.it/news/exact"}]);
  assert.equal(duplicatePreview([...entries,{...lead,url:"https://tuttocalciocomo.it/news/two"}]).suppressed.size,0);
 });
 test("combined feed prefers Tutto for exact RSS matches and preserves official navigation",async()=>{
@@ -51,6 +53,9 @@ test("combined feed prefers Tutto for exact RSS matches and preserves official n
  assert.equal(r.officialArticles.length,1);
  assert.equal(r.duplicateCoverage.exactHeadlineSuppressed,2);
  assert.equal(r.articles[0].headline,title);
+ assert.equal(r.articles[0].alternateSources.length,2);
+ assert.deepEqual(new Set(r.articles[0].alternateSources.map(a=>a.publisher)),new Set(["Calcio Como","Como 1907"]));
+ assert.equal(r.duplicateCoverage.groups[0].matchBasis,"identical_rss_headline");
 });
 
 test("preview requests only core publishers, falls back to original English official feed",async()=>{
@@ -63,4 +68,18 @@ test("preview requests only core publishers, falls back to original English offi
  assert.equal(r.officialArticles[0].language,"en");
  assert.equal(r.sources.find(s=>s.name==="Como 1907").feedLanguage,"en");
  assert.ok(requests.every(raw=>["www.comofootball.com","www.calciocomo.it","www.tuttocalciocomo.it"].includes(new URL(raw).hostname)));
+});
+
+test("similar score and transfer claims are never collapsed; ambiguous identical TCC leads remain separate",()=>{
+ const base={language:"it",category:"Transfers",publishedAt:"2026-12-13T09:00:00Z",reviewed:false};
+ const a={...base,publisher:"Tutto Calcio Como",integration:"direct-rss",url:"https://tuttocalciocomo.it/news/one",headline:"Como, nuova offerta da 10 milioni per il giovane attaccante"};
+ const b={...base,publisher:"Calcio Como",integration:"discovery-only",url:"https://calciocomo.it/news/two",headline:"Como, nuova offerta da 12 milioni per il giovane attaccante"};
+ const c={...b,url:"https://calciocomo.it/news/three",headline:"Como, nuovo accordo da 10 milioni per il giovane attaccante"};
+ const r=duplicatePreview([a,b,c]);
+ assert.equal(r.suppressed.size,0);
+ assert.ok(r.candidates.find(x=>x.url===b.url).comparisons[0].differenceFlags.includes("numbers_differ"));
+ assert.ok(r.candidates.every(x=>x.comparisons.every(y=>y.disposition==="keep_separate")));
+ const exact={...b,headline:a.headline};
+ const ambiguous=duplicatePreview([a,{...a,url:"https://tuttocalciocomo.it/news/another"},exact]);
+ assert.equal(ambiguous.suppressed.size,0);assert.equal(ambiguous.groups.length,0);
 });

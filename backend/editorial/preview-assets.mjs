@@ -1,7 +1,7 @@
 // Public, content-free UI shell. All data requests require the operator token.
 // No third-party assets, storage, analytics, credentials in URLs or publishing.
 export const HTML='<!doctype html>'+
-'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=29"><script defer src="/preview/app.js?v=29"></script></head>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=30"><script defer src="/preview/app.js?v=30"></script></head>'+
 '<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
 '<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
 '<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button id="unlock" class="primary" type="submit" disabled>Unlock preview</button></form><p id="startup" role="status">Starting preview… If this message remains, reload the page.</p></section>'+
@@ -75,6 +75,17 @@ export const JS=String.raw`(function(){
      const byline=element("div",null,"byline");
      byline.append(element("span",a.publisher+(a.reviewed?" · Reviewed":a.previousDraft?" · Previous AI draft — re-review pending":a.aiDraft?" · AI draft — review pending":a.integration==="discovery-only"?" · Original RSS":direct?" · Original Italian":a.status?" · "+a.status:"")),element("span","↗"));
      card.append(byline);$("articles").append(card);
+     // Keep alternate publisher links accessible without nested anchors.
+     if(Array.isArray(a.alternateSources)&&a.alternateSources.length){
+       const links=element("details",null,"note");
+       links.append(element("summary","Other sources ("+a.alternateSources.length+") — matching RSS headline"));
+       for(const alternate of a.alternateSources){
+         const url=safeLink(alternate.url,false);if(!url)continue;
+         const link=element("a",alternate.publisher+" ↗");link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+         const row=element("p",null,"note");row.append(link);links.append(row);
+       }
+       $("articles").append(links);
+     }
    });
  }
  function lock(message){
@@ -106,7 +117,18 @@ export const JS=String.raw`(function(){
      $("edition-status").textContent=coverage?(coverage.status==="unavailable"?"Stored AI editions unavailable — database read failed.":coverage.prepared+" prepared "+coverage.requestedLanguage.toUpperCase()+" editions · "+(coverage.previousCompatible??0)+" previous compatible drafts · "+coverage.original+" original headlines (including "+coverage.unchangedTutto+" TCC)."):"";
      const sourceBox=$("source-status");sourceBox.replaceChildren();
      const dedup=body.duplicateCoverage;
-     if(dedup)sourceBox.append(element("p","Duplicate display filter: "+dedup.exactHeadlineSuppressed+" identical headlines hidden · "+dedup.possibleMatches+" possible matches kept visible for review.","note"));
+     if(dedup){
+       sourceBox.append(element("p","Duplicate display filter: "+dedup.exactHeadlineSuppressed+" matching headlines grouped with alternate links · "+dedup.possibleMatches+" possible matches kept visible for review · "+(dedup.possibleClaimDifferences??0)+" comparisons with potential claim differences.","note"));
+       for(const candidate of dedup.candidates??[]){
+         const url=safeLink(candidate.url,false);if(!url)continue;
+         const row=element("p",null,"note"),link=element("a",candidate.publisher+" — possible match");link.href=url;link.target="_blank";link.rel="noopener noreferrer";row.append(link);
+         for(const comparison of candidate.comparisons??[]){
+           const leadUrl=safeLink(comparison.url,true);if(!leadUrl)continue;
+           const lead=element("a"," · Tutto Calcio Como ↗");lead.href=leadUrl;lead.target="_blank";lead.rel="noopener noreferrer";row.append(lead,element("span",comparison.differenceFlags?.length?" · Potentially different claim; kept separate":" · Requires editorial comparison"));
+         }
+         sourceBox.append(row);
+       }
+     }
      const collected=body.collection;
      if(collected)sourceBox.append(element("p",collected.ready?("Automatic collection: "+collected.projectEvidenceCount+" project evidence notes · "+(collected.curatedEvidenceCount??0)+" freshly researched notes · "+collected.discoveredLinks+" media links · "+collected.awaitingEvidence+" without matching independent evidence."):"Automatic collection unavailable: apply migration 0004.","note"));
      for(const s of collected?.sources??[])sourceBox.append(element("p",s.name+" · collection "+s.status+" · "+s.count+" · last successful "+(s.lastSuccessAt??"never"),"note"));
@@ -144,7 +166,7 @@ export const JS=String.raw`(function(){
      if(!response.ok){
        lock(body.code==="token_mismatch"?"Incorrect editorial token. Copy the current TOKEN from your terminal.":body.code==="secret_not_configured"?"The Worker editorial secret is missing.":"Authentication unavailable. Check the Worker deployment.");return;
      }
-     if(body.service!=="1907-editorial-pilot"||body.revision<29||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 29 is deployed.");return;}
+     if(body.service!=="1907-editorial-pilot"||body.revision<30||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 30 is deployed.");return;}
      token=candidate;gate.hidden=true;workspace.hidden=false;status.textContent="Access verified.";
      await load();
    }catch(error){if(current===sequence)lock("Could not verify access. Check the network and reload.");}

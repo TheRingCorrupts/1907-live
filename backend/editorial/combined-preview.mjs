@@ -17,9 +17,29 @@ function near(a,b){
  const shared=[...x].filter(t=>y.has(t)).length;
  return shared/ new Set([...x,...y]).size>=0.75;
 }
+// These checks describe possible differences, never semantic equivalence.
+// A score, denial, correction or change in transfer stage may be new news.
+const claimMarkers={
+ denial:/\b(non|nessun\w*|smentit\w*|nega|negato|esclus\w*)\b/i,
+ correction:/\b(rettific\w*|correzion\w*|aggiornament\w*)\b/i,
+ interest:/\b(interesse|sondaggio|nel mirino|piace)\b/i,
+ offer:/\b(offert\w*|propost\w*)\b/i,
+ negotiations:/\b(trattativ\w*|negoziazion\w*)\b/i,
+ agreement:/\b(accordo|intesa)\b/i,
+ signing:/\b(firma|firmato|ufficiale|annunciat\w*)\b/i,
+ injury:/\b(infortun\w*|lesion\w*|stop)\b/i,
+ recovery:/\b(rientr\w*|recuper\w*|guarit\w*)\b/i
+};
+function claimDifferences(a,b){
+ const flags=[];
+ const numbers=s=>(s.normalize("NFKC").match(/\d+/g)??[]).sort().join("|");
+ if(numbers(a)!==numbers(b))flags.push("numbers_differ");
+ for(const [name,re] of Object.entries(claimMarkers))if(re.test(a)!==re.test(b))flags.push(name+"_differs");
+ return flags;
+}
 export function duplicatePreview(articles){
  const leads=articles.filter(a=>a.publisher==="Tutto Calcio Como"&&a.integration==="direct-rss"&&a.language==="it");
- const suppressed=new Set(),candidates=[];
+ const suppressed=new Set(),candidates=[],groups=new Map();
  for(const a of articles){
   // Do not discard a reviewed or generated editorial card containing independently
   // written evidence. Official items are separately preserved in the Official tab.
@@ -28,12 +48,16 @@ export function duplicatePreview(articles){
   if(title.length<35||tokens(title).size<6)continue;
   const sameContext=leads.filter(b=>a.category===b.category&&Math.abs(Date.parse(a.publishedAt)-Date.parse(b.publishedAt))<=windowMs);
   const exact=sameContext.filter(b=>titleKey(b.headline)===title);
-  if(exact.length===1){suppressed.add(key(a.url));continue;}
+  if(exact.length===1){
+   const lead=exact[0],leadKey=key(lead.url),group=groups.get(leadKey)??{leadUrl:lead.url,leadPublisher:lead.publisher,matchBasis:"identical_rss_headline",alternateSources:[]};
+   group.alternateSources.push({publisher:a.publisher,url:a.url});groups.set(leadKey,group);
+   suppressed.add(key(a.url));continue;
+  }
   // Similarity is a private diagnostic, never a reason to hide an article.
   const possible=sameContext.filter(b=>near(title,titleKey(b.headline)));
-  if(possible.length&&candidates.length<40)candidates.push({url:a.url,possibleTuttoUrls:possible.map(b=>b.url)});
+  if(possible.length&&candidates.length<40)candidates.push({url:a.url,publisher:a.publisher,possibleTuttoUrls:possible.map(b=>b.url),comparisons:possible.map(b=>({url:b.url,differenceFlags:claimDifferences(title,titleKey(b.headline)),disposition:"keep_separate"}))});
  }
- return {suppressed,candidates};
+ return {suppressed,candidates,groups:[...groups.values()]};
 }
 export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
 
@@ -61,6 +85,7 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  for(const r of results.slice(0,-1))for(const a of r.articles){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,{...a,reviewed:false});}
  const all=[...byURL.values()];
  const duplicates=duplicatePreview(all);
- const articles=all.filter(a=>!duplicates.suppressed.has(key(a.url))).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates},collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang&&!a.previousDraft).length,previousCompatible:articles.filter(a=>a.previousDraft&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length,...(r.feedLanguage?{feedLanguage:r.feedLanguage}:{}),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})})),externalSources:OPTIONAL_SOURCE_KEYS.map(k=>({name:SOURCES[k].name,url:SOURCES[k].website}))};
+ const grouped=new Map(duplicates.groups.map(g=>[key(g.leadUrl),g]));
+ const articles=all.filter(a=>!duplicates.suppressed.has(key(a.url))).map(a=>{const group=grouped.get(key(a.url));return group?{...a,alternateSources:group.alternateSources,duplicateMatchBasis:group.matchBasis}:a;}).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
+ return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates,groups:duplicates.groups,possibleClaimDifferences:duplicates.candidates.reduce((n,c)=>n+c.comparisons.filter(p=>p.differenceFlags.length).length,0)},collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang&&!a.previousDraft).length,previousCompatible:articles.filter(a=>a.previousDraft&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length,...(r.feedLanguage?{feedLanguage:r.feedLanguage}:{}),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})})),externalSources:OPTIONAL_SOURCE_KEYS.map(k=>({name:SOURCES[k].name,url:SOURCES[k].website}))};
 }
