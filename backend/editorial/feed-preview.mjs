@@ -60,7 +60,7 @@ export async function stageFeed(db,body){
       !LANGS.every(l=>typeof draft.editions?.[l]?.headline==="string"&&typeof draft.editions?.[l]?.summary==="string"))throw conflict();
    editions=Object.fromEntries(LANGS.map(l=>[l,{headline:draft.editions[l].headline,summary:draft.editions[l].summary}]));
   }
-  cards.push({id:lead.id,integration:lead.integration,publisher:lead.publisher,url:lead.url,category:lead.category,status:lead.status,team:lead.team,publishedAt:lead.publishedAt,originalLanguage,editions,translationPubliclyEnabled:false});
+  cards.push({id:lead.id,integration:lead.integration,publisher:lead.publisher,url:lead.url,category:lead.category,status:lead.status,team:lead.team,publishedAt:lead.publishedAt,originalLanguage,editions,translationPubliclyEnabled:false,alternateUrls:members.slice(1).map(m=>m.url)});
  }
  cards.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.id.localeCompare(b.id));
  const id=await digest(cards);
@@ -70,7 +70,7 @@ export async function stageFeed(db,body){
  await db.prepare("INSERT INTO editorial_feed_snapshots (id,created_at,cards_json) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at").bind(id,createdAt,JSON.stringify(cards)).run();
  return {schema:1,mode:"private-feed-preview",snapshotId:id,createdAt,cardCount:cards.length,publishable:false};
 }
-export async function previewFeed(db,params){
+export async function previewFeed(db,params,{internal=false}={}){
  const lang=params.get("lang")??"it",publisher=params.get("publisher")??"all";
  if(!LANGS.includes(lang)||!["all","tutto-calcio-como","editorial"].includes(publisher)||[...params.keys()].some(k=>!["lang","publisher"].includes(k)))throw invalid();
  const row=await db.prepare("SELECT id,created_at,cards_json FROM editorial_feed_snapshots ORDER BY created_at DESC,id DESC LIMIT 1").first();
@@ -79,5 +79,5 @@ export async function previewFeed(db,params){
   const language=c.integration==="direct-rss"?"it":lang,edition=c.editions[language];
   return {id:c.id,integration:c.integration,publisher:c.publisher,url:c.url,category:c.category,status:c.status,team:c.team,publishedAt:c.publishedAt,language,headline:edition.headline,...(c.integration==="editorial"?{summary:edition.summary}:{originalLanguage:"it",translationStatus:"permission_pending"})};
  });
- return {schema:1,mode:"private-feed-preview",snapshotId:row?.id??null,createdAt:row?.created_at??null,language:lang,publisher,publishable:false,articles};
+ return {schema:1,mode:"private-feed-preview",snapshotId:row?.id??null,createdAt:row?.created_at??null,language:lang,publisher,publishable:false,articles,...(internal?{suppressed:cards.flatMap(c=>c.alternateUrls??[])}:{})};
 }

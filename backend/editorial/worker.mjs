@@ -1,3 +1,4 @@
+import {combinedPreview} from "./combined-preview.mjs";
 import {discover,SOURCES} from "./discovery.mjs";
 import {servePreview} from "./preview-assets.mjs";
 import {stageFeed,previewFeed} from "./feed-preview.mjs";
@@ -125,14 +126,14 @@ export async function handle(request,env,ctx={},deps={}){
   // Content-free shell; every data route below remains authenticated.
   if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:16,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:17,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:16,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:17,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
@@ -190,6 +191,11 @@ export async function handle(request,env,ctx={},deps={}){
   if(path==="/story-review"&&request.method==="POST"){
     try{return json(await reviewStories(await readJson(request),env.AI,MODEL));}
     catch{return json({error:"Invalid or unapproved story batch",publishable:false},400);}
+  }
+  if(path==="/preview/news"&&request.method==="GET"){
+    const params=new URL(request.url).searchParams,lang=params.get("lang")??"it";
+    if(!LANGS.includes(lang)||[...params.keys()].some(k=>k!=="lang"))return json({error:"Invalid language",publishable:false},400);
+    return json(await combinedPreview(env.EDITORIAL_DB,lang,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now()));
   }
   if(path==="/discovery"&&request.method==="GET"){
     const params=new URL(request.url).searchParams,key=params.get("source")??"como-en";
