@@ -1,0 +1,100 @@
+// Public, content-free UI shell. All data requests require the operator token.
+// No third-party assets, storage, analytics, credentials in URLs or publishing.
+export const HTML='<!doctype html>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css"><script defer src="/preview/app.js"></script></head>'+
+'<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
+'<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
+'<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button class="primary" type="submit">Unlock preview</button></form></section>'+
+'<section id="workspace" hidden><div class="controlbar"><span class="eyebrow">Preview mode</span><button id="lock" type="button">Lock</button></div>'+
+'<nav class="tabs" aria-label="Preview mode"><button type="button" data-mode="reviewed" aria-pressed="true">Reviewed feed</button><button type="button" data-mode="rss" aria-pressed="false">Tutto Calcio Como RSS</button></nav>'+
+'<p class="note" id="mode-note"></p><div class="filters"><label id="lang-label">Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="id">Indonesia</option></select></label>'+
+'<label id="publisher-label">Source<select id="publisher"><option value="all">All sources</option><option value="tutto-calcio-como">Tutto Calcio Como</option><option value="editorial">1907 Plus Editorial</option></select></label>'+
+'<label id="rss-label" hidden>RSS section<select id="rss-section"><option value="all">Latest news</option><option value="transfers">Transfers</option><option value="academy">Academy</option><option value="women">Women’s football</option></select></label>'+
+'<label>Category<select id="category"><option value="all">All categories</option><option value="Football">Football</option><option value="Matchday">Matchday</option><option value="Transfers">Transfers</option><option value="Academy">Academy</option><option value="Women">Women</option><option value="Tickets">Tickets</option><option value="Club">Club</option></select></label></div>'+
+'<label for="search" class="search-label">Search news</label><input id="search" type="search" placeholder="Search headlines or publishers">'+
+'<div class="controlbar"><span id="count" aria-live="polite"></span><button id="refresh" type="button">Refresh</button></div><div id="articles"></div></section>'+
+'<p id="status" role="status" aria-live="polite"></p><footer>1907 Plus · Independent supporter project · Not a public news feed.</footer></main></body></html>';
+
+export const CSS=':root{color-scheme:light dark;--bg:#f5f5f2;--surface:#fff;--ink:#0b2e4b;--muted:#526170;--line:#cbd2d8;--accent:#0756d9;--onblue:#dbeaff}'+
+'@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0d10;--surface:#17191e;--ink:#eef3fa;--muted:#a9b5c5;--line:#353c46;--accent:#459bff}}'+
+':root[data-theme=dark]{color-scheme:dark;--bg:#0c0d10;--surface:#17191e;--ink:#eef3fa;--muted:#a9b5c5;--line:#353c46;--accent:#459bff}:root[data-theme=light]{color-scheme:light}'+
+'*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:18px}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button,input,select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}input{width:100%}button.primary{background:#0756d9;color:#fff;border-color:#0756d9;margin-top:8px}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}.masthead{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0 14px;gap:12px}.brand{font-size:38px;line-height:1;font-weight:900;letter-spacing:-2.5px}.brand span{color:var(--accent)}.edition,.eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--muted)}.topline,.controlbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}.topline h1{font-size:34px;letter-spacing:-1.3px;margin:0}.tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line)}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:650}.tabs button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}.note,#count,#status,footer{font-size:13px;color:var(--muted)}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:14px 0}label{display:block;font-size:12px;font-weight:650}label select{display:block;width:100%;margin-top:4px}#gate{padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:10px}#gate p{margin-top:0;font-size:14px}.search-label{margin-bottom:4px}.article{display:block;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.article .meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:11px;color:var(--muted);font-weight:600}.article .tag{color:var(--accent);text-transform:uppercase;letter-spacing:.07em;font-weight:750}.article h2{font-size:19px;line-height:1.28;margin:7px 0;font-weight:680;overflow-wrap:anywhere}.article p{font-size:14px;margin:5px 0 10px}.article .byline{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.article.lead{background:#0756d9;color:#fff;padding:18px;border:0;margin:6px -18px 4px}.article.lead h2{font-size:28px;line-height:1.19;font-weight:800;letter-spacing:-.4px}.article.lead .meta,.article.lead .tag,.article.lead .byline,.article.lead p{color:#dbeaff}.article.lead .byline{border-top:1px solid #ffffff45;padding-top:10px}.article:hover h2{text-decoration:underline;text-decoration-thickness:1px}.empty{padding:24px 0;color:var(--muted)}footer{margin-top:24px;border-top:1px solid var(--line);padding:12px 0}';
+
+export const JS='('+function(){
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const gate=$("gate"),workspace=$("workspace"),status=$("status");
+ let token="",mode="reviewed",articles=[],sequence=0,controller=null;
+ const validLangs=new Set(["en","it","fr","es","de","id"]);
+ const hosts=new Set(["tuttocalciocomo.it","calciocomo.it","lariosport.it","espansionetv.it","comofootball.com","tuttomercatoweb.com","gianlucadimarzio.com","uefa.com"]);
+ function safeLink(raw,direct){
+   try{
+     const u=new URL(raw),host=u.hostname.replace(/^www\./,"");
+     return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&hosts.has(host)&&(!direct||host==="tuttocalciocomo.it")?u.href:null;
+   }catch{return null;}
+ }
+ function element(tag,text,cls){
+   const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;
+ }
+ function render(){
+   const query=$("search").value.trim().toLocaleLowerCase(),category=$("category").value;
+   const visible=articles.filter(a=>(category==="all"||a.category===category)&&(!query||(a.headline+" "+a.publisher).toLocaleLowerCase().includes(query)));
+   $("count").textContent=visible.length+" / "+articles.length+" stories";
+   $("articles").replaceChildren();
+   if(!visible.length){$("articles").append(element("p","No matching stories in this preview.","empty"));return;}
+   visible.forEach((a,i)=>{
+     const direct=a.integration==="direct-rss",href=safeLink(a.url,direct);if(!href)return;
+     const card=element("a",null,"article"+(i===0?" lead":""));card.href=href;card.target="_blank";card.rel="noopener noreferrer";
+     const meta=element("div",null,"meta");meta.append(element("span",a.category,"tag"));
+     const date=new Date(a.publishedAt);
+     meta.append(element("time",Number.isFinite(date.getTime())?new Intl.DateTimeFormat($("lang").value,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"}).format(date):""));
+     card.append(meta,element("h2",a.headline));
+     if(!direct&&a.summary&&i===0)card.append(element("p",a.summary));
+     const byline=element("div",null,"byline");
+     byline.append(element("span",a.publisher+(direct?" · Original Italian":a.status?" · "+a.status:"")),element("span","↗"));
+     card.append(byline);$("articles").append(card);
+   });
+ }
+ function lock(message){
+   sequence++;controller?.abort();controller=null;token="";articles=[];$("token").value="";$("articles").replaceChildren();$("count").textContent="";$("refresh").disabled=false;gate.hidden=false;workspace.hidden=true;status.textContent=message||"Preview locked.";
+ }
+ function updateMode(){
+   const rss=mode==="rss";
+   $("lang-label").hidden=rss;$("publisher-label").hidden=rss;$("rss-label").hidden=!rss;
+   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
+   $("mode-note").textContent=rss?"Original publisher headlines only. Live RSS inspection; no AI or translated article text.":"Reviewed private snapshot. Italian publisher titles remain unchanged in every language.";
+ }
+ async function load(){
+   if(!token)return;
+   const current=++sequence;controller?.abort();controller=new AbortController();
+   $("refresh").disabled=true;status.textContent="Loading private preview…";articles=[];render();
+   try{
+     const rss=mode==="rss",path=rss?"/publisher-feed?section="+encodeURIComponent($("rss-section").value):"/library/feed-preview?"+new URLSearchParams({lang:$("lang").value,publisher:$("publisher").value});
+     const response=await fetch(path,{headers:{Authorization:"Bearer "+token},cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal});
+     if(current!==sequence)return;
+     if(response.status===401||response.status===404){lock("Access rejected. Check your editorial token.");return;}
+     if(!response.ok)throw Error(response.status===503?"Private library unavailable. Check D1 and the latest database migration.":"Preview unavailable. Check the selected feed.");
+     const body=await response.json();
+     if(current!==sequence)return;
+     if(body.publishable!==false||!Array.isArray(body.articles)||body.mode!==(rss?"publisher-feed-preview":"private-feed-preview"))throw Error("Unexpected preview response.");
+     articles=body.articles.filter(a=>a&&typeof a.publisher==="string"&&typeof a.category==="string"&&typeof a.publishedAt==="string"&&safeLink(a.url,a.integration==="direct-rss")&&(rss?a.integration==="direct-rss"&&typeof a.originalTitle==="string":typeof a.headline==="string"&&validLangs.has(a.language))).map(a=>rss?{...a,headline:a.originalTitle,language:"it"}:a);
+     gate.hidden=true;workspace.hidden=false;render();
+     status.textContent=!rss&&!body.snapshotId?"No reviewed snapshot staged yet. Use RSS mode to inspect the publisher feed.":rss?"Publisher preview loaded. No article bodies or translations.":"Reviewed snapshot loaded. Nothing is published.";
+   }catch(e){if(current!==sequence)return;status.textContent=e.name==="AbortError"?"Preview cancelled.":e.message==="Failed to fetch"?"Unable to reach the Worker.":String(e.message).slice(0,160);}
+   finally{if(current===sequence)$("refresh").disabled=false;}
+ }
+ $("login").addEventListener("submit",e=>{e.preventDefault();token=$("token").value.trim();$("token").value="";if(token.length<32){lock("Enter a valid editorial token.");return;}gate.hidden=true;workspace.hidden=false;load();});
+ $("lock").addEventListener("click",()=>lock());
+ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;$("category").value="all";$("search").value="";updateMode();load();}));
+ ["lang","publisher","rss-section"].forEach(id=>$(id).addEventListener("change",load));
+ $("category").addEventListener("change",render);$("search").addEventListener("input",render);$("refresh").addEventListener("click",load);
+ $("theme").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark";});
+ addEventListener("pagehide",()=>lock());
+ updateMode();
+}.toString()+')();';
+
+export function servePreview(path){
+ const asset=path==="/preview"?[HTML,"text/html; charset=utf-8"]:path==="/preview/style.css"?[CSS,"text/css; charset=utf-8"]:path==="/preview/app.js"?[JS,"text/javascript; charset=utf-8"]:null;
+ if(!asset)return null;
+ return new Response(asset[0],{headers:{"Content-Type":asset[1],"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'","Permissions-Policy":"camera=(), microphone=(), geolocation=()","X-Robots-Tag":"noindex, nofollow"}});
+}

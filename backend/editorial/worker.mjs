@@ -1,3 +1,4 @@
+import {servePreview} from "./preview-assets.mjs";
 import {stageFeed,previewFeed} from "./feed-preview.mjs";
 import { libraryConfigured, LibraryError, savedDraft, listDrafts, reviewDraft, saveStories, listStories, reviewHistory } from "./library.mjs";
 import { GEMINI_MODEL, geminiConfigured, generateGemini, GeminiError } from "./gemini.mjs";
@@ -120,15 +121,17 @@ async function generateEditorialDraft(input,ai){
 }
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
+  // Content-free shell; every data route below remains authenticated.
+  if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:12,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:13,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:12,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:13,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
