@@ -25,6 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.security.MessageDigest
 import kotlin.coroutines.resume
@@ -38,19 +41,35 @@ private suspend fun <T> Task<T>.resultAwait():T = suspendCancellableCoroutine{co
 }
 internal object NewsTranslationCache {
     private val lock=Mutex()
-    private const val PREFS="news-local-translations-v1"
+    private const val PREFS="news-local-translations-v2"
+    // A failing model must not hold up every subsequent article.
+    private val retryAfter=mutableMapOf<String,Long>()
+    private const val WAIT_MS=25_000L
     suspend fun translate(context:Context,text:String,source:String,target:String):String=withContext(Dispatchers.IO){
-        require(source in NewsRules.languages&&target in NewsRules.languages&&source!=target&&text.length in 4..2000)
+        require(source in NewsRules.languages&&target in NewsRules.languages&&source!=target&&text.length in 4..4000)
         val hash=MessageDigest.getInstance("SHA-256").digest((source+"|"+target+"|"+text).toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
+        val pair="$source|$target"
         lock.lock()
         try {
             val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
             prefs.getString(hash,null)?.takeIf{it.isNotBlank()}?.let{return@withContext it}
+            if((retryAfter[pair]?:0)>android.os.SystemClock.elapsedRealtime())error("Language model not ready")
             val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build())
             try {
-                translator.downloadModelIfNeeded(DownloadConditions.Builder().requireWifi().build()).resultAwait()
-                val value=translator.translate(text).resultAwait().trim()
-                require(value.isNotEmpty()&&value.length<=6000)
+                try{
+                    withTimeout(WAIT_MS){translator.downloadModelIfNeeded(DownloadConditions.Builder().requireWifi().build()).resultAwait()}
+                }catch(e:TimeoutCancellationException){
+                    retryAfter[pair]=android.os.SystemClock.elapsedRealtime()+30_000L
+                    throw IllegalStateException("Language model download pending",e)
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){
+                    retryAfter[pair]=android.os.SystemClock.elapsedRealtime()+30_000L
+                    throw e
+                }
+                retryAfter.remove(pair)
+                val value=try{withTimeout(15_000L){translator.translate(text).resultAwait()}.trim()}
+                    catch(e:TimeoutCancellationException){throw IllegalStateException("Translation timed out",e)}
+                require(value.isNotEmpty()&&value.length<=12000)
                 val editor=prefs.edit()
                 val keys=prefs.all.keys.sorted()
                 if(keys.size>=400)keys.take(50).forEach{editor.remove(it)}
@@ -61,15 +80,25 @@ internal object NewsTranslationCache {
     }
     suspend fun clear(context:Context)=withContext(Dispatchers.IO){
         lock.lock()
-        try{context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().clear().apply()}
+        try{
+            context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().clear().apply()
+            context.getSharedPreferences("news-local-translations-v1",Context.MODE_PRIVATE).edit().clear().apply()
+            retryAfter.clear()
+        }
         finally{lock.unlock()}
     }
 }
 private val LocalTranslationEnabled=compositionLocalOf{false}
 private val LocalTranslationBadge=compositionLocalOf<Bitmap?>{null}
 private val LocalTranslationGeneration=compositionLocalOf{0}
+private val LocalTranslationRetry=compositionLocalOf<()->Unit>{{}}
 @Composable
-internal fun TranslationHost(enabled:Boolean,generation:Int,content:@Composable (Boolean)->Unit) {
+internal fun TranslationRetryButton(){
+    val retry=LocalTranslationRetry.current
+    TextButton(onClick=retry){Text(tr("Retry translation"))}
+}
+@Composable
+internal fun TranslationHost(enabled:Boolean,generation:Int,onRetry:()->Unit,content:@Composable (Boolean)->Unit) {
     val context=LocalContext.current
     val badge by produceState<Bitmap?>(null) {
         value=withContext(Dispatchers.IO){runCatching{
@@ -79,22 +108,32 @@ internal fun TranslationHost(enabled:Boolean,generation:Int,content:@Composable 
             original
         }.getOrNull()}
     }
-    CompositionLocalProvider(LocalTranslationEnabled provides (enabled&&badge!=null),LocalTranslationBadge provides badge,LocalTranslationGeneration provides generation){content(badge!=null)}
+    CompositionLocalProvider(LocalTranslationEnabled provides (enabled&&badge!=null),LocalTranslationBadge provides badge,LocalTranslationGeneration provides generation,LocalTranslationRetry provides onRetry){content(badge!=null)}
 }
 @Composable
 internal fun rememberNewsText(text:String,source:String,target:String,original:Boolean=false):NewsText {
     val context=LocalContext.current
     val enabled=LocalTranslationEnabled.current&&!original
     val generation=LocalTranslationGeneration.current
-    val shouldTranslate=enabled&&source!=target&&source in NewsRules.languages&&target in NewsRules.languages&&text.length in 4..2000
+    val shouldTranslate=enabled&&NewsLanguageRules.needsTranslation(NewsField(text,source),target)
     var state by remember(text,source,target,shouldTranslate,generation){mutableStateOf(NewsText(text,loading=shouldTranslate))}
     LaunchedEffect(text,source,target,shouldTranslate,generation){
         if(!shouldTranslate)return@LaunchedEffect
         try{
             val translated=NewsTranslationCache.translate(context.applicationContext,text,source,target)
-            state=NewsText(translated,translated=true)
+            state=NewsText(translated,translated=translated!=text)
         }catch(e:CancellationException){throw e}
-        catch(e:Exception){state=NewsText(text,failed=true)}
+        catch(e:Exception){
+            state=NewsText(text,failed=true)
+            // One bounded retry after the model cooldown, while the article is visible.
+            delay(35_000)
+            try{
+                state=NewsText(text,loading=true)
+                val translated=NewsTranslationCache.translate(context.applicationContext,text,source,target)
+                state=NewsText(translated,translated=translated!=text)
+            }catch(cancel:CancellationException){throw cancel}
+            catch(failure:Exception){state=NewsText(text,failed=true)}
+        }
     }
     return state
 }
@@ -124,6 +163,7 @@ internal fun NewsTranslationSettings(enabled:Boolean,available:Boolean,onEnabled
             Switch(checked=enabled&&available,enabled=available,onCheckedChange={if(it)consent=true else onEnabled(false)})
         }
         Text(if(!available)"Translation attribution asset unavailable in this build. Published text is retained." else "Optional on-device Google Translate. First use may download language models over Wi-Fi. Google ML Kit processes diagnostics and usage metrics.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(enabled&&available)TranslationRetryButton()
         TextButton(onClick=onClear){Text(tr("Clear saved translations"))}
         TextButton(onClick={onLink("https://developers.google.com/ml-kit/android-data-disclosure")}){Text(tr("Translation privacy information"))}
         TextButton(onClick={onLink("https://cloud.google.com/translate")}){Text("Google Translate information")}

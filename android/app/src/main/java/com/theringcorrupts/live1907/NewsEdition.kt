@@ -22,11 +22,24 @@ internal fun newsLanguage(article:JSONObject):String {
     if(article.newsField("publisher")==NewsRules.directPublisher&&article.newsField("credit")=="RSS")return "it"
     return if(article.newsField("url").contains("/en/"))"en" else "it"
 }
-internal fun displayedLanguage(article:JSONObject,lang:String)=if(hasBilingualTitle(article))if(lang=="it")"it" else "en" else newsLanguage(article)
-internal fun headline(article:JSONObject,lang:String)=if(displayedLanguage(article,lang)=="it")article.newsField("titleIT").ifBlank{article.newsField("title")}else article.newsField("title")
-internal fun newsSummary(article:JSONObject,lang:String)=if(!NewsRules.editorialSummary(article.newsField("credit"),article.newsField("summaryRights")))"" else if(displayedLanguage(article,lang)=="it")article.newsField("summaryIT")else article.newsField("summary")
+private fun editorialArticle(article:JSONObject)=article.newsField("credit") in setOf("1907 Plus","1907 Live")
+internal fun headlineField(article:JSONObject,lang:String,original:Boolean=false)=NewsLanguageRules.field(
+    article.newsField("title"),article.newsField("titleIT"),lang,newsLanguage(article),editorialArticle(article),original)
+internal fun summaryField(article:JSONObject,lang:String,original:Boolean=false):NewsField {
+    if(!NewsRules.editorialSummary(article.newsField("credit"),article.newsField("summaryRights")))return NewsField("",lang)
+    return NewsLanguageRules.field(article.newsField("summary"),article.newsField("summaryIT"),lang,newsLanguage(article),editorialArticle(article),original)
+}
+internal fun displayedLanguage(article:JSONObject,lang:String)=headlineField(article,lang).language
+internal fun headline(article:JSONObject,lang:String)=headlineField(article,lang).text
+internal fun newsSummary(article:JSONObject,lang:String)=summaryField(article,lang).text
 internal fun newsTranslationAllowed(article:JSONObject)=NewsRules.canTranslate(article.newsField("credit"),article.newsField("translationRights"))
-internal fun originalNewsLink(article:JSONObject,lang:String)=if(displayedLanguage(article,lang)=="it")article.newsField("urlIT").ifBlank{article.newsField("url")}else article.newsField("url")
+internal fun articleNeedsTranslation(article:JSONObject,lang:String)=newsTranslationAllowed(article)&&
+    (NewsLanguageRules.needsTranslation(headlineField(article,lang),lang)||NewsLanguageRules.needsTranslation(summaryField(article,lang),lang))
+internal fun originalNewsLink(article:JSONObject,lang:String):String {
+    val alternate=article.newsField("urlIT")
+    val primary=article.newsField("url")
+    return if(lang=="it"&&NewsRules.key(alternate)!=null)alternate else primary
+}
 
 internal fun deduplicateNews(articles:List<JSONObject>):List<JSONObject> {
     val urls=mutableSetOf<String>()
@@ -54,10 +67,11 @@ internal fun NewsLanguagePicker(language:String,onChange:(String)->Unit) {
 @Composable
 internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onClick:()->Unit) {
     val scheme=MaterialTheme.colorScheme
-    val source=displayedLanguage(article,lang)
     val allowed=newsTranslationAllowed(article)
-    val title=rememberNewsText(headline(article,lang),source,lang,original=!allowed)
-    val summary=if(featured)rememberNewsText(newsSummary(article,lang),source,lang,original=!allowed) else NewsText("")
+    val titleField=headlineField(article,lang)
+    val summaryField=summaryField(article,lang)
+    val title=rememberNewsText(titleField.text,titleField.language,lang,original=!allowed)
+    val summary=if(featured)rememberNewsText(summaryField.text,summaryField.language,lang,original=!allowed) else NewsText("")
     val attribution=if(title.translated)title else if(summary.translated)summary else if(title.failed||title.loading)title else summary
     Column(Modifier.fillMaxWidth().clickable(onClick=onClick).then(if(featured)Modifier.background(HeritageTokens.signature).padding(18.dp) else Modifier.padding(vertical=12.dp)),verticalArrangement=Arrangement.spacedBy(if(featured)10.dp else 6.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -92,12 +106,14 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
     val scheme=MaterialTheme.colorScheme
     val hasBilingual=hasBilingualTitle(article)
     val edition=lang
-    var original by rememberSaveable(article.newsField("id")){mutableStateOf(false)}
+    var original by rememberSaveable(article.newsField("id"),lang){mutableStateOf(false)}
     val selected=if(original)newsLanguage(article) else edition
-    val shownLanguage=displayedLanguage(article,selected)
+    val titleField=headlineField(article,edition,original)
+    val summaryField=summaryField(article,edition,original)
+    val shownLanguage=titleField.language
     val allowed=newsTranslationAllowed(article)
-    val title=rememberNewsText(headline(article,selected),shownLanguage,edition,original||!allowed)
-    val summary=rememberNewsText(newsSummary(article,selected),shownLanguage,edition,original||!allowed)
+    val title=rememberNewsText(titleField.text,titleField.language,edition,original||!allowed)
+    val summary=rememberNewsText(summaryField.text,summaryField.language,edition,original||!allowed)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(NewsRules.displayCategory(article.newsField("category")).uppercase(Locale.ROOT),color=scheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)
         Text(title.text,fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
@@ -106,7 +122,8 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
             TranslationAttribution(title)
         }
         if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
-        if(hasBilingual||title.translated||summary.translated||original&&allowed)TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
+        if(hasBilingual||articleNeedsTranslation(article,edition)||original&&allowed)TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
+        if(!original&&(title.failed||summary.failed)&&allowed)TranslationRetryButton()
         Text("Headline language: "+(NewsRules.languages[if(title.translated)edition else shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
         if(summary.text.isNotBlank()) {
             HorizontalDivider()
@@ -115,7 +132,7 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
                 TranslationAttribution(summary)
             }
         }else Text("Read the complete story on the original publisher's website.",fontSize=14.sp,color=scheme.onSurfaceVariant)
-        if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text(if(allowed)"Translation is optional. Manage it in More → Local data." else "Publisher headline retained in its original language.",fontSize=12.sp,color=scheme.onSurfaceVariant)
+        if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text(tr(if(allowed)"Translation is optional. Manage it in More → Local data." else "Publisher headline retained in its original language."),fontSize=12.sp,color=scheme.onSurfaceVariant)
         Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text(tr("Read original article ↗"))}
         Text("Source: "+article.newsField("publisher")+". Full article remains on the publisher’s site.",fontSize=12.sp,color=scheme.onSurfaceVariant)
     }

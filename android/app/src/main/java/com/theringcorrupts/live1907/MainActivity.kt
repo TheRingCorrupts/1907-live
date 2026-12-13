@@ -445,9 +445,9 @@ private fun ClubApp(initial: ClubData) {
     val centreMatch=if(detail=="Match centre")matches.firstOrNull{SharedBackend.liveKey(it)==selectedMatch||it.str("id")==selectedMatch} else null
     val centreSession=if(centreMatch!=null)rememberCentreSession(centreMatch) else null
     CompositionLocalProvider(LocalAppLanguage provides appLanguage) {
-    TranslationHost(translateNews,translationGeneration){translationAvailable->
+    TranslationHost(translateNews,translationGeneration,{translationGeneration++}){translationAvailable->
     LaunchedEffect(tab,detail,appLanguage,translationAvailable,translationDecision,teamArticles){
-        if(tab==Tab.NEWS&&detail.isEmpty()&&translationAvailable&&!translationDecision&&teamArticles.any{newsTranslationAllowed(it)&&displayedLanguage(it,appLanguage)!=appLanguage})showTranslationConsent=true
+        if(tab==Tab.NEWS&&detail.isEmpty()&&translationAvailable&&!translationDecision&&teamArticles.any{articleNeedsTranslation(it,appLanguage)})showTranslationConsent=true
     }
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalClock provides clock, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
@@ -488,7 +488,7 @@ private fun ClubApp(initial: ClubData) {
             }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding),contentAlignment=Alignment.TopCenter) {
-            PullToRefreshBox(isRefreshing=refreshing,onRefresh={if(!refreshing) refreshRequest++},modifier=Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxSize()) {
+            PullToRefreshBox(isRefreshing=refreshing,onRefresh={if(!refreshing) refreshRequest++;if(tab==Tab.NEWS)translationGeneration++},modifier=Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxSize()) {
             LazyColumn(Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxWidth().fillMaxHeight(), state = listState, contentPadding = PaddingValues(horizontal = HeritageTokens.inset, vertical = HeritageTokens.gap),
                 verticalArrangement = Arrangement.spacedBy(HeritageTokens.gap)) {
                 if(detail.isNotEmpty()) item { HeritageSection(detail) }

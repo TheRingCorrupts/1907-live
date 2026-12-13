@@ -14,6 +14,9 @@ internal object AppStrings {
     val languages=linkedMapOf("en" to "English","it" to "Italiano","fr" to "Français","es" to "Español","de" to "Deutsch","id" to "Bahasa Indonesia")
     private val codes=languages.keys.toList()
     private val entries=mapOf(
+        "translation is optional. manage it in more → local data." to listOf("Traduzione facoltativa. Gestiscila in Altro → Dati locali.","Traduction facultative. Plus → Données locales.","Traducción opcional. Más → Datos locales.","Optionale Übersetzung. Mehr → Lokale Daten.","Terjemahan opsional. Lainnya → Data lokal."),
+        "publisher headline retained in its original language." to listOf("Titolo della fonte nella lingua originale.","Titre de la source dans sa langue originale.","Titular de la fuente en su idioma original.","Originalsprache der Quelle beibehalten.","Judul penerbit dalam bahasa asli."),
+        "retry translation" to listOf("Riprova traduzione","Réessayer la traduction","Reintentar traducción","Übersetzung erneut versuchen","Coba lagi terjemahan"),
         "the lead story" to listOf("In primo piano","À la une","Noticia destacada","Topmeldung","Berita utama"),
         "language" to listOf("Lingua","Langue","Idioma","Sprache","Bahasa"),
         "preferences" to listOf("Preferenze","Préférences","Preferencias","Einstellungen","Preferensi"),
