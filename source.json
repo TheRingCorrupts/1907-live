@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-236/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.5",
-      "buildVersion": "232",
-      "versionDate": "2026-12-10T22:18:22.106446+00:00",
-      "versionDescription": "# 1907+ 0.6.5 \u2014 Backend & Deployment Protection\n\n- Prepare a backwards-compatible PitchAPI Worker fragment with strict upstream route validation, bounded concurrent upstream work and a short cooldown after provider rate limiting.\n- Prepare optional Cloudflare request admission control and sanitized errors; add regression tests for invalid paths, concurrency, cooldown and rate-limit failures.\n- Document staging, rate-limit configuration, verification and rollback without changing live credentials or existing routes.\n\nThis is a backend preparation patch, not a live Cloudflare deployment. The complete production Worker export, rate-limit binding, credential isolation and global quota enforcement remain operator-gated. No interface redesign, Android changes, new provider contracts or API key changes. iOS release publication does not activate the Worker changes.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/1907-Live.ipa",
-      "size": 1807052,
+      "version": "0.6.6",
+      "buildVersion": "236",
+      "versionDate": "2026-12-13T23:40:09.801553+00:00",
+      "versionDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-236/1907-Live.ipa",
+      "size": 1849173,
       "versions": [
+        {
+          "version": "0.6.6",
+          "buildVersion": "236",
+          "date": "2026-12-13T23:40:09.801553+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-236/1907-Live.ipa",
+          "size": 1849173,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced."
+        },
         {
           "version": "0.6.5",
           "buildVersion": "232",
@@ -52,19 +61,10 @@
           "size": 1760764,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.3 \u2014 Performance & Usability\n\n- Retain tab navigation and scroll state on ordinary tab changes; re-tapping the current tab still resets it. Separate refresh and translation work from the navigation root.\n- Cache immutable kickoff, local date/time and birth-date conversions; compute roster ages, birthday ordering and age sorting without repeated parsing. Reuse news category/source indexing until the inputs change.\n- Decode ordinary news thumbnails at a smaller resolution; retain larger featured images and size-aware caching. Delay translation preparation until navigation settles.\n- Reuse the shared roster store in the match centre, refresh it periodically in the foreground and preserve the last valid roster. Existing conservative official-source roster synchronization remains unchanged.\n- Include the cancelled 0.6.2.1 kickoff hotfix: keep current matches visible while awaiting live data; do not jump to the next fixture at kickoff. Retain the six-hour unresolved-data safety window.\n- Improve Italian squad group terminology. Keep the approved Matchday Edition design, qualification tracker, colors and all existing features.\n\nRegression checks cover navigation state, thumbnail cache keys, shared roster, date caching and kickoff-gap transitions. Physical iPhone profiling, measured before/after responsiveness and end-to-end live-feed verification remain outstanding. No new Cloudflare settings or source changes."
-        },
-        {
-          "version": "0.6.3",
-          "buildVersion": "221",
-          "date": "2026-12-09T19:05:53.232295+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3-build-221/1907-Live.ipa",
-          "size": 1760764,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.3 \u2014 Performance & Usability\n\n- Retain tab navigation and scroll state on ordinary tab changes; re-tapping the current tab still resets it. Separate refresh and translation work from the navigation root.\n- Cache immutable kickoff, local date/time and birth-date conversions; compute roster ages, birthday ordering and age sorting without repeated parsing. Reuse news category/source indexing until the inputs change.\n- Decode ordinary news thumbnails at a smaller resolution; retain larger featured images and size-aware caching. Delay translation preparation until navigation settles.\n- Reuse the shared roster store in the match centre, refresh it periodically in the foreground and preserve the last valid roster. Existing conservative official-source roster synchronization remains unchanged.\n- Include the cancelled 0.6.2.1 kickoff hotfix: keep current matches visible while awaiting live data; do not jump to the next fixture at kickoff. Retain the six-hour unresolved-data safety window.\n- Improve Italian squad group terminology. Keep the approved Matchday Edition design, qualification tracker, colors and all existing features.\n\nRegression checks cover navigation state, thumbnail cache keys, shared roster, date caching and kickoff-gap transitions. Physical iPhone profiling, measured before/after responsiveness and end-to-end live-feed verification remain outstanding. No new Cloudflare settings or source changes."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-236/AppIcon.png"
 }
