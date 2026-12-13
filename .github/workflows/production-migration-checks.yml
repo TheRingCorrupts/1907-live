@@ -1,0 +1,22 @@
+name: Production migration checks
+on:
+  push:
+    branches: [production-migration]
+    paths:
+      - 'scripts/check_production_domains.py'
+      - '.github/workflows/production-migration-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fixture assertions
+        run: python3 scripts/check_production_domains.py --self-test
+      - name: Live read-only domain checks
+        run: python3 scripts/check_production_domains.py
