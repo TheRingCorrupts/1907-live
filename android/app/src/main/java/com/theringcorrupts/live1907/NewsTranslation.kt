@@ -102,9 +102,17 @@ internal fun rememberNewsText(text:String,source:String,target:String,original:B
 internal fun TranslationAttribution(text:NewsText,secondary:Color=MaterialTheme.colorScheme.onSurfaceVariant) {
     val badge=LocalTranslationBadge.current
     when {
-        text.translated&&badge!=null->Image(badge.asImageBitmap(),contentDescription="Powered by Google Translate",modifier=Modifier.width(180.dp).height(38.dp).background(Color.White),contentScale=ContentScale.Fit)
-        text.loading->Text(tr("Preparing translation · Wi-Fi may be required"),fontSize=11.sp,color=secondary)
-        text.failed->Text(tr("Translation unavailable · original text shown"),fontSize=11.sp,color=secondary)
+        text.translated&&badge!=null->Box(
+            Modifier.width(158.dp).background(Color.White).padding(horizontal=2.dp,vertical=1.dp)
+        ){
+            // Preserve the complete official mark, its original proportions and contrast.
+            // No oversized banner, recolouring, transparency or cropping.
+            Image(badge.asImageBitmap(),contentDescription="Powered by Google Translate",
+                modifier=Modifier.fillMaxWidth().aspectRatio(badge.width.toFloat()/badge.height),
+                contentScale=ContentScale.Fit)
+        }
+        text.loading->Text(tr("Preparing translation · Wi-Fi may be required"),fontSize=11.sp,lineHeight=14.sp,color=secondary)
+        text.failed->Text(tr("Translation unavailable · original text shown"),fontSize=11.sp,lineHeight=14.sp,color=secondary)
     }
 }
 @Composable

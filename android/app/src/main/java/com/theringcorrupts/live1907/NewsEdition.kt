@@ -56,7 +56,8 @@ internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onCl
     val source=displayedLanguage(article,lang)
     val title=rememberNewsText(headline(article,lang),source,lang)
     val summary=if(featured)rememberNewsText(newsSummary(article,lang),source,lang) else NewsText("")
-    Column(Modifier.fillMaxWidth().clickable(onClick=onClick).then(if(featured)Modifier.background(HeritageTokens.signature).padding(16.dp) else Modifier.padding(vertical=12.dp)),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+    val attribution=if(title.translated)title else if(summary.translated)summary else if(title.failed||title.loading)title else summary
+    Column(Modifier.fillMaxWidth().clickable(onClick=onClick).then(if(featured)Modifier.background(HeritageTokens.signature).padding(16.dp) else Modifier.padding(vertical=10.dp)),verticalArrangement=Arrangement.spacedBy(if(featured)7.dp else 5.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text(tr(NewsRules.displayCategory(article.newsField("category"))).uppercase(Locale.ROOT),Modifier.weight(1f),fontSize=11.sp,fontWeight=FontWeight.Bold,color=if(featured)HeritageTokens.onBlue else scheme.primary)
             Text(appDate(article.newsField("date")),fontSize=11.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
@@ -65,10 +66,20 @@ internal fun NewsEditionRow(article:JSONObject,lang:String,featured:Boolean,onCl
         else if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
         Text(title.text,fontSize=if(featured)24.sp else 17.sp,fontWeight=if(featured)FontWeight.Black else FontWeight.SemiBold,color=if(featured)Color.White else scheme.onSurface,lineHeight=if(featured)30.sp else 23.sp)
         if(featured&&summary.text.isNotBlank())Text(summary.text,fontSize=13.sp,maxLines=3,overflow=TextOverflow.Ellipsis,color=HeritageTokens.onBlue)
-        TranslationAttribution(if(title.translated||!summary.translated)title else summary,if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(article.newsField("publisher"),Modifier.weight(1f),fontSize=12.sp,color=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant)
-            Text("›",fontSize=22.sp,color=if(featured)Color.White else scheme.primary)
+        val metaColor=if(featured)HeritageTokens.onBlue else scheme.onSurfaceVariant
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val inline=attribution.translated&&maxWidth>=310.dp&&androidx.compose.ui.platform.LocalDensity.current.fontScale<=1.15f
+            Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(article.newsField("publisher"),Modifier.weight(1f),fontSize=12.sp,lineHeight=16.sp,color=metaColor)
+                    if(inline)TranslationAttribution(attribution,metaColor)
+                    Text("›",fontSize=20.sp,lineHeight=22.sp,color=if(featured)Color.White else scheme.primary)
+                }
+                if(!inline)TranslationAttribution(attribution,metaColor)
+                // Report a partial failure even when another field has translated successfully.
+                if(attribution.translated&&(title.failed||summary.failed))
+                    Text(tr("Translation unavailable · original text shown"),fontSize=11.sp,lineHeight=14.sp,color=metaColor)
+            }
         }
     }
     if(!featured)HorizontalDivider(color=scheme.outlineVariant)
@@ -87,15 +98,19 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(NewsRules.displayCategory(article.newsField("category")).uppercase(Locale.ROOT),color=scheme.primary,fontWeight=FontWeight.Bold,fontSize=12.sp)
         Text(title.text,fontSize=29.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
-        TranslationAttribution(title)
+        Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+            Text(article.newsField("publisher")+" · "+appDate(article.newsField("date")),color=scheme.onSurfaceVariant,fontSize=12.sp)
+            TranslationAttribution(title)
+        }
         if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
-        Text(article.newsField("publisher")+" · "+appDate(article.newsField("date")),color=scheme.onSurfaceVariant,fontSize=12.sp)
         if(hasBilingual||edition!=shownLanguage||title.translated||summary.translated)TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
         Text("Headline language: "+(NewsRules.languages[if(title.translated)edition else shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
         if(summary.text.isNotBlank()) {
             HorizontalDivider()
-            Text(summary.text,fontSize=16.sp,lineHeight=24.sp)
-            TranslationAttribution(summary)
+            Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                Text(summary.text,fontSize=16.sp,lineHeight=24.sp)
+                TranslationAttribution(summary)
+            }
         }else Text("Read the complete story on the original publisher's website.",fontSize=14.sp,color=scheme.onSurfaceVariant)
         if(!original&&edition!=shownLanguage&&!title.translated&&!title.loading&&!title.failed)Text("Translation is optional. Manage it in More → Local data.",fontSize=12.sp,color=scheme.onSurfaceVariant)
         Button(onClick={onLink(originalNewsLink(article,selected))},modifier=Modifier.fillMaxWidth()){Text(tr("Read original article ↗"))}
