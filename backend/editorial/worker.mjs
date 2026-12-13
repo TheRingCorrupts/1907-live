@@ -1,3 +1,4 @@
+import {collectNews,collectionStatus} from "./collection.mjs";
 import {LOCALE_STYLE,hasLocalizedAnchor,localizeEditorial} from "./editorial-locale.mjs";
 import {runPipeline,pipelineStatus} from "./pipeline.mjs";
 import {combinedPreview} from "./combined-preview.mjs";
@@ -155,20 +156,26 @@ export async function handle(request,env,ctx={},deps={}){
   // Content-free shell; every data route below remains authenticated.
   if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:22,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:23,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:22,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:23,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
     if(!libraryConfigured(env))return json({error:"Editorial database binding missing",code:"library_not_configured",publishable:false},503);
     const db=env.EDITORIAL_DB;
     try{
+      if(path==="/library/collection/status"&&request.method==="GET")return json(await collectionStatus(db,deps.now??Date.now()));
+      if(path==="/library/collection/run"&&request.method==="POST"){
+        const state=await collectionStatus(db,deps.now??Date.now());
+        if(!state.ready)throw new LibraryError(state.code,503);
+        return json(await collectNews(db,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now()));
+      }
       if(path==="/library/pipeline/status"&&request.method==="GET")return json(await pipelineStatus(db,MODEL,deps.now??Date.now(),typeof env.AI?.run==="function"));
       if(path==="/library/pipeline/run"&&request.method==="POST"){
         if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
@@ -267,6 +274,9 @@ export async function handle(request,env,ctx={},deps={}){
   }catch{return json({error:"Model failed or draft did not pass structural checks",reviewRequired:true,publishable:false},502);}
 }
 export default {fetch:handle,async scheduled(_event,env,ctx){
-  if(!libraryConfigured(env)||typeof env.AI?.run!=="function")return;
-  ctx.waitUntil(runPipeline(env.EDITORIAL_DB,MODEL,evidence=>generateEditorialDraft(evidence,env.AI)).catch(()=>console.warn("Private editorial pipeline unavailable")));
+  if(!libraryConfigured(env))return;
+  ctx.waitUntil((async()=>{
+    try{await collectNews(env.EDITORIAL_DB);}catch{console.warn("Private news collection unavailable");}
+    if(typeof env.AI?.run==="function")try{await runPipeline(env.EDITORIAL_DB,MODEL,evidence=>generateEditorialDraft(evidence,env.AI));}catch{console.warn("Private editorial pipeline unavailable");}
+  })());
 }};

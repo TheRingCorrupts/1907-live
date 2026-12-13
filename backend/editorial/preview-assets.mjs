@@ -1,7 +1,7 @@
 // Public, content-free UI shell. All data requests require the operator token.
 // No third-party assets, storage, analytics, credentials in URLs or publishing.
 export const HTML='<!doctype html>'+
-'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=22"><script defer src="/preview/app.js?v=22"></script></head>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=23"><script defer src="/preview/app.js?v=23"></script></head>'+
 '<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
 '<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
 '<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button id="unlock" class="primary" type="submit" disabled>Unlock preview</button></form><p id="startup" role="status">Starting preview… If this message remains, reload the page.</p></section>'+
@@ -105,6 +105,9 @@ export const JS=String.raw`(function(){
      const coverage=body.translationCoverage;
      $("edition-status").textContent=coverage?(coverage.status==="unavailable"?"Stored AI editions unavailable — database read failed.":coverage.prepared+" prepared "+coverage.requestedLanguage.toUpperCase()+" editions · "+coverage.original+" original headlines (including "+coverage.unchangedTutto+" TCC)."):"";
      const sourceBox=$("source-status");sourceBox.replaceChildren();
+     const collected=body.collection;
+     if(collected)sourceBox.append(element("p",collected.ready?("Automatic collection: "+collected.projectEvidenceCount+" project evidence notes · "+collected.discoveredLinks+" media links · "+collected.awaitingEvidence+" without matching independent evidence."):"Automatic collection unavailable: apply migration 0004.","note"));
+     for(const s of collected?.sources??[])sourceBox.append(element("p",s.name+" · collection "+s.status+" · "+s.count+" · last successful "+(s.lastSuccessAt??"never"),"note"));
      for(const s of body.sources??[])sourceBox.append(element("p",s.name+" · "+(s.status==="loaded"?s.count+" stories":"Unavailable"),"note"));
      for(const s of body.externalSources??[]){const link=element("a",s.name+" ↗");link.href=s.url;link.target="_blank";link.rel="noopener noreferrer";const row=element("p",null,"note");row.append(link,element("span"," · Website only"));sourceBox.append(row);}
      gate.hidden=true;workspace.hidden=false;render();
@@ -127,7 +130,7 @@ export const JS=String.raw`(function(){
      if(!response.ok){
        lock(body.code==="token_mismatch"?"Incorrect editorial token. Copy the current TOKEN from your terminal.":body.code==="secret_not_configured"?"The Worker editorial secret is missing.":"Authentication unavailable. Check the Worker deployment.");return;
      }
-     if(body.service!=="1907-editorial-pilot"||body.revision<22||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 22 is deployed.");return;}
+     if(body.service!=="1907-editorial-pilot"||body.revision<23||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 23 is deployed.");return;}
      token=candidate;gate.hidden=true;workspace.hidden=false;status.textContent="Access verified.";
      await load();
    }catch(error){if(current===sequence)lock("Could not verify access. Check the network and reload.");}

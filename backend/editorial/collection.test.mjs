@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {collectNews,collectionStatus,normalizeProject} from "./collection.mjs";
+import {candidates,runPipeline} from "./pipeline.mjs";
+const now=Date.parse("2026-12-13T10:00:00Z");
+const url="https://www.calciocomo.it/news/fresh-example";
+const snapshot={schema:1,revision:15,news:[{date:"2026-12-13",publisher:"Calcio Como",category:"Transfers",credit:"1907 Plus",url,title:"Publisher title must not be used",summary:"Example project editor reports that a fictional transfer proposal remains unconfirmed."},{date:"2026-12-13",publisher:"Tutto Calcio Como",category:"Transfers",credit:"1907 Plus",url:"https://www.tuttocalciocomo.it/news/example",summary:"TCC must not enter the AI pipeline."}]};
+function setup(){
+ const sqlite=new DatabaseSync(":memory:");
+ for(const name of ["0001_library.sql","0003_pipeline.sql","0004_collection.sql"])sqlite.exec(readFileSync(new URL("./migrations/"+name,import.meta.url),"utf8"));
+ const statement=(sql,args=[])=>({bind(...v){return statement(sql,v);},first:async()=>sqlite.prepare(sql).get(...args)??null,all:async()=>({results:sqlite.prepare(sql).all(...args)}),run:async()=>({meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}})});
+ return {sqlite,db:{prepare:statement}};
+}
+const rss=(url,title)=>"<rss><channel><item><title>"+title+"</title><link>"+url+"</link><pubDate>2026-12-13T09:00:00Z</pubDate><description>Do not retain this publisher text</description></item></channel></rss>";
+const fetcher=async raw=>{
+ const host=new URL(raw).hostname;
+ if(host==="raw.githubusercontent.com")return Response.json(snapshot);
+ if(host==="www.calciocomo.it")return new Response(rss(url,"Private RSS original headline"));
+ if(host==="www.tuttocalciocomo.it")return new Response(rss("https://www.tuttocalciocomo.it/news/example","Original TCC headline"));
+ return new Response("Unavailable",{status:503});
+};
+test("project intake uses original summary only, excludes TCC and unapproved credits",()=>{
+ const r=normalizeProject({...snapshot,news:[...snapshot.news,{...snapshot.news[0],url:"https://calciocomo.it/news/other",credit:"RSS"}]},now);
+ assert.equal(r.items.length,1);assert.equal(r.items[0].factNotes,snapshot.news[0].summary);assert.ok(!JSON.stringify(r).includes("Publisher title"));
+ assert.throws(()=>normalizeProject({...snapshot,revision:1},now));
+});
+test("scheduled collection persists links only, fresh evidence enters pipeline and failures retain last good data",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const result=await collectNews(db,fetcher,now);
+  assert.equal(result.projectEvidenceCount,1);assert.equal(result.discoveredLinks,1);assert.equal(result.awaitingEvidence,0);
+  const rows=sqlite.prepare("SELECT items_json FROM editorial_collection").all();
+  assert.ok(!JSON.stringify(rows).includes("Private RSS original headline"));assert.ok(!JSON.stringify(rows).includes("Do not retain"));
+  assert.equal((await candidates(db,"test",now))[0].evidenceKind,"project-sync");
+  let first;await runPipeline(db,"test",async input=>{first??=input;return {mode:"draft",editions:{}};},now);assert.equal(first.sources[0].factNotes,snapshot.news[0].summary);
+  const failed=await collectNews(db,async()=>new Response("Unavailable",{status:503}),now+1000);
+  assert.equal(failed.projectEvidenceCount,1);assert.equal(failed.sources.find(s=>s.id==="project").status,"unavailable");
+  assert.equal((await candidates(db,"test",now+1000))[0].evidenceKind,"project-sync");
+  sqlite.exec("DROP TABLE editorial_collection");
+  assert.equal((await collectionStatus(db,now)).ready,false);
+ }finally{sqlite.close();}
+});

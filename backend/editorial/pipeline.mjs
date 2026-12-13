@@ -1,3 +1,4 @@
+import {collectedNotes} from "./collection.mjs";
 import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
@@ -8,12 +9,12 @@ const canonical=raw=>{const u=new URL(raw);u.hostname=u.hostname.replace(/^www\.
 const hosts={"Como 1907":"comofootball.com","Calcio Como":"calciocomo.it","Lariosport":"lariosport.it","Espansione TV":"espansionetv.it","TUTTOmercatoWEB":"tuttomercatoweb.com","Gianluca Di Marzio":"gianlucadimarzio.com","UEFA":"uefa.com"};
 function candidate(s,kind,now){
  try{
-  const u=new URL(s.url),host=u.hostname.replace(/^www\./,""),publishedAt=kind==="project-summary"?s.date+"T00:00:00.000Z":s.publishedAt,t=Date.parse(publishedAt);
+  const u=new URL(s.url),host=u.hostname.replace(/^www\./,""),publishedAt=kind==="editor-notes"?s.publishedAt:s.date+"T00:00:00.000Z",t=Date.parse(publishedAt);
   if(!Object.hasOwn(hosts,s.publisher)||host!==hosts[s.publisher]||u.protocol!=="https:"||u.username||u.password||u.port||!Number.isFinite(t)||t>now+3600000||t<now-30*DAY||typeof s.factNotes!=="string"||s.factNotes.trim().length<10||s.factNotes.length>700||!["Football","Matchday","Transfers","Academy","Women","Tickets","Club"].includes(s.category)||!["official","reported","rumor"].includes(s.status)||(s.status==="official"&&host!=="comofootball.com"))return null;
-  if(kind==="project-summary"&&!["1907 Plus","1907 Live"].includes(s.credit))return null;
+  if(kind!=="editor-notes"&&!["1907 Plus","1907 Live"].includes(s.credit))return null;
   const headlineAnchors=kind==="project-summary"?(s.headlineAnchors??[]):[];
   if(headlineAnchors.some(a=>!s.factNotes.includes(a)))return null;
-  return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="project-summary"?"day":"time",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[],headlineAnchors}};
+  return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="editor-notes"?"time":"day",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[],headlineAnchors}};
  }catch{return null;}
 }
 export async function candidates(db,model,now=Date.now()){
@@ -30,13 +31,20 @@ export async function candidates(db,model,now=Date.now()){
   byURL.set(k,c);
  }
  for(const s of SEED){const c=candidate(s,"project-summary",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
+ // Fresh project-authored notes supplement the curated historical seed.
+ // Never replace a richer seed or operator-authored version for the same URL.
+ for(const s of await collectedNotes(db,now)){const c=candidate(s,"project-sync",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
  const sorted=[...byURL].filter(([k])=>!ambiguous.has(k)).map(([,c])=>c).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url)).slice(0,40);
  // Give different media publishers a turn before filling the queue with club
  // announcements, rather than spending all inference on the newest publisher.
  const seen=new Set(),first=[],rest=[];
  for(const c of sorted){if(seen.has(c.publisher))rest.push(c);else{seen.add(c.publisher);first.push(c);}}
  first.sort((a,b)=>Number(a.publisher==="Como 1907")-Number(b.publisher==="Como 1907")||b.publishedAt.localeCompare(a.publishedAt));
- return Promise.all([...first,...rest].map(async c=>({...c,id:await draftKey(c.input,model)})));
+ const ordered=[...first,...rest];
+ // New evidence takes priority over historical seed backlog; fair ordering
+ // within each class remains stable.
+ ordered.sort((a,b)=>Number(a.evidenceKind==="project-summary")-Number(b.evidenceKind==="project-summary"));
+ return Promise.all(ordered.map(async c=>({...c,id:await draftKey(c.input,model)})));
 }
 async function existing(db,items){
  if(!items.length)return new Map();
