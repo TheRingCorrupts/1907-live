@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 internal object SharedBackend {
     private const val football = "https://api.1907plus.com"
-    private const val raw = "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/"
+    private const val content = "https://data.1907plus.com/v1/"
     private val rome = ZoneId.of("Europe/Rome")
     private val clock = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val allowedStatus = setOf("SCHEDULED","TIMED","IN_PLAY","PAUSED","FINISHED","POSTPONED","SUSPENDED","CANCELLED")
@@ -237,21 +237,41 @@ internal object SharedBackend {
         withContext(Dispatchers.IO) { coroutineScope {
             val league = async { runCatching { competition(old,"serie-a","Serie A",20,38) } }
             val europe = async { runCatching { competition(old,"champions-league","UEFA Champions League",36,8) } }
-            val womenRequest = async { runCatching { json(raw+"women-football.json").also {
+            val womenRequest = async { runCatching { json(content+"women-football.json").also {
                 require(it.optInt("schema") == 1 && it.optInt("revision") >= women.optInt("revision") && it.valStr("season") == women.valStr("season") &&
                     it.rows("matches").isNotEmpty() && it.rows("table").isNotEmpty() && it.valStr("tableAsOf") >= women.valStr("tableAsOf"))
             } } }
-            val rosterRequest = async { runCatching { json(raw+"club-rosters.json").also {
+            val rosterRequest = async { runCatching { json(content+"club-rosters.json").also {
                 require(it.optInt("schema") == 1 && it.optInt("revision") >= rosters.optInt("revision") &&
                     it.rows("men").isNotEmpty() && it.rows("women").isNotEmpty())
             } } }
             val centralRequest = async { newsRefresh(old) }
-            val newsRequest = async { runCatching { json(raw+"snapshot.json").also {
-                require(it.optInt("schema") == 1 && it.valStr("season") == old.valStr("season") && it.optInt("revision") >= old.optInt("revision") && it.rows("news").isNotEmpty())
+            val newsRequest = async { runCatching { json(content+"editorial.json").also {
+                require(it.optInt("schema")==1 && it.optInt("revision")>=maxOf(old.optInt("revision"),old.optInt("editorialRevision")))
+                val rows=it.rows("news")
+                require(rows.size<=250 && rows.map { row->row.valStr("id") }.toSet().size==rows.size && rows.all { row->
+                    row.valStr("id").isNotBlank() && row.valStr("credit") in setOf("1907 Plus","1907 Live") &&
+                    row.isNull("imageURL") && listOf("url","urlIT").all { key->
+                        val uri=java.net.URI(row.valStr(key))
+                        uri.scheme=="https" && uri.host!=null && uri.userInfo==null && uri.port==-1
+                    }
+                })
+            } } }
+            val cupRequest = async { runCatching { json(content+"cup.json").also {
+                require(it.optInt("schema")==1 && it.valStr("season")==old.valStr("season") &&
+                    it.optInt("revision")>=maxOf(old.optInt("revision"),old.optInt("cupRevision")))
+                val rows=it.rows("matches")
+                require(rows.size in 1..20 && rows.map { row->row.valStr("id") }.toSet().size==rows.size && rows.all { row->
+                    row.valStr("id").isNotBlank() && row.valStr("competition")=="Coppa Italia" &&
+                    ((row.valStr("home")=="Como") != (row.valStr("away")=="Como")) &&
+                    row.isNull("homeScore")==row.isNull("awayScore") &&
+                    (row.isNull("homeScore") || (row.optInt("homeScore",-1)>=0 && row.optInt("awayScore",-1)>=0))
+                })
             } } }
             val l = league.await().getOrNull(); val e = europe.await().getOrNull()
             val w = womenRequest.await().getOrNull(); val r = rosterRequest.await().getOrNull()
             val editorial = newsRequest.await().getOrNull()
+            val cup = cupRequest.await().getOrNull()
             val central = centralRequest.await()
             val next = JSONObject(old.toString())
             var matches = old.rows("matches")
@@ -269,14 +289,23 @@ internal object SharedBackend {
             if(editorial != null) {
                 val news = (editorial.rows("news") + old.rows("news")).distinctBy { it.valStr("id").ifBlank { it.valStr("url") } }
                 next.put("news",array(news.sortedByDescending { it.valStr("date") }.take(100)))
-                // Use the main snapshot for cup fixtures only, retaining any previously confirmed final.
-                val oldCup=matches.filter { it.valStr("competition")=="Coppa Italia" }
-                val newCup=editorial.rows("matches").filter { it.valStr("competition")=="Coppa Italia" }
-                if(newCup.isNotEmpty() && oldCup.filter { MatchdayRules.confirmedFinal(it.valStr("status"),it.optInt("homeScore",-1),it.optInt("awayScore",-1)) }.all { previous ->
-                    newCup.any { candidate -> liveKey(previous)==liveKey(candidate) && previous.optInt("homeScore",-1)==candidate.optInt("homeScore",-2) && previous.optInt("awayScore",-1)==candidate.optInt("awayScore",-2) }
-                }) matches=matches.filter { it.valStr("competition")!="Coppa Italia" }+newCup
-                next.put("revision",editorial.optInt("revision"))
+                next.put("editorialRevision",editorial.optInt("revision"))
                 status.put("editorial",now)
+            }
+            if(cup != null) {
+                val oldCup=matches.filter { it.valStr("competition")=="Coppa Italia" }
+                val newCup=cup.rows("matches")
+                if(oldCup.filter { !it.isNull("homeScore") && !it.isNull("awayScore") }.all { previous ->
+                    newCup.any { candidate -> liveKey(previous)==liveKey(candidate) && previous.optInt("homeScore",-1)==candidate.optInt("homeScore",-2) && previous.optInt("awayScore",-1)==candidate.optInt("awayScore",-2) }
+                }) {
+                    val retained=newCup.map { candidate ->
+                        oldCup.firstOrNull { previous -> liveKey(previous)==liveKey(candidate) && !previous.isNull("homeScore") &&
+                            previous.optInt("homeScore",-1)==candidate.optInt("homeScore",-2) && previous.optInt("awayScore",-1)==candidate.optInt("awayScore",-2) && !previous.isNull("details") } ?: candidate
+                    }
+                    matches=matches.filter { it.valStr("competition")!="Coppa Italia" }+retained
+                    next.put("cupRevision",cup.optInt("revision"))
+                    status.put("cup",now)
+                }
             }
             next.put("matches",array(matches.sortedBy { it.valStr("date")+it.valStr("time") }))
             next.put("androidCentralNews",array(central.articles))
@@ -284,7 +313,7 @@ internal object SharedBackend {
             next.put("androidRefresh",status)
             // Persist validated headline state as well as football updates.
             var cacheFailed=false
-            if(l != null || e != null || editorial != null || central.status!=old.valStr("androidNewsStatus") ||
+            if(l != null || e != null || editorial != null || cup != null || central.status!=old.valStr("androidNewsStatus") ||
                 central.articles.map { it.toString() }!=old.rows("androidCentralNews").map { it.toString() }) if(runCatching{save(context,"football-cache.json",next)}.isFailure)cacheFailed=true
             if(w != null&&runCatching{save(context,"women-cache.json",w)}.isFailure)cacheFailed=true
             if(r != null&&runCatching{save(context,"rosters-cache.json",r)}.isFailure)cacheFailed=true
@@ -438,7 +467,7 @@ internal object SharedBackend {
         val bundle=runCatching{JSONObject(context.assets.open("broadcasts.json").bufferedReader().use{it.readText()})}.getOrNull()
         val local=runCatching{JSONObject(android.util.AtomicFile(java.io.File(context.filesDir,"broadcast-cache.json")).readFully().toString(Charsets.UTF_8))}.getOrNull()
         val cached=listOfNotNull(bundle,local).filter{it.optInt("schema")==1&&it.optInt("revision")>=1}.maxByOrNull{it.optInt("revision")}
-        val fresh=runCatching{json(raw+"broadcasts.json").also{require(it.optInt("schema")==1&&it.optInt("revision")>= (cached?.optInt("revision") ?: 1)&&it.rows("matches").size<=120)}}.getOrNull()
+        val fresh=runCatching{json(content+"broadcasts.json").also{require(it.optInt("schema")==1&&it.optInt("revision")>= (cached?.optInt("revision") ?: 1)&&it.rows("matches").size<=120)}}.getOrNull()
         if(fresh!=null) runCatching{save(context,"broadcast-cache.json",fresh)}
         val value=fresh ?: cached ?: return@withContext null
         parseBroadcasts(value,match,fresh==null)

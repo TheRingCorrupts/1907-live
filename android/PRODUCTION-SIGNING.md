@@ -17,3 +17,6 @@ Build 28 was successfully built, decrypted, locally signature/hash verified and 
 
 ## Publisher directory transport (next candidate)
 The Android automatic RSS configuration now targets data.1907plus.com/v1/news-sources.json, revision 10 or later; no fallback to GitHub for this file. Existing TCC-only client allowlist and saved-headline behavior retained. Server and preview flags must be false; central endpoint absent/null. The branded route is staged disabled, and private permission review is pending. Other raw data dependencies are unchanged. No new signed candidate or public distribution authorized by this source-only change.
+
+## Split content transport (next candidate)
+All five remaining raw GitHub data fetches are replaced by versioned data.1907plus.com routes. Editorial and cup data have separate revision floors and cup finals/reports are retained. Roster, women and broadcast last-good behavior remains. The replacement endpoints are not live for content delivery yet; reserved routes fail closed, and caches/bundles can be stale. Do not distribute this candidate as a feature-complete replacement until reviewed data endpoints, fresh sources and on-device smoke tests are ready. Existing installed builds remain unchanged.
