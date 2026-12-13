@@ -18,3 +18,15 @@ jobs:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund && npm test
         working-directory: backend/editorial
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          path: project-input
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: editorial-ai-pilot
+          path: curated-input
+          persist-credentials: false
+      - name: Validate actual private transfer without sending
+        run: node backend/editorial/sync-private-evidence.mjs --project project-input/data/snapshot.json --curated curated-input/backend/editorial/data/curated-evidence.json

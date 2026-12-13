@@ -45,13 +45,13 @@ export async function importPrivateInput(db,id,body,now=Date.now()){
  // One atomic statement prevents racing uploads or replacing a newer revision.
  // Existing collection revisions form the minimum baseline on first import.
  const write=await db.prepare("INSERT INTO editorial_private_inputs(source_id,source_revision,payload_json,payload_sha256,imported_at) SELECT ?,?,?,?,? WHERE ? >= COALESCE((SELECT source_revision FROM editorial_collection WHERE source_id=?),0) ON CONFLICT(source_id) DO UPDATE SET source_revision=excluded.source_revision,payload_json=excluded.payload_json,payload_sha256=excluded.payload_sha256,imported_at=excluded.imported_at WHERE excluded.source_revision>editorial_private_inputs.source_revision").bind(id,revision,payload,digest,at,revision,id).run();
- const row=await db.prepare("SELECT source_revision,payload_sha256,imported_at FROM editorial_private_inputs WHERE source_id=?").bind(id).first();
- if(row?.source_revision!==revision||row.payload_sha256!==digest)return {accepted:false,code:"revision_conflict",source:id,revision:row?.source_revision??null};
+ const row=await db.prepare("SELECT p.source_revision,p.payload_sha256,p.imported_at,COALESCE(c.source_revision,0) AS minimum_revision FROM editorial_private_inputs p LEFT JOIN editorial_collection c ON c.source_id=p.source_id WHERE p.source_id=?").bind(id).first();
+ if(row?.source_revision!==revision||row.payload_sha256!==digest||revision<row.minimum_revision)return {accepted:false,code:"revision_conflict",source:id,revision:row?.source_revision??null};
  return {accepted:true,changed:write.meta?.changes===1,source:id,revision,sha256:digest,importedAt:row.imported_at,publishable:false};
 }
 export async function readPrivateInput(db,id,now){
- const row=await db.prepare("SELECT source_revision,payload_json FROM editorial_private_inputs WHERE source_id=?").bind(id).first();
- if(!row)throw Error("Private input unavailable");
+ const row=await db.prepare("SELECT p.source_revision,p.payload_json,COALESCE(c.source_revision,0) AS minimum_revision FROM editorial_private_inputs p LEFT JOIN editorial_collection c ON c.source_id=p.source_id WHERE p.source_id=?").bind(id).first();
+ if(!row||row.source_revision<row.minimum_revision)throw Error("Private input unavailable");
  const payload=JSON.parse(row.payload_json);
  if(payload.revision!==row.source_revision)throw Error("Private revision mismatch");
  return normalize(id,payload,now);
