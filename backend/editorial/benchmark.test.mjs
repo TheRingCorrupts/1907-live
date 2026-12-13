@@ -71,3 +71,18 @@ test("runtime errors return safe fixed diagnostics",async()=>{
   const b=await r.json();assert.equal(b.results.gemini.code,code);assert.ok(!JSON.stringify(b).includes(key));
  }
 });
+
+test("catalog is authenticated, lists 20 fictional cases, and invokes no models",async()=>{
+ const env={EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>{throw Error("Unexpected inference")}}};
+ const request=auth=>new Request("https://example.test/benchmark/cases",{headers:auth?{Authorization:"Bearer "+token}:{}});
+ assert.equal((await handle(request(false),env)).status,404);
+ const r=await handle(request(true),env);assert.equal(r.status,200);const b=await r.json();assert.equal(b.cases.length,20);assert.equal(new Set(b.cases.map(c=>c.id)).size,20);assert.ok(b.cases.every(c=>c.reviewCriterion));assert.equal(b.reviewDimensions.reduce((s,d)=>s+d.weight,0),100);assert.equal(b.publishable,false);
+});
+test("scorecard measures structure and leaves semantic quality explicitly unreviewed",async()=>{
+ const r=await handle(req({...body,provider:"cloudflare"}),{EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>({response:{editions}})}});
+ const q=(await r.json()).results.cloudflare.quality;assert.equal(q.languageCount,6);assert.equal(q.humanReviewRequired,true);assert.equal(q.overallQualityScore,null);assert.ok(Object.values(q.perLanguage).every(x=>x.requiredAnchorsPresent&&x.humanRatings===null&&x.weightedScore===null));
+});
+test("all fictional cases have anchors present in their fixed evidence",async()=>{
+ const {CASES}=await import("./benchmark.mjs");
+ for(const [id,c] of Object.entries(CASES)){const facts=c.sources.map(s=>s.factNotes).join(" ");assert.ok(c.mustPreserve.every(a=>facts.includes(a)),id);}
+});

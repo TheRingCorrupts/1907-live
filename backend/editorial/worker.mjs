@@ -1,5 +1,5 @@
 import { GEMINI_MODEL, geminiConfigured, generateGemini, GeminiError } from "./gemini.mjs";
-import { benchmarkInput } from "./benchmark.mjs";
+import { benchmarkInput, benchmarkCatalog, qualityScorecard } from "./benchmark.mjs";
 import { reviewStories } from "./story-review.mjs";
 import { FEEDS, fetchPublisherFeed } from "./publisher-feed.mjs";
 export const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -114,16 +114,17 @@ async function readJson(request){
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:9,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:10,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:9,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only"});
+    return json({service:"1907-editorial-pilot",revision:10,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only"});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
+  if(path==="/benchmark/cases"&&request.method==="GET")return json(benchmarkCatalog());
   if(path==="/benchmark"&&request.method==="POST"){
     let input;
     try{input=benchmarkInput(await readJson(request));}catch{return json({error:"Invalid or unapproved private benchmark",publishable:false},400);}
@@ -136,7 +137,7 @@ export async function handle(request,env,ctx={},deps={}){
       try{
         const result=provider==="gemini"?await generateGemini(env,{system:SYSTEM,evidence:input.evidence,schema},deps.geminiFetcher??((url,options)=>globalThis.fetch(url,options))):await env.AI.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input.evidence)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
         const editions=validateOutput(result);checkEvidence(editions,input.evidence);
-        results[provider]={model,status:"passed_structural_checks",elapsedMs:Date.now()-start,editions};
+        results[provider]={model,status:"passed_structural_checks",elapsedMs:Date.now()-start,editions,quality:qualityScorecard(input.case,editions,input.evidence)};
       }catch(error){
         results[provider]={model,status:"failed",code:error instanceof GeminiError?error.code:"draft_or_validation_failed",...(error instanceof GeminiError&&Number.isInteger(error.providerStatus)?{providerHttpStatus:error.providerStatus}:{}),elapsedMs:Date.now()-start};
       }
