@@ -1,0 +1,119 @@
+name: Android production signing candidate
+on:
+  push:
+    branches: [android-domain-migration]
+    paths: ['.github/workflows/android-production-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-production-candidate
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/android-domain-migration'
+    environment: android-production-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Verify Android SDK
+        run: |
+          sdkmanager --version
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Fetch official Google translation attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          file=android/app/src/main/assets/google-translation-attribution.png
+          archive="$RUNNER_TEMP/google-translate-attribution.zip"
+          if curl --fail --location --retry 2 --max-time 60 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/google-translate-attribution.zip' -o "$archive" && python3 -c 'import struct,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); candidates=[n for n in z.namelist() if n.rstrip("/").endswith("png/color-regular.png")]; assert len(candidates)==1, z.namelist(); p=z.read(candidates[0]); assert p[:8]==bytes.fromhex("89504e470d0a1a0a"); w,h=struct.unpack(">II",p[16:24]); assert 80<=w<=2000 and 8<=h<=350 and w>h*3; open(sys.argv[2],"wb").write(p); print("Official individual badge:",w,h)' "$archive" "$file"; then
+            echo "Official attribution available"
+          else
+            rm -f "$file"
+            echo "::warning::Translation disabled if attribution cannot be bundled"
+          fi
+      - name: Build unsigned candidate and check
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --max-workers=2 :app:assembleRelease :app:lintDebug :app:testDebugUnitTest 2>&1 | tee /tmp/android-candidate-gradle.log; then
+              break
+            fi
+            if ! grep -Eq '429|Too Many Requests' /tmp/android-candidate-gradle.log || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 45))
+          done
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Sign, verify and encrypt candidate
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_ARTIFACT_PASSWORD: ${{ secrets.ANDROID_ARTIFACT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          expected=66bbb3bbfec6cea198860c3f7e5c0a3bc0a9ac47ff8f5ad8b348aafd64ede758
+          test "$ANDROID_KEY_ALIAS" = 1907-production
+          test -n "$ANDROID_KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_PASSWORD"
+          [[ "$ANDROID_ARTIFACT_PASSWORD" =~ ^[0-9a-f]{64}$ ]]
+          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD"
+          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEY_PASSWORD"
+          work=$(mktemp -d "$RUNNER_TEMP/1907-sign.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$work/key.p12"
+          cert=$(keytool -exportcert -storetype PKCS12 -keystore "$work/key.p12" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d ' ' -f1)
+          test "$cert" = "$expected"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$work/aligned.apk"
+          "$bt/apksigner" sign --ks "$work/key.p12" --ks-type PKCS12 --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$work/1907-plus-android.apk" "$work/aligned.apk"
+          "$bt/apksigner" verify --verbose --print-certs "$work/1907-plus-android.apk" > "$work/cert.txt"
+          grep -Fx 'Number of signers: 1' "$work/cert.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$work/cert.txt"
+          grep -Fx 'Signer #1 certificate DN: CN=1907 Plus' "$work/cert.txt"
+          "$bt/aapt" dump badging "$work/1907-plus-android.apk" > "$work/badging.txt"
+          grep -E "^package: name='com\.theringcorrupts\.live1907' versionCode='28' versionName='0\.6\.4\.3-alpha01'" "$work/badging.txt"
+          "$bt/zipalign" -c -P 16 4 "$work/1907-plus-android.apk"
+          mkdir -p "$RUNNER_TEMP/1907-candidate"
+          digest=$(sha256sum "$work/1907-plus-android.apk" | cut -d ' ' -f1)
+          size=$(stat -c%s "$work/1907-plus-android.apk")
+          printf '%s  1907-plus-android.apk\n' "$digest" > "$RUNNER_TEMP/1907-candidate/SHA256SUMS"
+          jq -n --arg sha256 "$digest" --arg cert "$expected" --argjson size "$size" --arg commit "$GITHUB_SHA" '{versionCode:28,versionName:"0.6.4.3-alpha01",packageName:"com.theringcorrupts.live1907",sha256:$sha256,certificateSha256:$cert,size:$size,commit:$commit}' > "$RUNNER_TEMP/1907-candidate/receipt.json"
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$ANDROID_ARTIFACT_PASSWORD" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --s2k-mode 3 --compress-algo none --output "$RUNNER_TEMP/1907-candidate/1907-plus-android.apk.gpg" "$work/1907-plus-android.apk"
+          printf '%s\n' "$ANDROID_ARTIFACT_PASSWORD" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt "$RUNNER_TEMP/1907-candidate/1907-plus-android.apk.gpg" > "$work/decrypted.apk"
+          cmp "$work/1907-plus-android.apk" "$work/decrypted.apk"
+          echo "Verified encrypted candidate: $digest ($size bytes)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 1907-plus-android-candidate-28-encrypted
+          path: |
+            ${{ runner.temp }}/1907-candidate/1907-plus-android.apk.gpg
+            ${{ runner.temp }}/1907-candidate/SHA256SUMS
+            ${{ runner.temp }}/1907-candidate/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
