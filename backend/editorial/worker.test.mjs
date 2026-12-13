@@ -35,3 +35,17 @@ test("no publication route",async()=>{
  const r=await handle(new Request("https://example.test/publish",{method:"POST",headers:{Authorization:"Bearer "+token}}),{EDITORIAL_TEST_TOKEN:token});
  assert.equal(r.status,404);
 });
+
+test("liveness and health diagnostics never invoke AI or expose token",async()=>{
+ const AI={run:async()=>{throw Error("Unexpected inference")}};
+ const env={AI,EDITORIAL_TEST_TOKEN:token};
+ const request=(path,bearer)=>new Request("https://example.test"+path,{headers:bearer?{Authorization:"Bearer "+bearer}:{}});
+ const ready=await handle(request("/ready"),{});
+ assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:2,mode:"draft-only"});
+ const missing=await handle(request("/health",token),{AI});
+ assert.equal(missing.status,503);assert.equal((await missing.json()).code,"secret_not_configured");
+ assert.equal((await handle(request("/health",token),{AI,EDITORIAL_TEST_TOKEN:"short"})).status,503);
+ const absent=await handle(request("/health"),env);assert.equal(absent.status,401);assert.equal((await absent.json()).code,"token_missing");
+ const wrong=await handle(request("/health","incorrect"),env);assert.equal(wrong.status,401);assert.equal((await wrong.json()).code,"token_mismatch");
+ const ok=await handle(request("/health",token),env);assert.equal(ok.status,200);assert.equal((await ok.json()).aiConfigured,true);
+});

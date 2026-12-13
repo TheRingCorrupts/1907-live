@@ -26,3 +26,6 @@ The returned six editions are drafts only. Structural checks are not independent
 
 ## Deployment branch
 Production branch for this separate pilot Worker must be `editorial-ai-pilot`, not `main`. After changing branch settings, a new push to `backend/editorial/` triggers a fresh build rather than retrying the previous main-branch commit.
+
+## Revision 2: authentication troubleshooting
+GET /ready is public liveness only; it reports revision 2 without invoking AI or revealing configuration. GET /health reports secret_not_configured (503), token_missing or token_mismatch (401), or authenticated AI binding status. No token values or hashes are returned. POST /draft stays protected and fails closed. Keep the token as a runtime Secret, at least 32 characters.

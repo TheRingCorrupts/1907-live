@@ -54,8 +54,17 @@ async function readJson(request){
 }
 export async function handle(request,env){
   const path=new URL(request.url).pathname;
+  // Public liveness only: no binding information, credentials, or AI calls.
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:2,mode:"draft-only"});
+  // Health diagnostics distinguish configuration errors from rejected credentials.
+  // Draft authorization remains fail-closed and unchanged.
+  if(path==="/health"&&request.method==="GET"){
+    if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
+    if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
+    if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
+    return json({service:"1907-editorial-pilot",revision:2,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL});
+  }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
-  if(path==="/health"&&request.method==="GET")return json({service:"1907-editorial-pilot",mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL});
   if(path!=="/draft"||request.method!=="POST")return json({error:"Not found"},404);
   if(typeof env.AI?.run!=="function")return json({error:"AI binding unavailable"},503);
   let input;
