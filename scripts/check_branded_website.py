@@ -11,7 +11,7 @@ import re
 import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://1907plus.com"
 PAGES = ("privacy", "terms", "credits", "support")
 
