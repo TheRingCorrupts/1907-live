@@ -67,25 +67,27 @@ jobs:
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_ALIAS: '1907-production'
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_ARTIFACT_PASSWORD: ${{ secrets.ANDROID_ARTIFACT_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
           expected=66bbb3bbfec6cea198860c3f7e5c0a3bc0a9ac47ff8f5ad8b348aafd64ede758
-          test "$ANDROID_KEY_ALIAS" = 1907-production
-          test -n "$ANDROID_KEYSTORE_B64"
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_PASSWORD"
-          [[ "$ANDROID_ARTIFACT_PASSWORD" =~ ^[0-9a-f]{64}$ ]]
-          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD"
-          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEY_PASSWORD"
+          fail() { echo "::error::$1"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_B64" || fail "Missing ANDROID_KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || fail "Missing ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_PASSWORD" || fail "Missing ANDROID_KEY_PASSWORD"
+          [[ "$ANDROID_ARTIFACT_PASSWORD" =~ ^[0-9a-f]{64}$ ]] || fail "ANDROID_ARTIFACT_PASSWORD must be exactly 64 lowercase hexadecimal characters"
+          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD" || fail "Artifact password must be independent of keystore password"
+          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEY_PASSWORD" || fail "Artifact password must be independent of key password"
+          echo "Signing inputs present; validating keystore and pinned certificate"
           work=$(mktemp -d "$RUNNER_TEMP/1907-sign.XXXXXXXX")
           trap 'rm -rf "$work"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$work/key.p12"
           cert=$(keytool -exportcert -storetype PKCS12 -keystore "$work/key.p12" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d ' ' -f1)
-          test "$cert" = "$expected"
+          test "$cert" = "$expected" || fail "Keystore certificate does not match pinned production certificate"
+          echo "Pinned production certificate verified"
           bt="$ANDROID_HOME/build-tools/35.0.0"
           "$bt/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$work/aligned.apk"
           "$bt/apksigner" sign --ks "$work/key.p12" --ks-type PKCS12 --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$work/1907-plus-android.apk" "$work/aligned.apk"

@@ -4,7 +4,7 @@ This branch uses the new project-only certificate CN=1907 Plus. The expected pub
 
 The candidate workflow is restricted to android-domain-migration and uses the android-production-signing environment. Restrict that environment to the same branch and require owner approval. Keep ANDROID_TEST_RELEASES=false for the old public release workflow. The new job has read-only repository permissions and does not publish a release or update channel.
 
-Environment secrets: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS (1907-production), ANDROID_KEY_PASSWORD, ANDROID_ARTIFACT_PASSWORD (independent 64 lowercase hex characters from openssl rand -hex 32). Save the artifact password separately in a password manager. Never commit or paste secrets. Keep encrypted backups of both signing keystores.
+Environment secrets: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_ARTIFACT_PASSWORD (independent 64 lowercase hex characters from openssl rand -hex 32). The workflow uses the fixed public alias 1907-production; no alias secret is required for this candidate. Save the artifact password separately in a password manager. Never commit or paste secrets. Keep encrypted backups of both signing keystores.
 
 The public repository's Actions artifacts are not private storage. Only an AES-256 GPG encrypted APK, a SHA-256 checksum and a public receipt are uploaded. The job verifies the pinned certificate before signing, verifies package/version/signer and APK signature afterward, and decrypts and compares the encrypted output before upload. The artifact expires after seven days. The plaintext signed APK and keystore are temporary files, removed at the end of the step.
 
