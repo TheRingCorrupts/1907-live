@@ -1,13 +1,13 @@
 // Public, content-free UI shell. All data requests require the operator token.
 // No third-party assets, storage, analytics, credentials in URLs or publishing.
 export const HTML='<!doctype html>'+
-'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=15"><script defer src="/preview/app.js?v=15"></script></head>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=16"><script defer src="/preview/app.js?v=16"></script></head>'+
 '<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
 '<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
 '<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button id="unlock" class="primary" type="submit" disabled>Unlock preview</button></form><p id="startup" role="status">Starting preview… If this message remains, reload the page.</p></section>'+
 '<section id="workspace" hidden><div class="controlbar"><span class="eyebrow">Preview mode</span><button id="lock" type="button">Lock</button></div>'+
-'<nav class="tabs" aria-label="Preview mode"><button type="button" data-mode="reviewed" aria-pressed="true">Reviewed feed</button><button type="button" data-mode="rss" aria-pressed="false">Tutto Calcio Como RSS</button><button type="button" data-mode="manage" aria-pressed="false">Editorial desk</button></nav>'+
-'<p class="note" id="mode-note"></p><div id="feed-controls"><div class="filters"><label id="lang-label">Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="id">Indonesia</option></select></label>'+
+'<nav class="tabs" aria-label="Preview mode"><button type="button" data-mode="reviewed" aria-pressed="true">Reviewed feed</button><button type="button" data-mode="rss" aria-pressed="false">Tutto Calcio Como RSS</button><button type="button" data-mode="discover" aria-pressed="false">Other publishers</button><button type="button" data-mode="manage" aria-pressed="false">Editorial desk</button></nav>'+
+'<p class="note" id="mode-note"></p><div id="feed-controls"><div id="discovery-controls" hidden><label>Publisher<select id="discovery-source"><option value="como-en">Como 1907 · English</option><option value="como-it">Como 1907 · Italiano</option><option value="calcio-como">Calcio Como</option><option value="tmw">TUTTOmercatoWEB</option><option value="lariosport">Lariosport</option><option value="espansione">Espansione TV</option><option value="provincia">La Provincia di Como</option><option value="sky">Sky Sport</option><option value="corriere">Corriere dello Sport</option><option value="dimarzio">Gianluca Di Marzio</option><option value="romano">Fabrizio Romano</option><option value="uefa">UEFA</option></select></label><p class="note"><a id="discovery-website" target="_blank" rel="noopener noreferrer">Open original publisher</a></p></div><div class="filters"><label id="lang-label">Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="id">Indonesia</option></select></label>'+
 '<label id="publisher-label">Source<select id="publisher"><option value="all">All sources</option><option value="tutto-calcio-como">Tutto Calcio Como</option><option value="editorial">1907 Plus Editorial</option></select></label>'+
 '<label id="rss-label" hidden>RSS section<select id="rss-section"><option value="all">Latest news</option><option value="transfers">Transfers</option><option value="academy">Academy</option><option value="women">Women’s football</option></select></label>'+
 '<label>Category<select id="category"><option value="all">All categories</option><option value="Football">Football</option><option value="Matchday">Matchday</option><option value="Transfers">Transfers</option><option value="Academy">Academy</option><option value="Women">Women</option><option value="Tickets">Tickets</option><option value="Club">Club</option></select></label></div>'+
@@ -52,7 +52,7 @@ export const JS=String.raw`(function(){
      card.append(meta,element("h2",a.headline));
      if(!direct&&a.summary&&i===0)card.append(element("p",a.summary));
      const byline=element("div",null,"byline");
-     byline.append(element("span",a.publisher+(direct?" · Original Italian":a.status?" · "+a.status:"")),element("span","↗"));
+     byline.append(element("span",a.publisher+(a.integration==="discovery-only"?" · Discovery only":direct?" · Original Italian":a.status?" · "+a.status:"")),element("span","↗"));
      card.append(byline);$("articles").append(card);
    });
  }
@@ -60,11 +60,11 @@ export const JS=String.raw`(function(){
    sequence++;controller?.abort();controller=null;token="";articles=[];clearDesk();$("token").value="";$("articles").replaceChildren();$("count").textContent="";$("refresh").disabled=false;$("unlock").disabled=false;gate.hidden=false;workspace.hidden=true;status.textContent=message||"Preview locked.";
  }
  function updateMode(){
-   const rss=mode==="rss",manage=mode==="manage";
+   const rss=mode==="rss",manage=mode==="manage",discover=mode==="discover";
    $("desk").hidden=!manage;$("feed-controls").hidden=manage;
-   $("lang-label").hidden=rss;$("publisher-label").hidden=rss;$("rss-label").hidden=!rss;
+   $("lang-label").hidden=rss||discover;$("publisher-label").hidden=rss||discover;$("rss-label").hidden=!rss;$("discovery-controls").hidden=!discover;
    document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
-   $("mode-note").textContent=manage?"Private editorial management. Changes do not publish to either app.":rss?"Original publisher headlines only. Live RSS inspection; no AI or translated article text.":"Reviewed private snapshot. Italian publisher titles remain unchanged in every language.";
+   $("mode-note").textContent=discover?"Private source discovery. Original RSS titles are for inspection only; no automatic ingestion, translation or publication. Sources without a verified feed open their website.":manage?"Private editorial management. Changes do not publish to either app.":rss?"Original publisher headlines only. Live RSS inspection; no AI or translated article text.":"Reviewed private snapshot. Italian publisher titles remain unchanged in every language.";
  }
  async function load(){
    if(!token)return;
@@ -73,17 +73,21 @@ export const JS=String.raw`(function(){
    $("refresh").disabled=true;status.textContent="Loading private preview…";articles=[];
    try{
      render();
-     const rss=mode==="rss",path=rss?"/publisher-feed?section="+encodeURIComponent($("rss-section").value):"/library/feed-preview?"+new URLSearchParams({lang:$("lang").value,publisher:$("publisher").value});
+     const rss=mode==="rss",discover=mode==="discover",path=discover?"/discovery?source="+encodeURIComponent($("discovery-source").value):rss?"/publisher-feed?section="+encodeURIComponent($("rss-section").value):"/library/feed-preview?"+new URLSearchParams({lang:$("lang").value,publisher:$("publisher").value});
      const response=await fetch(path,{headers:{Authorization:"Bearer "+token},cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal});
      if(current!==sequence)return;
      if(response.status===401||response.status===404){lock("Access rejected or preview route unavailable. Check your token and deployment.");return;}
      if(!response.ok)throw Error(response.status===503?"Private library unavailable. Check D1 and the latest database migration.":"Preview unavailable. Check the selected feed.");
      const body=await response.json();
      if(current!==sequence)return;
-     if(body.publishable!==false||!Array.isArray(body.articles)||body.mode!==(rss?"publisher-feed-preview":"private-feed-preview"))throw Error("Unexpected preview response.");
+     if(body.publishable!==false||!Array.isArray(body.articles)||body.mode!==(discover?"private-discovery":rss?"publisher-feed-preview":"private-feed-preview"))throw Error("Unexpected preview response.");
+     if(discover){
+       const link=$("discovery-website");
+       link.href=body.website;link.textContent="Open "+body.publisher+" website ↗";
+     }
      articles=body.articles.filter(a=>a&&typeof a.publisher==="string"&&typeof a.category==="string"&&typeof a.publishedAt==="string"&&safeLink(a.url,a.integration==="direct-rss")&&(rss?a.integration==="direct-rss"&&typeof a.originalTitle==="string":typeof a.headline==="string"&&validLangs.has(a.language))).map(a=>rss?{...a,headline:a.originalTitle,language:"it"}:a);
      gate.hidden=true;workspace.hidden=false;render();
-     status.textContent=!rss&&!body.snapshotId?"No reviewed snapshot staged yet. Use RSS mode to inspect the publisher feed.":rss?"Publisher preview loaded. No article bodies or translations.":"Reviewed snapshot loaded. Nothing is published.";
+     status.textContent=discover?(body.status==="external_only"?"Open the publisher website to review news; no verified RSS configured.":body.status==="unavailable"?"Publisher RSS unavailable. Open its website instead.":"Private RSS discovery loaded. Nothing saved or published."):!rss&&!body.snapshotId?"No reviewed snapshot staged yet. Use RSS mode to inspect the publisher feed.":rss?"Publisher preview loaded. No article bodies or translations.":"Reviewed snapshot loaded. Nothing is published.";
    }catch(e){if(current!==sequence)return;status.textContent=e.name==="AbortError"?"Preview cancelled.":e.message==="Failed to fetch"?"Unable to reach the Worker.":String(e.message).slice(0,160);}
    finally{if(current===sequence)$("refresh").disabled=false;}
  }
@@ -101,7 +105,7 @@ export const JS=String.raw`(function(){
      if(!response.ok){
        lock(body.code==="token_mismatch"?"Incorrect editorial token. Copy the current TOKEN from your terminal.":body.code==="secret_not_configured"?"The Worker editorial secret is missing.":"Authentication unavailable. Check the Worker deployment.");return;
      }
-     if(body.service!=="1907-editorial-pilot"||body.revision<15||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 15 is deployed.");return;}
+     if(body.service!=="1907-editorial-pilot"||body.revision<16||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 16 is deployed.");return;}
      token=candidate;gate.hidden=true;workspace.hidden=false;status.textContent="Access verified.";
      await load();
    }catch(error){if(current===sequence)lock("Could not verify access. Check the network and reload.");}
@@ -235,7 +239,7 @@ export const JS=String.raw`(function(){
  $("login").addEventListener("submit",unlock);
  $("lock").addEventListener("click",()=>lock());
  document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;$("category").value="all";$("search").value="";updateMode();load();}));
- ["lang","publisher","rss-section"].forEach(id=>$(id).addEventListener("change",load));
+ ["lang","publisher","rss-section","discovery-source"].forEach(id=>$(id).addEventListener("change",load));
  $("category").addEventListener("change",render);$("search").addEventListener("input",render);$("refresh").addEventListener("click",load);
  $("theme").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark";});
  addEventListener("pagehide",()=>lock());
