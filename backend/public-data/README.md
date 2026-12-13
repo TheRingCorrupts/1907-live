@@ -136,3 +136,32 @@ automate publication, grant rights, or alter the currently installed apps.
 Keep the verified manifest and Cloudflare deployment/version ID privately as
 the first trusted production baseline. Do not re-use initial preflight for
 subsequent updates. Automated publication must enforce that baseline separately.
+
+## Narrow factual candidate (separate contract, not deployed)
+
+`factual_candidate.py` projects only 20 Serie A standings rows and 38 Como
+league fixtures from two fixed read-only endpoints. The output preserves
+the existing provider-response field shapes used by both mobile adapters,
+but is a separate versioned path: `v1/serie-a/standings.json` and
+`v1/serie-a/matches.json`. It is not a replacement for snapshot.json,
+and does not carry images, profile data, editorial content, live partial
+scores, or credentials. Existing live-score routes and both clients remain
+unchanged. Tests validate the projected structure, not actual mobile runtime
+integration. No Champions League, historical or women's data is included yet.
+
+```sh
+python3 factual_candidate.py --season 2026
+```
+
+This uses the existing branded adapter, with no secrets and two GET requests.
+For traceable direct Football-Data.org provenance use `--source provider`
+with the existing key in the local FOOTBALL_DATA_TOKEN environment variable.
+Never paste keys into chats or commit them. The adapter provenance is recorded
+as the adapter, not as proof of upstream licence. A manifest records source,
+observation time and hashes. The output is ignored dist-factual/, never dist/.
+No production deployment configuration is provided for this candidate.
+Confirm single-app/public cache scope under https://www.football-data.org/about
+and review the exact data before approval. Provider attribution must be visible
+in the apps, not solely in the manifest. For publication, add a separate exact
+package verifier, trusted baseline, and consumer integration with last-good
+retention. No automatic import or public upload is enabled by these changes.
