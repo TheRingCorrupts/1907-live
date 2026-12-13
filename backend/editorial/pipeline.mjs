@@ -1,3 +1,4 @@
+import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
 import {SEED} from "./pipeline-seed.mjs";
@@ -61,7 +62,7 @@ export async function pipelineCards(db,model,lang,now=Date.now()){
  const items=await candidates(db,model,now),cached=await existing(db,items),cards=[];
  for(const c of items){
   const row=cached.get(c.id);if(!row||row.review_state==="rejected")continue;
-  const draft=JSON.parse(row.draft_json),edition=draft.editions?.[lang];
+  const draft=JSON.parse(row.draft_json),edition=localizeEditorial(draft.editions??{},c.input)?.[lang];
   if(draft.mode!=="draft"||typeof edition?.headline!=="string"||typeof edition?.summary!=="string")continue;
   cards.push({id:c.id,publisher:c.publisher,url:c.url,category:c.category,status:c.status,publishedAt:c.publishedAt,datePrecision:c.datePrecision,language:lang,integration:"editorial",headline:edition.headline,summary:edition.summary,reviewed:row.review_state==="accepted",aiDraft:true,evidenceKind:c.evidenceKind});
  }

@@ -12,7 +12,7 @@ function setup(){
 }
 const req=(path,body,auth=true)=>new Request("https://example.test"+path,{method:body===undefined?"GET":"POST",headers:{...(auth?{Authorization:"Bearer "+token}:{}),...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});
 const input={rightsAttested:true,notesAreOriginal:true,category:"Club",status:"reported",sources:[{name:"Example only",url:"https://www.calciocomo.it/example-fixture",factNotes:"Fictional test notes: a proposal is being discussed; it is not approved."}]};
-const editions=Object.fromEntries(LANGS.map(l=>[l,{headline:"Test headline "+l,summary:"This is a test summary "+l}]));
+const editions=Object.fromEntries(LANGS.map(l=>[l,{headline:"Example only: Proposal remains under discussion "+l,summary:"Example only reports the test proposal remains under discussion "+l}]));
 test("library is private and optional; no AI when unbound",async()=>{
  const env={EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>{throw Error("Unexpected inference")}}};
  assert.equal((await handle(req("/library/drafts",undefined,false),env)).status,404);

@@ -41,7 +41,7 @@ test("liveness and health diagnostics never invoke AI or expose token",async()=>
  const env={AI,EDITORIAL_TEST_TOKEN:token};
  const request=(path,bearer)=>new Request("https://example.test"+path,{headers:bearer?{Authorization:"Bearer "+bearer}:{}});
  const ready=await handle(request("/ready"),{});
- assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:21,mode:"draft-only"});
+ assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:22,mode:"draft-only"});
  const missing=await handle(request("/health",token),{AI});
  assert.equal(missing.status,503);assert.equal((await missing.json()).code,"secret_not_configured");
  assert.equal((await handle(request("/health",token),{AI,EDITORIAL_TEST_TOKEN:"short"})).status,503);
@@ -57,7 +57,7 @@ test("required evidence anchors must occur in editor notes",()=>{
 });
 test("reject omitted anchors and invented numeric tokens",()=>{
  const input=validateInput({...fixture,sources:[{...fixture.sources[0],factNotes:"Fictional test: Como drew 2–2 with Parma."}],mustPreserve:["Como","Parma","2–2"]});
- const good=Object.fromEntries(LANGS.map(l=>[l,{headline:"Como 2–2 Parma "+l,summary:"Sample wording "+l}]));
+ const good=Object.fromEntries(LANGS.map(l=>[l,{headline:(l==="fr"?"Côme 2–2 Parme ":"Como 2–2 Parma ")+l,summary:"Sample wording "+l}]));
  assert.doesNotThrow(()=>checkEvidence(good,input));
  const missing={...good,fr:{headline:"Como Parma",summary:"Sample wording"}};
  assert.throws(()=>checkEvidence(missing,input));
@@ -102,7 +102,7 @@ test("missing or invented numbers reject publisher translation",async()=>{
 
 test("editorial guard rejects generic, lowercase and unattributed output",()=>{
  const input={category:"Transfers",status:"reported",sources:[{name:"Calcio Como"}],headlineAnchors:["Como","Varela"]};
- const good=Object.fromEntries(LANGS.map(l=>[l,{headline:"Calcio Como: Varela is not a Como target "+l,summary:"Calcio Como reports no move "+l}]));
+ const good=Object.fromEntries(LANGS.map(l=>[l,{headline:"Calcio Como: Varela is not a "+(l==="fr"?"Côme":"Como")+" target "+l,summary:"Calcio Como reports no move "+l}]));
  assert.doesNotThrow(()=>checkEditorialQuality(good,input));
  for(const fr of [{headline:"projet de stade de Como",summary:"Calcio Como"},{headline:"Monza écarte l'arrivée de Varela",summary:"Calcio Como"},{headline:"Calcio Como: Varela ne serait pas une cible de Como",summary:"No source"},{headline:"Varela signe à Como cet hiver",summary:"Calcio Como"}])assert.throws(()=>checkEditorialQuality({...good,fr},input));
 });

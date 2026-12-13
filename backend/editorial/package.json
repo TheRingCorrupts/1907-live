@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test worker.test.mjs publisher-feed.test.mjs story-review.test.mjs benchmark.test.mjs library.test.mjs preview-assets.test.mjs discovery.test.mjs combined-preview.test.mjs pipeline.test.mjs"
+    "test": "node --test worker.test.mjs publisher-feed.test.mjs story-review.test.mjs benchmark.test.mjs library.test.mjs preview-assets.test.mjs discovery.test.mjs combined-preview.test.mjs pipeline.test.mjs editorial-locale.test.mjs"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1"
