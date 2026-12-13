@@ -58,13 +58,16 @@ export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url
  const jobs=[
   ["project",async()=>{const r=await project(fetcher,now);return {status:"loaded",...r};}],
   ["tcc",async()=>({status:"loaded",items:linkItems(await fetchPublisherFeed("all",fetcher,now),now)})],
-  ...KEYS.map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now)};}])
+  ...KEYS.map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})};}])
  ];
+ const diagnostics={};
  for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4).map(async([id,run])=>{
   let result;try{result=await run();}catch{result={status:"unavailable"};}
+  if(result.feedAttempts||result.diagnostic)diagnostics[id]={...(result.feedAttempts?{feedAttempts:result.feedAttempts}:{}),...(result.diagnostic?{diagnostic:result.diagnostic}:{})};
   await save(db,id,result,now);
  }));
- return collectionStatus(db,now);
+ const status=await collectionStatus(db,now);
+ return {...status,sources:status.sources.map(s=>({...s,...(diagnostics[s.id]??{})}))};
 }
 export async function collectedNotes(db,now=Date.now()){
  try{
@@ -73,10 +76,10 @@ export async function collectedNotes(db,now=Date.now()){
  }catch{return [];} // existing seed and operator evidence remain usable
 }
 export async function collectionStatus(db,now=Date.now()){
- const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0};
+ const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[]};
  let rows;
  try{rows=(await db.prepare("SELECT source_id,checked_at,last_success_at,status,items_json,source_revision FROM editorial_collection ORDER BY source_id").all()).results;}catch{return {...base,code:"collection_migration_missing_or_unavailable"};}
- const known=new Set(),links=new Set(),sources=[];
+ const known=new Set(),links=new Map(),sources=[];
  for(const r of rows){
   if(!COLLECTION_IDS.includes(r.source_id))continue;
   const items=JSON.parse(r.items_json).filter(x=>recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
@@ -84,11 +87,12 @@ export async function collectionStatus(db,now=Date.now()){
   for(const a of items){
    const host=hosts[a.publisher]??(a.publisher==="Tutto Calcio Como"?"tuttocalciocomo.it":null),url=host?urlKey(a.url,host):a.url;
    if(!url)continue;
-   if(isProject)known.add(url);else if(r.source_id!=="tcc")links.add(url);
+   if(isProject)known.add(url);else if(r.source_id!=="tcc"&&host&&AUTO_EVIDENCE_PUBLISHERS.includes(a.publisher))links.set(url,{publisher:a.publisher,url,publishedAt:a.publishedAt,category:a.category});
   }
   sources.push({id:r.source_id,name:isProject?"1907 Plus editorial evidence":r.source_id==="tcc"?"Tutto Calcio Como":SOURCES[r.source_id]?.name??r.source_id,status:r.status,checkedAt:r.checked_at,lastSuccessAt:r.last_success_at,count:items.length,revision:r.source_revision??null});
  }
  // Account for independently entered evidence as well, without returning notes.
  try{const stored=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 80").all();for(const r of stored.results){const s=JSON.parse(r.story_json),host=hosts[s.publisher];if(host&&recent(s.publishedAt,now)){const url=urlKey(s.url,host);if(url)known.add(url);}}}catch{}
- return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,discoveredLinks:links.size,awaitingEvidence:[...links].filter(u=>!known.has(u)).length};
+ const pending=[...links].filter(([url])=>!known.has(url)).map(([,item])=>item).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
+ return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40)};
 }

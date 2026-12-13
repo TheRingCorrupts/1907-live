@@ -65,18 +65,22 @@ export async function discover(key,fetcher=(url,options)=>globalThis.fetch(url,o
  if(!Object.hasOwn(SOURCES,key))throw Error("Unknown source");
  const source=SOURCES[key],base={schema:1,mode:"private-discovery",publishable:false,publisher:source.name,website:source.website};
  if(!source.feed)return {...base,status:"external_only",articles:[]};
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);let reader;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);let reader,phase="network",httpStatus=null;
  try{
   // Only a fixed configured feed. A single same-host HTTPS redirect is
   // permitted for WordPress canonical URLs; never forward credentials.
   const opts={redirect:"manual",signal:controller.signal,headers:{Accept:"application/rss+xml, application/atom+xml, application/xml, text/xml"}};
-  let r=await fetcher(source.feed,opts);
-  if(r.status>=300&&r.status<400){const location=r.headers.get("Location");if(!location)throw Error("Redirect");const u=new URL(location,source.feed);if(u.protocol!=="https:"||u.username||u.password||u.port||u.hostname.replace(/^www\./,"")!==source.host)throw Error("Redirect rejected");await r.body?.cancel();r=await fetcher(u.href,opts);}
-  if(!r.ok||!r.body||Number(r.headers.get("Content-Length"))>1000000)throw Error("Unavailable");
+  let r=await fetcher(source.feed,opts);httpStatus=r.status;
+  if(r.status>=300&&r.status<400){phase="redirect_rejected";const location=r.headers.get("Location");if(!location)throw Error("Redirect");const u=new URL(location,source.feed);if(u.protocol!=="https:"||u.username||u.password||u.port||u.hostname.replace(/^www\./,"")!==source.host)throw Error("Redirect rejected");await r.body?.cancel();phase="network";r=await fetcher(u.href,opts);httpStatus=r.status;}
+  if(!r.ok){phase="http_error";throw Error("Unavailable");}
+  if(!r.body){phase="empty_body";throw Error("Unavailable");}
+  if(Number(r.headers.get("Content-Length"))>1000000){phase="feed_too_large";throw Error("Oversized");}
+  if(/text\/html/i.test(r.headers.get("Content-Type")??"")){phase="html_instead_of_feed";throw Error("Not a feed");}
+  phase="read_failed";
   reader=r.body.getReader();const decoder=new TextDecoder();let size=0,xml="";
-  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1000000)throw Error("Oversized");xml+=decoder.decode(value,{stream:true});}
-  xml+=decoder.decode();return {...base,status:"loaded",articles:normalizeDiscovery(xml.replace(/^\uFEFF/,""),key,now)};
- }catch{return {...base,status:"unavailable",articles:[]};}
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1000000){phase="feed_too_large";throw Error("Oversized");}xml+=decoder.decode(value,{stream:true});}
+  xml+=decoder.decode();phase="invalid_feed";return {...base,status:"loaded",articles:normalizeDiscovery(xml.replace(/^\uFEFF/,""),key,now)};
+ }catch{return {...base,status:"unavailable",articles:[],diagnostic:{code:controller.signal.aborted?"timeout":phase,httpStatus}};}
  finally{clearTimeout(timer);if(reader){try{await reader.cancel();}catch{}reader.releaseLock();}}
 }
 
@@ -85,7 +89,8 @@ export async function discover(key,fetcher=(url,options)=>globalThis.fetch(url,o
 export async function discoverOfficial(lang,fetcher,now=Date.now()){
  const primary=lang==="en"?"como-en":"como-it",secondary=primary==="como-en"?"como-it":"como-en";
  const first=await discover(primary,fetcher,now);
- if(first.status==="loaded")return {...first,feedLanguage:SOURCES[primary].language};
+ const describe=(key,r)=>({language:SOURCES[key].language,status:r.status,...(r.diagnostic??{})});
+ if(first.status==="loaded")return {...first,feedLanguage:SOURCES[primary].language,feedAttempts:[describe(primary,first)]};
  const second=await discover(secondary,fetcher,now);
- return {...second,feedLanguage:second.status==="loaded"?SOURCES[secondary].language:null};
+ return {...second,feedLanguage:second.status==="loaded"?SOURCES[secondary].language:null,feedAttempts:[describe(primary,first),describe(secondary,second)]};
 }

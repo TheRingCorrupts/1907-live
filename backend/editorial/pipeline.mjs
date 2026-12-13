@@ -80,7 +80,7 @@ export async function pipelineCards(db,model,lang,now=Date.now()){
 }
 
 export async function pipelineStatus(db,model,now=Date.now(),aiConfigured=false){
- const base={schema:1,mode:"private-pipeline-status",publishable:false,aiConfigured,dailyAttemptLimit:LIMIT,eligible:0,saved:0,rejected:0,waiting:0,automatedAttemptsToday:0,editions:{en:0,it:0,fr:0,es:0,de:0,id:0}};
+ const base={schema:1,mode:"private-pipeline-status",publishable:false,aiConfigured,dailyAttemptLimit:LIMIT,eligible:0,saved:0,rejected:0,waiting:0,automatedAttemptsToday:0,attemptsWithStoredDraft:0,attemptsWithoutStoredDraft:0,attemptsForPreviousOrOutOfScopeInputs:0,editions:{en:0,it:0,fr:0,es:0,de:0,id:0}};
  let items,cached;
  try{items=await candidates(db,model,now);cached=await existing(db,items);}
  catch{return {...base,ready:false,code:"library_tables_unavailable"};}
@@ -94,8 +94,12 @@ export async function pipelineStatus(db,model,now=Date.now(),aiConfigured=false)
  }
  try{
   const day=new Date(now).toISOString().slice(0,10);
-  const count=await db.prepare("SELECT COUNT(*) AS n FROM editorial_pipeline_attempts WHERE day=?").bind(day).first();
-  result.automatedAttemptsToday=Number(count?.n??0);
+  const attempts=await db.prepare("SELECT a.draft_id,d.id AS saved_id FROM editorial_pipeline_attempts a LEFT JOIN editorial_drafts d ON a.draft_id=d.id WHERE a.day=?").bind(day).all();
+  const current=new Set(items.map(c=>c.id));
+  result.automatedAttemptsToday=attempts.results.length;
+  result.attemptsWithStoredDraft=attempts.results.filter(a=>a.saved_id!=null).length;
+  result.attemptsWithoutStoredDraft=attempts.results.length-result.attemptsWithStoredDraft;
+  result.attemptsForPreviousOrOutOfScopeInputs=attempts.results.filter(a=>!current.has(a.draft_id)).length;
  }catch{return {...result,ready:false,code:"pipeline_migration_missing_or_unavailable"};}
- return {...result,ready:aiConfigured,code:!aiConfigured?"ai_unavailable":result.saved===0&&result.automatedAttemptsToday>=LIMIT?"daily_limit_no_saved_drafts":result.waiting===0?"queue_complete":"ready"};
+ return {...result,ready:aiConfigured,code:!aiConfigured?"ai_unavailable":result.saved===0&&result.automatedAttemptsToday>=LIMIT?(result.attemptsWithStoredDraft>0?"daily_limit_previous_drafts_exist":"daily_limit_no_saved_drafts"):result.waiting===0?"queue_complete":"ready"};
 }

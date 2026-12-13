@@ -71,3 +71,15 @@ test("provider failures are separated from invalid model output without leaking 
   const second=await handle(req(),env,{},{now}).then(r=>r.json());assert.ok(second.attempted.every(a=>a.code==="ai_output_invalid"));
  }finally{sqlite.close();}
 });
+
+test("status distinguishes prior-cache successes from missing draft records without inference",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  for(let i=0;i<3;i++)await runPipeline(db,"old-model",async input=>draft(input),now);
+  const {pipelineStatus}=await import("./pipeline.mjs");
+  const s=await pipelineStatus(db,"new-model",now,true);
+  assert.equal(s.saved,0);assert.equal(s.automatedAttemptsToday,6);
+  assert.equal(s.attemptsWithStoredDraft,6);assert.equal(s.attemptsWithoutStoredDraft,0);
+  assert.equal(s.attemptsForPreviousOrOutOfScopeInputs,6);assert.equal(s.code,"daily_limit_previous_drafts_exist");
+ }finally{sqlite.close();}
+});

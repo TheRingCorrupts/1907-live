@@ -21,3 +21,11 @@ test("general news feeds require football context and classify relevant Como art
  assert.equal(a.length,1);assert.equal(a[0].category,"Transfers");
  assert.equal(normalizeDiscovery(rss("www.corrieredellosport.it","Como 1907 news"),"corriere",now).length,1);
 });
+
+test("official feed diagnostics distinguish HTTP failure from HTML and do not expose bodies",async()=>{
+ const {discoverOfficial}=await import("./discovery.mjs");
+ const r=await discoverOfficial("it",async raw=>new URL(raw).pathname==="/feed/"?new Response("secret error",{status:404}):new Response("<html>not a feed</html>",{headers:{"Content-Type":"text/html"}}),now);
+ assert.equal(r.status,"unavailable");
+ assert.deepEqual(r.feedAttempts,[{language:"it",status:"unavailable",code:"http_error",httpStatus:404},{language:"en",status:"unavailable",code:"html_instead_of_feed",httpStatus:200}]);
+ assert.ok(!JSON.stringify(r).includes("secret error"));
+});

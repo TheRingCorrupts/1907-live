@@ -57,3 +57,20 @@ test("retired publishers are not collected, legacy rows are ignored, and manual 
   assert.equal(normalizeProject({...snapshot,news:[other]},now).items.length,0);
  }finally{sqlite.close();}
 });
+
+test("collection exposes a bounded metadata-only evidence queue and live feed diagnostics",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const r=await collectNews(db,async raw=>{
+   const host=new URL(raw).hostname;
+   if(host==="raw.githubusercontent.com")return Response.json({...snapshot,news:[]});
+   if(host==="www.comofootball.com")return new Response("Not found",{status:404});
+   return fetcher(raw);
+  },now);
+  assert.equal(r.awaitingEvidence,1);assert.equal(r.evidenceQueue.length,1);
+  assert.equal(r.evidenceQueue[0].url,"https://calciocomo.it/news/fresh-example");
+  assert.ok(!JSON.stringify(r.evidenceQueue).includes("Private RSS original headline"));
+  assert.equal(r.sources.find(s=>s.id==="como-it").feedAttempts.length,2);
+  assert.equal((await collectionStatus(db,now)).evidenceQueue.length,1);
+ }finally{sqlite.close();}
+});
