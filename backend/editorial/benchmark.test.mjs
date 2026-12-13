@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handle,LANGS} from "./worker.mjs";
+import {GEMINI_MODEL,generateGemini} from "./gemini.mjs";
+const token="test-only-secret-0123456789-abcdefgh",key="test-only-gemini-key-not-real";
+const editions=Object.fromEntries(LANGS.map(l=>[l,{headline:"Example Gazette: fictional proposal "+l,summary:"Example Gazette says a proposal is not approved. "+l}]));
+const geminiResponse=()=>Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({editions})}]}}]});
+const body={case:"proposal",provider:"both",privateTestAttested:true,freeProjectAttested:true};
+const req=(data=body,auth=true)=>new Request("https://example.test/benchmark",{method:"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(data)});
+test("both providers compare the same fixed fictional evidence, with separate results",async()=>{
+ let cf=0,g=0,notes;
+ const env={EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key,AI:{run:async(_model,opts)=>{cf++;notes=JSON.parse(opts.messages[1].content);return {response:{editions}};}}};
+ const fetcher=async(url,opts)=>{g++;assert.equal(url,"https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODEL+":generateContent");assert.equal(opts.headers["x-goog-api-key"],key);assert.equal(opts.redirect,"error");assert.ok(!url.includes(key));const input=JSON.parse(opts.body);assert.deepEqual(JSON.parse(input.contents[0].parts[0].text),notes);assert.equal(input.generationConfig.responseMimeType,"application/json");return geminiResponse();};
+ const r=await handle(req(),env,{}, {geminiFetcher:fetcher});assert.equal(r.status,200);const out=await r.json();assert.equal(out.publishable,false);assert.equal(out.fictional,true);assert.equal(out.results.cloudflare.status,"passed_structural_checks");assert.equal(out.results.gemini.status,"passed_structural_checks");assert.equal(cf,1);assert.equal(g,1);assert.ok(!JSON.stringify(out).includes(key));
+});
+test("reject unauthenticated, custom input, and missing free-project attestation",async()=>{
+ let calls=0;const env={EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key,AI:{run:async()=>{calls++;}}};const deps={geminiFetcher:async()=>{calls++;}};
+ assert.equal((await handle(req(body,false),env,{},deps)).status,404);
+ for(const b of [{...body,article:"private data"},{...body,case:"unknown"},{...body,freeProjectAttested:false},{...body,privateTestAttested:false}])assert.equal((await handle(req(b),env,{},deps)).status,400);
+ assert.equal(calls,0);
+});
+test("Gemini quota errors do not retry, leak provider body or invoke Cloudflare",async()=>{
+ let calls=0;const env={EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key,AI:{run:async()=>{throw Error("not requested");}}};
+ const r=await handle(req({...body,provider:"gemini"}),env,{}, {geminiFetcher:async()=>{calls++;return new Response(key,{status:429});}});
+ assert.equal(r.status,502);const b=await r.json();assert.equal(b.results.gemini.code,"gemini_quota_or_rate_limit");assert.equal(calls,1);assert.ok(!JSON.stringify(b).includes(key));
+});
+test("health exposes only configured boolean, without making calls",async()=>{
+ const r=await handle(new Request("https://example.test/health",{headers:{Authorization:"Bearer "+token}}),{EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key});
+ const b=await r.json();assert.equal(b.geminiConfigured,true);assert.equal(b.geminiMode,"private-fictional-benchmark-only");assert.ok(!JSON.stringify(b).includes(key));
+});
+test("reject truncated generation",async()=>{
+ await assert.rejects(generateGemini({GEMINI_API_KEY:key},{system:"test",evidence:{},schema:{}},async()=>Response.json({candidates:[{finishReason:"MAX_TOKENS"}]})),{code:"gemini_incomplete_response"});
+});
