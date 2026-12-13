@@ -57,7 +57,7 @@ async function probe(request,env){
  publicDataEnabled:env.FOOTBALL_ENABLED==="true",observedAt:new Date(result.observedAt).toISOString()});
  }catch{return response({ready:false,error:"Upstream request or validation failed"},503);}
 }
-export async function handle(request,env,ctx,cache=globalThis.caches?.default){
+export async function handle(request,env,ctx,cache=globalThis.caches?.default,reviewedContent={}){
  const url=new URL(request.url);
  if(url.protocol!=="https:"||url.hostname!==HOST||url.port||url.search||url.username||url.password)return response({error:"Not found"},404);
  if(request.method!=="GET")return response({error:"Method not allowed"},405,{Allow:"GET"});
@@ -69,7 +69,9 @@ export async function handle(request,env,ctx,cache=globalThis.caches?.default){
  }
  // Reserved contract paths. No approved release data has been bundled yet.
  if(["/v1/editorial.json","/v1/cup.json","/v1/club-rosters.json","/v1/women-football.json","/v1/broadcasts.json"].includes(url.pathname)){
-   return response({error:"Content release unavailable"},503);
+   const item=Object.hasOwn(reviewedContent,url.pathname)?reviewedContent[url.pathname]:null;
+   if(env.CONTENT_ENABLED!=="true"||typeof item?.body!=="string"||!(/^[a-f0-9]{64}$/.test(item.sha256)))return response({error:"Content release unavailable"},503);
+   return new Response(item.body,{headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex","X-Content-SHA256":item.sha256}});
  }
  const route=ROUTES.get(url.pathname);if(!route)return response({error:"Not found"},404);
  if(env.FOOTBALL_ENABLED!=="true")return response({error:"Data unavailable"},503);

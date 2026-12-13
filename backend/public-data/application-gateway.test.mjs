@@ -53,3 +53,13 @@ test("reserved content paths fail closed and never call providers",async()=>{
  }
  assert.equal(f.calls(),0);
 });
+
+
+test("reviewed release requires independent enable flag and exact known paths",async()=>{
+ const f=fixture();f.env.FOOTBALL_ENABLED="false";const path="/v1/editorial.json";const body=JSON.stringify({schema:1,revision:14,news:[]});const map={[path]:{body,sha256:"a".repeat(64)}};
+ assert.equal((await handle(f.request(path),f.env,null,f.cache,map)).status,503);
+ f.env.CONTENT_ENABLED="true";const r=await handle(f.request(path),f.env,null,f.cache,map);
+ assert.equal(r.status,200);assert.equal(await r.text(),body);assert.equal(r.headers.get("X-Content-SHA256"),"a".repeat(64));
+ assert.equal((await handle(f.request("/v1/club-rosters.json"),f.env,null,f.cache,map)).status,503);
+ assert.equal((await handle(f.request("/snapshot.json"),f.env,null,f.cache,map)).status,404);assert.equal(f.calls(),0);
+});
