@@ -17,7 +17,7 @@ function canonicalSource(url){
  for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);
  u.searchParams.sort();return u.href;
 }
-async function draftKey(input,model){
+export async function draftKey(input,model){
  const sources=input.sources.map(s=>({name:s.name,url:canonicalSource(s.url),factNotes:s.factNotes.normalize("NFC")})).sort((a,b)=>a.url.localeCompare(b.url)||a.name.localeCompare(b.name)||a.factNotes.localeCompare(b.factNotes));
  return digest({version:"draft-prompt-1",model,category:input.category,status:input.status,sources,mustPreserve:[...new Set(input.mustPreserve)].sort()});
 }

@@ -1,9 +1,10 @@
+import {pipelineCards} from "./pipeline.mjs";
 // Private reader: one chronological feed, not a publication or ingestion job.
 import {discover,SOURCES} from "./discovery.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {previewFeed} from "./feed-preview.mjs";
 function key(raw){const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");}
-export async function combinedPreview(db,lang,fetcher,now=Date.now()){
+export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  const official=lang==="en"?"como-en":"como-it";
  const keys=[official,"calcio-como","tmw","espansione","sky","corriere"];
  const jobs=[
@@ -15,10 +16,18 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now()){
  const results=[];
  for(let i=0;i<jobs.length;i+=4)results.push(...await Promise.all(jobs.slice(i,i+4).map(run=>run())));
  const reviewed=results.at(-1),byURL=new Map(),hidden=new Set((reviewed.suppressed??[]).map(key));
+ let generated=[];if(model)try{generated=await pipelineCards(db,model,lang,now);}catch{/* RSS and reviewed preview stay available. */}
+ // Official tab retains club-origin news even when a reviewed group gives
+ // a different publisher priority in the main feed.
+ const officialMap=new Map();
+ for(const r of results.slice(0,-1))for(const a of r.articles)if(a.publisher==="Como 1907")officialMap.set(key(a.url),{...a,reviewed:false});
+ for(const a of [...generated,...reviewed.articles])if(a.publisher==="Como 1907")officialMap.set(key(a.url),a);
+ const officialArticles=[...officialMap.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
  // Reviewed cards take precedence over their own raw URL. For cross-publisher
  // duplicates, only explicit reviewed suppression is used, never a guess.
  for(const a of reviewed.articles)byURL.set(key(a.url),a);
+ for(const a of generated){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,a);}
  for(const r of results.slice(0,-1))for(const a of r.articles){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,{...a,reviewed:false});}
  const articles=[...byURL.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
+ return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
 }

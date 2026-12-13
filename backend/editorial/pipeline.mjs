@@ -1,0 +1,67 @@
+// Private automatic draft preparation from original project/editorial evidence.
+// Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
+import {SEED} from "./pipeline-seed.mjs";
+import {draftKey,savedDraft} from "./library.mjs";
+const DAY=86400000, LIMIT=6, BATCH=2;
+const canonical=raw=>{const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");};
+const hosts={"Como 1907":"comofootball.com","Calcio Como":"calciocomo.it","Lariosport":"lariosport.it","Espansione TV":"espansionetv.it","TUTTOmercatoWEB":"tuttomercatoweb.com","Gianluca Di Marzio":"gianlucadimarzio.com","UEFA":"uefa.com"};
+function candidate(s,kind,now){
+ try{
+  const u=new URL(s.url),host=u.hostname.replace(/^www\./,""),publishedAt=kind==="project-summary"?s.date+"T00:00:00.000Z":s.publishedAt,t=Date.parse(publishedAt);
+  if(!Object.hasOwn(hosts,s.publisher)||host!==hosts[s.publisher]||u.protocol!=="https:"||u.username||u.password||u.port||!Number.isFinite(t)||t>now+3600000||t<now-30*DAY||typeof s.factNotes!=="string"||s.factNotes.trim().length<10||s.factNotes.length>700||!["Football","Matchday","Transfers","Academy","Women","Tickets","Club"].includes(s.category)||!["official","reported","rumor"].includes(s.status)||(s.status==="official"&&host!=="comofootball.com"))return null;
+  if(kind==="project-summary"&&!["1907 Plus","1907 Live"].includes(s.credit))return null;
+  return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="project-summary"?"day":"time",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[]}};
+ }catch{return null;}
+}
+export async function candidates(db,model,now=Date.now()){
+ const rows=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 40").all();
+ const byURL=new Map();
+ // Prefer current operator-authored records over the historic project seed.
+ // If multiple stored versions share an article URL, do not automatically
+ // choose between competing evidence; a manual review is needed.
+ const ambiguous=new Set();
+ for(const r of rows.results){
+  const c=candidate(JSON.parse(r.story_json),"editor-notes",now);if(!c)continue;
+  const k=canonical(c.url);
+  if(byURL.has(k)){ambiguous.add(k);continue;}
+  byURL.set(k,c);
+ }
+ for(const s of SEED){const c=candidate(s,"project-summary",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
+ const sorted=[...byURL].filter(([k])=>!ambiguous.has(k)).map(([,c])=>c).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url)).slice(0,40);
+ // Give different media publishers a turn before filling the queue with club
+ // announcements, rather than spending all inference on the newest publisher.
+ const seen=new Set(),first=[],rest=[];
+ for(const c of sorted){if(seen.has(c.publisher))rest.push(c);else{seen.add(c.publisher);first.push(c);}}
+ first.sort((a,b)=>Number(a.publisher==="Como 1907")-Number(b.publisher==="Como 1907")||b.publishedAt.localeCompare(a.publishedAt));
+ return Promise.all([...first,...rest].map(async c=>({...c,id:await draftKey(c.input,model)})));
+}
+async function existing(db,items){
+ if(!items.length)return new Map();
+ const rows=await db.prepare("SELECT id,draft_json,review_state FROM editorial_drafts WHERE id IN ("+items.map(()=>"?").join(",")+")").bind(...items.map(c=>c.id)).all();
+ return new Map(rows.results.map(r=>[r.id,r]));
+}
+export async function runPipeline(db,model,generate,now=Date.now()){
+ const items=await candidates(db,model,now),cached=await existing(db,items),day=new Date(now).toISOString().slice(0,10),attempted=[];
+ for(const c of items){
+  if(attempted.length>=BATCH)break;
+  if(cached.has(c.id))continue;
+  // Atomic reservation before inference: no concurrent run exceeds six
+  // automated attempts per UTC day, and failed inputs are not retried that day.
+  const reservation=await db.prepare("INSERT OR IGNORE INTO editorial_pipeline_attempts (day,draft_id,attempted_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM editorial_pipeline_attempts WHERE day=?)<?").bind(day,c.id,new Date(now).toISOString(),day,LIMIT).run();
+  if(reservation.meta?.changes!==1)continue;
+  try{const result=await savedDraft(db,c.input,model,generate);attempted.push({id:c.id,publisher:c.publisher,status:result.cacheHit?"cached":"draft_saved"});}
+  catch{attempted.push({id:c.id,publisher:c.publisher,status:"failed_validation_or_ai"});}
+ }
+ const count=await db.prepare("SELECT COUNT(*) AS n FROM editorial_pipeline_attempts WHERE day=?").bind(day).first();
+ return {schema:1,mode:"private-pipeline",publishable:false,eligible:items.length,alreadyCached:cached.size,attempted,automatedAttemptsToday:Number(count?.n??0),dailyAttemptLimit:LIMIT};
+}
+export async function pipelineCards(db,model,lang,now=Date.now()){
+ const items=await candidates(db,model,now),cached=await existing(db,items),cards=[];
+ for(const c of items){
+  const row=cached.get(c.id);if(!row||row.review_state==="rejected")continue;
+  const draft=JSON.parse(row.draft_json),edition=draft.editions?.[lang];
+  if(draft.mode!=="draft"||typeof edition?.headline!=="string"||typeof edition?.summary!=="string")continue;
+  cards.push({id:c.id,publisher:c.publisher,url:c.url,category:c.category,status:c.status,publishedAt:c.publishedAt,datePrecision:c.datePrecision,language:lang,integration:"editorial",headline:edition.headline,summary:edition.summary,reviewed:row.review_state==="accepted",aiDraft:true,evidenceKind:c.evidenceKind});
+ }
+ return cards;
+}

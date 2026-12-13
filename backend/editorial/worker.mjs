@@ -1,3 +1,4 @@
+import {runPipeline} from "./pipeline.mjs";
 import {combinedPreview} from "./combined-preview.mjs";
 import {discover,SOURCES} from "./discovery.mjs";
 import {servePreview} from "./preview-assets.mjs";
@@ -126,20 +127,24 @@ export async function handle(request,env,ctx={},deps={}){
   // Content-free shell; every data route below remains authenticated.
   if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:18,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:19,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:18,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:19,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
     if(!libraryConfigured(env))return json({error:"Editorial database binding missing",code:"library_not_configured",publishable:false},503);
     const db=env.EDITORIAL_DB;
     try{
+      if(path==="/library/pipeline/run"&&request.method==="POST"){
+        if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
+        return json(await runPipeline(db,MODEL,evidence=>generateEditorialDraft(evidence,env.AI),deps.now??Date.now()));
+      }
       if(path==="/library/feed-preview"&&request.method==="GET")return json(await previewFeed(db,new URL(request.url).searchParams));
       if(path==="/library/feed-preview"&&request.method==="POST"){
         let body;try{body=await readJson(request);}catch{throw new LibraryError("invalid_feed_selection",400);}
@@ -195,7 +200,7 @@ export async function handle(request,env,ctx={},deps={}){
   if(path==="/preview/news"&&request.method==="GET"){
     const params=new URL(request.url).searchParams,lang=params.get("lang")??"it";
     if(!LANGS.includes(lang)||[...params.keys()].some(k=>k!=="lang"))return json({error:"Invalid language",publishable:false},400);
-    return json(await combinedPreview(env.EDITORIAL_DB,lang,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now()));
+    return json(await combinedPreview(env.EDITORIAL_DB,lang,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now(),MODEL));
   }
   if(path==="/discovery"&&request.method==="GET"){
     const params=new URL(request.url).searchParams,key=params.get("source")??"como-en";
@@ -230,4 +235,7 @@ export async function handle(request,env,ctx={},deps={}){
     return json(await generateEditorialDraft(input,env.AI));
   }catch{return json({error:"Model failed or draft did not pass structural checks",reviewRequired:true,publishable:false},502);}
 }
-export default {fetch:handle};
+export default {fetch:handle,async scheduled(_event,env,ctx){
+  if(!libraryConfigured(env)||typeof env.AI?.run!=="function")return;
+  ctx.waitUntil(runPipeline(env.EDITORIAL_DB,MODEL,evidence=>generateEditorialDraft(evidence,env.AI)).catch(()=>console.warn("Private editorial pipeline unavailable")));
+}};
