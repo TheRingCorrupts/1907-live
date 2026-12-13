@@ -31,3 +31,6 @@ jobs:
       - name: Prepare exact first release candidate without publishing
         working-directory: migration/backend/public-data
         run: python3 release_gate.py prepare --source-root ../../../upstream
+      - name: Application gateway regression tests
+        working-directory: migration/backend/public-data
+        run: node --test application-gateway.test.mjs

@@ -1,0 +1,23 @@
+# Operator-gated gateway; defaults to disabled.
+name = "1907-public-data"
+main = "application-gateway.mjs"
+compatibility_date = "2026-12-13"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "data.1907plus.com", custom_domain = true }]
+
+[vars]
+FOOTBALL_ENABLED = "false"
+SEASON_START_YEAR = "2026"
+
+[[services]]
+binding = "FOOTBALL"
+service = "1907-live-api"
+
+[[ratelimits]]
+name = "APP_LIMIT"
+namespace_id = "190701"
+simple = { limit = 30, period = 60 }
+
+[observability]
+enabled = false
