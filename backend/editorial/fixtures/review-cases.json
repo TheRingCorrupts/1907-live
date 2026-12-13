@@ -1,0 +1,54 @@
+[
+  {
+    "label": "Historical match result",
+    "rightsAttested": true,
+    "notesAreOriginal": true,
+    "category": "Matchday",
+    "status": "official",
+    "mustPreserve": [
+      "Como",
+      "Cremonese",
+      "0–2"
+    ],
+    "sources": [
+      {
+        "name": "Como 1907",
+        "url": "https://comofootball.com/en/como-1907-cremonese-0-2-match-report-coppa-italia/",
+        "factNotes": "Como lost 0–2 at home to Cremonese in the Coppa Italia round of 16 on 2 December. Como were eliminated."
+      }
+    ]
+  },
+  {
+    "label": "Historical transfer denial",
+    "rightsAttested": true,
+    "notesAreOriginal": true,
+    "category": "Transfers",
+    "status": "reported",
+    "mustPreserve": [
+      "Gustavo Varela",
+      "Monza",
+      "Calcio Como"
+    ],
+    "sources": [
+      {
+        "name": "Calcio Como",
+        "url": "https://www.calciocomo.it/il-como-sfida-bomber-varela-che-non-e-un-obiettivo-per-gennaio/",
+        "factNotes": "Calcio Como reported that Monza striker Gustavo Varela was not a January target, contrary to earlier speculation. This was a media report, not a club announcement."
+      }
+    ]
+  },
+  {
+    "label": "Fictional proposal wording",
+    "rightsAttested": true,
+    "notesAreOriginal": true,
+    "category": "Club",
+    "status": "reported",
+    "sources": [
+      {
+        "name": "Example only",
+        "url": "https://www.calciocomo.it/example-fixture",
+        "factNotes": "Fictional test: a general proposal is under discussion; it has not been approved. No bid, transfer, agreement or offer is stated."
+      }
+    ]
+  }
+]
