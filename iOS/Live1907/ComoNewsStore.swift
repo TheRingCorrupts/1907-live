@@ -216,26 +216,27 @@ enum NewsRules {
 @MainActor
 final class ComoNewsStore: ObservableObject {
     static let fallbackDirectory = [
-        ComoNewsSource("Como 1907","https://www.comofootball.com/en/latest-news/","https://www.comofootball.com/en/feed/",dedicated:true,language:"en"),
-        ComoNewsSource("Como 1907 (IT)","https://www.comofootball.com/ultime-notizie/","https://www.comofootball.com/feed/",dedicated:true),
-        ComoNewsSource("Tutto Calcio Como","https://www.tuttocalciocomo.it/","https://www.tuttocalciocomo.it/rss/",dedicated:true),
-        ComoNewsSource("TUTTOmercatoWEB","https://www.tuttomercatoweb.com/como/","https://www.tuttomercatoweb.com/rss/?s=1"),
-        ComoNewsSource("La Provincia di Como","https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/","https://www.laprovinciadicomo.it/feed/"),
-        ComoNewsSource("Espansione TV","https://www.espansionetv.it/","https://www.espansionetv.it/feed/"),
-        ComoNewsSource("Sky Sport","https://sport.sky.it/calcio/serie-a","https://sport.sky.it/rss/sport_calcio.xml"),
-        ComoNewsSource("Corriere dello Sport","https://www.corrieredellosport.it/","https://www.corrieredellosport.it/rss/calcio/serie-a"),
-        ComoNewsSource("Calcio Como","https://www.calciocomo.it/","https://www.calciocomo.it/feed/",dedicated:true),
-        ComoNewsSource("Calcio Como · Transfers","https://www.calciocomo.it/news/calciomercato/","https://www.calciocomo.it/news/calciomercato/feed/",dedicated:true),
-        ComoNewsSource("Tutto Calcio Como · Transfers","https://www.tuttocalciocomo.it/mercato/"),
-        ComoNewsSource("Calcio Como · Academy","https://www.calciocomo.it/news/settore-giovanile/","https://www.calciocomo.it/news/settore-giovanile/feed/",dedicated:true),
-        ComoNewsSource("Tutto Calcio Como · Academy","https://www.tuttocalciocomo.it/giovanili/"),
-        ComoNewsSource("Tutto Calcio Como · Women","https://www.tuttocalciocomo.it/women/"),
-        ComoNewsSource("Official tickets","https://tickets.comofootball.com/"),
-        ComoNewsSource("UEFA Youth League","https://www.uefa.com/uefayouthleague/"),
-        ComoNewsSource("Lariosport","https://www.lariosport.it/"),
-        ComoNewsSource("Gianluca Di Marzio","https://gianlucadimarzio.com/"),
-        ComoNewsSource("Fabrizio Romano","https://x.com/FabrizioRomano")
+        ComoNewsSource("Como 1907","https://comofootball.com/en/latest-news/",dedicated:true,language:"en"),
+        ComoNewsSource("Como 1907 (IT)","https://comofootball.com/ultime-notizie/",dedicated:true,language:"it"),
+        ComoNewsSource("Tutto Calcio Como","https://www.tuttocalciocomo.it/",dedicated:true,language:"it"),
+        ComoNewsSource("TUTTOmercatoWEB","https://www.tuttomercatoweb.com/como/",dedicated:false,language:"it"),
+        ComoNewsSource("La Provincia di Como","https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/",dedicated:false,language:"it"),
+        ComoNewsSource("Espansione TV","https://www.espansionetv.it/",dedicated:false,language:"it"),
+        ComoNewsSource("Sky Sport","https://sport.sky.it/calcio/serie-a",dedicated:false,language:"it"),
+        ComoNewsSource("Corriere dello Sport","https://www.corrieredellosport.it/",dedicated:false,language:"it"),
+        ComoNewsSource("Calcio Como","https://www.calciocomo.it/",dedicated:true,language:"it"),
+        ComoNewsSource("Calcio Como · Transfers","https://www.calciocomo.it/news/calciomercato/",dedicated:true,language:"it"),
+        ComoNewsSource("Tutto Calcio Como · Transfers","https://www.tuttocalciocomo.it/mercato/",dedicated:true,language:"it"),
+        ComoNewsSource("Calcio Como · Academy","https://www.calciocomo.it/news/settore-giovanile/",dedicated:true,language:"it"),
+        ComoNewsSource("Tutto Calcio Como · Academy","https://www.tuttocalciocomo.it/giovanili/",dedicated:true,language:"it"),
+        ComoNewsSource("Tutto Calcio Como · Women","https://www.tuttocalciocomo.it/women/",dedicated:true,language:"it"),
+        ComoNewsSource("Official tickets","https://tickets.comofootball.com/",dedicated:false,language:"it"),
+        ComoNewsSource("UEFA Youth League","https://www.uefa.com/uefayouthleague/",dedicated:false,language:"it"),
+        ComoNewsSource("Lariosport","https://www.lariosport.it/",dedicated:false,language:"it"),
+        ComoNewsSource("Gianluca Di Marzio","https://gianlucadimarzio.com/",dedicated:false,language:"it"),
+        ComoNewsSource("Fabrizio Romano","https://x.com/FabrizioRomano",dedicated:false,language:"it")
     ]
+
     private struct ArticleMemo {let editorial:[Article];let day:String;let output:[Article]}
     private var articleMemo:[String:ArticleMemo]=[:]
     @Published private(set) var directory = fallbackDirectory {didSet {articleMemo.removeAll()}}
@@ -255,9 +256,9 @@ final class ComoNewsStore: ObservableObject {
         let articles: [Article]
         let activeSources: [String]
     }
-    private let configKey = "1907.news.config.v1"
+    private let configKey = "1907.news.config.v2"
     private var acceptedConfig: RemoteConfiguration?
-    private let centralKey = "1907.news.central.v1"
+    private let centralKey = "1907.news.central.v2"
     @Published private var saved: [Article] = [] {didSet {if oldValue != saved {articleMemo.removeAll()}}}
     @Published private var editorialNews: [Article] = [] {didSet {if oldValue != editorialNews {articleMemo.removeAll()}}}
     private struct EditorialPayload: Decodable { let revision: Int; let news: [Article] }
@@ -274,18 +275,8 @@ final class ComoNewsStore: ObservableObject {
     private var lastDiscoveryAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
-        let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
-        let cached = UserDefaults.standard.data(forKey:configKey)
-        let candidates = [cached,bundle].compactMap { $0 }.compactMap { try? JSONDecoder().decode(RemoteConfiguration.self,from:$0) }.filter { $0.schema == 1 }
-        if let config = candidates.max(by:{ ($0.revision ?? 0) < ($1.revision ?? 0) }) {
-            let accepted = Self.validSources(config.sources)
-            if !accepted.isEmpty {
-                directory = accepted
-                acceptedConfig = config
-                backendConfigured = config.newsEndpoint != nil
-                configIsCached = true
-            }
-        }
+        // Never bootstrap automatic feed permissions from the old bundled or cached manifest.
+        configIsCached = true
         if let data = UserDefaults.standard.data(forKey: centralKey),
            let articles = try? JSONDecoder().decode([Article].self, from: data) { centralArticles = articles }
         if let data = UserDefaults.standard.data(forKey: cacheKey),
@@ -306,23 +297,37 @@ final class ComoNewsStore: ObservableObject {
         }.prefix(32))
     }
     private func refreshConfiguration() async -> RemoteConfiguration? {
-        let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/news-sources.json")!
+        let url = URL(string: "https://data.1907plus.com/v1/news-sources.json")!
+        let allowedFeeds = [
+            "Tutto Calcio Como": "https://www.tuttocalciocomo.it/rss/",
+            "Tutto Calcio Como · Transfers": "https://www.tuttocalciocomo.it/rss/?section=6",
+            "Tutto Calcio Como · Academy": "https://www.tuttocalciocomo.it/rss/?section=11",
+            "Tutto Calcio Como · Women": "https://www.tuttocalciocomo.it/rss/?section=12"
+        ]
+        func unavailable() -> RemoteConfiguration? {
+            directory = Self.fallbackDirectory
+            backendConfigured = false
+            configIsCached = true
+            return nil
+        }
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.host == url.host,
-                  bytes.count < 150_000 else { configIsCached = true; return acceptedConfig }
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url == url,
+                  bytes.count < 150_000 else { return unavailable() }
             let config = try JSONDecoder().decode(RemoteConfiguration.self, from: bytes)
             let accepted = Self.validSources(config.sources)
-            guard config.schema == 1, !accepted.isEmpty, !Task.isCancelled,
-                  (config.revision ?? 0) >= (acceptedConfig?.revision ?? 0) else { configIsCached = true; return acceptedConfig }
-            if directory != accepted {directory = accepted}
-            let changedRevision = (config.revision ?? 0) != (acceptedConfig?.revision ?? 0)
+            guard config.schema == 1, config.newsEndpoint == nil, !accepted.isEmpty, accepted.count == config.sources.count,
+                  !Task.isCancelled, (config.revision ?? 0) >= max(10, acceptedConfig?.revision ?? 0),
+                  accepted.allSatisfy({ source in
+                      source.serverEnabled == false && source.previewMetadata == false && (source.imageHosts ?? []).isEmpty &&
+                      (source.feed == nil || allowedFeeds[source.name] == source.feed?.absoluteString)
+                  }) else { return unavailable() }
+            if directory != accepted { directory = accepted }
             acceptedConfig = config
-            if backendConfigured != (config.newsEndpoint != nil) {backendConfigured = config.newsEndpoint != nil}
-            if configIsCached {configIsCached = false}
-            if changedRevision || UserDefaults.standard.data(forKey:configKey) != bytes {UserDefaults.standard.set(bytes, forKey:configKey)}
+            backendConfigured = false
+            configIsCached = false
             return config
-        } catch { configIsCached = true; return acceptedConfig }
+        } catch { return unavailable() }
     }
     private func refreshCentral(_ config: RemoteConfiguration?) async -> Set<String> {
         var received = false
@@ -392,7 +397,7 @@ final class ComoNewsStore: ObservableObject {
         var seen = Set<String>()
         var ids = Set<String>()
         var output: [Article] = []
-        let enabled = Set(directory.map { $0.name })
+        let enabled = Set(directory.filter { $0.feed != nil || $0.serverEnabled == true }.map { $0.name })
         let cutoff = NewsRules.day(Date().addingTimeInterval(-30 * 86400))
         let centralAllowed = Set(directory.filter { $0.serverEnabled == true }.map { $0.name })
         let preferred = (centralArticles.filter { centralAllowed.contains($0.publisher ?? "") } + saved).filter { enabled.contains($0.publisher ?? "") && $0.date >= cutoff }.sorted { a,b in
