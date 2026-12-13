@@ -1,3 +1,4 @@
+import { FEEDS, fetchPublisherFeed } from "./publisher-feed.mjs";
 export const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const LANGS=["en","it","fr","es","de","id"];
 export const DIRECT_PUBLISHER="Tutto Calcio Como";
@@ -107,19 +108,27 @@ async function readJson(request){
   const data=new Uint8Array(total);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.length;}
   return JSON.parse(new TextDecoder().decode(data));
 }
-export async function handle(request,env){
+export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:4,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:5,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:4,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL});
+    return json({service:"1907-editorial-pilot",revision:5,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
+  if(path==="/publisher-feed"&&request.method==="GET"){
+    const url=new URL(request.url),section=url.searchParams.get("section")??"all";
+    if(!Object.hasOwn(FEEDS,section)||[...url.searchParams.keys()].some(k=>k!=="section"))return json({error:"Invalid feed section"},400);
+    try{
+      const articles=await fetchPublisherFeed(section,deps.fetcher??globalThis.fetch,deps.now??Date.now());
+      return json({schema:1,mode:"publisher-feed-preview",integration:"direct-rss",publisher:DIRECT_PUBLISHER,section,reviewRequired:true,publishable:false,translationPubliclyEnabled:false,articles});
+    }catch{return json({error:"Publisher feed unavailable or invalid",publishable:false,articles:[]},502);}
+  }
   if(path==="/publisher-preview"&&request.method==="POST"){
     let input;
     try{input=validatePublisherInput(await readJson(request));}catch{return json({error:"Invalid or unapproved publisher input"},400);}

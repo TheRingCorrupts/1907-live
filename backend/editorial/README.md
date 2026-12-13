@@ -49,3 +49,6 @@ Example request (fictional):
 }
 ```
 CI explicitly runs worker.test.mjs, excluding test-live.mjs (manual authenticated inference only). Existing editorial drafting remains separate. Live test helper now expects revision 4. No automatic AI calls.
+
+## Revision 5: private RSS preview
+Authenticated GET /publisher-feed?section=all (also transfers, academy, women) reads one fixed configured Tutto Calcio Como feed, on demand, max 20 recent headlines. No arbitrary URLs, redirects, article scraping, full text, images, caching, AI calls, automatic translations or publication. Reduced RSS permission is treated separately from translation; use only for the existing approved publisher preview and stop if permission changes. Exact publisher wording is retained apart from XML entity decoding and surrounding whitespace. No new secret or binding. npm install --ignore-scripts --no-audit --no-fund && npm test before deployment if the build system does not install dependencies automatically. The production news manifest and apps remain unchanged. Actual RSS availability needs a live authenticated check.

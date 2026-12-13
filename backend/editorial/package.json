@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test worker.test.mjs"
+    "test": "node --test worker.test.mjs publisher-feed.test.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1"
   }
 }
