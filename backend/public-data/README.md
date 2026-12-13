@@ -101,3 +101,10 @@ without exposing uncleared data. Later releases must replace the bootstrap
 only after the publication gates are satisfied; do not redeploy the bootstrap
 over a live data service. No app should consume this origin until a real
 approved data release is verified.
+
+The bootstrap verifier identifies itself with a descriptive User-Agent instead of
+the default Python urllib signature, as recommended by Cloudflare for error 1010:
+https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/
+A remaining HTTP 403 is a failed check, not a pass. Inspect security events and
+test intended mobile/backend clients before production cutover. No global
+security settings or access rules need changing for this verifier fix.

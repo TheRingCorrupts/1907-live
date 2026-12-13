@@ -47,7 +47,7 @@ def fetch(path):
     url = ORIGIN + path
     opener = urllib.request.build_opener(NoRedirect())
     try:
-        response = opener.open(urllib.request.Request(url, headers={"Accept": "application/json"}), timeout=15)
+        response = opener.open(urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "1907Plus-bootstrap-check/1.0"}), timeout=15)
     except urllib.error.HTTPError as error:
         response = error
     with response:
@@ -60,8 +60,12 @@ def fetch(path):
 
 def live(fetcher=fetch):
     status, body, headers = fetcher("/ready.json")
-    if status != 200 or json.loads(body) != EXPECTED:
-        raise ValueError("bootstrap readiness mismatch")
+    if status != 200:
+        if status == 403:
+            raise ValueError("bootstrap readiness: HTTP 403; check Cloudflare security events/client access")
+        raise ValueError(f"bootstrap readiness: unexpected HTTP {status}")
+    if json.loads(body) != EXPECTED:
+        raise ValueError("bootstrap readiness: unexpected JSON content")
     if "no-store" not in headers.get("Cache-Control", "").lower() or headers.get("X-Content-Type-Options", "").lower() != "nosniff":
         raise ValueError("bootstrap response headers missing")
     print("PASS branded readiness endpoint")
