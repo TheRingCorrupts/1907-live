@@ -1,2 +1,5 @@
-# Website foundation
-Static GitHub Pages site. Configure Settings > Pages > Deploy from a branch > main > /docs after merging. No app build required for site changes in principle; existing workflow triggers may still run. Legal pages are explicitly preliminary; do not submit their URLs as final policies until audit, controller/contact details, translations and rights review are complete. English first with brief Italian notices; full six-language localisation pending.
+# 1907 Plus website — redesign preview
+
+Cloudflare Pages serves docs/; this redesign is staged on website-redesign, not merged into main. Italian and English homepages and download centre; shared legal/support design; existing preliminary legal text retained except hosting/contact corrections. Original HTML/CSS illustrative app UI, not screenshots or live scores. No public store links or APK downloads. No external images, libraries, fonts or analytics. Theme preference is stored locally. Replace mock-up with approved device screenshots when available. Before main deployment: review actual mobile/desktop rendering, approved screenshots and release copy, verify Cloudflare preview and all legal paths. Existing legal policies remain preliminary and must be completed before public distribution. No new hosting or subscriptions required.
+
+Local preview: `python3 -m http.server 8000 --directory docs` then open http://localhost:8000. Python serves .html files, so use /download.html and /en/download.html for the download pages locally; Cloudflare Pages resolves extensionless routes.
