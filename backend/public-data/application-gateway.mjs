@@ -36,10 +36,31 @@ async function load(env){const year=Number(env.SEASON_START_YEAR);require(Number
  const [t,m]=await Promise.all(["standings","matches"].map(p=>env.FOOTBALL.fetch(req(p)).then(boundedJSON)));
  return {observedAt:Date.now(),data:project(t,m,year)};
 }
+// Operator-only smoke test: no public data, cache mutation or upstream credential exposure.
+async function probeAuthorized(request,env){
+ const secret=env.GATEWAY_PROBE_TOKEN, supplied=request.headers.get("Authorization");
+ if(typeof secret!=="string"||!(/^[a-f0-9]{64}$/.test(secret))||typeof supplied!=="string"||!(/^Bearer [a-f0-9]{64}$/.test(supplied)))return false;
+ const enc=new TextEncoder(), [a,b]=await Promise.all([secret,supplied.slice(7)].map(x=>crypto.subtle.digest("SHA-256",enc.encode(x))));
+ const left=new Uint8Array(a),right=new Uint8Array(b);let diff=0;
+ for(let i=0;i<left.length;i++)diff|=left[i]^right[i];
+ return diff===0;
+}
+async function probe(request,env){
+ if(!await probeAuthorized(request,env))return response({error:"Not found"},404);
+ try{
+ const ip=request.headers.get("CF-Connecting-IP");if(!ip)return response({error:"Data unavailable"},503);
+ if(!(await env.APP_LIMIT.limit({key:"probe:"+ip})).success)return response({error:"Too many requests"},429,{"Retry-After":"60"});
+ const result=await load(env);
+ return response({ready:true,serviceBinding:"verified",seasonStartYear:Number(env.SEASON_START_YEAR),
+ standingsRows:result.data.standings.standings[0].table.length,comoFixtures:result.data.matches.matches.length,
+ publicDataEnabled:env.FOOTBALL_ENABLED==="true",observedAt:new Date(result.observedAt).toISOString()});
+ }catch{return response({ready:false,error:"Upstream request or validation failed"},503);}
+}
 export async function handle(request,env,ctx,cache=globalThis.caches?.default){
  const url=new URL(request.url);
  if(url.protocol!=="https:"||url.hostname!==HOST||url.port||url.search||url.username||url.password)return response({error:"Not found"},404);
  if(request.method!=="GET")return response({error:"Method not allowed"},405,{Allow:"GET"});
+ if(url.pathname==="/internal/connection-check")return probe(request,env);
  if(url.pathname==="/ready.json")return response({service:"1907-public-data",schema:1,mode:"application-gateway",enabled:env.FOOTBALL_ENABLED==="true"});
  const route=ROUTES.get(url.pathname);if(!route)return response({error:"Not found"},404);
  if(env.FOOTBALL_ENABLED!=="true")return response({error:"Data unavailable"},503);

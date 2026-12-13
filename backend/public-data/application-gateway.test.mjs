@@ -14,3 +14,19 @@ test("rate limit enforced before cache and upstream",async()=>{const f=fixture()
 test("upstream failure and redirects fail closed",async()=>{const f=fixture();f.env.FOOTBALL.fetch=async()=>new Response("private",{status:302,headers:{Location:"https://invalid"}});const r=await handle(f.request(),f.env,null,f.cache);assert.equal(r.status,503);assert(!await r.text().then(x=>x.includes("private")));});
 test("non-GET refused, no IP refused",async()=>{const f=fixture();assert.equal((await handle(f.request(undefined,"POST"),f.env,null,f.cache)).status,405);assert.equal((await handle(new Request("https://data.1907plus.com/v1/serie-a/matches.json"),f.env,null,f.cache)).status,503);assert.equal(f.calls(),0);});
 test("disable flag also prevents cached responses",async()=>{const f=fixture();assert.equal((await handle(f.request(),f.env,null,f.cache)).status,200);f.env.FOOTBALL_ENABLED="false";assert.equal((await handle(f.request(),f.env,null,f.cache)).status,503);assert.equal(f.calls(),2);});
+
+test("operator probe verifies live binding while public data stays disabled",async()=>{
+ const f=fixture();f.env.FOOTBALL_ENABLED="false";f.env.GATEWAY_PROBE_TOKEN="a".repeat(64);
+ const req=token=>new Request("https://data.1907plus.com/internal/connection-check",{headers:{"CF-Connecting-IP":"192.0.2.1",Authorization:"Bearer "+token}});
+ assert.equal((await handle(req("b".repeat(64)),f.env,null,f.cache)).status,404);assert.equal(f.calls(),0);
+ const res=await handle(req(f.env.GATEWAY_PROBE_TOKEN),f.env,null,f.cache);assert.equal(res.status,200);
+ const data=await res.json();assert.equal(data.ready,true);assert.equal(data.standingsRows,20);assert.equal(data.comoFixtures,38);assert.equal(data.publicDataEnabled,false);
+ assert(!JSON.stringify(data).includes("Team"));assert.equal(f.calls(),2);assert.equal(await f.cache.match(),undefined);
+ assert.equal((await handle(f.request(),f.env,null,f.cache)).status,503);
+ delete f.env.GATEWAY_PROBE_TOKEN;assert.equal((await handle(req("a".repeat(64)),f.env,null,f.cache)).status,404);assert.equal(f.calls(),2);
+});
+test("probe upstream failure returns only generic diagnostic",async()=>{
+ const f=fixture();f.env.GATEWAY_PROBE_TOKEN="a".repeat(64);f.env.FOOTBALL.fetch=async()=>new Response("private upstream error",{status:500});
+ const req=new Request("https://data.1907plus.com/internal/connection-check",{headers:{"CF-Connecting-IP":"192.0.2.1",Authorization:"Bearer "+f.env.GATEWAY_PROBE_TOKEN}});
+ const res=await handle(req,f.env,null,f.cache);assert.equal(res.status,503);assert(!await res.text().then(x=>x.includes("private upstream error")));
+});
