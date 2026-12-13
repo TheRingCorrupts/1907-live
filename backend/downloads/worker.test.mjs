@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {handle,parseRange,RELEASE,KEY} from "./worker.mjs";
-const path="/android/build-27/1907-plus-android.apk";
+const path="/android/build-28/1907-plus-android.apk";
 function setup(){let reads=0,heads=0;const head={size:RELEASE.size,etag:"test",httpEtag:'"test"'};
  const env={DOWNLOADS_ENABLED:"true",DOWNLOAD_LIMIT:{limit:async()=>({success:true})},RELEASES:{head:async k=>{assert.equal(k,KEY);heads++;return head;},get:async(k,o)=>{assert.equal(k,KEY);assert.equal(o.onlyIf.etagMatches,"test");reads++;return {...head,range:o.range,body:new Response("fixture").body};}}};
  const req=(p=path,method="GET",headers={})=>new Request("https://downloads.1907plus.com"+p,{method,headers:{"CF-Connecting-IP":"192.0.2.1",...headers}});
  return {env,head,req,reads:()=>reads,heads:()=>heads};
 }
 test("disabled bootstrap needs no bucket and exposes no release",async()=>{const f=setup(),env={DOWNLOADS_ENABLED:"false"};assert.equal((await (await handle(f.req("/ready.json"),env)).json()).enabled,false);for(const p of [path,"/android-update.json"])assert.equal((await handle(f.req(p),env)).status,503);assert.equal(f.reads(),0);});
-test("reject arbitrary keys, query strings, and uploads",async()=>{const f=setup();for(const p of ["/android/build-28/1907-plus-android.apk","/private","/manifest.json","/.git/config",path+"?x=1"])assert.equal((await handle(f.req(p),f.env)).status,404);assert.equal((await handle(f.req(path,"PUT"),f.env)).status,405);assert.equal(f.heads(),0);});
+test("reject arbitrary keys, query strings, and uploads",async()=>{const f=setup();for(const p of ["/android/build-27/1907-plus-android.apk","/private","/manifest.json","/.git/config",path+"?x=1"])assert.equal((await handle(f.req(p),f.env)).status,404);assert.equal((await handle(f.req(path,"PUT"),f.env)).status,405);assert.equal(f.heads(),0);});
 test("exact manifest, digest and head metadata",async()=>{const f=setup();const r=await handle(f.req("/android-update.json"),f.env);assert.deepEqual(await r.json(),RELEASE);const h=await handle(f.req(path,"HEAD"),f.env);assert.equal(h.status,200);assert.equal(h.headers.get("Content-Length"),String(RELEASE.size));assert.equal(f.reads(),0);});
 test("missing or wrong object fails closed",async()=>{const f=setup();f.head.size--;assert.equal((await handle(f.req("/android-update.json"),f.env)).status,503);f.env.RELEASES.head=async()=>null;assert.equal((await handle(f.req(),f.env)).status,503);assert.equal(f.reads(),0);});
 test("range parser handles suffix/open ranges and rejects malformed ranges",()=>{assert.deepEqual(parseRange("bytes=0-9",100),{offset:0,length:10});assert.deepEqual(parseRange("bytes=-10",100),{offset:90,length:10});assert.deepEqual(parseRange("bytes=90-",100),{offset:90,length:10});for(const s of ["bytes=100-","bytes=5-3","bytes=-0","bytes=0-1,4-5","bytes=-","items=1-2"])assert.throws(()=>parseRange(s,100));});

@@ -1,7 +1,7 @@
 // Read-only download service; private bucket, exact reviewed release only.
-export const RELEASE=Object.freeze({"schema":1,"versionCode":27,"versionName":"0.6.4.2-alpha01","url":"https://downloads.1907plus.com/android/build-27/1907-plus-android.apk","sha256":"c57b920ba63296630eb78cbfebe92855f170a45927bf14722e81dd0eab8bbf6b","size":85220573,"notes":"Signed Android testing build."});
-export const KEY="android/build-27/"+RELEASE.sha256+"/1907-plus-android.apk";
-const HOST="downloads.1907plus.com", PATH="/android/build-27/1907-plus-android.apk";
+export const RELEASE=Object.freeze({"schema":1,"versionCode":28,"versionName":"0.6.4.3-alpha01","url":"https://downloads.1907plus.com/android/build-28/1907-plus-android.apk","sha256":"a95d5ccfb2de4c8bf4bb471b3de8bfab652edf025e0901860c1c2a1287a0e3fa","size":85264444,"notes":"Signed Android testing build."});
+export const KEY="android/build-28/"+RELEASE.sha256+"/1907-plus-android.apk";
+const HOST="downloads.1907plus.com", PATH="/android/build-28/1907-plus-android.apk";
 const base={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex"};
 function json(body,status=200,extra={}){return Response.json(body,{status,headers:{...base,...extra}});}
 function unavailable(){return json({error:"Downloads unavailable"},503,{"Retry-After":"60"});}
