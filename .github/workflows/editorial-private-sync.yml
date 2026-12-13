@@ -1,0 +1,113 @@
+name: Private editorial evidence sync
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/editorial-private-sync.yml']
+  workflow_dispatch:
+    inputs:
+      send:
+        description: 'Send only the two explicitly approved evidence digests'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '47 */3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: editorial-private-evidence-sync
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.EDITORIAL_PRIVATE_SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: editorial-private-sync
+    steps:
+      - name: Checkout project evidence
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: project-input
+          persist-credentials: false
+      - name: Checkout curated evidence
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: editorial-ai-pilot
+          path: curated-input
+          persist-credentials: false
+      - name: Checkout reviewed transfer code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a6c9cdc5d9560815918c8e41414fd119a942b3c3
+          path: transfer
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install transfer dependencies without lifecycle scripts
+        working-directory: transfer/backend/editorial
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Prepare and fingerprint inputs
+        env:
+          SEND: ${{ (github.event_name == 'workflow_dispatch' && inputs.send) || (github.event_name == 'schedule' && vars.EDITORIAL_PRIVATE_SYNC_ENABLED == 'true') }}
+          APPROVED_PROJECT: ${{ vars.EDITORIAL_PROJECT_SHA256 }}
+          APPROVED_CURATED: ${{ vars.EDITORIAL_CURATED_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync,mkdtempSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          import {join} from "node:path";
+          import {prepareInputs} from "./transfer/backend/editorial/sync-private-evidence.mjs";
+          import {validatePrivateInput} from "./transfer/backend/editorial/private-evidence.mjs";
+          const read=p=>JSON.parse(readFileSync(p,"utf8"));
+          const now=Date.now();
+          const inputs=prepareInputs(read("project-input/data/snapshot.json"),read("curated-input/backend/editorial/data/curated-evidence.json"),now);
+          const hashes={};
+          for(const id of ["project","curated"]){
+            const {payload,revision}=validatePrivateInput(id,inputs[id],now);
+            hashes[id]=createHash("sha256").update(payload).digest("hex");
+            console.log(id+" revision "+revision+" sha256 "+hashes[id]);
+          }
+          if(process.env.SEND!=="true"){console.log("Dry run only; no upload or rights attestation transmitted.");process.exit(0);}
+          if(hashes.project!==process.env.APPROVED_PROJECT||hashes.curated!==process.env.APPROVED_CURATED)throw Error("Evidence approval missing or changed; review both digests before sending");
+          const folder=mkdtempSync(join(process.env.RUNNER_TEMP,"editorial-approved-"));
+          const file=join(folder,"inputs.json");
+          writeFileSync(file,JSON.stringify({inputs,hashes}),{mode:0o600,flag:"wx"});
+          writeFileSync(process.env.GITHUB_ENV,"APPROVED_INPUT_FILE="+file+"\n",{flag:"a"});
+          JS
+      - name: Transfer explicitly approved evidence
+        if: (github.event_name == 'workflow_dispatch' && inputs.send) || (github.event_name == 'schedule' && vars.EDITORIAL_PRIVATE_SYNC_ENABLED == 'true')
+        env:
+          EDITORIAL_SYNC_TOKEN: ${{ secrets.EDITORIAL_SYNC_TOKEN }}
+          APPROVED_PROJECT: ${{ vars.EDITORIAL_PROJECT_SHA256 }}
+          APPROVED_CURATED: ${{ vars.EDITORIAL_CURATED_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFileSync,unlinkSync} from "node:fs";
+          import {createHash} from "node:crypto";
+          import {validatePrivateInput} from "./transfer/backend/editorial/private-evidence.mjs";
+          import {upload} from "./transfer/backend/editorial/sync-private-evidence.mjs";
+          const file=process.env.APPROVED_INPUT_FILE;
+          try{
+            const {inputs,hashes}=JSON.parse(readFileSync(file,"utf8"));
+            const approved={project:process.env.APPROVED_PROJECT,curated:process.env.APPROVED_CURATED};
+            const token=process.env.EDITORIAL_SYNC_TOKEN;
+            if(typeof token!=="string"||token.length<32||token.length>505)throw Error("Restricted sync credential is missing or invalid");
+            const now=Date.now();
+            for(const id of ["project","curated"]){
+              const {payload}=validatePrivateInput(id,inputs[id],now);
+              const digest=createHash("sha256").update(payload).digest("hex");
+              if(digest!==hashes[id]||digest!==approved[id])throw Error("Approved evidence digest mismatch");
+            }
+            for(const id of ["project","curated"]){
+              const receipt=await upload(id,inputs[id],token);
+              if(receipt.sha256!==approved[id])throw Error("Import receipt digest mismatch");
+              console.log(JSON.stringify(receipt));
+            }
+            console.log("Both approved revisions reconciled. No AI or publication.");
+          }finally{if(file)unlinkSync(file);}
+          JS
