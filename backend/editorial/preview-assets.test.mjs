@@ -29,7 +29,7 @@ test("browser unlock verifies token before loading data; empty feed remains unlo
  const paths=[];
  const b=browser(async(path,options)=>{
   paths.push(path);assert.equal(options.headers.Authorization,"Bearer "+token);
-  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:27,mode:"draft-only"}):Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[]});
+  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:28,mode:"draft-only"}):Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[]});
  });
  assert.equal(b.el("unlock").disabled,false);assert.equal(b.el("startup").hidden,true);
  await b.submit(token);
@@ -43,7 +43,7 @@ test("incorrect token never loads feed; D1 failure after valid token leaves work
  let calls=0;
  const rejected=browser(async()=>{calls++;return Response.json({code:"token_mismatch"},{status:401});});
  await rejected.submit(token);assert.equal(calls,1);assert.equal(rejected.el("gate").hidden,false);assert.match(rejected.el("status").textContent,/Incorrect editorial token/);
- const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:27,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
+ const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:28,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
  await missing.submit(token);assert.equal(missing.el("workspace").hidden,false);assert.match(missing.el("status").textContent,/News preview unavailable/);
 });
 
@@ -51,7 +51,7 @@ test("desk saves original facts and generates only on explicit request; Tutto st
  const paths=[];
  const b=browser(async(path,options)=>{
    paths.push({path,body:options.body?JSON.parse(options.body):null});
-   if(path==="/health")return Response.json({service:"1907-editorial-pilot",revision:27,mode:"draft-only"});
+   if(path==="/health")return Response.json({service:"1907-editorial-pilot",revision:28,mode:"draft-only"});
    if(path.startsWith("/preview/news?"))return Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[]});
    if(path==="/library/stories")return Response.json({publishable:false,stories:[]});
    if(path==="/library/drafts")return Response.json({publishable:false,drafts:[],cacheHit:false});
@@ -71,4 +71,27 @@ test("desk saves original facts and generates only on explicit request; Tutto st
  assert.equal(paths.filter(p=>p.path==="/library/drafts"&&p.body).length,1);
  b.el("lock").listeners.click();
  assert.equal(b.el("story-notes").value,"");assert.equal(b.el("story-rights").checked,false);
+});
+
+test("queue preparation pre-fills source metadata only; no auto attestation or AI request",async()=>{
+ const calls=[];
+ const entry={publisher:"Calcio Como",category:"Matchday",url:"https://calciocomo.it/example",publishedAt:"2026-12-12T20:00:00Z",priority:"high"};
+ const b=browser(async(path,options)=>{
+  calls.push({path,method:options.method});
+  if(path==="/health")return Response.json({service:"1907-editorial-pilot",revision:28,mode:"draft-only"});
+  if(path.startsWith("/preview/news?"))return Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[],collection:{ready:true,evidenceQueue:[entry],priorityCounts:{high:1,normal:0,low:0}}});
+  if(path==="/library/stories")return Response.json({publishable:false,stories:[]});
+  if(path==="/library/drafts")return Response.json({publishable:false,drafts:[]});
+  throw Error("Unexpected request");
+ });
+ await b.submit(token);
+ const row=b.el("source-status").children.find(n=>n.children?.some(c=>c.textContent==="Prepare notes"));
+ assert.ok(row);
+ row.children.find(c=>c.textContent==="Prepare notes").listeners.click();
+ assert.equal(b.el("story-url").value,entry.url);
+ assert.equal(b.el("story-publisher").value,entry.publisher);
+ assert.equal(b.el("story-notes").value,"");
+ assert.equal(b.el("story-rights").checked,false);
+ assert.equal(b.el("desk").hidden,false);
+ assert.ok(!calls.some(c=>c.method==="POST"));
 });

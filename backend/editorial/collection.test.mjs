@@ -89,3 +89,22 @@ test("researched match evidence covers the verified matching result URL without 
   assert.ok(sqlite.prepare("SELECT items_json FROM editorial_collection WHERE source_id='calcio-como'").get().items_json.includes("finale-como-bologna"));
  }finally{sqlite.close();}
 });
+
+test("advisory editorial priorities keep every link, distinguish formats and protect material developments",async()=>{
+ const {editorialPriority}=await import("./editorial-priority.mjs");
+ const item=(slug,category="Football")=>({url:"https://calciocomo.it/"+slug,category});
+ assert.equal(editorialPriority(item("pagelle-dei-tifosi")).priority,"low");
+ assert.equal(editorialPriority(item("addai-titolare-le-formazioni-di-como-bologna")).priority,"low");
+ assert.equal(editorialPriority(item("pagelle-infortunio-di-un-giocatore")).priority,"high");
+ assert.equal(editorialPriority(item("intervista-fabregas")).priority,"high");
+ assert.equal(editorialPriority(item("news-generiche")).priority,"normal");
+ assert.equal(editorialPriority(item("notizie","Transfers")).priority,"high");
+ const {db,sqlite}=setup();
+ try{
+  const rssBody="<rss><channel>"+["pagelle-dei-tifosi","intervista-fabregas","news-generiche"].map(slug=>"<item><title>Fixture article "+slug+"</title><link>https://calciocomo.it/"+slug+"</link><pubDate>2026-12-13T09:00:00Z</pubDate></item>").join("")+"</channel></rss>";
+  const r=await collectNews(db,async raw=>new URL(raw).hostname==="www.calciocomo.it"?new Response(rssBody):fetcher(raw),now);
+  assert.equal(r.awaitingEvidence,3);
+  assert.deepEqual(r.priorityCounts,{high:1,normal:1,low:1});
+  assert.deepEqual(r.evidenceQueue.map(a=>a.priority),["high","normal","low"]);
+ }finally{sqlite.close();}
+});
