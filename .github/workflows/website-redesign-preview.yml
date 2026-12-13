@@ -1,0 +1,40 @@
+name: Website redesign preview
+on:
+  push:
+    branches: [website-redesign]
+    paths: ['docs/**', 'scripts/preview_website.py', 'scripts/test_website_redesign.py', 'scripts/render_website_preview.py', '.github/workflows/website-redesign-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Static validation
+        run: |
+          python3 scripts/test_website_redesign.py
+          node --check docs/theme.js
+      - name: Set up browser
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+      - name: Responsive and theme checks
+        run: |
+          python3 scripts/preview_website.py > /tmp/website-preview.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 10); do
+            if curl -fsS http://127.0.0.1:8000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          python3 scripts/render_website_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-redesign-previews
+          path: website-previews/
+          retention-days: 7
+          if-no-files-found: error
