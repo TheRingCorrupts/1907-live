@@ -1,0 +1,59 @@
+name: Android branded endpoints compile check
+on:
+  push:
+    branches: [android-domain-migration]
+    paths: ['android/**', '.github/workflows/android-domain-migration-checks.yml']
+concurrency:
+  group: android-domain-migration-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Verify Android SDK
+        run: |
+          sdkmanager --version
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Fetch official Google translation attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          file=android/app/src/main/assets/google-translation-attribution.png
+          archive="$RUNNER_TEMP/google-translate-attribution.zip"
+          if curl --fail --location --retry 2 --max-time 60 --proto '=https' 'https://docs.cloud.google.com/static/translate/images/google-translate-attribution.zip' -o "$archive" && python3 -c 'import struct,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); candidates=[n for n in z.namelist() if n.rstrip("/").endswith("png/color-regular.png")]; assert len(candidates)==1, z.namelist(); p=z.read(candidates[0]); assert p[:8]==bytes.fromhex("89504e470d0a1a0a"); w,h=struct.unpack(">II",p[16:24]); assert 80<=w<=2000 and 8<=h<=350 and w>h*3; open(sys.argv[2],"wb").write(p); print("Official individual badge:",w,h)' "$archive" "$file"; then
+            echo "Official attribution available"
+          else
+            rm -f "$file"
+            echo "::warning::Translation disabled if attribution cannot be bundled"
+          fi
+      - name: Assemble and check
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --max-workers=2 :app:assembleDebug :app:lintDebug :app:testDebugUnitTest 2>&1 | tee /tmp/android-gradle.log; then
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests' /tmp/android-gradle.log || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 45))
+          done

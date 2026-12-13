@@ -15,7 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 internal object SharedBackend {
-    private const val football = "https://1907-live-api.ekowasamoa.workers.dev"
+    private const val football = "https://api.1907plus.com"
     private const val raw = "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/"
     private val rome = ZoneId.of("Europe/Rome")
     private val clock = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
