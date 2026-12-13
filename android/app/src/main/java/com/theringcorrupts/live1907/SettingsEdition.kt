@@ -20,7 +20,7 @@ import java.util.Locale
 
 internal fun settingsLegalURL(language:String,page:String):String {
     require(page in setOf("privacy","terms","credits","support"))
-    return "https://theringcorrupts.github.io/1907-live/"+(if(language=="it")"" else "en/")+page+".html"
+    return "https://1907plus.com/"+(if(language=="it")"" else "en/")+page+".html"
 }
 @Composable
 internal fun SettingsArchiveBanner(onOpen:()->Unit){
