@@ -28,6 +28,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.google.mlkit.common.MlKitException
 import org.json.JSONObject
 import java.security.MessageDigest
 import kotlin.coroutines.resume
@@ -45,19 +47,20 @@ internal object NewsTranslationCache {
     // A failing model must not hold up every subsequent article.
     private val retryAfter=mutableMapOf<String,Long>()
     private const val WAIT_MS=25_000L
-    suspend fun translate(context:Context,text:String,source:String,target:String):String=withContext(Dispatchers.IO){
+    suspend fun translate(context:Context,text:String,source:String,target:String,diagnostic:Boolean=false,onStage:(String)->Unit={}):String=withContext(Dispatchers.IO){
         require(source in NewsRules.languages&&target in NewsRules.languages&&source!=target&&text.length in 4..4000)
         val hash=MessageDigest.getInstance("SHA-256").digest((source+"|"+target+"|"+text).toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
         val pair="$source|$target"
         lock.lock()
         try {
             val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
-            prefs.getString(hash,null)?.takeIf{it.isNotBlank()}?.let{return@withContext it}
-            if((retryAfter[pair]?:0)>android.os.SystemClock.elapsedRealtime())error("Language model not ready")
+            if(!diagnostic)prefs.getString(hash,null)?.takeIf{it.isNotBlank()}?.let{return@withContext it}
+            if(!diagnostic&&(retryAfter[pair]?:0)>android.os.SystemClock.elapsedRealtime())error("Language model not ready")
+            onStage("Preparing language model")
             val translator=Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build())
             try {
                 try{
-                    withTimeout(WAIT_MS){translator.downloadModelIfNeeded(DownloadConditions.Builder().requireWifi().build()).resultAwait()}
+                    withTimeout(if(diagnostic)120_000L else WAIT_MS){translator.downloadModelIfNeeded(DownloadConditions.Builder().requireWifi().build()).resultAwait()}
                 }catch(e:TimeoutCancellationException){
                     retryAfter[pair]=android.os.SystemClock.elapsedRealtime()+30_000L
                     throw IllegalStateException("Language model download pending",e)
@@ -67,6 +70,7 @@ internal object NewsTranslationCache {
                     throw e
                 }
                 retryAfter.remove(pair)
+                onStage("Translating test text")
                 val value=try{withTimeout(15_000L){translator.translate(text).resultAwait()}.trim()}
                     catch(e:TimeoutCancellationException){throw IllegalStateException("Translation timed out",e)}
                 require(value.isNotEmpty()&&value.length<=12000)
@@ -157,13 +161,40 @@ internal fun TranslationAttribution(text:NewsText,secondary:Color=MaterialTheme.
 @Composable
 internal fun NewsTranslationSettings(enabled:Boolean,available:Boolean,onEnabled:(Boolean)->Unit,onClear:()->Unit,onLink:(String)->Unit) {
     var consent by remember{mutableStateOf(false)}
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    val language=LocalAppLanguage.current
+    var testing by remember(language){mutableStateOf(false)}
+    var diagnostic by remember(language){mutableStateOf("")}
+    LaunchedEffect(language,enabled,available){testing=false;diagnostic=""}
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Text(tr("Translate news automatically"),Modifier.weight(1f),fontSize=14.sp)
             Switch(checked=enabled&&available,enabled=available,onCheckedChange={if(it)consent=true else onEnabled(false)})
         }
         Text(if(!available)"Translation attribution asset unavailable in this build. Published text is retained." else "Optional on-device Google Translate. First use may download language models over Wi-Fi. Google ML Kit processes diagnostics and usage metrics.",fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        if(enabled&&available)TranslationRetryButton()
+        if(enabled&&available){
+            TranslationRetryButton()
+            val target=if(language=="en")"it" else language
+            TextButton(enabled=!testing,onClick={
+                testing=true;diagnostic=AppStrings.text("Preparing language model",language)
+                scope.launch{
+                    try{
+                        val sample="The football team is preparing for the next match."
+                        val result=NewsTranslationCache.translate(context.applicationContext,sample,"en",target,diagnostic=true,onStage={stage->
+                            scope.launch{diagnostic=AppStrings.text(stage,language)}
+                        })
+                        diagnostic=if(result==sample)AppStrings.text("Test returned unchanged text",language) else AppStrings.text("Translation test result",language)+": "+result
+                    }catch(cancel:CancellationException){throw cancel}
+                    catch(e:Exception){
+                        val cause=e as? MlKitException ?: e.cause as? MlKitException
+                        diagnostic=AppStrings.text("Translation test failed",language)+": "+(cause?.let{"ML Kit "+it.errorCode}?:e.message.orEmpty().take(120))
+                    }finally{testing=false}
+                }
+            }){Text(tr("Test translation engine"))}
+            if(testing)LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(diagnostic.isNotBlank())Text(diagnostic,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         TextButton(onClick=onClear){Text(tr("Clear saved translations"))}
         TextButton(onClick={onLink("https://developers.google.com/ml-kit/android-data-disclosure")}){Text(tr("Translation privacy information"))}
         TextButton(onClick={onLink("https://cloud.google.com/translate")}){Text("Google Translate information")}

@@ -23,11 +23,13 @@ internal fun newsLanguage(article:JSONObject):String {
     return if(article.newsField("url").contains("/en/"))"en" else "it"
 }
 private fun editorialArticle(article:JSONObject)=article.newsField("credit") in setOf("1907 Plus","1907 Live")
-internal fun headlineField(article:JSONObject,lang:String,original:Boolean=false)=NewsLanguageRules.field(
-    article.newsField("title"),article.newsField("titleIT"),lang,newsLanguage(article),editorialArticle(article),original)
+internal fun headlineField(article:JSONObject,lang:String,original:Boolean=false)=
+    EditorialFrench.lookup(article.newsField("title"),article.newsField("credit"),lang,original)
+        ?: NewsLanguageRules.field(article.newsField("title"),article.newsField("titleIT"),lang,newsLanguage(article),editorialArticle(article),original)
 internal fun summaryField(article:JSONObject,lang:String,original:Boolean=false):NewsField {
     if(!NewsRules.editorialSummary(article.newsField("credit"),article.newsField("summaryRights")))return NewsField("",lang)
-    return NewsLanguageRules.field(article.newsField("summary"),article.newsField("summaryIT"),lang,newsLanguage(article),editorialArticle(article),original)
+    return EditorialFrench.lookup(article.newsField("summary"),article.newsField("credit"),lang,original)
+        ?: NewsLanguageRules.field(article.newsField("summary"),article.newsField("summaryIT"),lang,newsLanguage(article),editorialArticle(article),original)
 }
 internal fun displayedLanguage(article:JSONObject,lang:String)=headlineField(article,lang).language
 internal fun headline(article:JSONObject,lang:String)=headlineField(article,lang).text
@@ -122,7 +124,7 @@ internal fun NewsPreview(article:JSONObject,lang:String,onLink:(String)->Unit) {
             TranslationAttribution(title)
         }
         if(NewsMediaRules.permitted(article.newsField("imageRights"),article.newsField("imageCredit")))NewsMedia(article,false)
-        if(hasBilingual||articleNeedsTranslation(article,edition)||original&&allowed)TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
+        if(hasBilingual||articleNeedsTranslation(article,edition)||original&&allowed||editorialArticle(article)&&edition=="fr")TextButton(onClick={original=!original}){Text(tr(if(original)"Use selected edition" else "Show original text"))}
         if(!original&&(title.failed||summary.failed)&&allowed)TranslationRetryButton()
         Text("Headline language: "+(NewsRules.languages[if(title.translated)edition else shownLanguage]?:shownLanguage),fontSize=12.sp,color=scheme.onSurfaceVariant)
         if(summary.text.isNotBlank()) {

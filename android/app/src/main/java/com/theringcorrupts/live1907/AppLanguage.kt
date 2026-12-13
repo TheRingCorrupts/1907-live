@@ -14,6 +14,12 @@ internal object AppStrings {
     val languages=linkedMapOf("en" to "English","it" to "Italiano","fr" to "Français","es" to "Español","de" to "Deutsch","id" to "Bahasa Indonesia")
     private val codes=languages.keys.toList()
     private val entries=mapOf(
+        "test returned unchanged text" to listOf("Il testo di prova non è cambiato","Le texte de test est resté inchangé","El texto de prueba no cambió","Testtext blieb unverändert","Teks uji tidak berubah"),
+        "translation test failed" to listOf("Test di traduzione non riuscito","Échec du test de traduction","Falló la prueba de traducción","Übersetzungstest fehlgeschlagen","Uji terjemahan gagal"),
+        "translation test result" to listOf("Risultato del test","Résultat du test de traduction","Resultado de la prueba","Übersetzungstestergebnis","Hasil uji terjemahan"),
+        "translating test text" to listOf("Traduzione del testo di prova","Traduction du texte de test","Traduciendo texto de prueba","Testtext wird übersetzt","Menerjemahkan teks uji"),
+        "preparing language model" to listOf("Preparazione modello linguistico","Préparation du modèle linguistique","Preparando modelo de idioma","Sprachmodell wird vorbereitet","Menyiapkan model bahasa"),
+        "test translation engine" to listOf("Verifica motore di traduzione","Tester le moteur de traduction","Probar motor de traducción","Übersetzungsmodul testen","Uji mesin terjemahan"),
         "translation is optional. manage it in more → local data." to listOf("Traduzione facoltativa. Gestiscila in Altro → Dati locali.","Traduction facultative. Plus → Données locales.","Traducción opcional. Más → Datos locales.","Optionale Übersetzung. Mehr → Lokale Daten.","Terjemahan opsional. Lainnya → Data lokal."),
         "publisher headline retained in its original language." to listOf("Titolo della fonte nella lingua originale.","Titre de la source dans sa langue originale.","Titular de la fuente en su idioma original.","Originalsprache der Quelle beibehalten.","Judul penerbit dalam bahasa asli."),
         "retry translation" to listOf("Riprova traduzione","Réessayer la traduction","Reintentar traducción","Übersetzung erneut versuchen","Coba lagi terjemahan"),
