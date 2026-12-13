@@ -39,6 +39,14 @@ enum InterfaceLanguage {
         return values[index]
     }
     private static let translations: [String:[String]] = [
+        "News translation": ["Traduction des actualités","Traducción de noticias","Nachrichtenübersetzung","Terjemahan berita"],
+        "Data and updates": ["Données et mises à jour","Datos y actualizaciones","Daten und Aktualisierungen","Data dan pembaruan"],
+        "League phase": ["Phase de ligue","Fase de liga","Ligaphase","Fase liga"],
+        "Knockout phase": ["Phase à élimination directe","Fase eliminatoria","K.-o.-Phase","Fase gugur"],
+        "Aggregate": ["Score cumulé","Global","Gesamtergebnis","Agregat"],
+        "No confirmed knockout fixtures": ["Aucun match à élimination directe confirmé","No hay partidos de eliminatoria confirmados","Keine bestätigten K.-o.-Spiele","Belum ada laga fase gugur terkonfirmasi"],
+        "Como's European campaign": ["Parcours européen de Como","Trayectoria europea del Como","Comos Europapokalweg","Perjalanan Como di Eropa"],
+        "Full competition bracket not available": ["Tableau complet indisponible","Cuadro completo no disponible","Vollständiger Turnierbaum nicht verfügbar","Bagan lengkap belum tersedia"],
         "Pitch": ["Terrain","Campo","Spielfeld","Lapangan"],
         "List": ["Liste","Lista","Liste","Daftar"],
         "Overview": ["Résumé","Resumen","Übersicht","Ringkasan"],
