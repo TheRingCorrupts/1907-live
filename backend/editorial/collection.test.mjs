@@ -172,3 +172,36 @@ test("discovery merge is bounded, validates hosts and expires old metadata",asyn
  assert.ok(merged.every(x=>!Object.hasOwn(x,"headline")&&!x.url.includes("expired")&&!x.url.includes("evil")));
  assert.equal(mergeDiscovery("tcc",rows,[],now).length,0);
 });
+
+test("versioned research decisions defer exact metadata only, never become factual evidence, and can be reversed",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const {normalizeCurated}=await import("./collection.mjs");
+  const {FRESH_EVIDENCE}=await import("./fresh-evidence.mjs");
+  const link="https://calciocomo.it/news/old-preview-example",publishedAt="2026-12-13T09:00:00.000Z";
+  const d={publisher:"Calcio Como",url:link,category:"Football",publishedAt,reason:"outdated_preview"};
+  const batch={schema:1,revision:1,kind:"1907-plus-original-editorial-notes",notes:FRESH_EVIDENCE,researchDecisions:[d]};
+  const run=(b,date,at)=>collectNews(db,async raw=>{
+   if(raw.endsWith("/data/curated-evidence.json"))return Response.json(b);
+   if(new URL(raw).hostname==="www.calciocomo.it")return new Response("<rss><channel><item><title>Fixture general report</title><link>"+link+"</link><pubDate>"+date+"</pubDate></item></channel></rss>");
+   return fetcher(raw);
+  },at);
+  const initial=await run(batch,publishedAt,now);
+  assert.equal(initial.curatedEvidenceCount,4);
+  assert.equal(initial.sources.find(s=>s.id==="curated").count,4);
+  assert.equal(initial.awaitingEvidence,1);assert.equal(initial.researchReadyCount,0);
+  assert.equal(initial.editoriallyDeferredCount,1);
+  assert.equal(initial.evidenceQueue[0].researchReason,"outdated_preview");
+  assert.ok(!(await candidates(db,"test",now)).some(c=>c.url===link));
+  const next=await run(batch,"2026-12-13T09:30:00Z",now+1000);
+  assert.equal(next.researchReadyCount,1);assert.equal(next.editoriallyDeferredCount,0);
+  const updated={...batch,revision:2,researchDecisions:[{...d,publishedAt:"2026-12-13T09:30:00Z"}]};
+  const again=await run(updated,"2026-12-13T09:30:00Z",now+2000);
+  assert.equal(again.researchReadyCount,0);
+  const reopened=await run({...updated,revision:3,researchDecisions:[]},"2026-12-13T09:30:00Z",now+3000);
+  assert.equal(reopened.researchReadyCount,1);
+  assert.throws(()=>normalizeCurated({...batch,researchDecisions:[{...d,reason:"unknown"}]},now));
+  assert.throws(()=>normalizeCurated({...batch,researchDecisions:[d,d]},now));
+  assert.throws(()=>normalizeCurated({...batch,researchDecisions:[{...d,url:"https://other.invalid/example"}]},now));
+ }finally{sqlite.close();}
+});

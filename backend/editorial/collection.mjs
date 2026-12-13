@@ -45,7 +45,19 @@ export function normalizeCurated(batch,now=Date.now()){
   // Preserve the original source URL spelling to avoid changing existing draft keys.
   if(recent(n.date,now))items.push({publisher:n.publisher,url:n.url,category:n.category,status:n.status,date:n.date,factNotes:n.factNotes.trim(),credit:n.credit,headlineAnchors:[...n.headlineAnchors],coveredUrls:[...coveredUrls]});
  }
- return {revision:batch.revision,items:items.sort((a,b)=>b.date.localeCompare(a.date)||a.url.localeCompare(b.url))};
+ const decisions=batch.researchDecisions??[];
+ if(!Array.isArray(decisions)||decisions.length>80)throw Error("Invalid research decisions");
+ const decided=new Set(),records=[];
+ for(const d of decisions){
+  if(!d||!AUTO_EVIDENCE_PUBLISHERS.includes(d.publisher)||!categories.includes(d.category)||typeof d.url!=="string"||d.url.length>500||!["outdated_preview","peripheral_to_como","routine_coverage"].includes(d.reason)||typeof d.publishedAt!=="string"||!Number.isFinite(Date.parse(d.publishedAt))||Date.parse(d.publishedAt)>now+3600000)throw Error("Invalid research decision");
+  const url=urlKey(d.url,hosts[d.publisher]);
+  if(!url||decided.has(url)||seen.has(url))throw Error("Conflicting research decision");
+  decided.add(url);
+  if(recent(d.publishedAt,now))records.push({kind:"research-decision",publisher:d.publisher,url,category:d.category,decisionPublishedAt:new Date(d.publishedAt).toISOString(),reason:d.reason});
+ }
+ // Decision records deliberately have neither date nor publishedAt and are
+ // ignored by the existing note readers, including the previous revision.
+ return {revision:batch.revision,items:[...items.sort((a,b)=>b.date.localeCompare(a.date)||a.url.localeCompare(b.url)),...records.sort((a,b)=>a.url.localeCompare(b.url))]};
 }
 async function readProjectJson(url,fetcher){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);let reader;
@@ -138,13 +150,17 @@ export async function curatedNotes(db,now=Date.now()){
  return FRESH_EVIDENCE.filter(n=>recent(n.date,now)&&AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher));
 }
 export async function collectionStatus(db,now=Date.now()){
- const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,curatedEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[],researchQueue:[],researchReadyCount:0,deferredCounts:{lowPriority:0,olderThan72Hours:0},priorityCounts:{high:0,normal:0,low:0}};
+ const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,curatedEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[],researchQueue:[],researchReadyCount:0,editoriallyDeferredCount:0,deferredCounts:{lowPriority:0,olderThan72Hours:0},priorityCounts:{high:0,normal:0,low:0}};
  let rows;
  try{rows=(await db.prepare("SELECT source_id,checked_at,last_success_at,status,items_json,source_revision FROM editorial_collection ORDER BY source_id").all()).results;}catch{return {...base,code:"collection_migration_missing_or_unavailable"};}
- const known=new Set(),links=new Map(),sources=[];
+ const known=new Set(),links=new Map(),sources=[],decisions=new Map();
  for(const r of rows){
   if(!COLLECTION_IDS.includes(r.source_id))continue;
-  const items=JSON.parse(r.items_json).filter(x=>recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
+  const records=JSON.parse(r.items_json);
+  if(r.source_id==="curated")for(const d of records){
+   if(d.kind==="research-decision"&&recent(d.decisionPublishedAt,now))decisions.set(d.url,d);
+  }
+  const items=records.filter(x=>x.kind!=="research-decision"&&recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
   const isProject=r.source_id==="project",isCurated=r.source_id==="curated";
   for(const a of items){
    const host=hosts[a.publisher]??(a.publisher==="Tutto Calcio Como"?"tuttocalciocomo.it":null),url=host?urlKey(a.url,host):a.url;
@@ -157,11 +173,18 @@ export async function collectionStatus(db,now=Date.now()){
  try{const stored=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 80").all();for(const r of stored.results){const s=JSON.parse(r.story_json),host=hosts[s.publisher];if(host&&recent(s.publishedAt,now)){const url=urlKey(s.url,host);if(url)known.add(url);}}}catch{}
  const curated=await curatedNotes(db,now);
  for(const n of curated){const url=urlKey(n.url,hosts[n.publisher]);if(url)known.add(url);for(const alternate of n.coveredUrls??[]){const match=urlKey(alternate,"calciocomo.it");if(match)known.add(match);}}
- const pending=[...links].filter(([url])=>!known.has(url)).map(([,item])=>({...item,...editorialPriority(item)})).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
+ const pending=[...links].filter(([url])=>!known.has(url)).map(([url,item])=>{
+  const d=decisions.get(url);
+  // A changed category or publication timestamp reopens the item.
+  const applies=d&&d.publisher===item.publisher&&d.category===item.category&&d.decisionPublishedAt===new Date(item.publishedAt).toISOString();
+  return {...item,...editorialPriority(item),...(applies?{researchDisposition:"editorially_deferred",researchReason:d.reason}:{})};
+ }).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
  const priorityCounts={high:0,normal:0,low:0};for(const item of pending)priorityCounts[item.priority]++;
  // Advisory research workload, separate from the complete evidence index.
  // Do not exclude any prepared evidence from the existing generation pipeline.
- const actionable=pending.filter(a=>a.priority!=="low"&&Date.parse(a.publishedAt)>=now-RESEARCH_WINDOW);
- const deferredCounts={lowPriority:priorityCounts.low,olderThan72Hours:pending.filter(a=>a.priority!=="low"&&Date.parse(a.publishedAt)<now-RESEARCH_WINDOW).length};
- return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,curatedEvidenceCount:curated.length,curatedEvidenceOrigin:sources.find(s=>s.id==="curated")?.lastSuccessAt?"synced_batch":"embedded_fallback",discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40),priorityCounts,researchReadyCount:actionable.length,researchQueue:actionable.slice(0,12),deferredCounts,discoveryRetention:{days:30,maxLinksPerEditorialSource:DISCOVERY_LIMIT,queueLimit:40,researchQueueLimit:12}};
+ const undecided=pending.filter(a=>a.researchDisposition!=="editorially_deferred");
+ const actionable=undecided.filter(a=>a.priority!=="low"&&Date.parse(a.publishedAt)>=now-RESEARCH_WINDOW);
+ const editoriallyDeferredCount=pending.length-undecided.length;
+ const deferredCounts={lowPriority:undecided.filter(a=>a.priority==="low").length,olderThan72Hours:undecided.filter(a=>a.priority!=="low"&&Date.parse(a.publishedAt)<now-RESEARCH_WINDOW).length};
+ return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,curatedEvidenceCount:curated.length,curatedEvidenceOrigin:sources.find(s=>s.id==="curated")?.lastSuccessAt?"synced_batch":"embedded_fallback",discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40),priorityCounts,researchReadyCount:actionable.length,researchQueue:actionable.slice(0,12),editoriallyDeferredCount,deferredCounts,discoveryRetention:{days:30,maxLinksPerEditorialSource:DISCOVERY_LIMIT,queueLimit:40,researchQueueLimit:12}};
 }
