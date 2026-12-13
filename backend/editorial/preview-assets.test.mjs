@@ -18,7 +18,7 @@ test("content-free browser shell, scripts and CSS are public but protected data 
 function browser(fetch){
  const elements=new Map();
  function el(id){
-  if(!elements.has(id))elements.set(id,{value:({lang:"it",publisher:"all","rss-section":"all",category:"all"})[id]??"",hidden:id==="workspace",disabled:id==="unlock",textContent:"",listeners:{},children:[],dataset:{},addEventListener(k,f){this.listeners[k]=f;},setAttribute(){},replaceChildren(){this.children=[];},append(...nodes){this.children.push(...nodes);}});
+  if(!elements.has(id))elements.set(id,{value:({lang:"it",publisher:"all","rss-section":"all",category:"all"})[id]??"",hidden:id==="workspace",disabled:id==="unlock",textContent:"",listeners:{},children:[],dataset:{},checked:false,reportValidity(){return true;},addEventListener(k,f){this.listeners[k]=f;},setAttribute(){},replaceChildren(){this.children=[];},append(...nodes){this.children.push(...nodes);}});
   return elements.get(id);
  }
  const document={getElementById:el,createElement:tag=>el("generated-"+tag+"-"+elements.size),querySelectorAll:()=>[],documentElement:{dataset:{}}};
@@ -29,7 +29,7 @@ test("browser unlock verifies token before loading data; empty feed remains unlo
  const paths=[];
  const b=browser(async(path,options)=>{
   paths.push(path);assert.equal(options.headers.Authorization,"Bearer "+token);
-  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:14,mode:"draft-only"}):Response.json({mode:"private-feed-preview",publishable:false,snapshotId:null,articles:[]});
+  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:15,mode:"draft-only"}):Response.json({mode:"private-feed-preview",publishable:false,snapshotId:null,articles:[]});
  });
  assert.equal(b.el("unlock").disabled,false);assert.equal(b.el("startup").hidden,true);
  await b.submit(token);
@@ -43,6 +43,32 @@ test("incorrect token never loads feed; D1 failure after valid token leaves work
  let calls=0;
  const rejected=browser(async()=>{calls++;return Response.json({code:"token_mismatch"},{status:401});});
  await rejected.submit(token);assert.equal(calls,1);assert.equal(rejected.el("gate").hidden,false);assert.match(rejected.el("status").textContent,/Incorrect editorial token/);
- const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:14,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
+ const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:15,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
  await missing.submit(token);assert.equal(missing.el("workspace").hidden,false);assert.match(missing.el("status").textContent,/Private library unavailable/);
+});
+
+test("desk saves original facts and generates only on explicit request; Tutto stays title-only",async()=>{
+ const paths=[];
+ const b=browser(async(path,options)=>{
+   paths.push({path,body:options.body?JSON.parse(options.body):null});
+   if(path==="/health")return Response.json({service:"1907-editorial-pilot",revision:15,mode:"draft-only"});
+   if(path.startsWith("/library/feed-preview?"))return Response.json({mode:"private-feed-preview",publishable:false,snapshotId:null,articles:[]});
+   if(path==="/library/stories")return Response.json({publishable:false,stories:[]});
+   if(path==="/library/drafts")return Response.json({publishable:false,drafts:[],cacheHit:false});
+   throw Error("Unexpected request");
+ });
+ await b.submit(token);
+ for(const [id,value] of Object.entries({"story-publisher":"Tutto Calcio Como","story-url":"https://www.tuttocalciocomo.it/mercato/example","story-title":"Titolo di esempio","story-category":"Transfers","story-event":"interest","story-status":"reported","story-team":"men","story-subjects":"Example Player","story-date":"2026-12-13T10:00","story-notes":"Fictional original factual notes."}))b.el(id).value=value;
+ b.el("story-rights").checked=true;
+ await b.el("story-form").listeners.submit({preventDefault(){}});
+ const saved=paths.find(p=>p.path==="/library/stories"&&p.body);
+ assert.equal(saved.body.stories[0].rssRightsAttested,true);
+ assert.equal(saved.body.stories[0].title,"Titolo di esempio");
+ await b.el("generate-draft").listeners.click();
+ assert.ok(!paths.some(p=>p.path==="/library/drafts"&&p.body));
+ b.el("story-publisher").value="Calcio Como";b.el("story-url").value="https://www.calciocomo.it/example";
+ await b.el("generate-draft").listeners.click();
+ assert.equal(paths.filter(p=>p.path==="/library/drafts"&&p.body).length,1);
+ b.el("lock").listeners.click();
+ assert.equal(b.el("story-notes").value,"");assert.equal(b.el("story-rights").checked,false);
 });
