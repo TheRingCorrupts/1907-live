@@ -2736,7 +2736,7 @@ struct MoreView: View {
             .toolbar(.hidden,for:.navigationBar)
     }
     private func legalURL(_ page:String)->String {
-        "https://theringcorrupts.github.io/1907-live/" + (lang == "it" ? "" : "en/") + page + ".html"
+        "https://1907plus.com/" + (lang == "it" ? "" : "en/") + page + ".html"
     }
     private func appearanceName(_ value:String)->String {
         switch value {

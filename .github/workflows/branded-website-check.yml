@@ -1,0 +1,31 @@
+name: Branded website links check
+on:
+  push:
+    branches: [production-migration]
+    paths:
+      - '.github/workflows/branded-website-check.yml'
+      - 'iOS/Live1907/Live1907App.swift'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check existing legal pages on branded host
+        shell: bash
+        run: |
+          set -euo pipefail
+          for lang in "" "en/"; do
+            for page in privacy terms credits support; do
+              path="${lang}${page}.html"
+              test -s "docs/$path"
+              code=$(curl --silent --show-error --max-time 20 --proto '=https' --user-agent '1907Plus-website-check/1.0' --output "$RUNNER_TEMP/1907-page.html" --write-out '%{http_code}' "https://1907plus.com/$path")
+              test "$code" = 200
+              grep -Eiq '<html([ >]|$)' "$RUNNER_TEMP/1907-page.html"
+              echo "PASS /$path HTTP $code"
+            done
+          done
