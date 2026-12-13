@@ -6,6 +6,7 @@ import {AUTO_EVIDENCE_PUBLISHERS,COLLECTION_IDS} from "./source-policy.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
 import {editorialPriority,priorityRank} from "./editorial-priority.mjs";
+import {readPrivateInput,evidenceMode} from "./private-evidence.mjs";
 const PROJECT_URL="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json";
 const CURATED_URL="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/editorial-ai-pilot/backend/editorial/data/curated-evidence.json";
 const KEYS=["como-it","calcio-como"];
@@ -116,12 +117,13 @@ async function save(db,id,result,now){
  // the last good data if a later request returns an older project revision.
  await db.prepare("INSERT INTO editorial_collection(source_id,checked_at,last_success_at,status,items_json,source_revision) VALUES (?,?,?,'loaded',?,?) ON CONFLICT(source_id) DO UPDATE SET checked_at=excluded.checked_at,last_success_at=excluded.last_success_at,status='loaded',items_json=excluded.items_json,source_revision=excluded.source_revision WHERE excluded.checked_at>=editorial_collection.checked_at AND (editorial_collection.source_revision IS NULL OR excluded.source_revision>=editorial_collection.source_revision)").bind(id,at,at,JSON.stringify(result.items),result.revision??null).run();
 }
-export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url,options),now=Date.now()){
+export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url,options),now=Date.now(),mode="legacy"){
+ mode=evidenceMode(mode);
  // Check schema before network operations. No migration or writes on a GET.
  await db.prepare("SELECT source_id FROM editorial_collection LIMIT 1").first();
  const jobs=[
-  ["project",async()=>{const r=await project(fetcher,now);return {status:"loaded",...r};}],
-  ["curated",async()=>{const r=await curated(fetcher,now);return {status:"loaded",...r};}],
+  ["project",async()=>{const r=await (mode==="private"?readPrivateInput(db,"project",now):project(fetcher,now));return {status:"loaded",...r};}],
+  ["curated",async()=>{const r=await (mode==="private"?readPrivateInput(db,"curated",now):curated(fetcher,now));return {status:"loaded",...r};}],
   ["tcc",async()=>({status:"loaded",items:linkItems(await fetchPublisherFeed("all",fetcher,now),now)})],
   ...KEYS.map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})};}])
  ];
