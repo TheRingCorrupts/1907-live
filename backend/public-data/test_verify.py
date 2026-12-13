@@ -1,13 +1,13 @@
 import json
 from pathlib import Path
 from unittest import TestCase
-from test_prepare import PackagingTests
+import test_prepare
 from prepare import stage
 from verify import verify_package, compare, read_manifest
 
 class ReleaseGateTests(TestCase):
     def setUp(self):
-        fixture = PackagingTests()
+        fixture = test_prepare.PackagingTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         self.source = fixture.source

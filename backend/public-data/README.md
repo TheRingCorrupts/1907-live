@@ -53,3 +53,23 @@ arbitrary manifest supplied by a contributor.
 Rights register (compliance/rights-register.md) still marks underlying data/media
 permissions unresolved. Do not publish this package to a new public origin until
 field-level content clearance and production configuration review are complete.
+
+## Synchronisation checkpoint
+
+The separate dry-run workflow checks out the latest main commit, validates the
+five approved-for-staging file paths, and compares their revisions and hashes to
+the migration branch snapshot. It uses no secrets and uploads no data. Its local
+receipt records source and comparison commit hashes, the candidate manifest hash,
+and changed filenames. The staging comparison is not production release state.
+
+Existing automated writers use the built-in GitHub token. Their push events do
+not reliably trigger a second Actions workflow. For production, use a periodic
+reconciliation job on the protected default branch, after explicit approval and
+rights clearance. Fetch the latest committed data; serialize deployments; compare
+against a trusted last deployed manifest (not this migration branch baseline);
+skip unchanged releases; verify bytes after deployment; retain rollback state.
+Do not start a schedule or configure Cloudflare credentials until these gates
+are satisfied. GitHub scheduled workflows run from the default branch.
+
+All existing sync jobs stay unchanged. Current content rights remain unresolved;
+no source data is redistributed by this dry-run workflow.
