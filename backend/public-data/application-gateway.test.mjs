@@ -43,3 +43,13 @@ test("source directory is independently gated, link metadata only and never cont
  assert.equal((await handle(f.request(),f.env,null,f.cache)).status,503);assert.equal(f.calls(),0);assert.equal(f.limits(),0);
  f.env.NEWS_CONFIG_ENABLED="false";assert.equal((await handle(req,f.env,null,f.cache)).status,503);
 });
+
+
+test("reserved content paths fail closed and never call providers",async()=>{
+ const f=fixture();
+ for(const name of ["editorial","cup","club-rosters","women-football","broadcasts"]){
+  const r=await handle(f.request("/v1/"+name+".json"),f.env,null,f.cache);
+  assert.equal(r.status,503);assert.equal(r.headers.get("Cache-Control"),"no-store");
+ }
+ assert.equal(f.calls(),0);
+});

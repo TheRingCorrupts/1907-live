@@ -67,6 +67,10 @@ export async function handle(request,env,ctx,cache=globalThis.caches?.default){
    if(env.NEWS_CONFIG_ENABLED!=="true")return response({error:"Source directory unavailable"},503);
    return Response.json(SOURCE_DIRECTORY,{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex"}});
  }
+ // Reserved contract paths. No approved release data has been bundled yet.
+ if(["/v1/editorial.json","/v1/cup.json","/v1/club-rosters.json","/v1/women-football.json","/v1/broadcasts.json"].includes(url.pathname)){
+   return response({error:"Content release unavailable"},503);
+ }
  const route=ROUTES.get(url.pathname);if(!route)return response({error:"Not found"},404);
  if(env.FOOTBALL_ENABLED!=="true")return response({error:"Data unavailable"},503);
  // Rate limiting is approximate and per Cloudflare location; not authentication.
