@@ -520,7 +520,9 @@ final class FootballStore: ObservableObject {
     private var liveLastAttempt:Date?
     private var fallbackLastAttempt:Date?
     private let cacheKey = "1907.snapshot.v7"
-    private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
+    private let cupEndpoint = URL(string: "https://data.1907plus.com/v1/cup.json")!
+    private let cupRevisionKey = "1907.cup.revision.v1"
+    private struct CupPayload: Decodable { let schema: Int; let revision: Int; let season: String; let matches: [Match] }
     private var lastAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
@@ -618,36 +620,39 @@ final class FootballStore: ObservableObject {
         loading = true
         defer { loading = false; refreshCompletion.finish() }
         do {
-            // The editorial snapshot supplies news, squad and cup data; a temporary
-            // GitHub failure must not prevent a refresh from the football Worker.
+            // Keep the accepted local baseline; league and European results
+            // are refreshed independently. Cup fixtures have a separate contract.
             var baseline = data
-            do {
-                var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
-                components.queryItems = [URLQueryItem(name: "revision", value: "7")]
-                let request = URLRequest(url: components.url ?? endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
-                let (bytes, response) = try await URLSession.shared.data(for: request)
-                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                      http.url?.scheme == "https", bytes.count < 2_000_000 else { throw URLError(.badServerResponse) }
-                let editorial = try await Task.detached(priority:.utility) { try JSONDecoder().decode(Snapshot.self,from:bytes) }.value
-                try Task.checkCancellation()
-                if editorial.schema == 1, (editorial.revision ?? 0) >= (baseline?.revision ?? 0),
-                   editorial.isStructurallyValid,
-                   baseline == nil || (editorial.revision ?? 0) > (baseline?.revision ?? 0) ||
-                   (baseline?.dataStatus?.provider == nil && editorial.asOf >= (baseline?.asOf ?? "")) {
-                    // New editorial revisions update news and squad without replacing newer football results.
-                    if let existing = baseline, existing.season == editorial.season, existing.dataStatus?.provider != nil {
-                        baseline = Snapshot(schema: existing.schema, revision: editorial.revision, asOf: existing.asOf,
-                            season: existing.season, matches: existing.matches.filter { $0.competition != "Coppa Italia" } +
-                                editorial.matches.filter { $0.competition == "Coppa Italia" },
-                            news: editorial.news, standing: existing.standing, players: editorial.players,
-                            sources: editorial.sources, teamCrests: editorial.teamCrests,
-                            competitionLogos: editorial.competitionLogos, imageSource: editorial.imageSource,
-                            leagueTable: existing.leagueTable, championsTable: existing.championsTable,
-                            championsTableAsOf: existing.championsTableAsOf, dataStatus: existing.dataStatus)
-                    } else { baseline = editorial }
-                }
-            } catch {
-                // Keep the last accepted snapshot as a baseline.
+            var acceptedCupRevision: Int?
+            if let existing = baseline {
+                do {
+                    let request = URLRequest(url:cupEndpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:5)
+                    let (bytes,response) = try await URLSession.shared.data(for:request)
+                    guard let http = response as? HTTPURLResponse,http.statusCode == 200,http.url == cupEndpoint,bytes.count < 250_000 else { throw URLError(.badServerResponse) }
+                    let cup = try JSONDecoder().decode(CupPayload.self,from:bytes)
+                    try Task.checkCancellation()
+                    let floor = max(existing.revision ?? 0, UserDefaults.standard.integer(forKey:cupRevisionKey))
+                    let oldCup = existing.matches.filter { $0.competition == "Coppa Italia" }
+                    guard cup.schema == 1,cup.revision >= floor,cup.season == existing.season,
+                          !cup.matches.isEmpty,cup.matches.count <= 20,Set(cup.matches.map { $0.id }).count == cup.matches.count,
+                          cup.matches.allSatisfy({ $0.competition == "Coppa Italia" && (($0.home == "Como") != ($0.away == "Como")) && (($0.homeScore == nil) == ($0.awayScore == nil)) && ($0.homeScore ?? 0) >= 0 && ($0.awayScore ?? 0) >= 0 }),
+                          oldCup.filter({ $0.homeScore != nil && $0.awayScore != nil }).allSatisfy({ previous in
+                              cup.matches.contains { $0.id == previous.id && $0.home == previous.home && $0.away == previous.away && $0.homeScore == previous.homeScore && $0.awayScore == previous.awayScore }
+                          }) else { throw URLError(.cannotParseResponse) }
+                    // Keep the last known report when a narrow fixture replaces a confirmed result.
+                    let matches = cup.matches.map { match in
+                        oldCup.first { $0.id == match.id && $0.homeScore != nil && $0.homeScore == match.homeScore && $0.awayScore == match.awayScore && $0.details != nil } ?? match
+                    }
+                    let next = Snapshot(schema:existing.schema,revision:existing.revision,asOf:existing.asOf,
+                        season:existing.season,matches:existing.matches.filter { $0.competition != "Coppa Italia" } + matches,
+                        news:existing.news,standing:existing.standing,players:existing.players,sources:existing.sources,
+                        teamCrests:existing.teamCrests,competitionLogos:existing.competitionLogos,imageSource:existing.imageSource,
+                        leagueTable:existing.leagueTable,championsTable:existing.championsTable,
+                        championsTableAsOf:existing.championsTableAsOf,dataStatus:existing.dataStatus)
+                    guard next.isStructurallyValid else { throw URLError(.cannotParseResponse) }
+                    baseline = next
+                    acceptedCupRevision = cup.revision
+                } catch { /* Keep last accepted cup data. */ }
             }
             guard let baseline else { throw URLError(.cannotParseResponse) }
             try Task.checkCancellation()
@@ -661,6 +666,7 @@ final class FootballStore: ObservableObject {
             if refreshError != warning {refreshError = warning}
             if failed != (warning != nil) {failed = warning != nil}
             UserDefaults.standard.set(bytes, forKey: cacheKey)
+            if let acceptedCupRevision { UserDefaults.standard.set(acceptedCupRevision,forKey:cupRevisionKey) }
         } catch {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
                 lastAttempt = nil

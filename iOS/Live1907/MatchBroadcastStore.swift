@@ -43,7 +43,7 @@ actor MatchBroadcastStore {
     private var lastSuccessfulCheck: Date?
     private var refreshFailed=false
     private let key = "1907.broadcast.v1"
-    private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/broadcasts.json")!
+    private let endpoint = URL(string:"https://data.1907plus.com/v1/broadcasts.json")!
     private func decode(_ bytes:Data) -> BroadcastPayload? {
         guard bytes.count < 300_000, let value = try? JSONDecoder().decode(BroadcastPayload.self,from:bytes),
               value.schema == 1, value.revision >= 1, value.matches.count <= 120, value.matches.allSatisfy(\.valid) else { return nil }
@@ -59,7 +59,7 @@ actor MatchBroadcastStore {
             refreshFailed=true
             do {
                 let (bytes,response) = try await URLSession.shared.data(for:URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:6))
-                if let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode),http.url?.host == endpoint.host,
+                if let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode),http.url == endpoint,
                    let next=decode(bytes),next.revision >= (payload?.revision ?? 0) {
                     payload=next
                     refreshFailed=false

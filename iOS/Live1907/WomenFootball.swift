@@ -59,7 +59,7 @@ final class WomenFootballStore:ObservableObject {
     @Published private(set) var loading=false
     @Published private(set) var failed=false
     private let key="1907.women.football.v1"
-    private let endpoint=URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/women-football.json")!
+    private let endpoint=URL(string:"https://data.1907plus.com/v1/women-football.json")!
     private var lastAttempt:Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
@@ -77,7 +77,7 @@ final class WomenFootballStore:ObservableObject {
         defer{loading=false;refreshCompletion.finish()}
         do {
             let (bytes,response)=try await URLSession.shared.data(for:URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
-            guard let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode),http.url?.host == endpoint.host,bytes.count<300_000 else{throw URLError(.badServerResponse)}
+            guard let http=response as? HTTPURLResponse,(200..<300).contains(http.statusCode),http.url == endpoint,bytes.count<300_000 else{throw URLError(.badServerResponse)}
             let next=try await Task.detached(priority:.utility) { try JSONDecoder().decode(WomenFootballPayload.self,from:bytes) }.value
             guard next.valid,next.revision >= (data?.revision ?? 0),!Task.isCancelled else{throw URLError(.cannotParseResponse)}
             if next.revision > (data?.revision ?? 0) || data == nil {data=next;UserDefaults.standard.set(bytes,forKey:key)}

@@ -43,7 +43,7 @@ struct ClubRosterPayload: Codable {
 final class ClubRosterStore: ObservableObject {
     @Published private(set) var data: ClubRosterPayload?
     private let key = "1907.club.roster.v1"
-    private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/club-rosters.json")!
+    private let endpoint = URL(string:"https://data.1907plus.com/v1/club-rosters.json")!
     private var lastAttempt: Date?
     private var loading = false
     private let refreshCompletion = RefreshCompletion()
@@ -67,7 +67,7 @@ final class ClubRosterStore: ObservableObject {
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:endpoint,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                  http.url?.host == endpoint.host, bytes.count < 250_000 else { return }
+                  http.url == endpoint, bytes.count < 250_000 else { return }
             let candidate = try await Task.detached(priority:.utility) { try JSONDecoder().decode(ClubRosterPayload.self,from:bytes) }.value
             guard candidate.valid, candidate.revision >= (data?.revision ?? 0), !Task.isCancelled else { return }
             if candidate.revision > (data?.revision ?? 0) || data == nil {

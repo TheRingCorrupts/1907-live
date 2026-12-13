@@ -261,7 +261,7 @@ final class ComoNewsStore: ObservableObject {
     private let centralKey = "1907.news.central.v2"
     @Published private var saved: [Article] = [] {didSet {if oldValue != saved {articleMemo.removeAll()}}}
     @Published private var editorialNews: [Article] = [] {didSet {if oldValue != editorialNews {articleMemo.removeAll()}}}
-    private struct EditorialPayload: Decodable { let revision: Int; let news: [Article] }
+    private struct EditorialPayload: Decodable { let schema: Int; let revision: Int; let news: [Article] }
     private var editorialRevision = 0
     private let editorialKey = "1907.news.editorial.v1"
     @Published private(set) var loading = false
@@ -378,13 +378,15 @@ final class ComoNewsStore: ObservableObject {
         return Array(Set(sources.flatMap { $0.imageHosts ?? [] })).sorted()
     }
     private func refreshEditorial() async {
-        guard let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json") else { return }
+        guard let url = URL(string: "https://data.1907plus.com/v1/editorial.json") else { return }
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:10))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                  bytes.count < 2_000_000, http.url?.host == url.host else { return }
+                  bytes.count < 2_000_000, http.url == url else { return }
             let payload = try JSONDecoder().decode(EditorialPayload.self, from: bytes)
-            guard !Task.isCancelled, payload.revision >= editorialRevision else { return }
+            guard !Task.isCancelled, payload.schema == 1, payload.revision >= editorialRevision, payload.news.count <= 250,
+                  Set(payload.news.map { $0.id }).count == payload.news.count,
+                  payload.news.allSatisfy({ ["1907 Plus","1907 Live"].contains($0.credit ?? "") && $0.imageURL == nil && $0.url.scheme == "https" && $0.urlIT.scheme == "https" && $0.url.user == nil && $0.urlIT.user == nil }) else { return }
             editorialRevision = payload.revision
             let next=payload.news.filter { $0.url.scheme == "https" && $0.urlIT.scheme == "https" }
             if next != editorialNews {editorialNews=next;UserDefaults.standard.set(bytes, forKey: editorialKey)}
