@@ -31,3 +31,21 @@ test("health exposes only configured boolean, without making calls",async()=>{
 test("reject truncated generation",async()=>{
  await assert.rejects(generateGemini({GEMINI_API_KEY:key},{system:"test",evidence:{},schema:{}},async()=>Response.json({candidates:[{finishReason:"MAX_TOKENS"}]})),{code:"gemini_incomplete_response"});
 });
+
+test("classifies provider rejection without returning message, key or project IDs",async()=>{
+ const env={EDITORIAL_TEST_TOKEN:token,GEMINI_API_KEY:key};
+ const cases=[
+ [400,"FAILED_PRECONDITION","User location is not supported for the API use.","gemini_region_unavailable"],
+ [400,"FAILED_PRECONDITION","Billing must be enabled for this project.","gemini_billing_required_or_restricted"],
+ [400,"INVALID_ARGUMENT","Invalid response schema.","gemini_generation_config_rejected"],
+ [400,"INVALID_ARGUMENT","API key not valid. Please pass a valid API key.","gemini_key_rejected"],
+ [403,"PERMISSION_DENIED","Permission denied.","gemini_access_denied"],
+ [404,"NOT_FOUND","Model not found.","gemini_model_unavailable"],
+ [503,"UNAVAILABLE","Unavailable.","gemini_provider_unavailable"]
+ ];
+ for(const [status,providerCode,message,code] of cases){
+  let calls=0;
+  const r=await handle(req({...body,provider:"gemini"}),env,{}, {geminiFetcher:async()=>{calls++;return Response.json({error:{status:providerCode,message:message+" secret "+key+" project private123"}},{status});}});
+  const b=await r.json();assert.equal(r.status,502);assert.equal(b.results.gemini.code,code);assert.equal(b.results.gemini.providerHttpStatus,status);assert.equal(calls,1);assert.ok(!JSON.stringify(b).includes(key));assert.ok(!JSON.stringify(b).includes("private123"));
+ }
+});
