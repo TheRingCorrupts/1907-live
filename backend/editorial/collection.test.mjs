@@ -137,3 +137,38 @@ test("curated batch sync changes evidence without deploy, retains last good revi
   assert.equal(empty.curatedEvidenceCount,0);assert.equal(empty.curatedEvidenceOrigin,"synced_batch");
  }finally{sqlite.close();}
 });
+
+test("discovery history survives feed rotation, prioritizes fresh research and never stores source copy",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const rssAt=(slug,iso)=>"<rss><channel><item><title>Fixture "+slug+"</title><link>https://calciocomo.it/"+slug+"</link><pubDate>"+iso+"</pubDate><description>Never store this body</description></item></channel></rss>";
+  const run=(slug,iso,at)=>collectNews(db,async raw=>new URL(raw).hostname==="www.calciocomo.it"?new Response(rssAt(slug,iso)):fetcher(raw),at);
+  const initial=await run("intervista-fabregas-new","2026-12-13T09:00:00Z",now);
+  assert.equal(initial.researchReadyCount,1);
+  const rotated=await run("pagelle-dei-tifosi-new","2026-12-13T09:30:00Z",now+1000);
+  assert.equal(rotated.discoveredLinks,2);
+  assert.equal(rotated.awaitingEvidence,2);
+  assert.equal(rotated.researchReadyCount,1);
+  assert.equal(rotated.deferredCounts.lowPriority,1);
+  assert.ok(rotated.researchQueue[0].url.endsWith("intervista-fabregas-new"));
+  const stale=await run("late-collector","2026-12-13T09:00:00Z",now);
+  assert.equal(stale.discoveredLinks,2);
+  const later=await collectionStatus(db,now+4*86400000);
+  assert.equal(later.researchReadyCount,0);
+  assert.equal(later.deferredCounts.olderThan72Hours,1);
+  assert.equal(later.awaitingEvidence,2);
+  const raw=sqlite.prepare("SELECT items_json FROM editorial_collection WHERE source_id='calcio-como'").get().items_json;
+  assert.ok(!raw.includes("Never store")&&!raw.includes("Fixture"));
+ }finally{sqlite.close();}
+});
+test("discovery merge is bounded, validates hosts and expires old metadata",async()=>{
+ const {mergeDiscovery}=await import("./collection.mjs");
+ const item=(i,at=now)=>({publisher:"Calcio Como",url:"https://calciocomo.it/story-"+i,publishedAt:new Date(at).toISOString(),category:"Football",headline:"Not persisted"});
+ const rows=Array.from({length:100},(_,i)=>item(i,now-i*60000));
+ rows.push(item("expired",now-31*86400000),{...item("wrong"),url:"https://evil.invalid/story"});
+ const merged=mergeDiscovery("calcio-como",rows,[{...item(0),url:"https://www.calciocomo.it/story-0/?utm_source=test"}],now);
+ assert.equal(merged.length,80);
+ assert.equal(new Set(merged.map(x=>x.url)).size,80);
+ assert.ok(merged.every(x=>!Object.hasOwn(x,"headline")&&!x.url.includes("expired")&&!x.url.includes("evil")));
+ assert.equal(mergeDiscovery("tcc",rows,[],now).length,0);
+});

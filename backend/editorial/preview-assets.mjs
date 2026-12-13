@@ -1,7 +1,7 @@
 // Public, content-free UI shell. All data requests require the operator token.
 // No third-party assets, storage, analytics, credentials in URLs or publishing.
 export const HTML='<!doctype html>'+
-'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=31"><script defer src="/preview/app.js?v=31"></script></head>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=32"><script defer src="/preview/app.js?v=32"></script></head>'+
 '<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
 '<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
 '<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button id="unlock" class="primary" type="submit" disabled>Unlock preview</button></form><p id="startup" role="status">Starting preview… If this message remains, reload the page.</p></section>'+
@@ -139,7 +139,8 @@ export const JS=String.raw`(function(){
      if(collected?.evidenceQueue?.length){
        sourceBox.append(element("h3","Awaiting independent evidence"));
        const counts=collected.priorityCounts;
-       if(counts)sourceBox.append(element("p",counts.high+" high · "+counts.normal+" normal · "+counts.low+" low priority (suggestions only; all links retained).","note"));
+       if(counts)sourceBox.append(element("p",counts.high+" high · "+counts.normal+" normal · "+counts.low+" low priority (suggestions only).","note"));
+       if(Number.isInteger(collected.researchReadyCount))sourceBox.append(element("p",collected.researchReadyCount+" recent high/normal priority links to research · "+(collected.deferredCounts?.lowPriority??0)+" low priority · "+(collected.deferredCounts?.olderThan72Hours??0)+" older links deferred. The retained index is bounded; no automatic deletion of editorial drafts.","note"));
        for(const a of collected.evidenceQueue){
          const link=element("a",a.publisher+" · "+a.category+" · "+a.publishedAt.slice(0,10));link.href=a.url;link.target="_blank";link.rel="noopener noreferrer";
          const row=element("p",null,"note");row.append(link,element("span"," · "+(a.priority??"normal")+" priority"),action("Prepare notes",()=>openEvidence(a)));sourceBox.append(row);
@@ -166,7 +167,7 @@ export const JS=String.raw`(function(){
      if(!response.ok){
        lock(body.code==="token_mismatch"?"Incorrect editorial token. Copy the current TOKEN from your terminal.":body.code==="secret_not_configured"?"The Worker editorial secret is missing.":"Authentication unavailable. Check the Worker deployment.");return;
      }
-     if(body.service!=="1907-editorial-pilot"||body.revision<31||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 31 is deployed.");return;}
+     if(body.service!=="1907-editorial-pilot"||body.revision<32||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 32 is deployed.");return;}
      token=candidate;gate.hidden=true;workspace.hidden=false;status.textContent="Access verified.";
      await load();
    }catch(error){if(current===sequence)lock("Could not verify access. Check the network and reload.");}
