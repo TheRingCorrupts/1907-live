@@ -40,7 +40,7 @@ test("failed inference counts against daily budget and is not retried on same da
 test("real worker route generates, saves and reads different language editions without new inference on reads",async()=>{
  const {db,sqlite}=setup();let calls=0;
  const token="test-only-secret-0123456789-abcdefgh";
- const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_DB:db,AI:{run:async()=>{calls++;return {response:{editions:Object.fromEntries(LANGS.map(l=>[l,{headline:"Headline "+l,summary:"Independent summary "+l}]))}};}}};
+ const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_DB:db,AI:{run:async(_model,options)=>{calls++;const input=JSON.parse(options.messages[1].content),name=input.sources[0].name,anchors=input.headlineAnchors.join(" ");return {response:{editions:Object.fromEntries(LANGS.map(l=>[l,{headline:name+": Reported editorial update "+anchors+" "+l,summary:name+" reports independent factual notes "+l}]))}};}}};
  const req=(path,method="GET")=>new Request("https://example.test"+path,{method,headers:{Authorization:"Bearer "+token}});
  const deps={now,fetcher:async()=>new Response("unavailable",{status:503})};
  try{
@@ -51,7 +51,7 @@ test("real worker route generates, saves and reads different language editions w
   for(const lang of LANGS){
    const feed=await handle(req("/preview/news?lang="+lang),env,{},deps).then(r=>r.json());
    assert.equal(feed.translationCoverage.prepared,2);assert.equal(feed.articles.length,2);
-   assert.ok(feed.articles.every(a=>a.language===lang&&a.headline==="Headline "+lang&&a.aiDraft&&!a.reviewed));
+   assert.ok(feed.articles.every(a=>a.language===lang&&a.headline.endsWith(" "+lang)&&a.aiDraft&&!a.reviewed));
   }
   assert.equal(calls,2);
   sqlite.exec("DROP TABLE editorial_pipeline_attempts");

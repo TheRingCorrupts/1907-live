@@ -10,7 +10,9 @@ function candidate(s,kind,now){
   const u=new URL(s.url),host=u.hostname.replace(/^www\./,""),publishedAt=kind==="project-summary"?s.date+"T00:00:00.000Z":s.publishedAt,t=Date.parse(publishedAt);
   if(!Object.hasOwn(hosts,s.publisher)||host!==hosts[s.publisher]||u.protocol!=="https:"||u.username||u.password||u.port||!Number.isFinite(t)||t>now+3600000||t<now-30*DAY||typeof s.factNotes!=="string"||s.factNotes.trim().length<10||s.factNotes.length>700||!["Football","Matchday","Transfers","Academy","Women","Tickets","Club"].includes(s.category)||!["official","reported","rumor"].includes(s.status)||(s.status==="official"&&host!=="comofootball.com"))return null;
   if(kind==="project-summary"&&!["1907 Plus","1907 Live"].includes(s.credit))return null;
-  return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="project-summary"?"day":"time",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[]}};
+  const headlineAnchors=kind==="project-summary"?(s.headlineAnchors??[]):[];
+  if(headlineAnchors.some(a=>!s.factNotes.includes(a)))return null;
+  return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="project-summary"?"day":"time",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[],headlineAnchors}};
  }catch{return null;}
 }
 export async function candidates(db,model,now=Date.now()){

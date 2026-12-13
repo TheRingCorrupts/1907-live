@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handle,LANGS,validateInput,validateOutput,checkEvidence} from "./worker.mjs";
+import {handle,LANGS,validateInput,validateOutput,checkEvidence,checkEditorialQuality} from "./worker.mjs";
 const token="test-only-secret-0123456789-abcdefgh";
 const fixture={rightsAttested:true,notesAreOriginal:true,category:"Club",status:"reported",sources:[{name:"Example only",url:"https://www.calciocomo.it/example-fixture",factNotes:"Fictional test notes: a proposal is being discussed; it is not approved."}]};
-const editions=Object.fromEntries(LANGS.map(l=>[l,{headline:"Test headline "+l,summary:"This is a test summary "+l}]));
+const editions=Object.fromEntries(LANGS.map(l=>[l,{headline:"Example only: Proposal remains under discussion "+l,summary:"Example only reports the test proposal remains under discussion "+l}]));
 const req=(body,auth=true)=>new Request("https://example.test/draft",{method:"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(body)});
 test("authorization fails closed before AI invocation",async()=>{
  let calls=0;const AI={run:async()=>{calls++;return {response:{editions}}}};
@@ -41,7 +41,7 @@ test("liveness and health diagnostics never invoke AI or expose token",async()=>
  const env={AI,EDITORIAL_TEST_TOKEN:token};
  const request=(path,bearer)=>new Request("https://example.test"+path,{headers:bearer?{Authorization:"Bearer "+bearer}:{}});
  const ready=await handle(request("/ready"),{});
- assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:20,mode:"draft-only"});
+ assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:21,mode:"draft-only"});
  const missing=await handle(request("/health",token),{AI});
  assert.equal(missing.status,503);assert.equal((await missing.json()).code,"secret_not_configured");
  assert.equal((await handle(request("/health",token),{AI,EDITORIAL_TEST_TOKEN:"short"})).status,503);
@@ -98,4 +98,11 @@ test("missing or invented numbers reject publisher translation",async()=>{
   const r=await handle(publisherRequest({...publisher,title,mode:"translation-preview"}),{EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>({response:{headlines:bad}})}});
   assert.equal(r.status,502);assert.deepEqual((await r.json()).headlines,{it:title});
  }
+});
+
+test("editorial guard rejects generic, lowercase and unattributed output",()=>{
+ const input={category:"Transfers",status:"reported",sources:[{name:"Calcio Como"}],headlineAnchors:["Como","Varela"]};
+ const good=Object.fromEntries(LANGS.map(l=>[l,{headline:"Calcio Como: Varela is not a Como target "+l,summary:"Calcio Como reports no move "+l}]));
+ assert.doesNotThrow(()=>checkEditorialQuality(good,input));
+ for(const fr of [{headline:"projet de stade de Como",summary:"Calcio Como"},{headline:"Monza écarte l'arrivée de Varela",summary:"Calcio Como"},{headline:"Calcio Como: Varela ne serait pas une cible de Como",summary:"No source"},{headline:"Varela signe à Como cet hiver",summary:"Calcio Como"}])assert.throws(()=>checkEditorialQuality({...good,fr},input));
 });

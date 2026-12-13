@@ -19,7 +19,7 @@ function canonicalSource(url){
 }
 export async function draftKey(input,model){
  const sources=input.sources.map(s=>({name:s.name,url:canonicalSource(s.url),factNotes:s.factNotes.normalize("NFC")})).sort((a,b)=>a.url.localeCompare(b.url)||a.name.localeCompare(b.name)||a.factNotes.localeCompare(b.factNotes));
- return digest({version:"draft-prompt-1",model,category:input.category,status:input.status,sources,mustPreserve:[...new Set(input.mustPreserve)].sort()});
+ return digest({version:"draft-prompt-2",model,category:input.category,status:input.status,sources,mustPreserve:[...new Set(input.mustPreserve)].sort(),headlineAnchors:[...new Set(input.headlineAnchors??[])].sort()});
 }
 export async function savedDraft(db,input,model,generate){
  const id=await draftKey(input,model);

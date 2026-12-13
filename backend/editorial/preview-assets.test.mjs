@@ -29,7 +29,7 @@ test("browser unlock verifies token before loading data; empty feed remains unlo
  const paths=[];
  const b=browser(async(path,options)=>{
   paths.push(path);assert.equal(options.headers.Authorization,"Bearer "+token);
-  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:20,mode:"draft-only"}):Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[]});
+  return path==="/health"?Response.json({service:"1907-editorial-pilot",revision:21,mode:"draft-only"}):Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[]});
  });
  assert.equal(b.el("unlock").disabled,false);assert.equal(b.el("startup").hidden,true);
  await b.submit(token);
@@ -43,7 +43,7 @@ test("incorrect token never loads feed; D1 failure after valid token leaves work
  let calls=0;
  const rejected=browser(async()=>{calls++;return Response.json({code:"token_mismatch"},{status:401});});
  await rejected.submit(token);assert.equal(calls,1);assert.equal(rejected.el("gate").hidden,false);assert.match(rejected.el("status").textContent,/Incorrect editorial token/);
- const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:20,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
+ const missing=browser(async(path)=>path==="/health"?Response.json({service:"1907-editorial-pilot",revision:21,mode:"draft-only"}):Response.json({error:"unavailable"},{status:503}));
  await missing.submit(token);assert.equal(missing.el("workspace").hidden,false);assert.match(missing.el("status").textContent,/News preview unavailable/);
 });
 
@@ -51,7 +51,7 @@ test("desk saves original facts and generates only on explicit request; Tutto st
  const paths=[];
  const b=browser(async(path,options)=>{
    paths.push({path,body:options.body?JSON.parse(options.body):null});
-   if(path==="/health")return Response.json({service:"1907-editorial-pilot",revision:20,mode:"draft-only"});
+   if(path==="/health")return Response.json({service:"1907-editorial-pilot",revision:21,mode:"draft-only"});
    if(path.startsWith("/preview/news?"))return Response.json({mode:"private-combined-preview",publishable:false,articles:[],sources:[]});
    if(path==="/library/stories")return Response.json({publishable:false,stories:[]});
    if(path==="/library/drafts")return Response.json({publishable:false,drafts:[],cacheHit:false});
