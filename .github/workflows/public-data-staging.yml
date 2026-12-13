@@ -20,3 +20,20 @@ jobs:
         run: python3 -m unittest discover -s backend/public-data -p 'test_*.py'
       - name: Validate actual data without publishing
         run: python3 backend/public-data/prepare.py
+      - name: Validate release package integrity
+        run: |
+          python3 backend/public-data/prepare.py --stage
+          python3 backend/public-data/verify.py backend/public-data/dist --initial
+      - name: Check inactive deployment template
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          config = tomllib.loads(Path("backend/public-data/wrangler.template.toml").read_text())
+          assert config["name"] == "1907-public-data"
+          assert config["workers_dev"] is False
+          assert config["preview_urls"] is False
+          assert "route" not in config and "routes" not in config and "main" not in config
+          assert config["assets"] == {"directory": "./dist", "html_handling": "none", "not_found_handling": "none"}
+          print("Inactive template verified")
+          PY

@@ -22,8 +22,7 @@ existing newsEndpoint is preserved for older iOS versions.
   be served from the new host. Existing public availability is not permission.
 - Prefer a dedicated Cloudflare Workers Static Assets service with an explicit
   output directory rather than the product website. Confirm free-plan limits
-  and configure automatic builds only after review. No wrangler config or
-  deployment credentials are included here.
+  and configure automatic builds only after review. A Wrangler template is included, with public routes disabled; no deployment credentials are included.
 - Compare the new host's manifest to the exact approved source commit. Preserve
   rollback to the last approved deployment; reject revision regressions in the
   publication pipeline. Consumers should retain last-known-good data.
@@ -34,3 +33,23 @@ existing newsEndpoint is preserved for older iOS versions.
   APK and IPA distribution is a separate milestone. The current Android APK
   exceeds the 25 MiB static asset limit; do not activate usage-billed R2 without
   reviewing costs and obtaining approval.
+
+## Release gate (local only)
+
+The `wrangler.template.toml` is deliberately not the default Wrangler filename.
+It has no routes and disables workers.dev and preview URLs. Do not copy it to a
+live configuration or run a deploy before clearance and explicit operator approval.
+Static files can be served without invoking a Worker script.
+
+After staging locally, run `python3 backend/public-data/verify.py backend/public-data/dist --initial`
+for the first baseline, or use `--previous /path/to/trusted-manifest.json` for subsequent releases.
+Keep the previous manifest from the last approved deployment in a trusted location.
+The verifier rejects extra files, changed bytes, changed security headers, revision
+regressions and same-revision content mutations. It does not authenticate the manifest,
+confirm rights, inspect all nested fields for secrets, or upload anything.
+Production automation must enforce this gate against trusted release state, not an
+arbitrary manifest supplied by a contributor.
+
+Rights register (compliance/rights-register.md) still marks underlying data/media
+permissions unresolved. Do not publish this package to a new public origin until
+field-level content clearance and production configuration review are complete.
