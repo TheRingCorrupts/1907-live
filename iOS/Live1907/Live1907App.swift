@@ -2246,6 +2246,7 @@ struct MatchesView: View {
     @State private var competition = "All"
     @Binding var tableCompetition: Int
     @Binding var women: Bool
+    @State private var championsPhase = 0
     var body: some View {
         Page(masthead:$women,refreshAction:{
             if women { await womenStore.refresh(force:true) } else {
@@ -2259,7 +2260,12 @@ struct MatchesView: View {
             if women { WomenMatchesContent(mode:mode) } else if let data = store.data {
                 if mode == 2 {
                     HeritageSegments(selection:$tableCompetition,options:["Serie A",Words.competition("UEFA Champions League",lang)],label:Words.get("Competition","Competizione",lang))
-                    if let table = tableCompetition == 0 ? data.leagueTable : data.championsTable, !table.isEmpty {
+                    if tableCompetition == 1 {
+                        HeritageSegments(selection:$championsPhase,options:[Words.get("League phase","Fase campionato",lang),Words.get("Knockout phase","Fase finale",lang)],label:Words.get("Competition","Competizione",lang))
+                    }
+                    if tableCompetition == 1 && championsPhase == 1 {
+                        ComoKnockoutView(matches:data.matches,season:data.season)
+                    } else if let table = tableCompetition == 0 ? data.leagueTable : data.championsTable, !table.isEmpty {
                         LeagueTableView(rows: table, champions: tableCompetition == 1,season:data.season,asOf:tableCompetition == 1 ? data.championsTableAsOf:data.dataStatus?.leagueCheckedAt.map{String($0.prefix(10))})
                     } else { Text(Words.get("Full table unavailable. Refresh data.", "Classifica non disponibile. Aggiorna i dati.", lang)).foregroundStyle(.secondary) }
                     Link(Words.get("Official league table", "Classifica ufficiale", lang), destination: tableCompetition == 0 ? Official.standings(lang) : URL(string: lang == "it" ? "https://it.uefa.com/uefachampionsleague/standings/" : "https://www.uefa.com/uefachampionsleague/standings/")!).font(AppFont.font(.subheadline))
@@ -2515,20 +2521,7 @@ struct SquadView: View {
                         }
                         Spacer(minLength:0)
                     }.foregroundStyle(.white)
-                    if let featured=squad.min(by:{$0.number<$1.number}) {
-                        Rectangle().fill(.white.opacity(0.25)).frame(height:1)
-                        Button {selectedPlayer=featured} label:{
-                            HStack(alignment:.center,spacing:12) {
-                                VStack(alignment:.leading,spacing:4) {
-                                    Text(featured.name).font(.title2.weight(.heavy)).foregroundStyle(.white)
-                                    Text(playerSubtitle(featured)).font(.caption).foregroundStyle(MatchdayEdition.onBlueSecondary)
-                                }
-                                Spacer(minLength:0)
-                                Text(String(featured.number)).font(.largeTitle.weight(.black)).monospacedDigit().foregroundStyle(.white)
-                                Image(systemName:"arrow.up.right").font(.caption.weight(.bold)).foregroundStyle(.white)
-                            }.frame(minHeight:44).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                    }
+
                 }
             }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
                 .background{EditionBackdrop()}.padding(.horizontal,-18)
@@ -2676,6 +2669,24 @@ struct MoreView: View {
                     }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
                         .background {EditionBackdrop(watermark:"1907")}
                 }.buttonStyle(.plain).padding(.horizontal,-18)
+            EditionSectionLabel(title:Words.get("Settings","Impostazioni",lang))
+            VStack(spacing:0) {
+                SettingsMenu(title:Words.get("Language", "Lingua", lang), value:InterfaceLanguage.names[lang] ?? lang, icon:"globe") {
+                    ForEach(InterfaceLanguage.codes,id:\.self) { code in
+                        Button { lang=code } label: { if lang == code { Label(InterfaceLanguage.names[code] ?? code,systemImage:"checkmark") } else { Text(InterfaceLanguage.names[code] ?? code) } }
+                    }
+                }
+                SettingsMenu(title:Words.get("Appearance", "Tema", lang),value:appearanceName(appearance),icon:"moon") {
+                    ForEach(["system","light","dark"],id:\.self) { option in
+                        Button { appearance=option } label: {
+                            if appearance == option { Label(appearanceName(option),systemImage:"checkmark") }
+                            else { Text(appearanceName(option)) }
+                        }
+                    }
+                }
+                detail(Words.get("Broadcast country","Paese TV",lang),"tv",destination:SettingsDetailPage(title:Words.get("Broadcast country","Paese TV",lang)) { BroadcastCountryPicker() })
+                detail(Words.get("News translation","Traduzione notizie",lang),"character.bubble",destination:SettingsDetailPage(title:Words.get("News translation","Traduzione notizie",lang)) { NewsTranslationSettings() })
+            }
             EditionSectionLabel(title:Words.get("Club","Club",lang))
             VStack(alignment:.leading,spacing:0) {
                 link(Words.get("Tickets", "Biglietti", lang), "ticket", "https://tickets.comofootball.com/")
@@ -2684,40 +2695,31 @@ struct MoreView: View {
                 link(Words.get("UEFA competitions", "Competizioni UEFA", lang), "trophy", "https://www.uefa.com/")
                 link("FIGC", "sportscourt", "https://www.figc.it/")
             }
-            EditionSectionLabel(title:Words.get("Settings","Impostazioni",lang))
-            VStack(alignment:.leading,spacing:12) {
-                SettingsMenu(title:Words.get("Language", "Lingua", lang), value:InterfaceLanguage.names[lang] ?? lang) { ForEach(InterfaceLanguage.codes,id:\.self) { code in Button { lang=code } label: { if lang == code { Label(InterfaceLanguage.names[code] ?? code,systemImage:"checkmark") } else { Text(InterfaceLanguage.names[code] ?? code) } } } }
-                SettingsMenu(title:Words.get("Appearance", "Tema", lang),value:appearanceName(appearance)) {
-                    ForEach(["system","light","dark"],id:\.self) { option in
-                        Button { appearance=option } label: {
-                            if appearance == option { Label(appearanceName(option),systemImage:"checkmark") }
-                            else { Text(appearanceName(option)) }
-                        }
-                    }
-                }
-                BroadcastCountryPicker()
-                NewsTranslationSettings()
-                Button { Task { await store.refresh(force: true) } } label: { Label(Words.get("Refresh data", "Aggiorna dati", lang), systemImage: "arrow.clockwise") }
-                SnapshotNote()
-                DataStatusView()
-            }
-            #if DEBUG
-            NavigationLink("Matchday simulation",destination:MatchdayLab()).frame(minHeight:44)
-            #endif
             EditionSectionLabel(title:Words.get("About","Informazioni",lang))
-            VStack(alignment:.leading,spacing:10) {
-                LabeledContent(Words.get("Version", "Versione", lang), value: Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")
-                LabeledContent(Words.get("Build","Build",lang), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1")
-                Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).foregroundStyle(.secondary)
-                NavigationLink(destination:ArchiveLocalDataView()) {
-                    Label(ClubArchiveLabels.text("localData",lang),systemImage:"internaldrive").foregroundStyle(Heritage.controlText(scheme))
-                }
+            VStack(spacing:0) {
+                detail(Words.get("Data and updates","Dati e aggiornamenti",lang),"arrow.triangle.2.circlepath",destination:SettingsDetailPage(title:Words.get("Data and updates","Dati e aggiornamenti",lang)) {
+                    Button { Task { await store.refresh(force:true) } } label: {
+                        Label(Words.get("Refresh data","Aggiorna dati",lang),systemImage:"arrow.clockwise").frame(minHeight:44)
+                    }.disabled(store.loading)
+                    SnapshotNote()
+                    Divider()
+                    DataStatusView()
+                })
+                detail(ClubArchiveLabels.text("localData",lang),"internaldrive",destination:ArchiveLocalDataView())
                 link(ClubArchiveLabels.text("privacy",lang), "hand.raised", legalURL("privacy"))
                 link(ClubArchiveLabels.text("terms",lang), "doc.text", legalURL("terms"))
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }
+            #if DEBUG
+            detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
+            #endif
+            VStack(alignment:.center,spacing:5) {
+                Text("1907+").font(.title2.weight(.black)).foregroundStyle(Heritage.controlText(scheme))
+                Text(Words.get("Version","Versione",lang)+" "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")+" · "+Words.get("Build","Build",lang)+" "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")).font(AppFont.font(.caption)).monospacedDigit()
+                Text(Words.get("Independent, unofficial fan app. Data may be delayed or incomplete.", "App indipendente non ufficiale. I dati possono essere in ritardo o incompleti.", lang)).font(AppFont.font(.footnote)).multilineTextAlignment(.center)
+            }.foregroundStyle(.secondary).frame(maxWidth:.infinity).padding(.vertical,16)
             }.frame(maxWidth:760,alignment:.leading).padding(.horizontal,18).padding(.bottom,12).frame(maxWidth:.infinity)
         }
         .task(id:tabScrollEvent) { @MainActor in
@@ -2744,6 +2746,17 @@ struct MoreView: View {
         default:return Words.get("System","Sistema",lang)
         }
     }
+    private func detail<Destination:View>(_ title:String,_ icon:String,destination:Destination)->some View {
+        NavigationLink(destination:destination) {
+            HStack(spacing:12) {
+                Image(systemName:icon).foregroundStyle(Heritage.controlText(scheme)).frame(width:24)
+                Text(title).font(MatchdayEdition.rowTitle).foregroundStyle(.primary)
+                Spacer(minLength:4)
+                Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }.frame(minHeight:44).contentShape(Rectangle())
+             .overlay(alignment:.bottom){Rectangle().fill(Heritage.border(scheme)).frame(height:1)}
+        }.buttonStyle(.plain)
+    }
     private func link(_ title: String, _ icon: String, _ url: String) -> some View {
         Link(destination: URL(string: url)!) {
             HStack(spacing:12) {
@@ -2757,22 +2770,37 @@ struct MoreView: View {
     }
 }
 
+struct SettingsDetailPage<Content:View>:View {
+    @Environment(\.colorScheme) private var scheme
+    let title:String
+    @ViewBuilder let content:Content
+    var body:some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:16) { content }
+                .frame(maxWidth:760,alignment:.leading).padding(18).frame(maxWidth:.infinity)
+        }.background((scheme == .dark ? nightBackground : dayBackground).ignoresSafeArea())
+        .navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar(.visible,for:.navigationBar)
+    }
+}
 struct SettingsMenu<Options:View>:View {
     @Environment(\.colorScheme) private var scheme
     let title:String
     let value:String
+    var icon:String? = nil
     @ViewBuilder let options:Options
     var body:some View {
         Menu {
             options
         } label:{
-            HStack(spacing:8) {
-                Text(title).foregroundStyle(Color.primary)
-                Spacer(minLength:12)
-                Text(value).lineLimit(1)
+            HStack(spacing:12) {
+                if let icon { Image(systemName:icon).foregroundStyle(Heritage.controlText(scheme)).frame(width:24) }
+                Text(title).font(MatchdayEdition.rowTitle).foregroundStyle(Color.primary)
+                Spacer(minLength:8)
+                Text(value).font(AppFont.font(.subheadline)).lineLimit(1).foregroundStyle(.secondary)
                 Image(systemName:"chevron.up.chevron.down").font(.caption.weight(.semibold))
             }.foregroundStyle(scheme == .dark ? nightAccent : blue)
-            .frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+            .frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
+            .overlay(alignment:.bottom){Rectangle().fill(Heritage.border(scheme)).frame(height:1)}
         }.buttonStyle(.plain)
         .accessibilityLabel(title).accessibilityValue(value)
     }
