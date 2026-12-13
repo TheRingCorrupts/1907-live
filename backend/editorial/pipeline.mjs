@@ -1,10 +1,9 @@
-import {collectedNotes} from "./collection.mjs";
+import {collectedNotes,curatedNotes} from "./collection.mjs";
 import {AUTO_EVIDENCE_PUBLISHERS} from "./source-policy.mjs";
 import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
 import {SEED} from "./pipeline-seed.mjs";
-import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
 import {draftKey,savedDraft,LibraryError,evidenceKey} from "./library.mjs";
 import {validateOutput,checkEvidence,checkEditorialQuality} from "./editorial-quality.mjs";
 const DAY=86400000, LIMIT=6, BATCH=2;
@@ -34,7 +33,7 @@ export async function candidates(db,model,now=Date.now()){
   if(byURL.has(k)){ambiguous.add(k);continue;}
   byURL.set(k,c);
  }
- for(const s of FRESH_EVIDENCE){const c=candidate(s,"fresh-editorial",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
+ for(const s of await curatedNotes(db,now)){const c=candidate(s,"fresh-editorial",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
  for(const s of SEED){const c=candidate(s,"project-summary",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
  // Fresh project-authored notes supplement the curated historical seed.
  // Never replace a richer seed or operator-authored version for the same URL.

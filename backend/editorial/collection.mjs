@@ -7,6 +7,7 @@ import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
 import {editorialPriority,priorityRank} from "./editorial-priority.mjs";
 const PROJECT_URL="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json";
+const CURATED_URL="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/editorial-ai-pilot/backend/editorial/data/curated-evidence.json";
 const KEYS=["como-it","calcio-como"];
 const DAYS=30*86400000;
 const hosts={"Como 1907":"comofootball.com","Calcio Como":"calciocomo.it","Lariosport":"lariosport.it","Espansione TV":"espansionetv.it","TUTTOmercatoWEB":"tuttomercatoweb.com","Gianluca Di Marzio":"gianlucadimarzio.com","UEFA":"uefa.com"};
@@ -30,17 +31,35 @@ export function normalizeProject(snapshot,now=Date.now()){
  }
  return {revision:snapshot.revision,items:notes.sort((a,b)=>b.date.localeCompare(a.date)||a.url.localeCompare(b.url)).slice(0,40)};
 }
-async function project(fetcher,now){
+// Strict input contract for a separately maintained, project-authored batch.
+export function normalizeCurated(batch,now=Date.now()){
+ if(batch?.schema!==1||batch.kind!=="1907-plus-original-editorial-notes"||!Number.isSafeInteger(batch.revision)||batch.revision<1||!Array.isArray(batch.notes)||batch.notes.length>40)throw Error("Invalid curated batch");
+ const seen=new Set(),items=[];
+ for(const n of batch.notes){
+  if(!n||!AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher)||!categories.includes(n.category)||!["official","reported","rumor"].includes(n.status)||(n.status==="official"&&n.publisher!=="Como 1907")||n.credit!=="1907 Plus"||typeof n.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(n.date)||!Number.isFinite(Date.parse(n.date))||new Date(n.date).toISOString().slice(0,10)!==n.date||Date.parse(n.date)>now+3600000||typeof n.factNotes!=="string"||n.factNotes.trim().length<30||n.factNotes.length>700||/[<>\x00-\x1f]/.test(n.factNotes)||!Array.isArray(n.headlineAnchors)||n.headlineAnchors.length>8||n.headlineAnchors.some(a=>typeof a!=="string"||!a.trim()||a.length>80||!n.factNotes.includes(a)))throw Error("Invalid curated note");
+  const url=urlKey(n.url,hosts[n.publisher]);
+  if(typeof n.url!=="string"||n.url.length>500||!url||seen.has(url))throw Error("Invalid curated URL");
+  seen.add(url);
+  const coveredUrls=n.coveredUrls??[];
+  if(!Array.isArray(coveredUrls)||coveredUrls.length>4||coveredUrls.some(a=>typeof a!=="string"||a.length>500||!urlKey(a,"calciocomo.it")))throw Error("Invalid alternate evidence URL");
+  // Preserve the original source URL spelling to avoid changing existing draft keys.
+  if(recent(n.date,now))items.push({publisher:n.publisher,url:n.url,category:n.category,status:n.status,date:n.date,factNotes:n.factNotes.trim(),credit:n.credit,headlineAnchors:[...n.headlineAnchors],coveredUrls:[...coveredUrls]});
+ }
+ return {revision:batch.revision,items:items.sort((a,b)=>b.date.localeCompare(a.date)||a.url.localeCompare(b.url))};
+}
+async function readProjectJson(url,fetcher){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);let reader;
  try{
-  const r=await fetcher(PROJECT_URL,{redirect:"manual",signal:controller.signal,headers:{Accept:"application/json,text/plain;q=0.9","Cache-Control":"no-cache"}});
+  const r=await fetcher(url,{redirect:"manual",signal:controller.signal,headers:{Accept:"application/json,text/plain;q=0.9","Cache-Control":"no-cache"}});
   if(!r.ok||!r.body||Number(r.headers.get("Content-Length"))>2_000_000)throw Error("Project unavailable");
   reader=r.body.getReader();const decoder=new TextDecoder();let size=0,body="";
   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2_000_000)throw Error("Project too large");body+=decoder.decode(value,{stream:true});}
   body+=decoder.decode();
-  return normalizeProject(JSON.parse(body),now);
+  return JSON.parse(body);
  }finally{clearTimeout(timer);if(reader){try{await reader.cancel();}catch{}reader.releaseLock();}}
 }
+async function project(fetcher,now){return normalizeProject(await readProjectJson(PROJECT_URL,fetcher),now);}
+async function curated(fetcher,now){return normalizeCurated(await readProjectJson(CURATED_URL,fetcher),now);}
 function linkItems(articles,now){
  return articles.filter(a=>recent(a.publishedAt,now)).map(a=>({publisher:a.publisher,url:a.url,publishedAt:a.publishedAt,category:a.category})).slice(0,20);
 }
@@ -59,6 +78,7 @@ export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url
  await db.prepare("SELECT source_id FROM editorial_collection LIMIT 1").first();
  const jobs=[
   ["project",async()=>{const r=await project(fetcher,now);return {status:"loaded",...r};}],
+  ["curated",async()=>{const r=await curated(fetcher,now);return {status:"loaded",...r};}],
   ["tcc",async()=>({status:"loaded",items:linkItems(await fetchPublisherFeed("all",fetcher,now),now)})],
   ...KEYS.map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})};}])
  ];
@@ -77,6 +97,15 @@ export async function collectedNotes(db,now=Date.now()){
   return row?JSON.parse(row.items_json).filter(n=>AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher)&&recent(n.date,now)):[];
  }catch{return [];} // existing seed and operator evidence remain usable
 }
+export async function curatedNotes(db,now=Date.now()){
+ try{
+  const row=await db.prepare("SELECT items_json,last_success_at FROM editorial_collection WHERE source_id='curated'").first();
+  // Last successful synced batch is authoritative, even if a later request fails.
+  // An intentional empty batch is not replaced by historical embedded notes.
+  if(row?.last_success_at)return JSON.parse(row.items_json).filter(n=>AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher)&&recent(n.date,now));
+ }catch{}
+ return FRESH_EVIDENCE.filter(n=>recent(n.date,now)&&AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher));
+}
 export async function collectionStatus(db,now=Date.now()){
  const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,curatedEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[],priorityCounts:{high:0,normal:0,low:0}};
  let rows;
@@ -85,19 +114,19 @@ export async function collectionStatus(db,now=Date.now()){
  for(const r of rows){
   if(!COLLECTION_IDS.includes(r.source_id))continue;
   const items=JSON.parse(r.items_json).filter(x=>recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
-  const isProject=r.source_id==="project";
+  const isProject=r.source_id==="project",isCurated=r.source_id==="curated";
   for(const a of items){
    const host=hosts[a.publisher]??(a.publisher==="Tutto Calcio Como"?"tuttocalciocomo.it":null),url=host?urlKey(a.url,host):a.url;
    if(!url)continue;
-   if(isProject)known.add(url);else if(r.source_id!=="tcc"&&host&&AUTO_EVIDENCE_PUBLISHERS.includes(a.publisher))links.set(url,{publisher:a.publisher,url,publishedAt:a.publishedAt,category:a.category});
+   if(isProject||isCurated)known.add(url);else if(r.source_id!=="tcc"&&host&&AUTO_EVIDENCE_PUBLISHERS.includes(a.publisher))links.set(url,{publisher:a.publisher,url,publishedAt:a.publishedAt,category:a.category});
   }
-  sources.push({id:r.source_id,name:isProject?"1907 Plus editorial evidence":r.source_id==="tcc"?"Tutto Calcio Como":SOURCES[r.source_id]?.name??r.source_id,status:r.status,checkedAt:r.checked_at,lastSuccessAt:r.last_success_at,count:items.length,revision:r.source_revision??null});
+  sources.push({id:r.source_id,name:isProject?"1907 Plus editorial evidence":isCurated?"1907 Plus curated evidence sync":r.source_id==="tcc"?"Tutto Calcio Como":SOURCES[r.source_id]?.name??r.source_id,status:r.status,checkedAt:r.checked_at,lastSuccessAt:r.last_success_at,count:items.length,revision:r.source_revision??null});
  }
  // Account for independently entered evidence as well, without returning notes.
  try{const stored=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 80").all();for(const r of stored.results){const s=JSON.parse(r.story_json),host=hosts[s.publisher];if(host&&recent(s.publishedAt,now)){const url=urlKey(s.url,host);if(url)known.add(url);}}}catch{}
- const curated=FRESH_EVIDENCE.filter(n=>recent(n.date,now)&&AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher));
+ const curated=await curatedNotes(db,now);
  for(const n of curated){const url=urlKey(n.url,hosts[n.publisher]);if(url)known.add(url);for(const alternate of n.coveredUrls??[]){const match=urlKey(alternate,"calciocomo.it");if(match)known.add(match);}}
  const pending=[...links].filter(([url])=>!known.has(url)).map(([,item])=>({...item,...editorialPriority(item)})).sort((a,b)=>priorityRank[a.priority]-priorityRank[b.priority]||b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
  const priorityCounts={high:0,normal:0,low:0};for(const item of pending)priorityCounts[item.priority]++;
- return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,curatedEvidenceCount:curated.length,discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40),priorityCounts};
+ return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,curatedEvidenceCount:curated.length,curatedEvidenceOrigin:sources.find(s=>s.id==="curated")?.lastSuccessAt?"synced_batch":"embedded_fallback",discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40),priorityCounts};
 }

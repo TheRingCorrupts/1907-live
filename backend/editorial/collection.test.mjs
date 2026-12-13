@@ -49,7 +49,7 @@ test("retired publishers are not collected, legacy rows are ignored, and manual 
   sqlite.prepare("INSERT INTO editorial_collection(source_id,checked_at,last_success_at,status,items_json) VALUES (?,?,?,'loaded',?)").run("tmw",new Date(now).toISOString(),new Date(now).toISOString(),JSON.stringify([{publisher:"TUTTOmercatoWEB",url:"https://www.tuttomercatoweb.com/news/example",publishedAt:new Date(now).toISOString(),category:"Transfers"}]));
   const requests=[];
   const r=await collectNews(db,async raw=>{requests.push(raw);return fetcher(raw);},now);
-  assert.deepEqual(r.sources.map(s=>s.id).sort(),["calcio-como","como-it","project","tcc"]);
+  assert.deepEqual(r.sources.map(s=>s.id).sort(),["calcio-como","como-it","curated","project","tcc"]);
   assert.equal(r.discoveredLinks,1);
   assert.ok(sqlite.prepare("SELECT source_id FROM editorial_collection WHERE source_id='tmw'").get());
   assert.ok(requests.every(raw=>["raw.githubusercontent.com","www.comofootball.com","www.calciocomo.it","www.tuttocalciocomo.it"].includes(new URL(raw).hostname)));
@@ -106,5 +106,34 @@ test("advisory editorial priorities keep every link, distinguish formats and pro
   assert.equal(r.awaitingEvidence,3);
   assert.deepEqual(r.priorityCounts,{high:1,normal:1,low:1});
   assert.deepEqual(r.evidenceQueue.map(a=>a.priority),["high","normal","low"]);
+ }finally{sqlite.close();}
+});
+
+test("curated batch sync changes evidence without deploy, retains last good revision and preserves source input keys",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const {FRESH_EVIDENCE}=await import("./fresh-evidence.mjs");
+  const {normalizeCurated}=await import("./collection.mjs");
+  const initial={schema:1,revision:1,kind:"1907-plus-original-editorial-notes",notes:FRESH_EVIDENCE};
+  const get=async raw=>raw.endsWith("/data/curated-evidence.json")?Response.json(initial):fetcher(raw);
+  const prior=(await candidates(db,"test",now)).filter(x=>x.evidenceKind==="fresh-editorial").map(x=>x.id).sort();
+  const r=await collectNews(db,get,now);
+  assert.equal(r.curatedEvidenceOrigin,"synced_batch");assert.equal(r.curatedEvidenceCount,4);
+  assert.deepEqual((await candidates(db,"test",now)).filter(x=>x.evidenceKind==="fresh-editorial").map(x=>x.id).sort(),prior);
+  const fresh={publisher:"Calcio Como",url:"https://calciocomo.it/news/new-test",date:"2026-12-13",category:"Football",status:"reported",credit:"1907 Plus",factNotes:"Fictional independently composed editorial evidence for a new story.",headlineAnchors:[]};
+  const next={...initial,revision:2,notes:[...initial.notes,fresh]};
+  const updated=await collectNews(db,async raw=>raw.endsWith("/data/curated-evidence.json")?Response.json(next):fetcher(raw),now+1000);
+  assert.equal(updated.curatedEvidenceCount,5);
+  assert.ok((await candidates(db,"test",now+1000)).some(c=>c.url===fresh.url));
+  const rollback=await collectNews(db,get,now+2000);
+  assert.equal(rollback.curatedEvidenceCount,5);
+  assert.equal(rollback.sources.find(s=>s.id==="curated").revision,2);
+  assert.throws(()=>normalizeCurated({...next,notes:[{...fresh,publisher:"Tutto Calcio Como"}]},now));
+  assert.throws(()=>normalizeCurated({...next,notes:[{...fresh,headlineAnchors:["Absent"]}]},now));
+  assert.throws(()=>normalizeCurated({...next,notes:[fresh,fresh]},now));
+  const failed=await collectNews(db,async raw=>raw.endsWith("/data/curated-evidence.json")?Response.json({...next,notes:[{...fresh,url:"https://other.invalid/example"}]}):fetcher(raw),now+3000);
+  assert.equal(failed.curatedEvidenceCount,5);assert.equal(failed.sources.find(s=>s.id==="curated").status,"unavailable");
+  const empty=await collectNews(db,async raw=>raw.endsWith("/data/curated-evidence.json")?Response.json({...next,revision:3,notes:[]}):fetcher(raw),now+4000);
+  assert.equal(empty.curatedEvidenceCount,0);assert.equal(empty.curatedEvidenceOrigin,"synced_batch");
  }finally{sqlite.close();}
 });
