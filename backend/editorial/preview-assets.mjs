@@ -1,16 +1,16 @@
 // Public, content-free UI shell. All data requests require the operator token.
 // No third-party assets, storage, analytics, credentials in URLs or publishing.
 export const HTML='<!doctype html>'+
-'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=17"><script defer src="/preview/app.js?v=17"></script></head>'+
+'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>1907 Plus · Editorial preview</title><link rel="stylesheet" href="/preview/style.css?v=18"><script defer src="/preview/app.js?v=18"></script></head>'+
 '<body><main><header class="masthead"><span class="brand">1907<span>+</span></span><span class="edition">PRIVATE EDITORIAL PREVIEW</span></header>'+
 '<div class="topline"><h1>News</h1><button id="theme" type="button" aria-label="Toggle colour theme">Theme</button></div>'+
 '<section id="gate" aria-label="Operator access"><p>Private testing only. Enter the editorial access token, not your Gemini API key. The token stays in this page’s memory until you lock or reload it.</p><form id="login"><label for="token">Editorial access token</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required minlength="32"><button id="unlock" class="primary" type="submit" disabled>Unlock preview</button></form><p id="startup" role="status">Starting preview… If this message remains, reload the page.</p></section>'+
 '<section id="workspace" hidden><div class="controlbar"><span class="eyebrow">Preview mode</span><button id="lock" type="button">Lock</button></div>'+
-'<nav class="tabs" aria-label="Preview mode"><button type="button" data-mode="news" aria-pressed="true">News feed</button><button type="button" data-mode="manage" aria-pressed="false">Editorial desk</button></nav>'+
-'<p class="note" id="mode-note"></p><div id="feed-controls"><div id="discovery-controls" hidden><label>Publisher<select id="discovery-source"><option value="como-en">Como 1907 · English</option><option value="como-it">Como 1907 · Italiano</option><option value="calcio-como">Calcio Como</option><option value="tmw">TUTTOmercatoWEB</option><option value="lariosport">Lariosport</option><option value="espansione">Espansione TV</option><option value="provincia">La Provincia di Como</option><option value="sky">Sky Sport</option><option value="corriere">Corriere dello Sport</option><option value="dimarzio">Gianluca Di Marzio</option><option value="romano">Fabrizio Romano</option><option value="uefa">UEFA</option></select></label><p class="note"><a id="discovery-website" target="_blank" rel="noopener noreferrer">Open original publisher</a></p></div><div class="filters"><label id="lang-label">Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="id">Indonesia</option></select></label>'+
+'<nav class="tabs" aria-label="Preview mode"><button type="button" data-mode="news" aria-pressed="true">All news</button><button type="button" data-mode="tcc" aria-pressed="false">Tutto Calcio Como</button><button type="button" data-mode="manage" aria-pressed="false">Editorial desk</button></nav>'+
+'<p class="note" id="mode-note"></p><div id="feed-controls"><div id="discovery-controls" hidden><label>Publisher<select id="discovery-source"><option value="como-en">Como 1907 · English</option><option value="como-it">Como 1907 · Italiano</option><option value="calcio-como">Calcio Como</option><option value="tmw">TUTTOmercatoWEB</option><option value="lariosport">Lariosport</option><option value="espansione">Espansione TV</option><option value="provincia">La Provincia di Como</option><option value="sky">Sky Sport</option><option value="corriere">Corriere dello Sport</option><option value="dimarzio">Gianluca Di Marzio</option><option value="romano">Fabrizio Romano</option><option value="uefa">UEFA</option></select></label><p class="note"><a id="discovery-website" target="_blank" rel="noopener noreferrer">Open original publisher</a></p></div><nav id="category-tabs" class="tabs category-tabs" aria-label="News categories"></nav><div class="filters"><label id="lang-label">Language<select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="id">Indonesia</option></select></label>'+
 '<label id="publisher-label">Source<select id="publisher"><option value="all">All sources</option><option value="Tutto Calcio Como">Tutto Calcio Como</option><option value="Como 1907">Como 1907</option><option value="Calcio Como">Calcio Como</option><option value="TUTTOmercatoWEB">TUTTOmercatoWEB</option><option value="reviewed-only">Reviewed stories only</option></select></label>'+
 '<label id="rss-label" hidden>RSS section<select id="rss-section"><option value="all">Latest news</option><option value="transfers">Transfers</option><option value="academy">Academy</option><option value="women">Women’s football</option></select></label>'+
-'<label>Category<select id="category"><option value="all">All categories</option><option value="Football">Football</option><option value="Matchday">Matchday</option><option value="Transfers">Transfers</option><option value="Academy">Academy</option><option value="Women">Women</option><option value="Tickets">Tickets</option><option value="Club">Club</option></select></label></div>'+
+'<label id="category-label" hidden>Category<select id="category"><option value="all">All categories</option><option value="Football">Football</option><option value="Matchday">Matchday</option><option value="Transfers">Transfers</option><option value="Academy">Academy</option><option value="Women">Women</option><option value="Tickets">Tickets</option><option value="Club">Club</option></select></label></div>'+
 '<label for="search" class="search-label">Search news</label><input id="search" type="search" placeholder="Search headlines or publishers">'+
 '<div class="controlbar"><span id="count" aria-live="polite"></span><button id="refresh" type="button">Refresh</button></div><div id="articles"></div><details><summary>Source status and other websites</summary><div id="source-status"></div></details></div><section id="desk" hidden><h2>Editorial desk</h2><p class="note">Save independent fact notes, generate drafts with Workers AI, review every edition and assemble a private snapshot. No automatic publication.</p><form id="story-form"><h3>New story</h3><div class="filters"><label>Publisher<select id="story-publisher"><option value="Como 1907">Como 1907</option><option value="Tutto Calcio Como">Tutto Calcio Como</option><option value="Calcio Como">Calcio Como</option><option value="Lariosport">Lariosport</option><option value="Espansione TV">Espansione TV</option><option value="TUTTOmercatoWEB">TUTTOmercatoWEB</option><option value="Gianluca Di Marzio">Gianluca Di Marzio</option><option value="UEFA">UEFA</option></select></label><label>Category<select id="story-category"><option value="Football">Football</option><option value="Matchday">Matchday</option><option value="Transfers">Transfers</option><option value="Academy">Academy</option><option value="Women">Women</option><option value="Tickets">Tickets</option><option value="Club">Club</option></select></label><label>Event<select id="story-event"><option value="other">other</option><option value="interest">interest</option><option value="enquiry">enquiry</option><option value="offer">offer</option><option value="negotiations">negotiations</option><option value="agreement">agreement</option><option value="signing">signing</option><option value="denial">denial</option><option value="correction">correction</option><option value="injury">injury</option><option value="recovery">recovery</option><option value="availability">availability</option><option value="squad">squad</option><option value="lineup">lineup</option><option value="preview">preview</option><option value="result">result</option><option value="interview">interview</option><option value="tickets">tickets</option><option value="stadium">stadium</option><option value="club">club</option></select></label><label>Status<select id="story-status"><option value="reported">reported</option><option value="rumor">rumor</option><option value="official">official</option></select></label><label>Team<select id="story-team"><option value="men">men</option><option value="women">women</option><option value="academy">academy</option><option value="club">club</option></select></label><label>Publication time (local)<input id="story-date" type="datetime-local" required></label></div><label>Source article URL<input id="story-url" type="url" required maxlength="500"></label><label>Headline (original publisher title only for Tutto; otherwise your own)<input id="story-title" required minlength="5" maxlength="350"></label><label>Subjects (comma separated, up to 5)<input id="story-subjects" required maxlength="410"></label><label>Original factual notes, not copied article text<textarea id="story-notes" required minlength="10" maxlength="700" rows="4"></textarea></label><label class="check"><input id="story-rights" type="checkbox" required> I wrote the factual notes independently and checked the relevant rights. For Tutto, the headline is the unchanged authorised RSS title; for other sources, the headline is my own.</label><div class="actions"><button id="save-story" type="submit" class="primary">Save story</button><button id="generate-draft" type="button">Generate six-language draft</button></div><p class="note">Draft generation is explicit and uses Workers AI only. Tutto titles are never sent for translation here.</p></form><div class="controlbar"><h3>Saved stories</h3><button id="desk-refresh" type="button">Reload</button></div><div id="saved-stories"></div><h3>Review drafts</h3><div id="saved-drafts"></div><h3>Assemble reviewed snapshot</h3><p class="note">Choose stories below. Give duplicates the same group number only after checking they report the same facts. Leave group blank for a separate card. Non-Tutto groups need an accepted matching draft. This replaces the private preview, not the live apps.</p><div id="stage-rows"></div><label class="check"><input id="stage-reviewed" type="checkbox"> I reviewed all selected stories, checked rights and confirmed any grouped stories contain the same facts. This is the complete intended preview.</label><button id="stage-feed" type="button" class="primary">Stage private snapshot</button><p id="desk-status" role="status" aria-live="polite"></p></section></section>'+
 '<p id="status" role="status" aria-live="polite"></p><footer>1907 Plus · Independent supporter project · Not a public news feed.</footer></main></body></html>';
@@ -27,7 +27,7 @@ export const JS=String.raw`(function(){
  let token="",mode="news",articles=[],sequence=0,controller=null;
  let deskStories=[],deskDrafts=[],stageRows=[],deskEpoch=0,deskBusy=false,deskController=null;
  const validLangs=new Set(["en","it","fr","es","de","id"]);
- const hosts=new Set(["tuttocalciocomo.it","calciocomo.it","lariosport.it","espansionetv.it","comofootball.com","tuttomercatoweb.com","gianlucadimarzio.com","uefa.com"]);
+ const hosts=new Set(["tuttocalciocomo.it","calciocomo.it","lariosport.it","espansionetv.it","comofootball.com","tuttomercatoweb.com","gianlucadimarzio.com","uefa.com","sport.sky.it","corrieredellosport.it"]);
  function safeLink(raw,direct){
    try{
      const u=new URL(raw),host=u.hostname.replace(/^www\./,"");
@@ -37,10 +37,29 @@ export const JS=String.raw`(function(){
  function element(tag,text,cls){
    const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;
  }
+ const categories=[["all","All"],["Football","First team"],["Matchday","Matches"],["Transfers","Transfers"],["Academy","Academy"],["Women","Women"],["Tickets","Tickets"],["Club","Club"]];
+ function renderFilters(){
+   const base=mode==="tcc"?articles.filter(a=>a.publisher==="Tutto Calcio Como"):articles;
+   const source=$("publisher"),selected=source.value||"all",counts=new Map();
+   for(const a of base)counts.set(a.publisher,(counts.get(a.publisher)||0)+1);
+   source.replaceChildren();
+   source.append(deskOption("all","All sources ("+base.length+")"));
+   for(const [name,count] of [...counts].sort((a,b)=>a[0].localeCompare(b[0])))source.append(deskOption(name,name+" ("+count+")"));
+   source.append(deskOption("reviewed-only","Reviewed stories only ("+base.filter(a=>a.reviewed).length+")"));
+   source.value=mode==="tcc"?"all":selected==="reviewed-only"||counts.has(selected)?selected:"all";
+   const tabs=$("category-tabs");tabs.replaceChildren();
+   const filtered=base.filter(a=>source.value==="all"||(source.value==="reviewed-only"?a.reviewed:a.publisher===source.value));
+   for(const [value,name] of categories){
+     const n=value==="all"?filtered.length:filtered.filter(a=>a.category===value).length;
+     const button=action(name+" "+n,()=>{$("category").value=value;render();});
+     button.setAttribute("aria-pressed",String($("category").value===value));tabs.append(button);
+   }
+ }
  function render(){
+   renderFilters();
    const query=$("search").value.trim().toLocaleLowerCase(),category=$("category").value;
    const publisher=$("publisher").value;
-   const visible=articles.filter(a=>(publisher==="all"||(publisher==="reviewed-only"?a.reviewed:a.publisher===publisher))&&(category==="all"||a.category===category)&&(!query||(a.headline+" "+a.publisher).toLocaleLowerCase().includes(query)));
+   const visible=articles.filter(a=>(mode!=="tcc"||a.publisher==="Tutto Calcio Como")&&(publisher==="all"||(publisher==="reviewed-only"?a.reviewed:a.publisher===publisher))&&(category==="all"||a.category===category)&&(!query||(a.headline+" "+a.publisher).toLocaleLowerCase().includes(query)));
    $("count").textContent=visible.length+" / "+articles.length+" stories";
    $("articles").replaceChildren();
    if(!visible.length){$("articles").append(element("p","No matching stories in this preview.","empty"));return;}
@@ -63,9 +82,9 @@ export const JS=String.raw`(function(){
  function updateMode(){
    const manage=mode==="manage";
    $("desk").hidden=!manage;$("feed-controls").hidden=manage;
-   $("lang-label").hidden=false;$("publisher-label").hidden=false;$("rss-label").hidden=true;$("discovery-controls").hidden=true;
+   $("lang-label").hidden=mode==="tcc";$("publisher-label").hidden=mode==="tcc";$("rss-label").hidden=true;$("discovery-controls").hidden=true;
    document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
-   $("mode-note").textContent=manage?"Private editorial management. Changes do not publish to either app.":"All available publisher headlines and reviewed stories together. Original RSS titles remain in their source language; reviewed editions follow your language selection.";
+   $("mode-note").textContent=manage?"Private editorial management. Changes do not publish to either app.":mode==="tcc"?"Original Tutto Calcio Como headlines only. Tap a headline to visit the publisher.":"All available publisher headlines and reviewed stories together. Original RSS titles remain in their source language; reviewed editions follow your language selection.";
  }
  async function load(){
    if(!token)return;
@@ -104,7 +123,7 @@ export const JS=String.raw`(function(){
      if(!response.ok){
        lock(body.code==="token_mismatch"?"Incorrect editorial token. Copy the current TOKEN from your terminal.":body.code==="secret_not_configured"?"The Worker editorial secret is missing.":"Authentication unavailable. Check the Worker deployment.");return;
      }
-     if(body.service!=="1907-editorial-pilot"||body.revision<17||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 17 is deployed.");return;}
+     if(body.service!=="1907-editorial-pilot"||body.revision<18||body.mode!=="draft-only"){lock("Unexpected Worker response. Check that revision 18 is deployed.");return;}
      token=candidate;gate.hidden=true;workspace.hidden=false;status.textContent="Access verified.";
      await load();
    }catch(error){if(current===sequence)lock("Could not verify access. Check the network and reload.");}
@@ -227,7 +246,7 @@ export const JS=String.raw`(function(){
        selections.push({storyIds:g.storyIds,...(g.storyIds.length>1?{sameFactsAttested:true}:{}),...(!g.direct?{draftId:[...g.draftIds][0]}:{})});
      }
      const result=await deskRequest("/library/feed-preview",{humanReviewAttested:true,rightsRechecked:true,completeSnapshotAttested:true,groups:selections});
-     if(epoch!==deskEpoch)return;$("stage-reviewed").checked=false;deskMessage("Private snapshot staged: "+result.cardCount+" cards. Open News feed and choose Reviewed stories only to inspect it.");
+     if(epoch!==deskEpoch)return;$("stage-reviewed").checked=false;deskMessage("Private snapshot staged: "+result.cardCount+" cards. Open All news and choose Reviewed stories only to inspect it.");
    });
  }
  $("story-form").addEventListener("submit",saveStory);
@@ -237,7 +256,7 @@ export const JS=String.raw`(function(){
 
  $("login").addEventListener("submit",unlock);
  $("lock").addEventListener("click",()=>lock());
- document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;$("category").value="all";$("search").value="";updateMode();load();}));
+ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{const wasDesk=mode==="manage";mode=b.dataset.mode;$("category").value="all";$("publisher").value="all";$("search").value="";updateMode();if(mode==="manage"||wasDesk||!articles.length)load();else render();}));
  $("lang").addEventListener("change",load);$("publisher").addEventListener("change",render);
  $("category").addEventListener("change",render);$("search").addEventListener("input",render);$("refresh").addEventListener("click",load);
  $("theme").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark";});

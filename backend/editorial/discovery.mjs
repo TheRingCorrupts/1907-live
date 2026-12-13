@@ -8,10 +8,10 @@ export const SOURCES=Object.freeze({
  "calcio-como":{name:"Calcio Como",website:"https://www.calciocomo.it/",feed:"https://www.calciocomo.it/feed/",host:"calciocomo.it",language:"it"},
  "tmw":{name:"TUTTOmercatoWEB",website:"https://www.tuttomercatoweb.com/como/",feed:"https://www.tuttomercatoweb.com/rss/?s=1",host:"tuttomercatoweb.com",language:"it",filterComo:true},
  "lariosport":{name:"Lariosport",website:"https://www.lariosport.it/"},
- "espansione":{name:"Espansione TV",website:"https://www.espansionetv.it/"},
+ "espansione":{name:"Espansione TV",website:"https://www.espansionetv.it/",feed:"https://www.espansionetv.it/feed/",host:"espansionetv.it",language:"it",filterComo:true},
  "provincia":{name:"La Provincia di Como",website:"https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/"},
- "sky":{name:"Sky Sport",website:"https://sport.sky.it/calcio/serie-a"},
- "corriere":{name:"Corriere dello Sport",website:"https://www.corrieredellosport.it/"},
+ "sky":{name:"Sky Sport",website:"https://sport.sky.it/calcio/serie-a",feed:"https://sport.sky.it/rss/sport_calcio.xml",host:"sport.sky.it",language:"it",filterComo:true},
+ "corriere":{name:"Corriere dello Sport",website:"https://www.corrieredellosport.it/",feed:"https://www.corrieredellosport.it/rss/calcio/serie-a",host:"corrieredellosport.it",language:"it",filterComo:true},
  "dimarzio":{name:"Gianluca Di Marzio",website:"https://gianlucadimarzio.com/"},
  "romano":{name:"Fabrizio Romano",website:"https://x.com/FabrizioRomano"},
  "uefa":{name:"UEFA",website:"https://www.uefa.com/uefayouthleague/"}
@@ -29,6 +29,16 @@ function decode(s){
   const n=x.startsWith("#x")?parseInt(x.slice(2),16):Number(x.slice(1));return Number.isInteger(n)&&n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):"\uFFFD";
  });
 }
+function category(title,meta){
+ const t=(title+" "+meta).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+ if(/bigliett|abbonament|ticket/.test(t))return "Tickets";
+ if(/femminil|women|lariane/.test(t))return "Women";
+ if(/primavera|giovanil|academy|under [0-9]+|\bu[0-9]+\b/.test(t))return "Academy";
+ if(/calciomercato|mercato|transfer|trattativ|prestito|cessione|ceduto|rinnovo|nel mirino|signing/.test(t))return "Transfers";
+ if(/conferenza|derby|pagelle|convocat|partita|matchday|probabili formazioni|lineup/.test(t))return "Matchday";
+ if(/sinigaglia|riqualific|societa|sponsor|partnership/.test(t))return "Club";
+ return "Football";
+}
 export function normalizeDiscovery(xml,key,now=Date.now()){
  const source=SOURCES[key];if(!source?.feed||typeof xml!=="string"||xml.length>1_000_000||/<!DOCTYPE|<!ENTITY/i.test(xml)||XMLValidator.validate(xml)!==true)throw Error("Invalid feed");
  const parsed=parser.parse(xml);if(!parsed.rss?.channel&&!parsed.feed)throw Error("Invalid format");
@@ -38,11 +48,16 @@ export function normalizeDiscovery(xml,key,now=Date.now()){
   const raw=typeof item.link==="string"?item.link:arr(item.link).find(x=>x&&(!x["@_rel"]||x["@_rel"]==="alternate"))?.["@_href"];
   const url=safeURL(decode(raw??""),source),date=Date.parse(str(item.pubDate??item.published??item.updated??item["dc:date"]));
   if(!url||seen.has(url)||title.length<5||title.length>350||/[<>\x00-\x1f\uFFFD]/.test(title)||!Number.isFinite(date)||date>now+3600000||date<now-30*86400000)continue;
-  if(source.filterComo&&!/\bcomo\b|\blarian[oi]\b/i.test(title+" "+url))continue;
+  const meta=arr(item.category).map(x=>str(x)||x?.["@_term"]||"").join(" ");
+  const context=(title+" "+meta+" "+new URL(url).pathname).toLowerCase();
+  // Broad feeds may mention the city or basketball; require football context
+  // for general Como mentions, or a club-specific identifier.
+  if(source.filterComo&&!/\bcomo 1907\b|\bcalcio como\b|sinigaglia|fabregas|nico paz|\blarian[oi]\b/.test(context)&&!(/\bcomo\b/.test(context)&&/calcio|serie.a|mercato|partita|football|gol|derby|squadra|campionato|trasfer|allenator/.test(context)))continue;
+  if(source.filterComo&&/basket|pallacanestro|cantù basket/.test(context)&&!/como 1907|calcio como/.test(context))continue;
   seen.add(url);
   // Private RSS reader metadata only: no description, article body, images,
   // translation or automated submission to the editorial library.
-  articles.push({publisher:source.name,url,headline:title,language:source.language,publishedAt:new Date(date).toISOString(),integration:"discovery-only",category:"Football"});
+  articles.push({publisher:source.name,url,headline:title,language:source.language,publishedAt:new Date(date).toISOString(),integration:"discovery-only",category:category(title,meta)});
  }
  return articles.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,20);
 }

@@ -8,9 +8,16 @@ test("private discovery exposes only original metadata, filters broad feeds and 
  assert.equal(a.length,1);assert.equal(a[0].integration,"discovery-only");assert.ok(!JSON.stringify(a).includes("Never copy"));
  assert.equal(normalizeDiscovery(rss("other.invalid","Como example"),"calcio-como",now).length,0);
  assert.equal(normalizeDiscovery(rss("www.tuttomercatoweb.com","Juventus news"),"tmw",now).length,0);
- assert.equal(normalizeDiscovery(rss("www.tuttomercatoweb.com","Como news"),"tmw",now).length,1);
+ assert.equal(normalizeDiscovery(rss("www.tuttomercatoweb.com","Como calcio news"),"tmw",now).length,1);
 });
 test("sources without configured feeds are external only, and cross-host redirects are rejected",async()=>{
  const r=await discover("lariosport",async()=>{throw Error("Must not fetch");},now);assert.equal(r.status,"external_only");
  let calls=0;const bad=await discover("calcio-como",async()=>{calls++;return new Response(null,{status:302,headers:{Location:"https://other.invalid/feed/"}});},now);assert.equal(bad.status,"unavailable");assert.equal(calls,1);
+});
+
+test("general news feeds require football context and classify relevant Como articles",()=>{
+ assert.equal(normalizeDiscovery(rss("www.espansionetv.it","Como city road closure"),"espansione",now).length,0);
+ const a=normalizeDiscovery(rss("www.espansionetv.it","Como calcio: ultime notizie di mercato"),"espansione",now);
+ assert.equal(a.length,1);assert.equal(a[0].category,"Transfers");
+ assert.equal(normalizeDiscovery(rss("www.corrieredellosport.it","Como 1907 news"),"corriere",now).length,1);
 });
