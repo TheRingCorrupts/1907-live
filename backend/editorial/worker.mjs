@@ -1,6 +1,7 @@
+import { libraryConfigured, LibraryError, savedDraft, listDrafts, reviewDraft, saveStories, listStories, reviewHistory } from "./library.mjs";
 import { GEMINI_MODEL, geminiConfigured, generateGemini, GeminiError } from "./gemini.mjs";
 import { benchmarkInput, benchmarkCatalog, qualityScorecard } from "./benchmark.mjs";
-import { reviewStories } from "./story-review.mjs";
+import { reviewStories, validateStoryBatch } from "./story-review.mjs";
 import { FEEDS, fetchPublisherFeed } from "./publisher-feed.mjs";
 export const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const LANGS=["en","it","fr","es","de","id"];
@@ -111,19 +112,51 @@ async function readJson(request){
   const data=new Uint8Array(total);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.length;}
   return JSON.parse(new TextDecoder().decode(data));
 }
+async function generateEditorialDraft(input,ai){
+  const result=await ai.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
+  const editions=validateOutput(result);checkEvidence(editions,input);
+  return {schema:1,mode:"draft",reviewRequired:true,publishable:false,model:MODEL,category:input.category,status:input.status,sources:input.sources.map(({name,url})=>({name,url})),mustPreserve:input.mustPreserve,editions};
+}
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:10,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:11,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:10,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only"});
+    return json({service:"1907-editorial-pilot",revision:11,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
+  if(path.startsWith("/library/")){
+    if(!libraryConfigured(env))return json({error:"Editorial database binding missing",code:"library_not_configured",publishable:false},503);
+    const db=env.EDITORIAL_DB;
+    try{
+      if(path==="/library/drafts"&&request.method==="GET")return json(await listDrafts(db));
+      if(path==="/library/drafts"&&request.method==="POST"){
+        let input;try{input=validateInput(await readJson(request));}catch{return json({error:"Invalid or unapproved editorial input",publishable:false},400);}
+        return json(await savedDraft(db,input,MODEL,async evidence=>{
+          if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
+          try{return await generateEditorialDraft(evidence,env.AI);}catch{throw new LibraryError("draft_or_validation_failed",502);}
+        }));
+      }
+      const reviewMatch=path.match(/^\/library\/drafts\/([a-f0-9]{64})\/review$/);
+      if(reviewMatch&&request.method==="POST"){
+        let body;try{body=await readJson(request);}catch{throw new LibraryError("invalid_library_input",400);}
+        return json(await reviewDraft(db,reviewMatch[1],body));
+      }
+      if(path==="/library/stories"&&request.method==="GET")return json(await listStories(db));
+      if(path==="/library/stories"&&request.method==="POST"){
+        let body;try{body=await readJson(request);validateStoryBatch(body);}catch{throw new LibraryError("invalid_library_input",400);}
+        return json(await saveStories(db,body));
+      }
+      const historyMatch=path.match(/^\/library\/stories\/([a-f0-9]{64})\/review$/);
+      if(historyMatch&&request.method==="POST")return json(await reviewHistory(db,historyMatch[1],env.AI,MODEL));
+      return json({error:"Not found"},404);
+    }catch(error){return json({error:"Editorial library request failed",code:error instanceof LibraryError?error.code:"library_storage_unavailable",publishable:false},error instanceof LibraryError?error.status:503);}
+  }
   if(path==="/benchmark/cases"&&request.method==="GET")return json(benchmarkCatalog());
   if(path==="/benchmark"&&request.method==="POST"){
     let input;
@@ -173,10 +206,7 @@ export async function handle(request,env,ctx={},deps={}){
   let input;
   try{input=validateInput(await readJson(request));}catch{return json({error:"Invalid or unapproved editorial input"},400);}
   try{
-    const result=await env.AI.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
-    const editions=validateOutput(result);
-    checkEvidence(editions,input);
-    return json({schema:1,mode:"draft",reviewRequired:true,publishable:false,model:MODEL,category:input.category,status:input.status,sources:input.sources.map(({name,url})=>({name,url})),mustPreserve:input.mustPreserve,editions});
+    return json(await generateEditorialDraft(input,env.AI));
   }catch{return json({error:"Model failed or draft did not pass structural checks",reviewRequired:true,publishable:false},502);}
 }
 export default {fetch:handle};

@@ -85,7 +85,11 @@ export function buildReview(stories,duplicates,semanticPairs=[]){
   }).sort((a,b)=>b.lead.publishedAt.localeCompare(a.lead.publishedAt));
 }
 export async function reviewStories(input,ai,model){
-  const stories=validateStoryBatch(input),plan=comparisonPlan(stories);
+  return reviewStoredStories(validateStoryBatch(input),ai,model);
+}
+// Internal entry point for already validated, persisted stories.
+export async function reviewStoredStories(stories,ai,model){
+  const plan=comparisonPlan(stories);
   let semantic=[],comparisonStatus="not_needed";
   if(plan.candidates.length){
     comparisonStatus="unavailable";
