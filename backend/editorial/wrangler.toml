@@ -6,3 +6,9 @@ preview_urls = false
 
 [ai]
 binding = "AI"
+
+[[d1_databases]]
+binding = "EDITORIAL_DB"
+database_name = "1907-editorial-library"
+database_id = "cfaa5ccf-570b-4171-b146-ad7a39842dd4"
+migrations_dir = "migrations"
