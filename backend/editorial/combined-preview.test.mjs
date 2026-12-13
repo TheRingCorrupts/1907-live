@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {combinedPreview} from "./combined-preview.mjs";
+import {combinedPreview,duplicatePreview} from "./combined-preview.mjs";
 import {handle} from "./worker.mjs";
 const now=Date.parse("2026-12-13T10:00:00Z");
 const rss=(url,title)=>"<rss><channel><item><title>"+title+"</title><link>"+url+"</link><pubDate>2026-12-13T09:00:00Z</pubDate><description>Do not copy</description></item></channel></rss>";
@@ -23,4 +23,31 @@ test("reviewed grouping suppresses known alternate URLs in combined view",async(
  const db={prepare:()=>({first:async()=>({id:"test",created_at:"2026-12-13T09:00:00Z",cards_json:JSON.stringify(cards)})})};
  const r=await combinedPreview(db,"it",fetcher,now);
  assert.equal(r.articles.length,2);assert.ok(r.articles.some(a=>a.reviewed&&a.headline==="Reviewed original"));assert.ok(!r.articles.some(a=>a.publisher==="Calcio Como"));
+});
+
+test("specific identical Italian RSS headline prefers Tutto; changed claims, language, category, time and reviewed cards stay separate",()=>{
+ const headline="Como, il giovane attaccante resta in dubbio per la partita";
+ const base={language:"it",category:"Matchday",publishedAt:"2026-12-13T09:00:00Z",reviewed:false,headline};
+ const lead={...base,publisher:"Tutto Calcio Como",integration:"direct-rss",url:"https://tuttocalciocomo.it/news/one"};
+ const other=(id,change={})=>({...base,publisher:"Calcio Como",integration:"discovery-only",url:"https://calciocomo.it/news/"+id,...change});
+ const entries=[lead,other("exact",{headline:headline.toUpperCase()}),other("denial",{headline:"Como, il giovane attaccante non resta in dubbio per la partita"}),other("english",{language:"en"}),other("different-category",{category:"Transfers"}),other("old",{publishedAt:"2026-12-10T09:00:00Z"}),other("reviewed",{reviewed:true}),other("draft",{integration:"editorial"})];
+ const r=duplicatePreview(entries);
+ assert.deepEqual([...r.suppressed],["https://calciocomo.it/news/exact"]);
+ assert.ok(r.candidates.some(a=>a.url.endsWith("/denial")));
+ assert.equal(duplicatePreview([...entries,{...lead,url:"https://tuttocalciocomo.it/news/two"}]).suppressed.size,0);
+});
+test("combined feed prefers Tutto for exact RSS matches and preserves official navigation",async()=>{
+ const title="Como, il giovane attaccante resta in dubbio per la partita";
+ const duplicateFetcher=async url=>{
+  const host=new URL(url).hostname;
+  if(host==="www.tuttocalciocomo.it")return new Response(rss("https://www.tuttocalciocomo.it/news/example",title));
+  if(host==="www.calciocomo.it")return new Response(rss("https://www.calciocomo.it/news/example",title));
+  if(host==="www.comofootball.com")return new Response(rss("https://comofootball.com/news/example",title));
+  return new Response("Unavailable",{status:503});
+ };
+ const r=await combinedPreview(undefined,"it",duplicateFetcher,now);
+ assert.deepEqual(r.articles.map(a=>a.publisher),["Tutto Calcio Como"]);
+ assert.equal(r.officialArticles.length,1);
+ assert.equal(r.duplicateCoverage.exactHeadlineSuppressed,2);
+ assert.equal(r.articles[0].headline,title);
 });

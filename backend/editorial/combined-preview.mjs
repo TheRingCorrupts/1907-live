@@ -5,6 +5,35 @@ import {discover,SOURCES} from "./discovery.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {previewFeed} from "./feed-preview.mjs";
 function key(raw){const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");}
+// Compare only original Italian RSS metadata already in memory. Never send
+// publisher headlines to AI, persist them, or infer semantic equivalence.
+const titleKey=s=>s.normalize("NFC").toLocaleLowerCase("it").replace(/\s+/gu," ").trim();
+const tokens=s=>new Set(s.match(/[\p{L}\p{N}]+/gu)??[]);
+const windowMs=24*3600000;
+function near(a,b){
+ const x=tokens(a),y=tokens(b);
+ if(x.size<6||y.size<6)return false;
+ const shared=[...x].filter(t=>y.has(t)).length;
+ return shared/ new Set([...x,...y]).size>=0.75;
+}
+export function duplicatePreview(articles){
+ const leads=articles.filter(a=>a.publisher==="Tutto Calcio Como"&&a.integration==="direct-rss"&&a.language==="it");
+ const suppressed=new Set(),candidates=[];
+ for(const a of articles){
+  // Do not discard a reviewed or generated editorial card containing independently
+  // written evidence. Official items are separately preserved in the Official tab.
+  if(a.publisher==="Tutto Calcio Como"||a.reviewed||a.integration!=="discovery-only"||a.language!=="it")continue;
+  const title=titleKey(a.headline);
+  if(title.length<35||tokens(title).size<6)continue;
+  const sameContext=leads.filter(b=>a.category===b.category&&Math.abs(Date.parse(a.publishedAt)-Date.parse(b.publishedAt))<=windowMs);
+  const exact=sameContext.filter(b=>titleKey(b.headline)===title);
+  if(exact.length===1){suppressed.add(key(a.url));continue;}
+  // Similarity is a private diagnostic, never a reason to hide an article.
+  const possible=sameContext.filter(b=>near(title,titleKey(b.headline)));
+  if(possible.length&&candidates.length<40)candidates.push({url:a.url,possibleTuttoUrls:possible.map(b=>b.url)});
+ }
+ return {suppressed,candidates};
+}
 export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  const official=lang==="en"?"como-en":"como-it";
  const keys=[official,"calcio-como","tmw","espansione","sky","corriere"];
@@ -29,6 +58,8 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  for(const a of reviewed.articles)byURL.set(key(a.url),a);
  for(const a of generated){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,a);}
  for(const r of results.slice(0,-1))for(const a of r.articles){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,{...a,reviewed:false});}
- const articles=[...byURL.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
+ const all=[...byURL.values()];
+ const duplicates=duplicatePreview(all);
+ const articles=all.filter(a=>!duplicates.suppressed.has(key(a.url))).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
+ return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates},collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length})),externalSources:Object.values(SOURCES).filter(s=>!s.feed).map(s=>({name:s.name,url:s.website}))};
 }
