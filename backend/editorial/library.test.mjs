@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 import {handle,LANGS} from "./worker.mjs";
 const token="test-only-secret-0123456789-abcdefgh";
 function setup(){
- const sqlite=new DatabaseSync(":memory:");sqlite.exec(readFileSync(new URL("./migrations/0001_library.sql",import.meta.url),"utf8"));
+ const sqlite=new DatabaseSync(":memory:");sqlite.exec(readFileSync(new URL("./migrations/0001_library.sql",import.meta.url),"utf8"));sqlite.exec(readFileSync(new URL("./migrations/0002_feed_preview.sql",import.meta.url),"utf8"));
  const statement=(sql,args=[])=>({bind(...v){return statement(sql,v);},first:async()=>sqlite.prepare(sql).get(...args)??null,all:async()=>({results:sqlite.prepare(sql).all(...args)}),run:async()=>({meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}})});
  const db={prepare:statement,batch:async stmts=>{sqlite.exec("BEGIN");try{const results=[];for(const stmt of stmts)results.push(await stmt.run());sqlite.exec("COMMIT");return results;}catch(e){sqlite.exec("ROLLBACK");throw e;}}};
  return {db,sqlite};
@@ -54,5 +54,45 @@ test("persisted duplicates across days prefer Tutto, but denial stays separate",
   assert.equal(list.stories.length,3);assert.ok(list.stories.every(s=>!("factNotes" in s)));
   const review=await handle(req("/library/stories/"+first.id+"/review",{}),env).then(r=>r.json());
   assert.equal(review.historyCandidateCount,1);assert.equal(review.proposedCardCount,1);assert.equal(review.groups[0].lead.publisher,"Tutto Calcio Como");assert.equal(review.groups[0].lead.title,b.title);assert.equal(review.publishable,false);
+ }finally{sqlite.close();}
+});
+
+test("private feed snapshot preserves publisher priority and title-only output across locales",async()=>{
+ const {db,sqlite}=setup();
+ const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_DB:db,AI:{run:async()=>{throw Error("No AI needed")}}};
+ const path="/library/feed-preview";
+ const base={category:"Transfers",event:"interest",status:"reported",team:"men",subjects:["Example Player","Como"],publishedAt:"2026-12-12T10:00:00Z",factNotes:"Fictional test: Como are considering Example Player.",title:"Example editorial headline",editorialTitleAttested:true};
+ const a={...base,id:"a",publisher:"Calcio Como",url:"https://www.calciocomo.it/example-fixture"};
+ const b={...base,id:"b",publisher:"Tutto Calcio Como",url:"https://www.tuttocalciocomo.it/mercato/example-fixture",title:"Titolo originale di prova",rssRightsAttested:true};
+ const post=story=>handle(req("/library/stories",{notesAreOriginal:true,rightsAttested:true,stories:[story]}),env).then(r=>r.json());
+ try{
+  assert.equal((await handle(req(path,undefined,false),env)).status,404);
+  assert.deepEqual((await handle(req(path),env).then(r=>r.json())).articles,[]);
+  const first=(await post(a)).stories[0],second=(await post(b)).stories[0];
+  const selection={humanReviewAttested:true,rightsRechecked:true,completeSnapshotAttested:true,groups:[{storyIds:[first.id,second.id],sameFactsAttested:true}]};
+  assert.equal((await handle(req(path,{...selection,humanReviewAttested:false}),env)).status,400);
+  const staged=await handle(req(path,selection),env).then(r=>r.json());assert.equal(staged.cardCount,1);assert.equal(staged.publishable,false);
+  const feed=await handle(req(path+"?lang=fr&publisher=tutto-calcio-como"),env).then(r=>r.json());
+  assert.equal(feed.articles[0].publisher,"Tutto Calcio Como");assert.equal(feed.articles[0].headline,b.title);assert.equal(feed.articles[0].language,"it");assert.equal("summary" in feed.articles[0],false);assert.equal("factNotes" in feed.articles[0],false);
+  assert.deepEqual((await handle(req(path+"?publisher=editorial"),env).then(r=>r.json())).articles,[]);
+  const denial=(await post({...a,id:"denial",event:"denial",factNotes:"Fictional test: interest in Example Player denied."})).stories[0];
+  assert.equal((await handle(req(path,{...selection,groups:[{storyIds:[first.id,denial.id],sameFactsAttested:true}]}),env)).status,409);
+ }finally{sqlite.close();}
+});
+test("editorial preview requires accepted draft with matching evidence and returns selected language",async()=>{
+ const {db,sqlite}=setup();
+ const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_DB:db,AI:{run:async()=>({response:{editions}})}};
+ const path="/library/feed-preview";
+ try{
+  const story={id:"a",publisher:"Calcio Como",url:input.sources[0].url,title:"Example editorial headline",factNotes:input.sources[0].factNotes,category:"Club",event:"club",status:"reported",team:"club",subjects:["Como"],publishedAt:"2026-12-13T04:00:00Z",editorialTitleAttested:true};
+  const stored=(await handle(req("/library/stories",{notesAreOriginal:true,rightsAttested:true,stories:[story]}),env).then(r=>r.json())).stories[0];
+  const draft=await handle(req("/library/drafts",input),env).then(r=>r.json());
+  const selection={humanReviewAttested:true,rightsRechecked:true,completeSnapshotAttested:true,groups:[{storyIds:[stored.id],draftId:draft.id}]};
+  assert.equal((await handle(req(path,selection),env)).status,409);
+  await handle(req("/library/drafts/"+draft.id+"/review",{decision:"accepted",humanReviewAttested:true,allLanguagesChecked:true,rightsRechecked:true}),env);
+  assert.equal((await handle(req(path,selection),env)).status,200);
+  const fr=await handle(req(path+"?lang=fr"),env).then(r=>r.json());
+  assert.equal(fr.articles[0].headline,editions.fr.headline);assert.equal(fr.articles[0].summary,editions.fr.summary);assert.equal(fr.publishable,false);
+  assert.equal((await handle(req(path+"?lang=unsupported"),env)).status,400);
  }finally{sqlite.close();}
 });

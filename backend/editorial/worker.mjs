@@ -1,3 +1,4 @@
+import {stageFeed,previewFeed} from "./feed-preview.mjs";
 import { libraryConfigured, LibraryError, savedDraft, listDrafts, reviewDraft, saveStories, listStories, reviewHistory } from "./library.mjs";
 import { GEMINI_MODEL, geminiConfigured, generateGemini, GeminiError } from "./gemini.mjs";
 import { benchmarkInput, benchmarkCatalog, qualityScorecard } from "./benchmark.mjs";
@@ -120,20 +121,25 @@ async function generateEditorialDraft(input,ai){
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
   // Public liveness only: no binding information, credentials, or AI calls.
-  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:11,mode:"draft-only"});
+  if(path==="/ready"&&request.method==="GET")return json({service:"1907-editorial-pilot",revision:12,mode:"draft-only"});
   // Health diagnostics distinguish configuration errors from rejected credentials.
   // Draft authorization remains fail-closed and unchanged.
   if(path==="/health"&&request.method==="GET"){
     if(typeof env?.EDITORIAL_TEST_TOKEN!=="string"||env.EDITORIAL_TEST_TOKEN.length<32)return json({error:"Runtime secret missing or shorter than 32 characters",code:"secret_not_configured"},503);
     if(!request.headers.get("Authorization")?.startsWith("Bearer ")||request.headers.get("Authorization").slice(7).trim()==="")return json({error:"Bearer token missing",code:"token_missing"},401);
     if(!await authenticated(request,env.EDITORIAL_TEST_TOKEN))return json({error:"Token does not match",code:"token_mismatch"},401);
-    return json({service:"1907-editorial-pilot",revision:11,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
+    return json({service:"1907-editorial-pilot",revision:12,mode:"draft-only",aiConfigured:typeof env.AI?.run==="function",model:MODEL,geminiConfigured:geminiConfigured(env),geminiModel:GEMINI_MODEL,geminiMode:"private-fictional-benchmark-only",libraryConfigured:libraryConfigured(env)});
   }
   if(!await authenticated(request,env?.EDITORIAL_TEST_TOKEN))return json({error:"Not found"},404);
   if(path.startsWith("/library/")){
     if(!libraryConfigured(env))return json({error:"Editorial database binding missing",code:"library_not_configured",publishable:false},503);
     const db=env.EDITORIAL_DB;
     try{
+      if(path==="/library/feed-preview"&&request.method==="GET")return json(await previewFeed(db,new URL(request.url).searchParams));
+      if(path==="/library/feed-preview"&&request.method==="POST"){
+        let body;try{body=await readJson(request);}catch{throw new LibraryError("invalid_feed_selection",400);}
+        return json(await stageFeed(db,body));
+      }
       if(path==="/library/drafts"&&request.method==="GET")return json(await listDrafts(db));
       if(path==="/library/drafts"&&request.method==="POST"){
         let input;try{input=validateInput(await readJson(request));}catch{return json({error:"Invalid or unapproved editorial input",publishable:false},400);}
