@@ -165,3 +165,6 @@ and review the exact data before approval. Provider attribution must be visible
 in the apps, not solely in the manifest. For publication, add a separate exact
 package verifier, trusted baseline, and consumer integration with last-good
 retention. No automatic import or public upload is enabled by these changes.
+
+## Standalone editorial candidate — local review only
+Run `python3 editorial_candidate.py` from this folder. It projects the committed snapshot's project-credited editorial notes to ignored dist-editorial-review/editorial.json plus a review.json receipt (source and candidate SHA-256, each ID pending). No images, player data, match data or raw articles are included. Project credit is a selection filter, not an ownership or permission attestation. Do not upload either file until individual review and a separate controlled release contract are complete. No new endpoint or client cutover yet.
