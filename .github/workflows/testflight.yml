@@ -1,0 +1,107 @@
+name: TestFlight (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload signed build to TestFlight (main only)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: testflight-1907
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' -type d | sort -V | tail -1)"
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | grep -E '^26([.]|$)'
+      - name: Validate data and release configuration
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_snapshot.py data/snapshot.json
+          python3 scripts/test_validation.py
+          python3 scripts/test_release_security.py
+          python3 scripts/test_release_order.py
+          python3 scripts/test_match_centre.py
+          python3 scripts/test_language_coverage.py
+          brew install xcodegen
+          swift iOS/prepare-icon.swift
+          sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          cd iOS
+          xcodegen generate
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/testflight-preflight" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Check expected app identity
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/testflight-preflight/Build/Products/Release-iphoneos/Live1907.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907
+          test -f "$APP/snapshot.json"
+          test -f "$APP/club-archive.json"
+  upload:
+    needs: preflight
+    if: github.ref == 'refs/heads/main' && inputs.upload == true
+    environment: testflight
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Prepare Xcode and project
+        run: |
+          set -euo pipefail
+          XCODE="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' -type d | sort -V | tail -1)"
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | grep -E '^26([.]|$)'
+          brew install xcodegen
+          swift iOS/prepare-icon.swift
+          sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          cd iOS
+          xcodegen generate
+      - name: Archive and upload using automatic signing
+        working-directory: iOS
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID in the testflight environment}"
+          : "${ASC_KEY_ID:?Missing ASC_KEY_ID}"
+          : "${ASC_ISSUER_ID:?Missing ASC_ISSUER_ID}"
+          : "${ASC_PRIVATE_KEY:?Missing ASC_PRIVATE_KEY}"
+          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]
+          [[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]]
+          # The manifest must be audited and added before enabling distribution.
+          test -f Live1907/PrivacyInfo.xcprivacy || { echo "Privacy manifest missing; complete required-reason API audit first."; exit 1; }
+          umask 077
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$KEY_PATH"' EXIT
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
+          unset ASC_PRIVATE_KEY
+          BUILD_NUMBER=$((10000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          ARCHIVE="$RUNNER_TEMP/1907-testflight.xcarchive"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive
+          APP="$ARCHIVE/Products/Applications/Live1907.app"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          codesign --verify --strict "$APP"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$BUILD_NUMBER"
+          python3 -c 'import os,plistlib; plistlib.dump(dict(method="app-store-connect",destination="upload",teamID=os.environ["APPLE_TEAM_ID"],signingStyle="automatic",manageAppVersionAndBuildNumber=False),open(os.environ["RUNNER_TEMP"]+"/TestFlightExport.plist","wb"))'
+          xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$RUNNER_TEMP/testflight-export" -exportOptionsPlist "$RUNNER_TEMP/TestFlightExport.plist" "${AUTH[@]}"
