@@ -207,8 +207,9 @@ internal object SharedBackend {
         val lastGood=old.rows("androidCentralNews").filter{
             it.valStr("publisher")==NewsRules.directPublisher&&NewsRules.allowed(it.valStr("url"),"https://www.tuttocalciocomo.it/")&&NewsRules.recent(it.valStr("date"),today)
         }
-        val config=runCatching { json(raw+"news-sources.json").also {
-            require(it.optInt("schema")==1 && it.optInt("revision")>=9)
+        val config=runCatching { json("https://data.1907plus.com/v1/news-sources.json").also {
+            require(it.optInt("schema")==1 && it.optInt("revision")>=10 && it.isNull("newsEndpoint"))
+            require(it.rows("sources").size in 1..32 && it.rows("sources").all { source -> !source.optBoolean("serverEnabled",true) && !source.optBoolean("previewMetadata",true) })
         } }.getOrNull() ?: return@coroutineScope NewsRefresh(lastGood,"Publisher configuration unavailable · saved headlines retained")
         val sources=config.rows("sources").filter { it.valStr("name") in NewsRules.permittedFeedNames &&
             NewsRules.allowed(it.valStr("website"),"https://www.tuttocalciocomo.it/")&&NewsRules.allowed(it.valStr("feed"),it.valStr("website")) }.distinctBy{it.valStr("name")}
