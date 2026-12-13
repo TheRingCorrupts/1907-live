@@ -74,3 +74,18 @@ test("collection exposes a bounded metadata-only evidence queue and live feed di
   assert.equal((await collectionStatus(db,now)).evidenceQueue.length,1);
  }finally{sqlite.close();}
 });
+
+test("researched match evidence covers the verified matching result URL without deleting it",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const match="https://www.calciocomo.it/finale-como-bologna-2-1-rimonta-ispanica-per-i-lariani/";
+  const r=await collectNews(db,async raw=>{
+   const host=new URL(raw).hostname;
+   if(host==="www.calciocomo.it")return new Response(rss(match,"Como Bologna match result"));
+   return fetcher(raw);
+  },now);
+  assert.equal(r.curatedEvidenceCount,4);
+  assert.equal(r.discoveredLinks,1);assert.equal(r.awaitingEvidence,0);
+  assert.ok(sqlite.prepare("SELECT items_json FROM editorial_collection WHERE source_id='calcio-como'").get().items_json.includes("finale-como-bologna"));
+ }finally{sqlite.close();}
+});

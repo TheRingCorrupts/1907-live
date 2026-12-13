@@ -4,6 +4,7 @@ import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
 import {SEED} from "./pipeline-seed.mjs";
+import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
 import {draftKey,savedDraft,LibraryError} from "./library.mjs";
 const DAY=86400000, LIMIT=6, BATCH=2;
 const canonical=raw=>{const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");};
@@ -14,7 +15,7 @@ function candidate(s,kind,now){
   if(!Object.hasOwn(hosts,s.publisher)||host!==hosts[s.publisher]||u.protocol!=="https:"||u.username||u.password||u.port||!Number.isFinite(t)||t>now+3600000||t<now-30*DAY||typeof s.factNotes!=="string"||s.factNotes.trim().length<10||s.factNotes.length>700||!["Football","Matchday","Transfers","Academy","Women","Tickets","Club"].includes(s.category)||!["official","reported","rumor"].includes(s.status)||(s.status==="official"&&host!=="comofootball.com"))return null;
   if(kind!=="editor-notes"&&!AUTO_EVIDENCE_PUBLISHERS.includes(s.publisher))return null;
   if(kind!=="editor-notes"&&!["1907 Plus","1907 Live"].includes(s.credit))return null;
-  const headlineAnchors=kind==="project-summary"?(s.headlineAnchors??[]):[];
+  const headlineAnchors=(kind==="project-summary"||kind==="fresh-editorial")?(s.headlineAnchors??[]):[];
   if(headlineAnchors.some(a=>!s.factNotes.includes(a)))return null;
   return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="editor-notes"?"time":"day",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[],headlineAnchors}};
  }catch{return null;}
@@ -32,6 +33,7 @@ export async function candidates(db,model,now=Date.now()){
   if(byURL.has(k)){ambiguous.add(k);continue;}
   byURL.set(k,c);
  }
+ for(const s of FRESH_EVIDENCE){const c=candidate(s,"fresh-editorial",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
  for(const s of SEED){const c=candidate(s,"project-summary",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
  // Fresh project-authored notes supplement the curated historical seed.
  // Never replace a richer seed or operator-authored version for the same URL.

@@ -15,7 +15,7 @@ const draft=input=>({mode:"draft",publishable:false,category:input.category,stat
 test("automatic drafts are cached, bounded, and private; title-only TCC excluded",async()=>{
  const {db,sqlite}=setup();let calls=0;
  try{
-  const eligible=await candidates(db,model,now);assert.ok(eligible.length>=6);assert.ok(eligible.every(c=>["Como 1907","Calcio Como"].includes(c.publisher)&&c.evidenceKind==="project-summary"));
+  const eligible=await candidates(db,model,now);assert.ok(eligible.length>=6);assert.ok(eligible.every(c=>["Como 1907","Calcio Como"].includes(c.publisher)&&["project-summary","fresh-editorial"].includes(c.evidenceKind)));
   const generate=async input=>{calls++;assert.ok(!JSON.stringify(input).includes("Tutto Calcio Como"));return draft(input);};
   for(let i=0;i<5;i++)await runPipeline(db,model,generate,now);
   assert.equal(calls,6);
@@ -81,5 +81,17 @@ test("status distinguishes prior-cache successes from missing draft records with
   assert.equal(s.saved,0);assert.equal(s.automatedAttemptsToday,6);
   assert.equal(s.attemptsWithStoredDraft,6);assert.equal(s.attemptsWithoutStoredDraft,0);
   assert.equal(s.attemptsForPreviousOrOutOfScopeInputs,6);assert.equal(s.code,"daily_limit_previous_drafts_exist");
+ }finally{sqlite.close();}
+});
+
+test("fresh independently researched evidence precedes historical backlog and match report is not duplicated",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const c=await candidates(db,model,now);
+  const recent=c.filter(a=>a.evidenceKind==="fresh-editorial");
+  assert.equal(recent.length,4);
+  assert.ok(c.slice(0,4).every(a=>a.evidenceKind==="fresh-editorial"));
+  assert.equal(recent.filter(a=>a.publisher==="Como 1907"&&a.category==="Matchday").length,1);
+  assert.ok(!c.some(a=>a.url.includes("finale-como-bologna-2-1")));
  }finally{sqlite.close();}
 });

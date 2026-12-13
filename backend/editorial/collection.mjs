@@ -4,6 +4,7 @@
 import {discover,discoverOfficial,SOURCES} from "./discovery.mjs";
 import {AUTO_EVIDENCE_PUBLISHERS,COLLECTION_IDS} from "./source-policy.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
+import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
 const PROJECT_URL="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json";
 const KEYS=["como-it","calcio-como"];
 const DAYS=30*86400000;
@@ -76,7 +77,7 @@ export async function collectedNotes(db,now=Date.now()){
  }catch{return [];} // existing seed and operator evidence remain usable
 }
 export async function collectionStatus(db,now=Date.now()){
- const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[]};
+ const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,curatedEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[]};
  let rows;
  try{rows=(await db.prepare("SELECT source_id,checked_at,last_success_at,status,items_json,source_revision FROM editorial_collection ORDER BY source_id").all()).results;}catch{return {...base,code:"collection_migration_missing_or_unavailable"};}
  const known=new Set(),links=new Map(),sources=[];
@@ -93,6 +94,8 @@ export async function collectionStatus(db,now=Date.now()){
  }
  // Account for independently entered evidence as well, without returning notes.
  try{const stored=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 80").all();for(const r of stored.results){const s=JSON.parse(r.story_json),host=hosts[s.publisher];if(host&&recent(s.publishedAt,now)){const url=urlKey(s.url,host);if(url)known.add(url);}}}catch{}
+ const curated=FRESH_EVIDENCE.filter(n=>recent(n.date,now)&&AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher));
+ for(const n of curated){const url=urlKey(n.url,hosts[n.publisher]);if(url)known.add(url);for(const alternate of n.coveredUrls??[]){const match=urlKey(alternate,"calciocomo.it");if(match)known.add(match);}}
  const pending=[...links].filter(([url])=>!known.has(url)).map(([,item])=>item).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40)};
+ return {...base,ready:true,code:sources.length?"ready":"not_collected_yet",sources,projectEvidenceCount:sources.find(s=>s.id==="project")?.count??0,curatedEvidenceCount:curated.length,discoveredLinks:links.size,awaitingEvidence:pending.length,evidenceQueue:pending.slice(0,40)};
 }
