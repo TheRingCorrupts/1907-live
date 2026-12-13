@@ -21,11 +21,13 @@ jobs:
           set -euo pipefail
           for lang in "" "en/"; do
             for page in privacy terms credits support; do
-              path="${lang}${page}.html"
-              test -s "docs/$path"
+              path="${lang}${page}"
+              test -s "docs/$path.html"
               code=$(curl --silent --show-error --max-time 20 --proto '=https' --user-agent '1907Plus-website-check/1.0' --output "$RUNNER_TEMP/1907-page.html" --write-out '%{http_code}' "https://1907plus.com/$path")
+              echo "Checking /$path: HTTP $code"
               test "$code" = 200
               grep -Eiq '<html([ >]|$)' "$RUNNER_TEMP/1907-page.html"
+              cmp -s "docs/$path.html" "$RUNNER_TEMP/1907-page.html" || { echo "Page content differs from checked-in file"; exit 1; }
               echo "PASS /$path HTTP $code"
             done
           done
