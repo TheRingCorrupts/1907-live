@@ -41,7 +41,7 @@ test("liveness and health diagnostics never invoke AI or expose token",async()=>
  const env={AI,EDITORIAL_TEST_TOKEN:token};
  const request=(path,bearer)=>new Request("https://example.test"+path,{headers:bearer?{Authorization:"Bearer "+bearer}:{}});
  const ready=await handle(request("/ready"),{});
- assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:3,mode:"draft-only"});
+ assert.deepEqual(await ready.json(),{service:"1907-editorial-pilot",revision:4,mode:"draft-only"});
  const missing=await handle(request("/health",token),{AI});
  assert.equal(missing.status,503);assert.equal((await missing.json()).code,"secret_not_configured");
  assert.equal((await handle(request("/health",token),{AI,EDITORIAL_TEST_TOKEN:"short"})).status,503);
@@ -68,4 +68,34 @@ test("evidence failure never yields a draft",async()=>{
  const input={...fixture,sources:[{...fixture.sources[0],factNotes:"Fictional test: Como drew 2–2 with Parma."}],mustPreserve:["Como","Parma","2–2"]};
  const r=await handle(req(input),{EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>({response:{editions}})}});
  assert.equal(r.status,502);assert.equal((await r.json()).publishable,false);
+});
+
+const publisher={publisher:"Tutto Calcio Como",url:"https://www.tuttocalciocomo.it/example-fixture",title:"Titolo di esempio: proposta in discussione",category:"Club",fictional:true};
+const publisherRequest=(body,auth=true)=>new Request("https://example.test/publisher-preview",{method:"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(body)});
+test("direct original RSS preview retains original title without AI",async()=>{
+ const AI={run:async()=>{throw Error("Unexpected inference")}};
+ const r=await handle(publisherRequest({...publisher,fictional:false,rssRightsAttested:true}),{AI,EDITORIAL_TEST_TOKEN:token});
+ assert.equal(r.status,200);const b=await r.json();assert.equal(b.originalTitle,publisher.title);assert.deepEqual(b.headlines,{it:publisher.title});assert.equal(b.integration,"direct-rss");assert.equal(b.publishable,false);assert.equal(b.translationPubliclyEnabled,false);assert.equal("summary" in b,false);
+});
+test("private translation requires separate authorization for a real publisher headline",async()=>{
+ let calls=0;const AI={run:async()=>{calls++;return {response:{}}}};
+ const env={AI,EDITORIAL_TEST_TOKEN:token};
+ assert.equal((await handle(publisherRequest({...publisher,fictional:false,rssRightsAttested:true,mode:"translation-preview"}),env)).status,400);
+ assert.equal((await handle(publisherRequest({...publisher,publisher:"Calcio Como"}),env)).status,400);
+ assert.equal((await handle(publisherRequest({...publisher,url:"https://tuttocalciocomo.it.evil.example/news"}),env)).status,400);
+ assert.equal((await handle(publisherRequest({...publisher,mode:"translation-preview"},false),env)).status,404);
+ assert.equal(calls,0);
+});
+test("fictional translation preview keeps Italian verbatim and cannot publish",async()=>{
+ const headlines={en:"Example headline: proposal under discussion",fr:"Titre fictif : proposition en discussion",es:"Titular de ejemplo: propuesta en debate",de:"Beispielüberschrift: Vorschlag in Diskussion",id:"Contoh judul: usulan sedang dibahas"};
+ const r=await handle(publisherRequest({...publisher,mode:"translation-preview"}),{EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>({response:{headlines}})}});
+ assert.equal(r.status,200);const b=await r.json();assert.deepEqual(b.headlines,{it:publisher.title,...headlines});assert.equal(b.translationStatus,"private_preview");assert.equal(b.publishable,false);assert.equal(b.reviewRequired,true);assert.equal(b.fictional,true);
+});
+test("missing or invented numbers reject publisher translation",async()=>{
+ const title="Titolo di prova 2–2";
+ const headlines={en:"Example 2–2",fr:"Exemple 2–2",es:"Ejemplo 2–2",de:"Beispiel 2–2",id:"Contoh 2–2"};
+ for(const bad of [{...headlines,en:"Example 3–2"},{...headlines,en:"Example score"}]){
+  const r=await handle(publisherRequest({...publisher,title,mode:"translation-preview"}),{EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>({response:{headlines:bad}})}});
+  assert.equal(r.status,502);assert.deepEqual((await r.json()).headlines,{it:title});
+ }
 });

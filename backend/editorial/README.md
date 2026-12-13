@@ -33,3 +33,19 @@ GET /ready is public liveness only; it reports revision 2 without invoking AI or
 ## Revision 3: football editorial quality
 Uses a more specific multilingual sports desk prompt, including proposal/offer distinctions, transfer stages, negation, match results, source attribution and natural language style. Optional mustPreserve anchors must occur in editor notes and appear verbatim in every output edition. Numeric tokens must occur in the notes or source names. These deliberately narrow checks cannot detect all factual reversals (e.g. winner/loser), misattribution, invented names or poor translations; human review remains required. Draft generation still makes one AI call per request with the existing token limit.
 The review cases are historical examples derived from the app's existing editorial snapshot, not independently reverified news, and a fictional example. Run the local live test manually from this branch checkout with `TOKEN="$TOKEN" node backend/editorial/test-live.mjs 0` (0 match result, 1 transfer denial, 2 fictional proposal). It checks revision 3 before making a single authenticated AI request. Do not share token values. No automated AI costs in CI. No app, production Worker, secret or publication change.
+
+## Revision 4: distinct direct publisher integration
+Tutto Calcio Como uses a separate authenticated POST /publisher-preview route; it is not rewritten or summarized by the editorial drafting engine. Original Italian titles are preserved exactly, with fixed publisher identity and an original link on the publisher's domain. A manual original-only preview requires an RSS rights attestation for real headlines, and consumes no AI quota. A private five-language translation preview requires a separate documented legal basis for actual publisher headlines. Fictional test titles may be used for demonstrations (clearly identified as fictional). A rights attestation is not a licence verification.
+Both paths return publishable:false, reviewRequired:true, translationPubliclyEnabled:false. There is no public translation approval toggle or publishing endpoint. Existing app RSS behavior and other production Workers are unchanged. The endpoint does not fetch RSS itself: the operator supplies an original title and link. A future reviewed integration will connect the approved feed and add a dedicated app publisher filter. No public translation before approval/legal review; no article summaries or images copied.
+Example request (fictional):
+```json
+{
+  "publisher": "Tutto Calcio Como",
+  "url": "https://www.tuttocalciocomo.it/example-fixture",
+  "title": "Titolo di esempio: proposta in discussione",
+  "category": "Club",
+  "fictional": true,
+  "mode": "translation-preview"
+}
+```
+CI explicitly runs worker.test.mjs, excluding test-live.mjs (manual authenticated inference only). Existing editorial drafting remains separate. Live test helper now expects revision 4. No automatic AI calls.
