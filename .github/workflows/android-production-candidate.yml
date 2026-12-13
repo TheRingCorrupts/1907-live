@@ -78,49 +78,8 @@ jobs:
           test -n "$ANDROID_KEYSTORE_B64" || fail "Missing ANDROID_KEYSTORE_B64"
           test -n "$ANDROID_KEYSTORE_PASSWORD" || fail "Missing ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_PASSWORD" || fail "Missing ANDROID_KEY_PASSWORD"
-          # openssl rand writes one trailing LF when redirected to a file.
-          ANDROID_ARTIFACT_PASSWORD=${ANDROID_ARTIFACT_PASSWORD% || fail "ANDROID_ARTIFACT_PASSWORD must be exactly 64 lowercase hexadecimal characters"
-          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD" || fail "Artifact password must be independent of keystore password"
-          test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEY_PASSWORD" || fail "Artifact password must be independent of key password"
-          echo "Signing inputs present; validating keystore and pinned certificate"
-          work=$(mktemp -d "$RUNNER_TEMP/1907-sign.XXXXXXXX")
-          trap 'rm -rf "$work"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$work/key.p12"
-          cert=$(keytool -exportcert -storetype PKCS12 -keystore "$work/key.p12" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d ' ' -f1)
-          test "$cert" = "$expected" || fail "Keystore certificate does not match pinned production certificate"
-          echo "Pinned production certificate verified"
-          bt="$ANDROID_HOME/build-tools/35.0.0"
-          "$bt/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$work/aligned.apk"
-          "$bt/apksigner" sign --ks "$work/key.p12" --ks-type PKCS12 --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$work/1907-plus-android.apk" "$work/aligned.apk"
-          "$bt/apksigner" verify --verbose --print-certs "$work/1907-plus-android.apk" > "$work/cert.txt"
-          grep -Fx 'Number of signers: 1' "$work/cert.txt"
-          grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$work/cert.txt"
-          grep -Fx 'Signer #1 certificate DN: CN=1907 Plus' "$work/cert.txt"
-          "$bt/aapt" dump badging "$work/1907-plus-android.apk" > "$work/badging.txt"
-          grep -E "^package: name='com\.theringcorrupts\.live1907' versionCode='28' versionName='0\.6\.4\.3-alpha01'" "$work/badging.txt"
-          "$bt/zipalign" -c -P 16 4 "$work/1907-plus-android.apk"
-          mkdir -p "$RUNNER_TEMP/1907-candidate"
-          digest=$(sha256sum "$work/1907-plus-android.apk" | cut -d ' ' -f1)
-          size=$(stat -c%s "$work/1907-plus-android.apk")
-          printf '%s  1907-plus-android.apk\n' "$digest" > "$RUNNER_TEMP/1907-candidate/SHA256SUMS"
-          jq -n --arg sha256 "$digest" --arg cert "$expected" --argjson size "$size" --arg commit "$GITHUB_SHA" '{versionCode:28,versionName:"0.6.4.3-alpha01",packageName:"com.theringcorrupts.live1907",sha256:$sha256,certificateSha256:$cert,size:$size,commit:$commit}' > "$RUNNER_TEMP/1907-candidate/receipt.json"
-          export GNUPGHOME="$work/gnupg"
-          mkdir -m 700 "$GNUPGHOME"
-          printf '%s\n' "$ANDROID_ARTIFACT_PASSWORD" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --s2k-mode 3 --compress-algo none --output "$RUNNER_TEMP/1907-candidate/1907-plus-android.apk.gpg" "$work/1907-plus-android.apk"
-          printf '%s\n' "$ANDROID_ARTIFACT_PASSWORD" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --decrypt "$RUNNER_TEMP/1907-candidate/1907-plus-android.apk.gpg" > "$work/decrypted.apk"
-          cmp "$work/1907-plus-android.apk" "$work/decrypted.apk"
-          echo "Verified encrypted candidate: $digest ($size bytes)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 1907-plus-android-candidate-28-encrypted
-          path: |
-            ${{ runner.temp }}/1907-candidate/1907-plus-android.apk.gpg
-            ${{ runner.temp }}/1907-candidate/SHA256SUMS
-            ${{ runner.temp }}/1907-candidate/receipt.json
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
-\n'}
+          # Accept the single terminal LF from openssl rand output.
+          ANDROID_ARTIFACT_PASSWORD=${ANDROID_ARTIFACT_PASSWORD%$'\n'}
           export ANDROID_ARTIFACT_PASSWORD
           [[ "$ANDROID_ARTIFACT_PASSWORD" =~ ^[0-9a-f]{64}$ ]] || fail "ANDROID_ARTIFACT_PASSWORD must be exactly 64 lowercase hexadecimal characters"
           test "$ANDROID_ARTIFACT_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD" || fail "Artifact password must be independent of keystore password"
