@@ -548,7 +548,7 @@ private fun ClubApp(initial: ClubData) {
                 } else if(detail=="Data sources"){
                     item{
                         Text("PitchAPI · match reports, verified player and coach statistics")
-                        Text("Football-Data.org · scores and standings")
+                        Text("Football data provided by the Football-Data.org API")
                         Text("Club and publisher sources · editorial links and authorised RSS headlines")
                         Text("Data may be delayed or incomplete.",fontSize=12.sp,color=scheme.onSurfaceVariant)
                         SettingsRow("Credits",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"credits"))})
