@@ -244,7 +244,6 @@ private fun ClubApp(initial: ClubData) {
             }
         }
     }
-    val updatePrefs=remember{context.getSharedPreferences("updates",Context.MODE_PRIVATE)}
     var update by remember { mutableStateOf<SharedBackend.Update?>(null) }
     var updateStatus by remember { mutableStateOf("") }
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -267,25 +266,13 @@ private fun ClubApp(initial: ClubData) {
     }
     LaunchedEffect(installedCode) {
         if(!isDebug(context)) {
-            val checkedAt=updatePrefs.getLong("checkedAt",0)
-            val nowMs=System.currentTimeMillis()
-            val pending=updatePrefs.getInt("pendingCode",0)
-            if(pending>installedCode) {
-                val url="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+pending+"/1907-plus-android.apk"
-                update=SharedBackend.Update(pending,updatePrefs.getString("pendingName","Android build $pending") ?: "Android build $pending",url,updatePrefs.getString("pendingNotes","").orEmpty(),
-                    sha256=updatePrefs.getString("pendingDigest",null)?.takeIf{UpdateRules.validDigest(it)},size=updatePrefs.getLong("pendingSize",-1).takeIf{it in 1..150_000_000L})
-                updateStatus="Update available"
-            }
-            if(nowMs-checkedAt>=86_400_000L || nowMs<checkedAt || updatePrefs.getInt("checkedBuild",0)!=installedCode) {
-                checkingUpdate=true
-                try {
-                    update=SharedBackend.latestUpdate(installedCode,false)
-                    updateStatus=if(update==null) "No newer compatible build found" else "Update available"
-                    rememberUpdate(updatePrefs,installedCode,update,nowMs)
-                } catch(e:kotlinx.coroutines.CancellationException) { throw e }
-                catch(e:Exception) { updateStatus=UpdateRules.failure(e)+(if(update!=null)" · saved update available" else "") }
-                finally { checkingUpdate=false }
-            }
+            checkingUpdate=true
+            try {
+                update=SharedBackend.latestUpdate(installedCode)
+                updateStatus=if(update==null) "No newer compatible build found" else "Update available"
+            } catch(e:kotlinx.coroutines.CancellationException) { throw e }
+            catch(e:Exception) { update=null; updateStatus=UpdateRules.failure(e) }
+            finally { checkingUpdate=false }
         }
     }
     LaunchedEffect(refreshRequest) {
@@ -503,11 +490,10 @@ private fun ClubApp(initial: ClubData) {
                                     checkingUpdate=true; updateStatus="Checking…";
                                     scope.launch {
                                         try {
-                                            update=SharedBackend.latestUpdate(installedCode,isDebug(context))
+                                            update=SharedBackend.latestUpdate(installedCode)
                                             updateStatus=if(update==null) "No newer compatible build found" else "Update available"
-                                            if(!isDebug(context)) rememberUpdate(updatePrefs,installedCode,update,System.currentTimeMillis())
                                         } catch(e: kotlinx.coroutines.CancellationException) {throw e}
-                                        catch(e: Exception) { updateStatus=UpdateRules.failure(e)+(if(update!=null)" · saved update available" else "") }
+                                        catch(e: Exception) { update=null; updateStatus=UpdateRules.failure(e) }
                                         finally { checkingUpdate=false }
                                     }
                                 }) { Text(tr("Check for updates")) }
@@ -516,17 +502,14 @@ private fun ClubApp(initial: ClubData) {
                                     Text(available.versionName,fontWeight=FontWeight.Bold)
                                     if(available.notes.isNotBlank()) Text(available.notes,fontSize=12.sp)
                                     if(!installer.ready) Button(enabled=!installer.busy,onClick={
-                                        if(available.development) {
-                                            updateStatus=if(openLink(context,available.url)) "Opened GitHub download" else "Download could not start"
-                                        } else installer.start(available)
-                                    }) { Text(if(available.development) "Download development ZIP" else "Download and install") }
-                                    Text(if(available.development) "Development ZIP requires manual installation." else "The Android installer opens after the APK is verified. Confirm the system installation prompt.",fontSize=12.sp)
+                                        installer.start(available)
+                                    }) { Text("Download and install") }
+                                    Text("The Android installer opens after the APK is verified. Confirm the system installation prompt.",fontSize=12.sp)
                                 }
                                 if(installer.status.isNotBlank()) Text(installer.status,fontSize=12.sp,color=scheme.onSurfaceVariant)
                                 if(installer.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                                 if(installer.ready) Button(onClick={installerScope.launch { installer.install { intent -> permissionLauncher.launch(intent) } }}) {Text(tr("Install update"))}
                                 if(installer.ready && !installer.busy) TextButton(onClick={installer.discard()}){Text("Discard downloaded update")}
-                                if(isDebug(context)) TextButton(onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live/actions/workflows/android-debug.yml")}) { Text("All Android development builds") }
                             }
                         }
                 } else if(detail=="Local data"){
@@ -552,7 +535,7 @@ private fun ClubApp(initial: ClubData) {
                         Text("Club and publisher sources · editorial links and authorised RSS headlines")
                         Text("Data may be delayed or incomplete.",fontSize=12.sp,color=scheme.onSurfaceVariant)
                         SettingsRow("Credits",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"credits"))})
-                        SettingsRow("GitHub",external=true,onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live")})
+                        SettingsRow("Official website",external=true,onClick={openLink(context,"https://1907plus.com")})
                     }
                 } else if (detail == "Match centre") {
                     val match = matches.firstOrNull { SharedBackend.liveKey(it) == selectedMatch || it.str("id") == selectedMatch }
@@ -885,7 +868,7 @@ private fun ClubApp(initial: ClubData) {
                             SettingsRow("Privacy policy",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"privacy"))})
                             SettingsRow("Legal information",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"terms"))})
                             SettingsRow("Credits",external=true,onClick={openLink(context,settingsLegalURL(appLanguage,"credits"))})
-                            SettingsRow("GitHub",external=true,onClick={openLink(context,"https://github.com/TheRingCorrupts/1907-live")})
+                            SettingsRow("Official website",external=true,onClick={openLink(context,"https://1907plus.com")})
                             if(isDebug(context))SettingsRow("Matchday simulation",onClick={detail="Matchday simulation"})
                         }
                         item(key="more-footer"){SettingsFooter(packageInfo.versionName.orEmpty(),installedCode)}
@@ -1239,11 +1222,4 @@ private fun articleWomen(article:JSONObject):Boolean {
     return Regex("\\b(women(?:['’]s)?|femminil\\w*|lariane)\\b",RegexOption.IGNORE_CASE).containsMatchIn(text)
 }
 
-private fun rememberUpdate(prefs:android.content.SharedPreferences,installed:Int,update:SharedBackend.Update?,now:Long){
-    val editor=prefs.edit().putLong("checkedAt",now).putInt("checkedBuild",installed)
-    if(update!=null&&!update.development&&update.versionCode>installed)editor.putInt("pendingCode",update.versionCode).putString("pendingName",update.versionName).putString("pendingNotes",update.notes)
-    else editor.remove("pendingCode").remove("pendingName").remove("pendingNotes")
-    if(update?.sha256!=null)editor.putString("pendingDigest",update.sha256) else editor.remove("pendingDigest")
-    if(update?.size!=null)editor.putLong("pendingSize",update.size) else editor.remove("pendingSize")
-    editor.apply()
-}
+

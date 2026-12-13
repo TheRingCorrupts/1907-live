@@ -14,7 +14,7 @@ import java.io.File
 
 // Explicitly requested signed release only. Android still owns installation consent.
 internal class AndroidUpdateInstaller(private val context:Context,private val installed:Int) {
-    private val prefs=context.getSharedPreferences("signed-update-v2",Context.MODE_PRIVATE)
+    private val prefs=context.getSharedPreferences("signed-update-v3",Context.MODE_PRIVATE)
     private val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private var id=prefs.getLong("id",-1)
     private var code=prefs.getInt("code",0)
@@ -40,12 +40,15 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
     }
     fun start(update:SharedBackend.Update) {
         if(busy||update.development||update.versionCode<=installed) return
-        val expected="https://github.com/TheRingCorrupts/1907-live/releases/download/android-build-"+update.versionCode+"/1907-plus-android.apk"
+        val expected=UpdateRules.url(update.versionCode)
         if(update.url!=expected) {status="Untrusted update address";return}
+        val requiredDigest=update.sha256?.takeIf{UpdateRules.validDigest(it)}
+        val requiredSize=update.size?.takeIf{it in 1..150_000_000L}
+        if(requiredDigest==null||requiredSize==null) {status="Missing or invalid update integrity information";return}
         discard()
         code=update.versionCode
-        digest=update.sha256?.takeIf{UpdateRules.validDigest(it)}
-        expectedSize=update.size ?: -1
+        digest=requiredDigest
+        expectedSize=requiredSize
         try {
             val destination=file() ?: error("Storage unavailable")
             if(destination.exists()&&!destination.delete()) error("Old download cannot be removed")
@@ -71,8 +74,9 @@ internal class AndroidUpdateInstaller(private val context:Context,private val in
     private suspend fun verified():File?=withContext(Dispatchers.IO) {
         runCatching {
             val f=file() ?: return@runCatching null
-            if(!f.isFile||f.length() !in 1..150_000_000L||(expectedSize>0&&f.length()!=expectedSize)) return@runCatching null
-            digest?.let{expected->
+            if(!f.isFile||expectedSize !in 1..150_000_000L||f.length()!=expectedSize) return@runCatching null
+            val expected=digest?.takeIf{UpdateRules.validDigest(it)} ?: return@runCatching null
+            run {
                 val md=java.security.MessageDigest.getInstance("SHA-256")
                 f.inputStream().use{input->
                     val buffer=ByteArray(32768)

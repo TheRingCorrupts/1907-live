@@ -99,13 +99,13 @@ jobs:
           grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$work/cert.txt"
           grep -Fx 'Signer #1 certificate DN: CN=1907 Plus' "$work/cert.txt"
           "$bt/aapt" dump badging "$work/1907-plus-android.apk" > "$work/badging.txt"
-          grep -E "^package: name='com\.theringcorrupts\.live1907' versionCode='28' versionName='0\.6\.4\.3-alpha01'" "$work/badging.txt"
+          grep -E "^package: name='com\.theringcorrupts\.live1907' versionCode='29' versionName='0\.6\.4\.4-alpha01'" "$work/badging.txt"
           "$bt/zipalign" -c -P 16 4 "$work/1907-plus-android.apk"
           mkdir -p "$RUNNER_TEMP/1907-candidate"
           digest=$(sha256sum "$work/1907-plus-android.apk" | cut -d ' ' -f1)
           size=$(stat -c%s "$work/1907-plus-android.apk")
           printf '%s  1907-plus-android.apk\n' "$digest" > "$RUNNER_TEMP/1907-candidate/SHA256SUMS"
-          jq -n --arg sha256 "$digest" --arg cert "$expected" --argjson size "$size" --arg commit "$GITHUB_SHA" '{versionCode:28,versionName:"0.6.4.3-alpha01",packageName:"com.theringcorrupts.live1907",sha256:$sha256,certificateSha256:$cert,size:$size,commit:$commit}' > "$RUNNER_TEMP/1907-candidate/receipt.json"
+          jq -n --arg sha256 "$digest" --arg cert "$expected" --argjson size "$size" --arg commit "$GITHUB_SHA" '{versionCode:29,versionName:"0.6.4.4-alpha01",packageName:"com.theringcorrupts.live1907",sha256:$sha256,certificateSha256:$cert,size:$size,commit:$commit}' > "$RUNNER_TEMP/1907-candidate/receipt.json"
           export GNUPGHOME="$work/gnupg"
           mkdir -m 700 "$GNUPGHOME"
           printf '%s\n' "$ANDROID_ARTIFACT_PASSWORD" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --s2k-mode 3 --compress-algo none --output "$RUNNER_TEMP/1907-candidate/1907-plus-android.apk.gpg" "$work/1907-plus-android.apk"
@@ -114,7 +114,7 @@ jobs:
           echo "Verified encrypted candidate: $digest ($size bytes)"
       - uses: actions/upload-artifact@v4
         with:
-          name: 1907-plus-android-candidate-28-encrypted
+          name: 1907-plus-android-candidate-29-encrypted
           path: |
             ${{ runner.temp }}/1907-candidate/1907-plus-android.apk.gpg
             ${{ runner.temp }}/1907-candidate/SHA256SUMS

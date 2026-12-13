@@ -485,63 +485,14 @@ internal object SharedBackend {
     }
 
     data class Update(val versionCode: Int, val versionName: String, val url: String, val notes: String, val development: Boolean = false, val sha256:String?=null, val size:Long?=null)
-    suspend fun latestUpdate(installed: Int, allowDevelopment: Boolean): Update? = withContext(Dispatchers.IO) {
-        val root = "https://api.github.com/repos/TheRingCorrupts/1907-live"
-        // Small static manifest, published only after the signed APK is available.
-        val manifest=runCatching {
-            val raw=get("https://raw.githubusercontent.com/TheRingCorrupts/1907-live/android-update-channel/android-update.json?minute="+(System.currentTimeMillis()/60000),"application/json, text/plain")
-            require(raw.length<=12_000)
-            val doc=JSONObject(raw)
-            require(doc.optInt("schema")==1)
-            val code=doc.opt("versionCode") as? Number ?: error("Invalid release code")
-            val size=doc.opt("size") as? Number ?: error("Invalid release size")
-            val record=UpdateRules.record(code.toDouble(),doc.valStr("versionName"),doc.valStr("url"),doc.valStr("sha256"),size.toDouble()) ?: error("Invalid update manifest")
-            Update(record.code,"1907 Plus Android "+record.version,record.url,doc.valStr("notes").take(1500),sha256=record.digest,size=record.size)
-        }.getOrNull()
-        if(manifest!=null && manifest.versionCode>installed) return@withContext manifest
-        // A manifest matching this installation can be stale if a newer APK was published before its manifest.
-        // On fallback failure, a valid current manifest is still sufficient to report no known update.
-        val signed = runCatching {
-            JSONArray(get(root+"/releases?per_page=30")).list().mapNotNull { release ->
-                if(release.optBoolean("draft")) return@mapNotNull null
-                val tag = release.optString("tag_name")
-                val code = tag.removePrefix("android-build-").toIntOrNull() ?: return@mapNotNull null
-                if(!tag.startsWith("android-build-") || code <= installed) return@mapNotNull null
-                val asset = release.rows("assets").singleOrNull { it.optString("name") == "1907-plus-android.apk" } ?: return@mapNotNull null
-                val link = asset.optString("browser_download_url")
-                if(link != UpdateRules.url(code)) return@mapNotNull null
-                val size=asset.optLong("size",-1).takeIf{it in 1..150_000_000L}
-                val digest=asset.optString("digest").removePrefix("sha256:").takeIf{UpdateRules.validDigest(it)}
-                Update(code,release.optString("name",tag),link,release.optString("body").take(1500),sha256=digest,size=size)
-            }.maxByOrNull { it.versionCode }
-        }
-        if(!allowDevelopment || signed.getOrNull()!=null) {
-            if(signed.isFailure&&manifest?.versionCode==installed)return@withContext null
-            return@withContext signed.getOrThrow()
-        }
-        // Public CI artifacts are a testing fallback, never an update channel for a signed release.
-        val artifacts=json(root+"/actions/artifacts?per_page=100").rows("artifacts")
-        val development = artifacts.mapNotNull { artifact ->
-            if(artifact.optBoolean("expired",true)) return@mapNotNull null
-            val match=Regex("1907-plus-android-debug-v([0-9]+)-([0-9.]+(?:-alpha[0-9]+)?)").matchEntire(artifact.valStr("name")) ?: return@mapNotNull null
-            val code=match.groupValues[1].toIntOrNull() ?: return@mapNotNull null
-            if(code<=installed) return@mapNotNull null
-            val run=artifact.optJSONObject("workflow_run") ?: return@mapNotNull null
-            if(run.valStr("head_branch")!="android-development") return@mapNotNull null
-            val runId=run.optLong("id",-1);val id=artifact.optLong("id",-1)
-            if(runId<=0 || id<=0) return@mapNotNull null
-            Triple(code,match.groupValues[2],runId to id)
-        }.sortedByDescending { it.first }
-        for(candidate in development.take(5)) {
-            val (code,version,ids)=candidate
-            val (runId,id)=ids
-            val run=json(root+"/actions/runs/"+runId)
-            if(run.valStr("status")!="completed" || run.valStr("conclusion")!="success" || run.valStr("head_branch")!="android-development" ||
-                run.valStr("path").substringBefore("@")!=".github/workflows/android-debug.yml") continue
-            return@withContext Update(code,"1907 Plus Android "+version,
-                "https://github.com/TheRingCorrupts/1907-live/actions/runs/"+runId+"/artifacts/"+id,
-                "Development APK in a ZIP. Sign in to GitHub, extract app-debug.apk and install. A different signing key may require uninstalling the previous version.",true)
-        }
-        signed.getOrThrow()
+    suspend fun latestUpdate(installed: Int): Update? = withContext(Dispatchers.IO) {
+        val raw=get(UpdateRules.manifest)
+        require(raw.length<=12_000)
+        val doc=JSONObject(raw)
+        require(doc.opt("schema") is Number && doc.optInt("schema")==1 && (doc.opt("schema") as Number).toDouble()==1.0)
+        val code=doc.opt("versionCode") as? Number ?: error("Invalid release code")
+        val size=doc.opt("size") as? Number ?: error("Invalid release size")
+        val record=UpdateRules.record(code.toDouble(),doc.valStr("versionName"),doc.valStr("url"),doc.valStr("sha256"),size.toDouble()) ?: error("Invalid update manifest")
+        if(record.code<=installed) null else Update(record.code,"1907 Plus Android "+record.version,record.url,doc.valStr("notes").take(1500),sha256=record.digest,size=record.size)
     }
 }
