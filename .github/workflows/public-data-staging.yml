@@ -1,0 +1,22 @@
+name: Public data staging checks
+on:
+  push:
+    branches: [production-migration]
+    paths:
+      - 'backend/public-data/**'
+      - '.github/workflows/public-data-staging.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Packaging fixture tests
+        run: python3 -m unittest discover -s backend/public-data -p 'test_*.py'
+      - name: Validate actual data without publishing
+        run: python3 backend/public-data/prepare.py
