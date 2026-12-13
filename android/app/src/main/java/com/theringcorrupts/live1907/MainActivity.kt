@@ -447,7 +447,7 @@ private fun ClubApp(initial: ClubData) {
     CompositionLocalProvider(LocalAppLanguage provides appLanguage) {
     TranslationHost(translateNews,translationGeneration){translationAvailable->
     LaunchedEffect(tab,detail,appLanguage,translationAvailable,translationDecision,teamArticles){
-        if(tab==Tab.NEWS&&detail.isEmpty()&&translationAvailable&&!translationDecision&&teamArticles.any{displayedLanguage(it,appLanguage)!=appLanguage})showTranslationConsent=true
+        if(tab==Tab.NEWS&&detail.isEmpty()&&translationAvailable&&!translationDecision&&teamArticles.any{newsTranslationAllowed(it)&&displayedLanguage(it,appLanguage)!=appLanguage})showTranslationConsent=true
     }
     CompositionLocalProvider(LocalDark provides dark, LocalLive provides if(women) emptyMap() else live, LocalClock provides clock, LocalGoals provides if(women) emptyMap() else verifiedGoals) {
     MaterialTheme(colorScheme = scheme, typography = HeritageTokens.typography) {
@@ -492,7 +492,7 @@ private fun ClubApp(initial: ClubData) {
             LazyColumn(Modifier.widthIn(max=HeritageTokens.maxWidth).fillMaxWidth().fillMaxHeight(), state = listState, contentPadding = PaddingValues(horizontal = HeritageTokens.inset, vertical = HeritageTokens.gap),
                 verticalArrangement = Arrangement.spacedBy(HeritageTokens.gap)) {
                 if(detail.isNotEmpty()) item { HeritageSection(detail) }
-                else if(tab!=Tab.HOME && tab!=Tab.SQUAD && tab!=Tab.MORE && !(tab==Tab.MATCHES && matchTab=="Standings")) item { Box(Modifier.editionBleed()) { HeritageBanner(tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
+                else if(tab!=Tab.HOME && tab!=Tab.SQUAD && tab!=Tab.MORE && tab!=Tab.NEWS && !(tab==Tab.MATCHES && matchTab=="Standings")) item { Box(Modifier.editionBleed()) { HeritageBanner(tab.title,if(tab==Tab.MATCHES) "26" else "07") } }
                 if (detail == "Matchday simulation" && isDebug(context)) {
                     item { MatchdaySimulation() }
                 } else if(detail=="App updates"){
@@ -751,6 +751,7 @@ private fun ClubApp(initial: ClubData) {
                     }
                     Tab.NEWS -> {
                         val articles=teamArticles
+                        item(key="news-title"){Text(tr("News"),style=MaterialTheme.typography.headlineLarge)}
                         item {
                             OutlinedTextField(value=newsSearch,onValueChange={newsSearch=it},label={Text(tr("Search news"))},singleLine=true,modifier=Modifier.fillMaxWidth())
                             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -767,7 +768,8 @@ private fun ClubApp(initial: ClubData) {
                         }
                         val filtered=filteredNews
                         if(filtered.isNotEmpty()){
-                            item(key="featured:"+filtered.first().str("id")){NewsEditionRow(filtered.first(),newsLanguage,true){showNews(filtered.first())}}
+                            item(key="featured:"+filtered.first().str("id").ifBlank{filtered.first().str("url")}){NewsEditionRow(filtered.first(),newsLanguage,true){showNews(filtered.first())}}
+                            if(filtered.size>1)item(key="latest-news-heading"){HeritageSection("Latest news")}
                             items(filtered.drop(1),key={ "article:"+it.str("id").ifBlank { it.str("url") } }) {article->NewsEditionRow(article,newsLanguage,false){showNews(article)}}
                         }
                         if(filtered.isEmpty()) item {

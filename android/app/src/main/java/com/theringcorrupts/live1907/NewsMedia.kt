@@ -78,7 +78,7 @@ private object NewsMediaCache {
 @Composable
 internal fun NewsMedia(article:JSONObject,featured:Boolean,modifier:Modifier=Modifier) {
     val context=LocalContext.current
-    val key=article.newsField("imageURL")+"|"+article.newsField("imageRights")+"|"+article.newsField("imageCredit")
+    val key=article.newsField("publisher")+"|"+article.newsField("imageURL")+"|"+article.newsField("imageRights")+"|"+article.newsField("imageCredit")
     var image by remember(key){mutableStateOf<Pair<Bitmap,String>?>(null)}
     LaunchedEffect(key){
         val loaded=NewsMediaCache.load(context.applicationContext,article)
@@ -88,13 +88,5 @@ internal fun NewsMedia(article:JSONObject,featured:Boolean,modifier:Modifier=Mod
     if(current!=null)Column(modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Image(current.first.asImageBitmap(),contentDescription="Article photograph",modifier=Modifier.fillMaxWidth().aspectRatio(if(featured)16f/9 else 4f/3),contentScale=ContentScale.Crop)
         Text("Photo: "+current.second,fontSize=10.sp,color=if(featured)HeritageTokens.onBlue else MaterialTheme.colorScheme.onSurfaceVariant)
-    }else if(featured)Box(modifier.fillMaxWidth().height(104.dp).background(HeritageTokens.footer),contentAlignment=Alignment.CenterStart){
-        Canvas(Modifier.matchParentSize()){
-            for(i in -4..14){val x=i*size.width/10;drawLine(Color.White.copy(alpha=.07f),Offset(x,size.height),Offset(x+size.height*.7f,0f),strokeWidth=2.dp.toPx())}
-        }
-        Column(Modifier.padding(14.dp)){
-            Text("1907+",fontSize=36.sp,fontWeight=FontWeight.Black,color=Color.White)
-            Text("NEWS EDITION",fontSize=10.sp,fontWeight=FontWeight.Bold,color=HeritageTokens.onBlue)
-        }
     }
 }

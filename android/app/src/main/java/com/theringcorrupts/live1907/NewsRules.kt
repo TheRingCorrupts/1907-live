@@ -9,6 +9,11 @@ internal object NewsRules {
     val pausedPublishers = setOf("Sky Sport","Corriere dello Sport")
     // RSS permission is publisher-specific; TUTTOmercatoWEB is a different publisher.
     val directPublisher = "Tutto Calcio Como"
+    // Editorial credit denotes our own writing; RSS permission alone is not translation permission.
+    fun canTranslate(credit:String,rights:String):Boolean =
+        credit in setOf("1907 Plus","1907 Live") || rights=="authorized"
+    fun editorialSummary(credit:String,rights:String):Boolean =
+        credit in setOf("1907 Plus","1907 Live") || rights=="authorized"
     val permittedAutomatic = setOf(directPublisher)
     val permittedFeedNames=setOf(directPublisher,"Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women")
     val languages=linkedMapOf("en" to "English","it" to "Italian","fr" to "French","es" to "Spanish","de" to "German","id" to "Indonesian")

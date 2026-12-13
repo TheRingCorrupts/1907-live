@@ -14,6 +14,7 @@ internal object AppStrings {
     val languages=linkedMapOf("en" to "English","it" to "Italiano","fr" to "Français","es" to "Español","de" to "Deutsch","id" to "Bahasa Indonesia")
     private val codes=languages.keys.toList()
     private val entries=mapOf(
+        "the lead story" to listOf("In primo piano","À la une","Noticia destacada","Topmeldung","Berita utama"),
         "language" to listOf("Lingua","Langue","Idioma","Sprache","Bahasa"),
         "preferences" to listOf("Preferenze","Préférences","Preferencias","Einstellungen","Preferensi"),
         "application" to listOf("Applicazione","Application","Aplicación","Anwendung","Aplikasi"),
