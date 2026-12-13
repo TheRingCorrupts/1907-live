@@ -28,3 +28,6 @@ jobs:
       - name: Compare exact committed main data to staging baseline
         run: |
           python3 migration/backend/public-data/sync_candidate.py --source-root upstream --baseline-root migration --receipt "${RUNNER_TEMP}/1907-data-candidate.json"
+      - name: Prepare exact first release candidate without publishing
+        working-directory: migration/backend/public-data
+        run: python3 release_gate.py prepare --source-root ../../../upstream

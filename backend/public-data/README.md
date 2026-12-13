@@ -108,3 +108,31 @@ https://developers.cloudflare.com/support/troubleshooting/http-status-codes/clou
 A remaining HTTP 403 is a failed check, not a pass. Inspect security events and
 test intended mobile/backend clients before production cutover. No global
 security settings or access rules need changing for this verifier fix.
+
+## First release verification (prepared, not authorized)
+
+The separate `release_gate.py` stages exact committed source bytes from a clean
+main checkout into ignored dist/. It prints the candidate manifest fingerprint.
+Review the complete candidate and private permission evidence before approving
+that fingerprint. The candidate must not be uploaded merely because tests pass.
+`wrangler.release.toml` targets only the existing branded Worker and exact dist
+directory. It is not the default configuration.
+
+```sh
+python3 release_gate.py prepare --source-root /path/to/clean-main
+# STOP for review and rights clearance. Only after explicit approval:
+python3 release_gate.py preflight --approved-sha "$APPROVED_SHA"
+# Preflight checks both local bytes and the still-empty live bootstrap.
+# A separate operator-authorized Wrangler deployment is required.
+# After that deployment, verify:
+python3 release_gate.py verify-live --approved-sha "$APPROVED_SHA"
+```
+
+The live verifier checks exact bytes of all five JSON files and manifest,
+expected response headers, and negative paths including private evidence.
+No redirects are accepted. The initial production package intentionally replaces
+bootstrap readiness metadata with manifest.json. The script does not deploy,
+automate publication, grant rights, or alter the currently installed apps.
+Keep the verified manifest and Cloudflare deployment/version ID privately as
+the first trusted production baseline. Do not re-use initial preflight for
+subsequent updates. Automated publication must enforce that baseline separately.

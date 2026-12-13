@@ -1,0 +1,11 @@
+# Explicit operator-only first release. Do not deploy before rights clearance.
+name = "1907-public-data"
+compatibility_date = "2026-12-13"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "data.1907plus.com", custom_domain = true }]
+
+[assets]
+directory = "./dist"
+html_handling = "none"
+not_found_handling = "none"
