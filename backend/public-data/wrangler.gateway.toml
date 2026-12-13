@@ -8,6 +8,7 @@ routes = [{ pattern = "data.1907plus.com", custom_domain = true }]
 
 [vars]
 FOOTBALL_ENABLED = "false"
+NEWS_CONFIG_ENABLED = "false"
 SEASON_START_YEAR = "2026"
 
 [[services]]

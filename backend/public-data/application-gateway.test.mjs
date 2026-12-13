@@ -30,3 +30,16 @@ test("probe upstream failure returns only generic diagnostic",async()=>{
  const req=new Request("https://data.1907plus.com/internal/connection-check",{headers:{"CF-Connecting-IP":"192.0.2.1",Authorization:"Bearer "+f.env.GATEWAY_PROBE_TOKEN}});
  const res=await handle(req,f.env,null,f.cache);assert.equal(res.status,503);assert(!await res.text().then(x=>x.includes("private upstream error")));
 });
+
+
+test("source directory is independently gated, link metadata only and never contacts upstream",async()=>{
+ const f=fixture();f.env.FOOTBALL_ENABLED="false";const req=f.request("/v1/news-sources.json");
+ assert.equal((await handle(req,f.env,null,f.cache)).status,503);
+ f.env.NEWS_CONFIG_ENABLED="true";const r=await handle(req,f.env,null,f.cache);assert.equal(r.status,200);assert.equal(r.headers.get("Cache-Control"),"no-store");assert.equal(r.headers.get("X-Data-Attribution"),null);
+ const d=await r.json();assert.equal(d.schema,1);assert.equal(d.revision,10);assert.equal(d.newsEndpoint,null);assert.equal(d.sources.length,19);
+ const direct=d.sources.filter(x=>x.feed!==null);assert.deepEqual(direct.map(x=>x.name),["Tutto Calcio Como","Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women"]);
+ assert.deepEqual(direct.map(x=>x.feed),["https://www.tuttocalciocomo.it/rss/","https://www.tuttocalciocomo.it/rss/?section=6","https://www.tuttocalciocomo.it/rss/?section=11","https://www.tuttocalciocomo.it/rss/?section=12"]);
+ for(const source of d.sources){assert.equal(source.serverEnabled,false);assert.equal(source.previewMetadata,false);assert.deepEqual(source.imageHosts,[]);assert.equal(new URL(source.website).protocol,"https:");}
+ assert.equal((await handle(f.request(),f.env,null,f.cache)).status,503);assert.equal(f.calls(),0);assert.equal(f.limits(),0);
+ f.env.NEWS_CONFIG_ENABLED="false";assert.equal((await handle(req,f.env,null,f.cache)).status,503);
+});

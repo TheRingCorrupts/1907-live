@@ -1,3 +1,4 @@
+import { SOURCE_DIRECTORY } from "./source-directory.mjs";
 // Application-specific football gateway. No provider credentials or raw response exposure.
 const HOST="data.1907plus.com", SOURCE="https://api.1907plus.com/serie-a/";
 const ROUTES=new Map([["/v1/serie-a/standings.json","standings"],["/v1/serie-a/matches.json","matches"]]);
@@ -62,6 +63,10 @@ export async function handle(request,env,ctx,cache=globalThis.caches?.default){
  if(request.method!=="GET")return response({error:"Method not allowed"},405,{Allow:"GET"});
  if(url.pathname==="/internal/connection-check")return probe(request,env);
  if(url.pathname==="/ready.json")return response({service:"1907-public-data",schema:1,mode:"application-gateway",enabled:env.FOOTBALL_ENABLED==="true"});
+ if(url.pathname==="/v1/news-sources.json"){
+   if(env.NEWS_CONFIG_ENABLED!=="true")return response({error:"Source directory unavailable"},503);
+   return Response.json(SOURCE_DIRECTORY,{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex"}});
+ }
  const route=ROUTES.get(url.pathname);if(!route)return response({error:"Not found"},404);
  if(env.FOOTBALL_ENABLED!=="true")return response({error:"Data unavailable"},503);
  // Rate limiting is approximate and per Cloudflare location; not authentication.
