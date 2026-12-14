@@ -1,7 +1,7 @@
 name: Data synchronisation dry run
 on:
   push:
-    branches: [production-migration]
+    branches: [production-migration, production-news-two-source-launch]
     paths:
       - 'backend/public-data/**'
       - '.github/workflows/public-data-sync-dry-run.yml'

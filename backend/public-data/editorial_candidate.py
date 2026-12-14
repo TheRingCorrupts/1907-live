@@ -12,6 +12,10 @@ FIELDS = ("id", "date", "category", "title", "titleIT", "url", "urlIT",
 REQUIRED = FIELDS[:9]
 CATEGORIES = {"Tickets", "Women", "Transfers", "Club", "Matchday", "Academy", "Football"}
 CREDITS = {"1907 Plus", "1907 Live"}
+LAUNCH_PUBLISHERS = {"Como 1907": {"comofootball.com", "www.comofootball.com", "tickets.comofootball.com"},
+                     "Como 1907 (IT)": {"comofootball.com", "www.comofootball.com", "tickets.comofootball.com"},
+                     "Official tickets": {"tickets.comofootball.com"}}
+# TCC remains original direct RSS only, not a rewritten editorial candidate.
 
 def project(source):
     if source.get("schema") != 1 or type(source.get("revision")) is not int or source["revision"] < 1:
@@ -22,7 +26,7 @@ def project(source):
     for entry in source["news"]:
         if not isinstance(entry, dict):
             raise ValueError("Invalid editorial entry")
-        if entry.get("credit") not in CREDITS:
+        if entry.get("credit") not in CREDITS or entry.get("publisher") not in LAUNCH_PUBLISHERS:
             continue
         row = {k: entry[k] for k in FIELDS if k in entry}
         if not all(k in row for k in REQUIRED):
@@ -36,7 +40,7 @@ def project(source):
             raise ValueError("Duplicate editorial ID")
         for key in ("url", "urlIT"):
             u = urlsplit(row[key])
-            if u.scheme != "https" or not u.hostname or u.username or u.password or u.port is not None:
+            if u.scheme != "https" or u.hostname not in LAUNCH_PUBLISHERS[row["publisher"]] or u.username or u.password or u.port is not None:
                 raise ValueError("Invalid source link")
         seen.add(row["id"])
         rows.append(row)

@@ -1,6 +1,6 @@
-export const SOURCE_DIRECTORY = Object.freeze({
+const FULL_DIRECTORY = Object.freeze({
   "schema": 1,
-  "revision": 10,
+  "revision": 11,
   "newsEndpoint": null,
   "sources": [
     {
@@ -201,3 +201,14 @@ export const SOURCE_DIRECTORY = Object.freeze({
     }
   ]
 });
+
+// Retain all integration metadata internally; expose only launch publishers.
+const launchNames=new Set(["Como 1907","Como 1907 (IT)","Tutto Calcio Como","Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women","Official tickets"]);
+export const SOURCE_DIRECTORY=Object.freeze({...FULL_DIRECTORY,sources:FULL_DIRECTORY.sources.filter(s=>launchNames.has(s.name))});
+export function launchArticle(a){
+ if(!a||!launchNames.has(a.publisher))return false;
+ const hosts=a.publisher.startsWith("Tutto Calcio Como")?["tuttocalciocomo.it"]:["comofootball.com","tickets.comofootball.com"];
+ return [a.url,a.urlIT].every(raw=>{
+  try{const u=new URL(raw);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&hosts.includes(u.hostname.replace(/^www\./,""));}catch{return false;}
+ });
+}

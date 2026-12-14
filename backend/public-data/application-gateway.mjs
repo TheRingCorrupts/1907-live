@@ -1,4 +1,4 @@
-import { SOURCE_DIRECTORY } from "./source-directory.mjs";
+import { SOURCE_DIRECTORY, launchArticle } from "./source-directory.mjs";
 // Application-specific football gateway. No provider credentials or raw response exposure.
 const HOST="data.1907plus.com", SOURCE="https://api.1907plus.com/serie-a/";
 const ROUTES=new Map([["/v1/serie-a/standings.json","standings"],["/v1/serie-a/matches.json","matches"]]);
@@ -71,6 +71,12 @@ export async function handle(request,env,ctx,cache=globalThis.caches?.default,re
  if(["/v1/editorial.json","/v1/cup.json","/v1/club-rosters.json","/v1/women-football.json","/v1/broadcasts.json"].includes(url.pathname)){
    const item=Object.hasOwn(reviewedContent,url.pathname)?reviewedContent[url.pathname]:null;
    if(env.CONTENT_ENABLED!=="true"||typeof item?.body!=="string"||!(/^[a-f0-9]{64}$/.test(item.sha256)))return response({error:"Content release unavailable"},503);
+   // A previous approved snapshot may predate the publisher pause. Do not
+   // mutate signed content bytes; require a fresh reviewed release instead.
+   if(url.pathname==="/v1/editorial.json"){
+     try{const value=JSON.parse(item.body);if(!Array.isArray(value.news)||!value.news.every(launchArticle))return response({error:"Content release unavailable"},503);}
+     catch{return response({error:"Content release unavailable"},503);}
+   }
    return new Response(item.body,{headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex","X-Content-SHA256":item.sha256}});
  }
  const route=ROUTES.get(url.pathname);if(!route)return response({error:"Not found"},404);
