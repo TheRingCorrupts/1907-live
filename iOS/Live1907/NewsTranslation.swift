@@ -85,7 +85,9 @@ struct NewsTranslationSettings: View {
     @EnvironmentObject private var store:NewsTranslationStore
     @AppStorage("language") private var lang="en"
     var body: some View {
-        if #available(iOS 18.0,*) {
+        if InternalBeta.enabled {
+            Text("Live translation is disabled in this offline beta. Sample English and Italian text is bundled.").font(AppFont.font(.caption)).foregroundStyle(.secondary)
+        } else if #available(iOS 18.0,*) {
             Toggle(Words.get("Translate news headlines and summaries","Traduci titoli e sintesi delle notizie",lang),isOn:$store.enabled)
             Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             TranslationAvailabilityNote(language:lang)

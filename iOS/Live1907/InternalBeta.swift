@@ -27,3 +27,16 @@ struct InternalBetaNotice: ViewModifier {
         }
     }
 }
+
+struct InternalBetaPrivacy: View {
+    var body: some View {
+        List {
+            Section("Internal testing") {
+                Text("This build uses invented football fixtures, players and original sample news. Live provider calls, image downloads, translation requests and app links are disabled.")
+                Text("Language and appearance preferences are stored locally. The app does not intentionally send them to the developer. Apple separately handles TestFlight installation, diagnostic and feedback services.")
+                Text("This is not the public app's final privacy notice. Do not enter personal information in sample content.")
+                Text("Privacy contact: privacy@1907plus.com")
+            }
+        }.navigationTitle("Beta privacy")
+    }
+}

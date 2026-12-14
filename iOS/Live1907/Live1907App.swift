@@ -1679,7 +1679,7 @@ struct MatchDetailsSheet: View {
                     if current.score == nil && current.competition == "UEFA Champions League" {
                         Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:URL(string:"https://www.uefa.com/uefachampionsleague/fixtures-results/")!).font(AppFont.font(.caption))
                     }
-                    ClubArchiveMatchLinks(match:current)
+                    if !InternalBeta.enabled { ClubArchiveMatchLinks(match:current) }
                     if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
                     if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote(compact:true)}
                 }.padding(12)
@@ -1974,10 +1974,10 @@ struct NewsReader: View {
                             Text(Words.get("No summary available yet.", "Sintesi non ancora disponibile.", lang)).foregroundStyle(.secondary)
                         }
                     }
-                    Button { showOriginal = true } label: {
+                    Button { if !InternalBeta.enabled { showOriginal = true } } label: {
                         Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
                             .font(AppFont.font(.subheadline,weight:.bold)).frame(maxWidth: .infinity).padding(10)
-                    }.buttonStyle(.borderedProminent).tint(Heritage.controlText(scheme)).foregroundStyle(Heritage.buttonText(scheme))
+                    }.buttonStyle(.borderedProminent).tint(Heritage.controlText(scheme)).foregroundStyle(Heritage.buttonText(scheme)).disabled(InternalBeta.enabled)
                     Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Plus.", "Notizia originale attribuita alla fonte. Grafica di 1907 Plus.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
@@ -1987,7 +1987,7 @@ struct NewsReader: View {
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(scheme, for: .navigationBar)
                 .toolbar {
-                    ToolbarItem(placement: .primaryAction) { ShareLink(item: original).foregroundStyle(.tint) }
+                    ToolbarItem(placement: .primaryAction) { if !InternalBeta.enabled { ShareLink(item: original).foregroundStyle(.tint) } }
                 }
         .sheet(isPresented: $showOriginal) { OriginalArticleBrowser(url: original).ignoresSafeArea() }
     }
@@ -2085,7 +2085,7 @@ struct HomeView: View {
             if let first=articles.first {ArticleRow(article:first,featured:true)}
             ForEach(Array(articles.dropFirst().prefix(2))) {article in Divider();ArticleRow(article:article)}
             if articles.isEmpty {Text(Words.get("No matching news available","Nessuna notizia disponibile",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
-            ClubArchiveHomeCards()
+            if !InternalBeta.enabled { ClubArchiveHomeCards() }
             SectionHeading(title:Words.get("Upcoming fixtures","Calendario",lang),action:Words.get("See all","Tutte",lang)){openMatches(0)}
             ForEach(Array((liveMatch == nil ? Array(upcoming.dropFirst()):upcoming.filter{$0.id != liveMatch?.id}).prefix(3))) {match in MatchRow(match:match);Divider()}
             if let row=rows.first(where:{$0.team=="Como"}) {
@@ -2704,7 +2704,7 @@ struct MoreView: View {
                         }.foregroundStyle(.white).frame(minHeight:44)
                     }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
                         .background {EditionBackdrop(watermark:"1907")}
-                }.buttonStyle(.plain).padding(.horizontal,-18)
+                }.buttonStyle(.plain).padding(.horizontal,-18).disabled(InternalBeta.enabled)
     }
     @ViewBuilder private var preferencesSection:some View {
             EditionSectionLabel(title:Words.get("Settings","Impostazioni",lang))
@@ -2741,13 +2741,14 @@ struct MoreView: View {
             VStack(spacing:0) {
                 detail(Words.get("Data and updates","Dati e aggiornamenti",lang),"arrow.triangle.2.circlepath",destination:dataSettings)
                 detail(ClubArchiveLabels.text("localData",lang),"internaldrive",destination:ArchiveLocalDataView())
+                if InternalBeta.enabled { detail("Internal beta privacy","hand.raised",destination:InternalBetaPrivacy()) }
                 link(ClubArchiveLabels.text("privacy",lang), "hand.raised", legalURL("privacy"))
                 link(ClubArchiveLabels.text("terms",lang), "doc.text", legalURL("terms"))
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }
-            #if DEBUG
+            #if DEBUG || INTERNAL_BETA
             detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
             #endif
     }
