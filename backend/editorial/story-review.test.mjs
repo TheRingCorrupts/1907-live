@@ -47,3 +47,27 @@ test("rights, publisher host, duplicate IDs and protected endpoint",async()=>{
  assert.equal((await handle(req(false),env)).status,404);
  const ok=await handle(req(true),env);assert.equal(ok.status,200);assert.equal((await ok.json()).publishable,false);assert.equal(calls,0);
 });
+
+test("reversed scores and changed numeric order are not sent to AI for duplicate review",async()=>{
+ const left={...a,category:"Matchday",event:"result",factNotes:"Fictional test: Como won 2–1 against Example FC."};
+ const right={...b,category:"Matchday",event:"result",factNotes:"Fictional test: Como lost 1–2 against Example FC."};
+ let calls=0;
+ const r=await reviewStories(batch(left,right),{run:async()=>{calls++;return {response:{comparisons:[{a:"a",b:"b",relation:"duplicate"}]}};}},"model");
+ assert.equal(calls,0);assert.equal(r.proposedCardCount,2);
+});
+test("explicit denial mismatch stays separate without AI even when metadata agrees",async()=>{
+ const left={...a,factNotes:"Fictional test: Como did not make an offer for Example Player."};
+ const right={...b,factNotes:"Fictional test: Como made an offer for Example Player."};
+ let calls=0;
+ const r=await reviewStories(batch(left,right),{run:async()=>{calls++;}},"model");
+ assert.equal(calls,0);assert.equal(r.proposedCardCount,2);
+});
+test("different notes for one canonical article remain separate; exact tracking duplicates still group",async()=>{
+ const other={...a,id:"other",url:"https://calciocomo.it/example-fixture/?utm_medium=rss#top",factNotes:base.factNotes+" Another detail."};
+ let calls=0;
+ const ai={run:async()=>{calls++;}};
+ const conflicting=await reviewStories(batch(a,other),ai,"model");
+ assert.equal(conflicting.proposedCardCount,2);
+ const exact=await reviewStories(batch(a,{...other,factNotes:a.factNotes}),ai,"model");
+ assert.equal(exact.proposedCardCount,1);assert.equal(calls,0);
+});

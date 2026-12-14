@@ -7,14 +7,19 @@ const STATUSES=["official","reported","rumor"];
 const TEAMS=["men","women","academy","club"];
 const clean=(x,min,max)=>typeof x==="string"&&x.trim().length>=min&&x.trim().length<=max&&!/[<>\x00-\x1f]/.test(x);
 const norm=x=>x.normalize("NFC").toLowerCase().replace(/\s+/g," ").trim();
-const numeric=x=>(x.normalize("NFKC").match(/\d+/g)??[]).sort().join("|");
+// Preserve sequence and repetition: 2–1 is not 1–2. Reordered numeric
+// evidence is intentionally kept separate rather than guessed equivalent.
+const numeric=x=>(x.normalize("NFKC").match(/\d+/g)??[]).join("|");
+// English editor notes commonly contain explicit negation. A mismatch is
+// a conservative veto, not a semantic classifier or a proof of equivalence.
+const negated=x=>/\b(no|not|never|neither|nor|without|denied|denies|cannot|can't|didn't|hasn't|isn't|wasn't|won't)\b/i.test(x.replace(/[’‘]/g,"'"));
 function canonical(value,publisher){
   if(typeof value!=="string"||value.length>500||!Object.hasOwn(HOSTS,publisher))throw Error("Invalid source URL");
   const u=new URL(value),host=u.hostname.replace(/^www\./,"");
   if(u.protocol!=="https:"||u.username||u.password||u.port||!HOSTS[publisher].includes(host)||u.pathname==="/")throw Error("Invalid source URL");
   u.hostname=host;u.hash="";
   for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);
-  u.searchParams.sort();return u.href;
+  u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,"")||"/";return u.href;
 }
 export function validateStoryBatch(input){
   if(!input||input.notesAreOriginal!==true||input.rightsAttested!==true||!Array.isArray(input.stories)||input.stories.length<1||input.stories.length>8)throw Error("Invalid story batch");
@@ -33,7 +38,7 @@ export function validateStoryBatch(input){
 function comparable(a,b){
   // Same subject is insufficient. New stages, denials, corrections, different
   // teams, dates outside a narrow window, and changed numeric evidence stay apart.
-  return a.category===b.category&&a.event===b.event&&a.status===b.status&&a.team===b.team&&a.subjects.join("|")===b.subjects.join("|")&&Math.abs(Date.parse(a.publishedAt)-Date.parse(b.publishedAt))<=72*3600000&&numeric(a.factNotes)===numeric(b.factNotes);
+  return a.category===b.category&&a.event===b.event&&a.status===b.status&&a.team===b.team&&a.subjects.join("|")===b.subjects.join("|")&&Math.abs(Date.parse(a.publishedAt)-Date.parse(b.publishedAt))<=72*3600000&&numeric(a.factNotes)===numeric(b.factNotes)&&negated(a.factNotes)===negated(b.factNotes);
 }
 const pairKey=(a,b)=>[a,b].sort().join("|");
 export function comparisonPlan(stories){
@@ -43,7 +48,9 @@ export function comparisonPlan(stories){
     if(!comparable(a,b))continue;
     const pair={a:a.id,b:b.id};
     if(norm(a.factNotes)===norm(b.factNotes))exact.push(pair);
-    else candidates.push(pair);
+    // Competing versions of the same article require an operator, not AI.
+    // Recanonicalize old persisted URLs so legacy trailing slashes are safe.
+    else if(canonical(a.url,a.publisher)!==canonical(b.url,b.publisher))candidates.push(pair);
   }
   return {exact,candidates};
 }
