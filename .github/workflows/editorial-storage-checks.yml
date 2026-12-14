@@ -1,7 +1,7 @@
 name: Private editorial storage checks
 on:
   push:
-    branches: [editorial-storage-migration, editorial-quality-dec14]
+    branches: [editorial-storage-migration, editorial-quality-dec14, editorial-dedup-dec14]
     paths: ['backend/editorial/**', '.github/workflows/editorial-storage-checks.yml']
 permissions:
   contents: read
