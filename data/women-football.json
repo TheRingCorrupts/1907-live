@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "revision": 1,
+  "revision": 2,
   "season": "2026/27",
-  "tableAsOf": "2026-11-22",
+  "tableAsOf": "2026-12-13",
   "fixturesSource": "https://www.figc.it/it/serie-a-women/news/il-calendario-2026-27-la-roma-inizia-da-sassuolo-poi-e-subito-derby-linter-ospita-la-fiorentina-la-juventus-debutta-con-la-napoli-women-mkgnfbtu",
   "standingsSource": "https://comofootball.com/en/womens-team-standings/",
   "matches": [
@@ -117,11 +117,11 @@
       "competition": "Serie A Women",
       "home": "Como",
       "away": "Parma",
-      "homeScore": null,
-      "awayScore": null,
+      "homeScore": 1,
+      "awayScore": 1,
       "venue": "SNEF Lambrone, Erba",
       "matchday": 9,
-      "status": "TIMED"
+      "status": "FINISHED"
     },
     {
       "id": "W-SA-10",
@@ -357,122 +357,122 @@
     {
       "position": 1,
       "team": "Roma",
-      "played": 8,
+      "played": 9,
       "won": 8,
       "drawn": 0,
-      "lost": 0,
-      "goalDifference": 17,
+      "lost": 1,
+      "goalDifference": 13,
       "points": 24
     },
     {
       "position": 2,
       "team": "Inter",
-      "played": 8,
-      "won": 6,
+      "played": 9,
+      "won": 7,
       "drawn": 1,
       "lost": 1,
-      "goalDifference": 16,
-      "points": 19
+      "goalDifference": 20,
+      "points": 22
     },
     {
       "position": 3,
-      "team": "Fiorentina",
-      "played": 8,
-      "won": 5,
-      "drawn": 1,
-      "lost": 2,
-      "goalDifference": 6,
-      "points": 16
+      "team": "Juventus",
+      "played": 9,
+      "won": 6,
+      "drawn": 0,
+      "lost": 3,
+      "goalDifference": 4,
+      "points": 18
     },
     {
       "position": 4,
-      "team": "Juventus",
-      "played": 8,
+      "team": "Fiorentina",
+      "played": 9,
       "won": 5,
-      "drawn": 0,
+      "drawn": 1,
       "lost": 3,
-      "goalDifference": 3,
-      "points": 15
+      "goalDifference": 4,
+      "points": 16
     },
     {
       "position": 5,
       "team": "Como",
-      "played": 8,
+      "played": 9,
       "won": 4,
-      "drawn": 2,
+      "drawn": 3,
       "lost": 2,
       "goalDifference": 4,
-      "points": 14
+      "points": 15
     },
     {
       "position": 6,
       "team": "Milan",
-      "played": 8,
-      "won": 3,
+      "played": 9,
+      "won": 4,
       "drawn": 1,
       "lost": 4,
-      "goalDifference": -4,
-      "points": 10
+      "goalDifference": -2,
+      "points": 13
     },
     {
       "position": 7,
       "team": "Parma",
-      "played": 8,
+      "played": 9,
       "won": 2,
-      "drawn": 2,
+      "drawn": 3,
       "lost": 4,
       "goalDifference": -3,
-      "points": 8
+      "points": 9
     },
     {
       "position": 8,
-      "team": "Como Women",
-      "played": 8,
+      "team": "Ternana Women",
+      "played": 9,
       "won": 2,
-      "drawn": 2,
+      "drawn": 3,
       "lost": 4,
-      "goalDifference": -6,
-      "points": 8
+      "goalDifference": -10,
+      "points": 9
     },
     {
       "position": 9,
-      "team": "Ternana Women",
-      "played": 8,
+      "team": "Como Women",
+      "played": 9,
       "won": 2,
       "drawn": 2,
-      "lost": 4,
-      "goalDifference": -10,
+      "lost": 5,
+      "goalDifference": -7,
       "points": 8
     },
     {
       "position": 10,
       "team": "Napoli Women",
-      "played": 8,
+      "played": 9,
       "won": 1,
-      "drawn": 3,
+      "drawn": 4,
       "lost": 4,
       "goalDifference": -3,
-      "points": 6
+      "points": 7
     },
     {
       "position": 11,
       "team": "Sassuolo",
-      "played": 8,
+      "played": 9,
       "won": 0,
-      "drawn": 3,
+      "drawn": 4,
       "lost": 5,
       "goalDifference": -9,
-      "points": 3
+      "points": 4
     },
     {
       "position": 12,
       "team": "Lazio",
-      "played": 8,
+      "played": 9,
       "won": 0,
-      "drawn": 3,
+      "drawn": 4,
       "lost": 5,
       "goalDifference": -11,
-      "points": 3
+      "points": 4
     }
   ]
 }
