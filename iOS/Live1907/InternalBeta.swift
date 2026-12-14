@@ -1,13 +1,5 @@
 import SwiftUI
 
-enum InternalBeta {
-    #if INTERNAL_BETA
-    static let enabled = true
-    #else
-    static let enabled = false
-    #endif
-}
-
 // This restriction is compiled into the internal build, not a remote toggle.
 struct InternalBetaNotice: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
