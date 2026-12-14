@@ -22,7 +22,7 @@ permissions:
   contents: read
 concurrency:
   group: live1907-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     # Use the standard Intel pool while ARM64 runner acquisition is unreliable.
@@ -74,7 +74,7 @@ jobs:
           node --test backend/football/pitch.test.mjs
           python3 scripts/test_preview_markup.py
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
       - name: Prepare app icon
         run: |
           swift iOS/prepare-icon.swift
