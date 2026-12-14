@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {runPipeline,pipelineCards,candidates} from "./pipeline.mjs";
+import {runPipeline,pipelineCards,candidates,generationOrder} from "./pipeline.mjs";
 import {handle,LANGS} from "./worker.mjs";
 const now=Date.parse("2026-12-13T10:00:00Z"),model="test-model";
 function setup(){
@@ -123,4 +123,17 @@ test("exact evidence fallback rechecks all editions, never marks reviewed, and c
   assert.equal(current.length,1);assert.ok(!current[0].previousDraft);
   s=await pipelineStatus(db,model,now,true);assert.equal(s.saved,1);assert.equal(s.previousCompatibleDrafts,0);
  }finally{sqlite.close();}
+});
+
+test("generation favors operator notes and material fresh developments over routine coverage, without dropping candidates",()=>{
+ const item=(slug,evidenceKind,category="Football")=>({url:"https://calciocomo.it/"+slug,evidenceKind,category});
+ const low=item("pagelle-dei-tifosi","fresh-editorial");
+ const normal=item("notizie","project-sync");
+ const high=item("infortunio-giocatore","project-sync");
+ const historical=item("mercato","project-summary","Transfers");
+ const manual=item("pagelle","editor-notes");
+ const anotherHigh=item("smentita","fresh-editorial","Transfers");
+ const input=[low,normal,high,historical,manual,anotherHigh];
+ assert.deepEqual(generationOrder(input),[manual,high,anotherHigh,normal,historical,low]);
+ assert.deepEqual(input,[low,normal,high,historical,manual,anotherHigh]);
 });
