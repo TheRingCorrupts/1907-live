@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-239/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-242/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.6.6",
-      "buildVersion": "239",
-      "versionDate": "2026-12-14T00:19:08.033362+00:00",
+      "buildVersion": "242",
+      "versionDate": "2026-12-14T05:43:27.814319+00:00",
       "versionDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-239/1907-Live.ipa",
-      "size": 1849644,
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-242/1907-Live.ipa",
+      "size": 1856638,
       "versions": [
+        {
+          "version": "0.6.6",
+          "buildVersion": "242",
+          "date": "2026-12-14T05:43:27.814319+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-242/1907-Live.ipa",
+          "size": 1856638,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced."
+        },
         {
           "version": "0.6.6",
           "buildVersion": "239",
@@ -52,19 +61,10 @@
           "size": 1807052,
           "minOSVersion": "17.0",
           "localizedDescription": "# 0.6.4 \u2014 Security Foundations\n\n- Separate read-only iOS compilation and validation from main-only release publication.\n- Pin actions in the iOS build, production statistics refresh, news checks and historical readiness workflows to reviewed commit references; disable persisted checkout credentials in those jobs.\n- Publish SHA256SUMS for the IPA and icon; check bundle identity, version, build and asset hashes before publication, and verify an existing release before retrying its source listing.\n- Add regression tests for release integrity and permissions, Dependabot configuration and a private reporting policy.\n- Remove production-credential access from the historical-readiness pull-request job.\n- Document staged credential isolation and operator release gates.\n\nNo visual redesign, provider contract changes, Android changes, credential rotation or deployed Cloudflare changes. Production account settings and full infrastructure migration require separate verification. Checksums are not independent release signatures."
-        },
-        {
-          "version": "0.6.3.1",
-          "buildVersion": "225",
-          "date": "2026-12-09T20:33:06.029785+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.3.1-build-225/1907-Live.ipa",
-          "size": 1807001,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.3.1 \u2014 Matchday Polish\n\n- Integrate the live status, large match minute and fresh/stale indicator into the approved blue Matchday Edition scoreboard; remove the separate live-status strip. Keep the provider caption readable against blue.\n- Advance a fresh PitchAPI whole-minute observation by at most one explicitly estimated minute (\u2248), never invent seconds or extrapolate through halftime, added time, stale data or a delayed fallback. Reconcile with each provider update.\n- Display named goalscorers and event minutes in the home scoreboard, recent result and match centre when validated events reconcile with the score. Support penalties and own goals; own-goal matches use a neutral list instead of guessing the credited side. Missing or inconsistent scorer events stay hidden. The foreground scoreboard reuses the existing match detail route with bounded refresh attempts; match centre shares its verified events with the scoreboard.\n- Center tab labels in a slightly shorter, accessible 44-point target; preserve the bottom system safe area and visual identity. Verify perceived spacing on an actual iPhone.\n- Add an isolated Debug-only Matchday Simulation screen (More) for confirmed lineups, kickoff gap, goals, halftime, second half, stale feeds, cards/substitutions and final/next fixture. It uses synthetic snapshots, does not call football providers or modify production state, and is excluded from release builds. Automated Swift scenarios cover clock and score reconciliation; compile both release and debug builds before merging the PR.\n\nNo new Cloudflare settings, new provider contracts, font changes or redesigns. Exact live seconds are unavailable from the current provider; actual device layout and real match behaviour still need verification. Women's live data remains dependent on existing coverage."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-239/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-242/AppIcon.png"
 }
