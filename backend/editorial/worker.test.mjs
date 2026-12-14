@@ -106,3 +106,16 @@ test("editorial guard rejects generic, lowercase and unattributed output",()=>{
  assert.doesNotThrow(()=>checkEditorialQuality(good,input));
  for(const fr of [{headline:"projet de stade de Como",summary:"Calcio Como"},{headline:"Monza écarte l'arrivée de Varela",summary:"Calcio Como"},{headline:"Calcio Como: Varela ne serait pas une cible de Como",summary:"No source"},{headline:"Varela signe à Como cet hiver",summary:"Calcio Como"}])assert.throws(()=>checkEditorialQuality({...good,fr},input));
 });
+
+test("tracking variants of a single source do not count as separate evidence",async()=>{
+ const source=fixture.sources[0];
+ const first={...source,url:"https://www.calciocomo.it/example-fixture/?utm_source=feed&edition=1#headline"};
+ const second={...source,url:"https://calciocomo.it/example-fixture?edition=1&fbclid=tracking"};
+ const input={...fixture,sources:[first,second]};
+ assert.throws(()=>validateInput(input),/Duplicate source URL/);
+ let calls=0;
+ const r=await handle(req(input),{EDITORIAL_TEST_TOKEN:token,AI:{run:async()=>{calls++;}}});
+ assert.equal(r.status,400);assert.equal(calls,0);
+ const distinct={...second,url:"https://calciocomo.it/example-fixture?edition=2"};
+ assert.deepEqual(validateInput({...fixture,sources:[first,distinct]}).sources.map(s=>s.url),[first.url,distinct.url]);
+});

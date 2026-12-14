@@ -14,8 +14,8 @@ export function hasLocalizedAnchor(text,anchor,lang){
  const a=anchor.normalize("NFC"),t=text.normalize("NFC");
  // Short French Como must be localized; full official brand is allowed.
  const names=variants[lang]?.[a]??[a];
- if(a==="Como"||names.length>1)return names.some(n=>new RegExp("(?<![\\p{L}\\p{N}])"+esc(n)+"(?![\\p{L}\\p{N}])","u").test(t));
- return t.includes(a);
+ // Check complete anchors, not substrings of unrelated names or numbers.
+ return names.some(n=>new RegExp("(?<![\\p{L}\\p{N}])"+esc(n)+"(?![\\p{L}\\p{N}])","u").test(t));
 }
 export function localizeEditorial(editions,input){
  const fr=editions.fr;if(!fr)return editions;

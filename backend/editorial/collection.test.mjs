@@ -99,6 +99,10 @@ test("advisory editorial priorities keep every link, distinguish formats and pro
  assert.equal(editorialPriority(item("intervista-fabregas")).priority,"high");
  assert.equal(editorialPriority(item("news-generiche")).priority,"normal");
  assert.equal(editorialPriority(item("notizie","Transfers")).priority,"high");
+ assert.equal(editorialPriority(item("pagelle-primavera","Academy")).priority,"low");
+ assert.equal(editorialPriority(item("sondaggio-squalifica","Club")).priority,"high");
+ assert.equal(editorialPriority(item("pagelle-partita-rinviata")).priority,"high");
+ assert.equal(editorialPriority(item("sondaggio","Tickets")).priority,"high");
  const {db,sqlite}=setup();
  try{
   const rssBody="<rss><channel>"+["pagelle-dei-tifosi","intervista-fabregas","news-generiche"].map(slug=>"<item><title>Fixture article "+slug+"</title><link>https://calciocomo.it/"+slug+"</link><pubDate>2026-12-13T09:00:00Z</pubDate></item>").join("")+"</channel></rss>";

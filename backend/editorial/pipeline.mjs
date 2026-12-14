@@ -1,5 +1,6 @@
 import {collectedNotes,curatedNotes} from "./collection.mjs";
 import {AUTO_EVIDENCE_PUBLISHERS} from "./source-policy.mjs";
+import {editorialPriority,priorityRank} from "./editorial-priority.mjs";
 import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
 // Raw RSS headlines, bodies, images and descriptions never enter this pipeline.
@@ -77,9 +78,21 @@ async function previousDrafts(db,items,cached){
  }
  return out;
 }
+// Scheduling only: do not remove lower-priority stories from candidates or previews.
+// Explicitly entered operator notes take precedence. Low-priority routine
+// coverage goes last even if it is newer than material developments.
+export function generationOrder(items){
+ const tier=c=>{
+  if(c.evidenceKind==="editor-notes")return 0;
+  if(editorialPriority(c).priority==="low")return 4;
+  if(c.evidenceKind==="project-summary")return 3;
+  return 1+priorityRank[editorialPriority(c).priority];
+ };
+ return [...items].sort((a,b)=>tier(a)-tier(b));
+}
 export async function runPipeline(db,model,generate,now=Date.now()){
  const items=await candidates(db,model,now),cached=await existing(db,items),day=new Date(now).toISOString().slice(0,10),attempted=[];
- for(const c of items){
+ for(const c of generationOrder(items)){
   if(attempted.length>=BATCH)break;
   if(cached.has(c.id))continue;
   // Atomic reservation before inference: no concurrent run exceeds six
