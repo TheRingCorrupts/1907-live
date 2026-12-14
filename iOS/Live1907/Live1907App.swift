@@ -301,6 +301,7 @@ enum WorkerFootball {
         if !condition { throw RefreshError(detail: "\(reason) (check \(line))") }
     }
     static func fetch<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
+        guard !InternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
         let url = path.split(separator: "/").reduce(base) { $0.appendingPathComponent(String($1)) }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         do {
@@ -524,12 +525,13 @@ final class FootballStore: ObservableObject {
     private let refreshCompletion = RefreshCompletion()
     init() {
         let decoder = JSONDecoder()
-        let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
+        let cached = (InternalBeta.enabled ? nil : UserDefaults.standard.data(forKey: cacheKey)).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
         else { data = bundled.flatMap { $0.isStructurallyValid ? $0 : nil } }
     }
     func refreshLive(force:Bool=false) async {
+        guard !InternalBeta.enabled else { return }
         guard !liveLoading,let snapshot=data else{return}
         if !force,let liveLastAttempt,Date().timeIntervalSince(liveLastAttempt)<14{return}
         let now=Date()
@@ -606,6 +608,7 @@ final class FootballStore: ObservableObject {
         }
     }
     func refresh(force: Bool = false) async {
+        guard !InternalBeta.enabled else { return }
         if loading {
             if force && !Task.isCancelled { await refreshCompletion.wait() }
             return
@@ -727,7 +730,7 @@ struct Live1907App: App {
     @AppStorage("language") private var language = "en"
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore).environmentObject(sharedRoster)
+            Root().modifier(InternalBetaNotice()).environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore).environmentObject(sharedRoster)
                  .font(AppFont.font(.body))
                 .environment(\.locale, InterfaceLanguage.locale(language))
                 .task { UserDefaults.standard.removeObject(forKey:"mySubscriptions") }
@@ -1001,7 +1004,8 @@ private enum MediaCache {
     // Small decoded crests stay resident independently of the portrait cache.
     private static var crestMemory: [URL:UIImage] = [:]
     static func cached(_ url: URL) -> UIImage? {
-        crestMemory[url] ?? memory.object(forKey:url as NSURL)
+        guard !InternalBeta.enabled else { return nil }
+        return crestMemory[url] ?? memory.object(forKey:url as NSURL)
     }
     static let session: URLSession = {
         let config = URLSessionConfiguration.default
@@ -1012,6 +1016,7 @@ private enum MediaCache {
         return URLSession(configuration: config)
     }()
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
+        guard !InternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
         guard allowed(url) else { throw URLError(.unsupportedURL) }
         if !fresh, let image = cached(url) { return image }
         if !fresh, let task = inFlight[url] { return try await task.value }
@@ -1102,7 +1107,7 @@ struct CachedMedia<Placeholder: View>: View {
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
     @State private var loadedIdentity: String?
-    private var candidates: [URL] {var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
+    private var candidates: [URL] {guard !InternalBeta.enabled else { return [] }; var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
     private var identity: String { stableIdentity ?? url?.absoluteString ?? "" }
     var body: some View {
         ZStack {
@@ -2553,7 +2558,7 @@ struct SquadView: View {
                 EditionSectionLabel(title:coachRoleTitle)
                 VStack(spacing:0) {
                     Button {
-                        if women { UIApplication.shared.open(coachSource) } else { showCoachStats = true }
+                        if women { if !InternalBeta.enabled { UIApplication.shared.open(coachSource) } } else { showCoachStats = true }
                     } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
