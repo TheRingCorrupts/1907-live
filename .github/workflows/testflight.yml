@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/testflight.yml'
+      - '.github/scripts/sign-testflight.sh'
       - 'iOS/**'
       - 'scripts/**'
   workflow_dispatch:
@@ -40,6 +41,7 @@ jobs:
       - name: Validate data and release configuration
         run: |
           set -euo pipefail
+          bash -n .github/scripts/sign-testflight.sh
           python3 scripts/validate_snapshot.py data/snapshot.json
           python3 scripts/test_validation.py
           python3 scripts/test_release_security.py
@@ -87,7 +89,7 @@ jobs:
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           cd iOS
           xcodegen generate
-      - name: Archive and optionally upload using automatic signing
+      - name: Validate reusable signing credentials, archive and export
         working-directory: iOS
         env:
           UPLOAD_REQUESTED: ${{ inputs.upload }}
@@ -96,41 +98,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          if [[ "$UPLOAD_REQUESTED" == true && "$DISTRIBUTION_READY" != true ]]; then
-            echo 'Upload blocked: confirm content permissions and data handling before setting TESTFLIGHT_DISTRIBUTION_READY=true.'
-            exit 1
-          fi
-          : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID in the testflight environment}"
-          : "${ASC_KEY_ID:?Missing ASC_KEY_ID}"
-          : "${ASC_ISSUER_ID:?Missing ASC_ISSUER_ID}"
-          : "${ASC_PRIVATE_KEY:?Missing ASC_PRIVATE_KEY}"
-          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]
-          [[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]]
-          # The manifest must be audited and added before enabling distribution.
-          test -f Live1907/PrivacyInfo.xcprivacy || { echo "Privacy manifest missing; complete required-reason API audit first."; exit 1; }
-          umask 077
-          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          trap 'rm -f "$KEY_PATH"' EXIT
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
-          unset ASC_PRIVATE_KEY
-          BUILD_NUMBER=$((10000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
-          ARCHIVE="$RUNNER_TEMP/1907-testflight.xcarchive"
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGN_STYLE=Automatic SWIFT_ACTIVE_COMPILATION_CONDITIONS=INTERNAL_BETA "${AUTH[@]}" archive
-          APP="$ARCHIVE/Products/Applications/Live1907.app"
-          plutil -lint "$APP/PrivacyInfo.xcprivacy"
-          cmp Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
-          python3 ../scripts/internal_beta.py verify "$APP"
-          codesign --verify --strict "$APP"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$BUILD_NUMBER"
-          if [[ "$UPLOAD_REQUESTED" != true ]]; then
-            echo 'Signed archive verified. No upload requested.'
-            exit 0
-          fi
-          xcodebuild -help > "$RUNNER_TEMP/xcodebuild-help.txt" 2>&1
-          grep -q testFlightInternalTestingOnly "$RUNNER_TEMP/xcodebuild-help.txt"
-          python3 -c 'import os,plistlib; plistlib.dump(dict(method="app-store-connect",destination="upload",teamID=os.environ["APPLE_TEAM_ID"],signingStyle="automatic",manageAppVersionAndBuildNumber=False,testFlightInternalTestingOnly=True),open(os.environ["RUNNER_TEMP"]+"/TestFlightExport.plist","wb"))'
-          xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$RUNNER_TEMP/testflight-export" -exportOptionsPlist "$RUNNER_TEMP/TestFlightExport.plist" "${AUTH[@]}"
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+        run: bash ../.github/scripts/sign-testflight.sh
