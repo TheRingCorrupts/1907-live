@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG || INTERNAL_BETA
 import SwiftUI
 
 // Offline developer-only harness. Never writes to LiveMatchUpdates, provider
@@ -61,7 +61,7 @@ struct MatchdayLab:View {
         guard stage != .lineup && stage != .kickoff else{return nil}
         let status=stage == .final ? "FINISHED":stage == .halfTime ? "PAUSED":"IN_PLAY"
         let stamp=now.addingTimeInterval(stage == .stale ? -180:stage == .secondHalf ? -65:0)
-        return LiveObservation(status:status,home:stage.score.0,away:stage.score.1,minute:stage.minute,checked:stamp,updated:stamp,source:"PitchAPI",stale:stage == .stale)
+        return LiveObservation(status:status,home:stage.score.0,away:stage.score.1,minute:stage.minute,checked:stamp,updated:stamp,source:InternalBeta.enabled ? "Simulation" : "PitchAPI",stale:stage == .stale)
     }
     private var goals:[MatchGoal] {
         var result:[MatchGoal]=[]

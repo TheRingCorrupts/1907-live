@@ -64,9 +64,10 @@ final class WomenFootballStore:ObservableObject {
     private let refreshCompletion = RefreshCompletion()
     init() {
         let bundled=Bundle.main.url(forResource:"women-football",withExtension:"json").flatMap{try? Data(contentsOf:$0)}
-        data=[bundled,UserDefaults.standard.data(forKey:key)].compactMap{$0}.compactMap{try? JSONDecoder().decode(WomenFootballPayload.self,from:$0)}.filter{$0.valid}.max{$0.revision < $1.revision}
+        data=[bundled,InternalBeta.enabled ? nil : UserDefaults.standard.data(forKey:key)].compactMap{$0}.compactMap{try? JSONDecoder().decode(WomenFootballPayload.self,from:$0)}.filter{$0.valid}.max{$0.revision < $1.revision}
     }
     func refresh(force:Bool=false) async {
+        guard !InternalBeta.enabled else { return }
         if loading {
             if force && !Task.isCancelled { await refreshCompletion.wait() }
             return

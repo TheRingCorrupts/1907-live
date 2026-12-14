@@ -50,6 +50,7 @@ actor MatchBroadcastStore {
         return value
     }
     private func refreshPayload(force:Bool=false) async {
+        guard !InternalBeta.enabled else { return }
         if payload == nil {
             let bundled = Bundle.main.url(forResource:"broadcasts",withExtension:"json").flatMap{try? Data(contentsOf:$0)}
             payload = [bundled,UserDefaults.standard.data(forKey:key)].compactMap{$0}.compactMap{decode($0)}.max{$0.revision < $1.revision}

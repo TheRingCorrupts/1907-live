@@ -9,7 +9,7 @@ final class NewsTranslationStore: ObservableObject {
     @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled,forKey:"translateNews") } }
     private let key = "1907.news.translations.v1"
     init() {
-        values = UserDefaults.standard.dictionary(forKey:"1907.news.translations.v1") as? [String:String] ?? [:]
+        values = InternalBeta.enabled ? [:] : (UserDefaults.standard.dictionary(forKey:"1907.news.translations.v1") as? [String:String] ?? [:])
         enabled = UserDefaults.standard.object(forKey:"translateNews") as? Bool ?? true
     }
     nonisolated static func cacheKey(_ text:String,_ language:String) -> String { language + "|" + text }
@@ -85,7 +85,9 @@ struct NewsTranslationSettings: View {
     @EnvironmentObject private var store:NewsTranslationStore
     @AppStorage("language") private var lang="en"
     var body: some View {
-        if #available(iOS 18.0,*) {
+        if InternalBeta.enabled {
+            Text("Live translation is disabled in this offline beta. Sample English and Italian text is bundled.").font(AppFont.font(.caption)).foregroundStyle(.secondary)
+        } else if #available(iOS 18.0,*) {
             Toggle(Words.get("Translate news headlines and summaries","Traduci titoli e sintesi delle notizie",lang),isOn:$store.enabled)
             Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             TranslationAvailabilityNote(language:lang)
@@ -112,8 +114,9 @@ private struct TranslationAvailabilityNote: View {
 struct NewsTranslationHost: ViewModifier {
     let articles:[Article]
     let language:String
-    func body(content:Content) -> some View {
-        if #available(iOS 18.0,*) { content.modifier(TranslationDriver(articles:articles,language:language,source:"en")).modifier(TranslationDriver(articles:articles,language:language,source:"it")) }
+    @ViewBuilder func body(content:Content) -> some View {
+        if InternalBeta.enabled { content }
+        else if #available(iOS 18.0,*) { content.modifier(TranslationDriver(articles:articles,language:language,source:"en")).modifier(TranslationDriver(articles:articles,language:language,source:"it")) }
         else { content }
     }
 }

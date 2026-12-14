@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       upload:
-        description: "Upload signed build to TestFlight (main only)"
+        description: "Upload offline sample build to TestFlight Internal Only (main only)"
         type: boolean
         default: false
 permissions:
@@ -46,12 +46,13 @@ jobs:
           python3 scripts/test_release_order.py
           python3 scripts/test_match_centre.py
           python3 scripts/test_language_coverage.py
+          python3 scripts/internal_beta.py stage
           brew install xcodegen
           swift iOS/prepare-icon.swift
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           cd iOS
           xcodegen generate
-          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/testflight-preflight" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/testflight-preflight" SWIFT_ACTIVE_COMPILATION_CONDITIONS=INTERNAL_BETA CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Check expected app identity
         run: |
           set -euo pipefail
@@ -61,6 +62,7 @@ jobs:
           test -f "$APP/club-archive.json"
           plutil -lint "$APP/PrivacyInfo.xcprivacy"
           cmp iOS/Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
+          python3 scripts/internal_beta.py verify "$APP"
   signing:
     needs: preflight
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.sign == true || inputs.upload == true)
@@ -79,6 +81,7 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version | grep -E '^26([.]|$)'
+          python3 scripts/internal_beta.py stage
           brew install xcodegen
           swift iOS/prepare-icon.swift
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
@@ -115,10 +118,11 @@ jobs:
           BUILD_NUMBER=$((10000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
           ARCHIVE="$RUNNER_TEMP/1907-testflight.xcarchive"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive
+          xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGN_STYLE=Automatic SWIFT_ACTIVE_COMPILATION_CONDITIONS=INTERNAL_BETA "${AUTH[@]}" archive
           APP="$ARCHIVE/Products/Applications/Live1907.app"
           plutil -lint "$APP/PrivacyInfo.xcprivacy"
           cmp Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
+          python3 ../scripts/internal_beta.py verify "$APP"
           codesign --verify --strict "$APP"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$BUILD_NUMBER"
@@ -126,5 +130,7 @@ jobs:
             echo 'Signed archive verified. No upload requested.'
             exit 0
           fi
-          python3 -c 'import os,plistlib; plistlib.dump(dict(method="app-store-connect",destination="upload",teamID=os.environ["APPLE_TEAM_ID"],signingStyle="automatic",manageAppVersionAndBuildNumber=False),open(os.environ["RUNNER_TEMP"]+"/TestFlightExport.plist","wb"))'
+          xcodebuild -help > "$RUNNER_TEMP/xcodebuild-help.txt" 2>&1
+          grep -q testFlightInternalTestingOnly "$RUNNER_TEMP/xcodebuild-help.txt"
+          python3 -c 'import os,plistlib; plistlib.dump(dict(method="app-store-connect",destination="upload",teamID=os.environ["APPLE_TEAM_ID"],signingStyle="automatic",manageAppVersionAndBuildNumber=False,testFlightInternalTestingOnly=True),open(os.environ["RUNNER_TEMP"]+"/TestFlightExport.plist","wb"))'
           xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$RUNNER_TEMP/testflight-export" -exportOptionsPlist "$RUNNER_TEMP/TestFlightExport.plist" "${AUTH[@]}"

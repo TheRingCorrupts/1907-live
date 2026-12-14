@@ -301,6 +301,7 @@ enum WorkerFootball {
         if !condition { throw RefreshError(detail: "\(reason) (check \(line))") }
     }
     static func fetch<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
+        guard !InternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
         let url = path.split(separator: "/").reduce(base) { $0.appendingPathComponent(String($1)) }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         do {
@@ -524,12 +525,13 @@ final class FootballStore: ObservableObject {
     private let refreshCompletion = RefreshCompletion()
     init() {
         let decoder = JSONDecoder()
-        let cached = UserDefaults.standard.data(forKey: cacheKey).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
+        let cached = (InternalBeta.enabled ? nil : UserDefaults.standard.data(forKey: cacheKey)).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
         else { data = bundled.flatMap { $0.isStructurallyValid ? $0 : nil } }
     }
     func refreshLive(force:Bool=false) async {
+        guard !InternalBeta.enabled else { return }
         guard !liveLoading,let snapshot=data else{return}
         if !force,let liveLastAttempt,Date().timeIntervalSince(liveLastAttempt)<14{return}
         let now=Date()
@@ -606,6 +608,7 @@ final class FootballStore: ObservableObject {
         }
     }
     func refresh(force: Bool = false) async {
+        guard !InternalBeta.enabled else { return }
         if loading {
             if force && !Task.isCancelled { await refreshCompletion.wait() }
             return
@@ -727,7 +730,7 @@ struct Live1907App: App {
     @AppStorage("language") private var language = "en"
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore).environmentObject(sharedRoster)
+            Root().modifier(InternalBetaNotice()).environmentObject(store).environmentObject(store.liveUpdates).environmentObject(newsStore).environmentObject(translations).environmentObject(womenStore).environmentObject(sharedRoster)
                  .font(AppFont.font(.body))
                 .environment(\.locale, InterfaceLanguage.locale(language))
                 .task { UserDefaults.standard.removeObject(forKey:"mySubscriptions") }
@@ -1001,7 +1004,8 @@ private enum MediaCache {
     // Small decoded crests stay resident independently of the portrait cache.
     private static var crestMemory: [URL:UIImage] = [:]
     static func cached(_ url: URL) -> UIImage? {
-        crestMemory[url] ?? memory.object(forKey:url as NSURL)
+        guard !InternalBeta.enabled else { return nil }
+        return crestMemory[url] ?? memory.object(forKey:url as NSURL)
     }
     static let session: URLSession = {
         let config = URLSessionConfiguration.default
@@ -1012,6 +1016,7 @@ private enum MediaCache {
         return URLSession(configuration: config)
     }()
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
+        guard !InternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
         guard allowed(url) else { throw URLError(.unsupportedURL) }
         if !fresh, let image = cached(url) { return image }
         if !fresh, let task = inFlight[url] { return try await task.value }
@@ -1102,7 +1107,7 @@ struct CachedMedia<Placeholder: View>: View {
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
     @State private var loadedIdentity: String?
-    private var candidates: [URL] {var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
+    private var candidates: [URL] {guard !InternalBeta.enabled else { return [] }; var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
     private var identity: String { stableIdentity ?? url?.absoluteString ?? "" }
     var body: some View {
         ZStack {
@@ -1674,7 +1679,7 @@ struct MatchDetailsSheet: View {
                     if current.score == nil && current.competition == "UEFA Champions League" {
                         Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:URL(string:"https://www.uefa.com/uefachampionsleague/fixtures-results/")!).font(AppFont.font(.caption))
                     }
-                    ClubArchiveMatchLinks(match:current)
+                    if !InternalBeta.enabled { ClubArchiveMatchLinks(match:current) }
                     if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
                     if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote(compact:true)}
                 }.padding(12)
@@ -1969,10 +1974,10 @@ struct NewsReader: View {
                             Text(Words.get("No summary available yet.", "Sintesi non ancora disponibile.", lang)).foregroundStyle(.secondary)
                         }
                     }
-                    Button { showOriginal = true } label: {
+                    Button { if !InternalBeta.enabled { showOriginal = true } } label: {
                         Label(Words.get("Read original article", "Leggi l’articolo originale", lang), systemImage: "safari")
                             .font(AppFont.font(.subheadline,weight:.bold)).frame(maxWidth: .infinity).padding(10)
-                    }.buttonStyle(.borderedProminent).tint(Heritage.controlText(scheme)).foregroundStyle(Heritage.buttonText(scheme))
+                    }.buttonStyle(.borderedProminent).tint(Heritage.controlText(scheme)).foregroundStyle(Heritage.buttonText(scheme)).disabled(InternalBeta.enabled)
                     Text(Words.get("Original reporting credited to the publisher. Match graphics by 1907 Plus.", "Notizia originale attribuita alla fonte. Grafica di 1907 Plus.", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary)
                 }.padding(16)
             }.background(scheme == .dark ? nightBackground : dayBackground)
@@ -1982,7 +1987,7 @@ struct NewsReader: View {
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(scheme, for: .navigationBar)
                 .toolbar {
-                    ToolbarItem(placement: .primaryAction) { ShareLink(item: original).foregroundStyle(.tint) }
+                    ToolbarItem(placement: .primaryAction) { if !InternalBeta.enabled { ShareLink(item: original).foregroundStyle(.tint) } }
                 }
         .sheet(isPresented: $showOriginal) { OriginalArticleBrowser(url: original).ignoresSafeArea() }
     }
@@ -2080,7 +2085,7 @@ struct HomeView: View {
             if let first=articles.first {ArticleRow(article:first,featured:true)}
             ForEach(Array(articles.dropFirst().prefix(2))) {article in Divider();ArticleRow(article:article)}
             if articles.isEmpty {Text(Words.get("No matching news available","Nessuna notizia disponibile",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
-            ClubArchiveHomeCards()
+            if !InternalBeta.enabled { ClubArchiveHomeCards() }
             SectionHeading(title:Words.get("Upcoming fixtures","Calendario",lang),action:Words.get("See all","Tutte",lang)){openMatches(0)}
             ForEach(Array((liveMatch == nil ? Array(upcoming.dropFirst()):upcoming.filter{$0.id != liveMatch?.id}).prefix(3))) {match in MatchRow(match:match);Divider()}
             if let row=rows.first(where:{$0.team=="Como"}) {
@@ -2553,7 +2558,7 @@ struct SquadView: View {
                 EditionSectionLabel(title:coachRoleTitle)
                 VStack(spacing:0) {
                     Button {
-                        if women { UIApplication.shared.open(coachSource) } else { showCoachStats = true }
+                        if women { if !InternalBeta.enabled { UIApplication.shared.open(coachSource) } } else { showCoachStats = true }
                     } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -2699,7 +2704,7 @@ struct MoreView: View {
                         }.foregroundStyle(.white).frame(minHeight:44)
                     }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
                         .background {EditionBackdrop(watermark:"1907")}
-                }.buttonStyle(.plain).padding(.horizontal,-18)
+                }.buttonStyle(.plain).padding(.horizontal,-18).disabled(InternalBeta.enabled)
     }
     @ViewBuilder private var preferencesSection:some View {
             EditionSectionLabel(title:Words.get("Settings","Impostazioni",lang))
@@ -2736,13 +2741,14 @@ struct MoreView: View {
             VStack(spacing:0) {
                 detail(Words.get("Data and updates","Dati e aggiornamenti",lang),"arrow.triangle.2.circlepath",destination:dataSettings)
                 detail(ClubArchiveLabels.text("localData",lang),"internaldrive",destination:ArchiveLocalDataView())
+                if InternalBeta.enabled { detail("Internal beta privacy","hand.raised",destination:InternalBetaPrivacy()) }
                 link(ClubArchiveLabels.text("privacy",lang), "hand.raised", legalURL("privacy"))
                 link(ClubArchiveLabels.text("terms",lang), "doc.text", legalURL("terms"))
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }
-            #if DEBUG
+            #if DEBUG || INTERNAL_BETA
             detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
             #endif
     }

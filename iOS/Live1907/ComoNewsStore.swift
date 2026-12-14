@@ -274,6 +274,7 @@ final class ComoNewsStore: ObservableObject {
     private var lastDiscoveryAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
+        if InternalBeta.enabled { directory = []; return }
         let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
         let cached = UserDefaults.standard.data(forKey:configKey)
         let candidates = [cached,bundle].compactMap { $0 }.compactMap { try? JSONDecoder().decode(RemoteConfiguration.self,from:$0) }.filter { $0.schema == 1 }
@@ -495,6 +496,7 @@ final class ComoNewsStore: ObservableObject {
         return ResultItem(source:source.name,articles:merged.filter{seen.insert(NewsRules.canonical($0.url)).inserted}.sorted(by:NewsRules.newest))
     }
     func refresh(force: Bool = false) async {
+        guard !InternalBeta.enabled else { return }
         if loading {
             if force && !Task.isCancelled { await refreshCompletion.wait() }
             return

@@ -72,5 +72,6 @@ try runTests()
 '''
 with tempfile.TemporaryDirectory() as tmp:
     path = pathlib.Path(tmp) / "adapter.swift"
-    path.write_text("import Foundation\n" + model + "\n" + tests)
+    beta_mode = (root / "iOS/Live1907/InternalBetaMode.swift").read_text()
+    path.write_text("import Foundation\n" + beta_mode + "\n" + model + "\n" + tests)
     subprocess.run(["swift", str(path), str(root / "data/snapshot.json")], check=True)
