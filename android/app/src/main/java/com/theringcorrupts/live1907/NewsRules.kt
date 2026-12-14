@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 internal object NewsRules {
-    // Broad national feeds remain paused on Android; local and official editorial links stay available.
+    // Launch scope; other publisher integrations remain in the repository.
     val pausedPublishers = setOf("Sky Sport","Corriere dello Sport")
     // RSS permission is publisher-specific; TUTTOmercatoWEB is a different publisher.
     val directPublisher = "Tutto Calcio Como"
@@ -16,6 +16,12 @@ internal object NewsRules {
         credit in setOf("1907 Plus","1907 Live") || rights=="authorized"
     val permittedAutomatic = setOf(directPublisher)
     val permittedFeedNames=setOf(directPublisher,"Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women")
+    private val officialPublishers=setOf("Como 1907","Como 1907 (IT)","Official tickets")
+    fun launchAllowed(publisher:String,url:String):Boolean = when {
+        publisher in permittedFeedNames -> allowed(url,"https://tuttocalciocomo.it/")
+        publisher in officialPublishers -> allowed(url,"https://comofootball.com/") || allowed(url,"https://tickets.comofootball.com/")
+        else -> false
+    }
     val languages=linkedMapOf("en" to "English","it" to "Italian","fr" to "French","es" to "Spanish","de" to "German","id" to "Indonesian")
     fun fold(text:String)=java.text.Normalizer.normalize(text,java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"),"").lowercase(Locale.ROOT).replace(Regex("\\s+")," ").trim()
     fun translationUrl(text:String,source:String,target:String):String? {

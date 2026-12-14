@@ -370,7 +370,7 @@ private fun ClubApp(initial: ClubData) {
     val teamArticles=remember(data.snapshot,women) {
         val editorial=data.snapshot.rows("news")
         deduplicateNews((editorial+data.snapshot.rows("androidCentralNews").filter { it.str("publisher") in NewsRules.permittedAutomatic })
-            .filter { it.str("publisher") !in NewsRules.pausedPublishers && NewsRules.key(it.str("url"))!=null && articleWomen(it)==women })
+            .filter { NewsRules.launchAllowed(it.str("publisher"),it.str("url")) && NewsRules.launchAllowed(it.str("publisher"),it.str("urlIT").ifBlank { it.str("url") }) && articleWomen(it)==women })
             .sortedByDescending { it.str("date") }
     }
     LaunchedEffect(teamArticles) {
