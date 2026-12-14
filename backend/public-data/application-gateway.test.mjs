@@ -36,7 +36,7 @@ test("source directory is independently gated, link metadata only and never cont
  const f=fixture();f.env.FOOTBALL_ENABLED="false";const req=f.request("/v1/news-sources.json");
  assert.equal((await handle(req,f.env,null,f.cache)).status,503);
  f.env.NEWS_CONFIG_ENABLED="true";const r=await handle(req,f.env,null,f.cache);assert.equal(r.status,200);assert.equal(r.headers.get("Cache-Control"),"no-store");assert.equal(r.headers.get("X-Data-Attribution"),null);
- const d=await r.json();assert.equal(d.schema,1);assert.equal(d.revision,10);assert.equal(d.newsEndpoint,null);assert.equal(d.sources.length,19);
+ const d=await r.json();assert.equal(d.schema,1);assert.equal(d.revision,11);assert.equal(d.newsEndpoint,null);assert.equal(d.sources.length,7);
  const direct=d.sources.filter(x=>x.feed!==null);assert.deepEqual(direct.map(x=>x.name),["Tutto Calcio Como","Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women"]);
  assert.deepEqual(direct.map(x=>x.feed),["https://www.tuttocalciocomo.it/rss/","https://www.tuttocalciocomo.it/rss/?section=6","https://www.tuttocalciocomo.it/rss/?section=11","https://www.tuttocalciocomo.it/rss/?section=12"]);
  for(const source of d.sources){assert.equal(source.serverEnabled,false);assert.equal(source.previewMetadata,false);assert.deepEqual(source.imageHosts,[]);assert.equal(new URL(source.website).protocol,"https:");}
@@ -62,4 +62,12 @@ test("reviewed release requires independent enable flag and exact known paths",a
  assert.equal(r.status,200);assert.equal(await r.text(),body);assert.equal(r.headers.get("X-Content-SHA256"),"a".repeat(64));
  assert.equal((await handle(f.request("/v1/club-rosters.json"),f.env,null,f.cache,map)).status,503);
  assert.equal((await handle(f.request("/snapshot.json"),f.env,null,f.cache,map)).status,404);assert.equal(f.calls(),0);
+});
+
+test("gateway rejects old editorial releases containing paused publishers",async()=>{
+ const f=fixture();f.env.CONTENT_ENABLED="true";const path="/v1/editorial.json";
+ const row={publisher:"Calcio Como",url:"https://calciocomo.it/news/test",urlIT:"https://calciocomo.it/news/test"};
+ const map={[path]:{body:JSON.stringify({schema:1,revision:14,news:[row]}),sha256:"a".repeat(64)}};
+ assert.equal((await handle(f.request(path),f.env,null,f.cache,map)).status,503);
+ assert.equal(f.calls(),0);
 });

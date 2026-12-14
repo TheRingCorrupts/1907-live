@@ -6,8 +6,8 @@ from editorial_candidate import project
 def sample():
     return {"schema":1,"revision":14,"matches":[{"secret":"not included"}],
             "news":[{"id":"note","date":"2026-12-07","category":"Tickets","title":"Our note",
-                     "titleIT":"Nostra nota","url":"https://example.com/note","urlIT":"https://example.com/note",
-                     "publisher":"Example","credit":"1907 Plus","imageURL":"https://example.com/photo",
+                     "titleIT":"Nostra nota","url":"https://comofootball.com/note","urlIT":"https://comofootball.com/note",
+                     "publisher":"Como 1907","credit":"1907 Plus","imageURL":"https://example.com/photo",
                      "rawBody":"not included","rights":"not proof"}]}
 
 class EditorialCandidateTests(unittest.TestCase):
@@ -20,6 +20,10 @@ class EditorialCandidateTests(unittest.TestCase):
     def test_external_credit_excluded(self):
         s=sample()
         s["news"][0]["credit"]="RSS"
+        self.assertEqual(project(s)["news"],[])
+    def test_paused_publisher_excluded(self):
+        s=sample()
+        s["news"][0]["publisher"]="Calcio Como"
         self.assertEqual(project(s)["news"],[])
     def test_bad_records_rejected(self):
         for key,value in (("url","http://example.com"),("urlIT","https://user@example.com"),("date","2026-99-99"),("category","unknown")):
@@ -35,7 +39,7 @@ class EditorialCandidateTests(unittest.TestCase):
         source=Path(__file__).resolve().parents[2]/"data/snapshot.json"
         s=json.loads(source.read_text())
         r=project(s)
-        self.assertEqual(len(r["news"]),sum(x.get("credit") in {"1907 Plus","1907 Live"} for x in s["news"]))
+        self.assertEqual(len(r["news"]),sum(x.get("credit") in {"1907 Plus","1907 Live"} and x.get("publisher") in {"Como 1907","Como 1907 (IT)","Official tickets"} for x in s["news"]))
         self.assertTrue(all("imageURL" not in x for x in r["news"]))
 
 if __name__=="__main__":
