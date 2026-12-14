@@ -1,6 +1,7 @@
 // Private reviewed snapshot; never a public endpoint or an app credential.
 import {LibraryError} from "./library.mjs";
 import {comparisonPlan} from "./story-review.mjs";
+import {launchUrlAllowed} from "./source-policy.mjs";
 const LANGS=["en","it","fr","es","de","id"];
 const PUBLISHER="Tutto Calcio Como";
 const idOk=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
@@ -24,11 +25,11 @@ function validateSelection(body){
  if(seen.size>40)throw invalid();
  return [...seen];
 }
-export async function stageFeed(db,body){
+export async function stageFeed(db,body,launchOnly=false){
  const ids=validateSelection(body),marks=ids.map(()=>"?").join(",");
  const rows=await db.prepare("SELECT story_json FROM editorial_stories WHERE id IN ("+marks+")").bind(...ids).all();
  const stories=new Map(rows.results.map(r=>{const s=JSON.parse(r.story_json);return [s.id,s];}));
- if(stories.size!==ids.length)throw conflict();
+ if(stories.size!==ids.length||launchOnly&&[...stories.values()].some(s=>!launchUrlAllowed(s.url,s.publisher)))throw conflict();
  const draftIds=[...new Set(body.groups.flatMap(g=>g.draftId?[g.draftId]:[]))];
  const drafts=new Map();
  if(draftIds.length){
@@ -70,11 +71,11 @@ export async function stageFeed(db,body){
  await db.prepare("INSERT INTO editorial_feed_snapshots (id,created_at,cards_json) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at").bind(id,createdAt,JSON.stringify(cards)).run();
  return {schema:1,mode:"private-feed-preview",snapshotId:id,createdAt,cardCount:cards.length,publishable:false};
 }
-export async function previewFeed(db,params,{internal=false}={}){
+export async function previewFeed(db,params,{internal=false,launchOnly=false}={}){
  const lang=params.get("lang")??"it",publisher=params.get("publisher")??"all";
  if(!LANGS.includes(lang)||!["all","tutto-calcio-como","editorial"].includes(publisher)||[...params.keys()].some(k=>!["lang","publisher"].includes(k)))throw invalid();
  const row=await db.prepare("SELECT id,created_at,cards_json FROM editorial_feed_snapshots ORDER BY created_at DESC,id DESC LIMIT 1").first();
- const cards=row?JSON.parse(row.cards_json):[];
+ const cards=(row?JSON.parse(row.cards_json):[]).filter(c=>!launchOnly||(launchUrlAllowed(c.url,c.publisher)&&(c.alternateUrls??[]).every(u=>launchUrlAllowed(u))));
  const articles=cards.filter(c=>publisher==="all"||(publisher==="tutto-calcio-como"?c.integration==="direct-rss":c.integration==="editorial")).map(c=>{
   const language=c.integration==="direct-rss"?"it":lang,edition=c.editions[language];
   return {id:c.id,integration:c.integration,publisher:c.publisher,url:c.url,category:c.category,status:c.status,team:c.team,publishedAt:c.publishedAt,language,headline:edition.headline,...(c.integration==="editorial"?{summary:edition.summary}:{originalLanguage:"it",translationStatus:"permission_pending"})};

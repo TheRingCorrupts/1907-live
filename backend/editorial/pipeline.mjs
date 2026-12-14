@@ -1,5 +1,5 @@
 import {collectedNotes,curatedNotes} from "./collection.mjs";
-import {AUTO_EVIDENCE_PUBLISHERS} from "./source-policy.mjs";
+import {AUTO_EVIDENCE_PUBLISHERS,launchUrlAllowed} from "./source-policy.mjs";
 import {editorialPriority,priorityRank} from "./editorial-priority.mjs";
 import {localizeEditorial} from "./editorial-locale.mjs";
 // Private automatic draft preparation from original project/editorial evidence.
@@ -21,7 +21,7 @@ function candidate(s,kind,now){
   return {publisher:s.publisher,url:s.url,category:s.category,status:s.status,publishedAt,datePrecision:kind==="editor-notes"?"time":"day",evidenceKind:kind,input:{category:s.category,status:s.status,sources:[{name:s.publisher,url:s.url,factNotes:s.factNotes.trim()}],mustPreserve:[],headlineAnchors}};
  }catch{return null;}
 }
-export async function candidates(db,model,now=Date.now()){
+export async function candidates(db,model,now=Date.now(),launchOnly=false){
  const rows=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 40").all();
  const byURL=new Map();
  // Prefer current operator-authored records over the historic project seed.
@@ -39,7 +39,7 @@ export async function candidates(db,model,now=Date.now()){
  // Fresh project-authored notes supplement the curated historical seed.
  // Never replace a richer seed or operator-authored version for the same URL.
  for(const s of await collectedNotes(db,now)){const c=candidate(s,"project-sync",now);if(c&&!byURL.has(canonical(c.url)))byURL.set(canonical(c.url),c);}
- const sorted=[...byURL].filter(([k])=>!ambiguous.has(k)).map(([,c])=>c).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url)).slice(0,40);
+ const sorted=[...byURL].filter(([k])=>!ambiguous.has(k)).map(([,c])=>c).filter(c=>!launchOnly||(c.publisher==="Como 1907"&&launchUrlAllowed(c.url,c.publisher))).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url)).slice(0,40);
  // Give different media publishers a turn before filling the queue with club
  // announcements, rather than spending all inference on the newest publisher.
  const seen=new Set(),first=[],rest=[];
@@ -90,8 +90,8 @@ export function generationOrder(items){
  };
  return [...items].sort((a,b)=>tier(a)-tier(b));
 }
-export async function runPipeline(db,model,generate,now=Date.now()){
- const items=await candidates(db,model,now),cached=await existing(db,items),day=new Date(now).toISOString().slice(0,10),attempted=[];
+export async function runPipeline(db,model,generate,now=Date.now(),launchOnly=false){
+ const items=await candidates(db,model,now,launchOnly),cached=await existing(db,items),day=new Date(now).toISOString().slice(0,10),attempted=[];
  for(const c of generationOrder(items)){
   if(attempted.length>=BATCH)break;
   if(cached.has(c.id))continue;
@@ -103,10 +103,10 @@ export async function runPipeline(db,model,generate,now=Date.now()){
   catch(error){attempted.push({id:c.id,publisher:c.publisher,status:"failed_validation_or_ai",code:error instanceof LibraryError?error.code:"draft_storage_or_generation_failed"});}
  }
  const count=await db.prepare("SELECT COUNT(*) AS n FROM editorial_pipeline_attempts WHERE day=?").bind(day).first();
- return {schema:1,mode:"private-pipeline",publishable:false,eligible:items.length,alreadyCached:cached.size,attempted,automatedAttemptsToday:Number(count?.n??0),dailyAttemptLimit:LIMIT,diagnostics:await pipelineStatus(db,model,now,true)};
+ return {schema:1,mode:"private-pipeline",publishable:false,eligible:items.length,alreadyCached:cached.size,attempted,automatedAttemptsToday:Number(count?.n??0),dailyAttemptLimit:LIMIT,diagnostics:await pipelineStatus(db,model,now,true,launchOnly)};
 }
-export async function pipelineCards(db,model,lang,now=Date.now()){
- const items=await candidates(db,model,now),cached=await existing(db,items),cards=[];
+export async function pipelineCards(db,model,lang,now=Date.now(),launchOnly=false){
+ const items=await candidates(db,model,now,launchOnly),cached=await existing(db,items),cards=[];
  const previous=await previousDrafts(db,items,cached);
  for(const c of items){
   const row=cached.get(c.id),old=previous.get(c.id);
@@ -122,10 +122,10 @@ export async function pipelineCards(db,model,lang,now=Date.now()){
  return cards;
 }
 
-export async function pipelineStatus(db,model,now=Date.now(),aiConfigured=false){
+export async function pipelineStatus(db,model,now=Date.now(),aiConfigured=false,launchOnly=false){
  const base={schema:1,mode:"private-pipeline-status",publishable:false,aiConfigured,dailyAttemptLimit:LIMIT,eligible:0,saved:0,previousCompatibleDrafts:0,rejected:0,waiting:0,automatedAttemptsToday:0,attemptsWithStoredDraft:0,attemptsWithoutStoredDraft:0,attemptsForPreviousOrOutOfScopeInputs:0,editions:{en:0,it:0,fr:0,es:0,de:0,id:0}};
  let items,cached;
- try{items=await candidates(db,model,now);cached=await existing(db,items);}
+ try{items=await candidates(db,model,now,launchOnly);cached=await existing(db,items);}
  catch{return {...base,ready:false,code:"library_tables_unavailable"};}
  const result={...base,eligible:items.length,waiting:items.length-cached.size};
  try{result.previousCompatibleDrafts=(await previousDrafts(db,items,cached)).size;}catch{}
