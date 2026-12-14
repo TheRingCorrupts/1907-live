@@ -26,6 +26,16 @@ const clean=(x,min,max)=>typeof x==="string"&&x.trim().length>=min&&x.trim().len
 function validUrl(value){
   try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&allowedHosts.some(h=>u.hostname===h||u.hostname.endsWith("."+h));}catch{return false;}
 }
+// Compare source identities without changing the original attribution URL.
+function sourceIdentity(value){
+  const u=new URL(value);
+  u.hostname=u.hostname.replace(/^www\./,"");
+  u.hash="";
+  for(const key of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(key))u.searchParams.delete(key);
+  u.searchParams.sort();
+  u.pathname=u.pathname.replace(/\/+$/,"")||"/";
+  return u.href;
+}
 function directPublisherUrl(value){
   if(typeof value!=="string")return false;
   try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&["tuttocalciocomo.it","www.tuttocalciocomo.it"].includes(u.hostname)&&u.pathname!=="/";}catch{return false;}
@@ -63,7 +73,7 @@ export function validateInput(input){
     if(!s||!clean(s.name,2,100)||!validUrl(s.url)||!clean(s.factNotes,10,700))throw Error("Invalid source or factual notes");
     return {name:s.name.trim(),url:s.url,factNotes:s.factNotes.trim()};
   });
-  if(new Set(sources.map(s=>s.url)).size!==sources.length)throw Error("Duplicate source URL");
+  if(new Set(sources.map(s=>sourceIdentity(s.url))).size!==sources.length)throw Error("Duplicate source URL");
   if(input.status==="official"&&!sources.some(s=>new URL(s.url).hostname.replace(/^www\./,"")==="comofootball.com"))throw Error("Official club status requires club source");
   // Optional editor-selected names, scores and dates that every edition must retain.
   const mustPreserve=input.mustPreserve??[];
@@ -193,7 +203,7 @@ export async function handle(request,env,ctx={},deps={}){
       const start=Date.now();
       try{
         const result=provider==="gemini"?await generateGemini(env,{system:SYSTEM,evidence:input.evidence,schema},deps.geminiFetcher??((url,options)=>globalThis.fetch(url,options))):await env.AI.run(MODEL,{messages:[{role:"system",content:SYSTEM},{role:"user",content:JSON.stringify(input.evidence)}],response_format:{type:"json_schema",json_schema:schema},max_tokens:1600,temperature:0.1});
-        const editions=validateOutput(result);checkEvidence(editions,input.evidence);
+        const editions=localizeEditorial(validateOutput(result),input.evidence);checkEvidence(editions,input.evidence);
         results[provider]={model,status:"passed_structural_checks",elapsedMs:Date.now()-start,editions,quality:qualityScorecard(input.case,editions,input.evidence)};
       }catch(error){
         results[provider]={model,status:"failed",code:error instanceof GeminiError?error.code:"draft_or_validation_failed",...(error instanceof GeminiError&&Number.isInteger(error.providerStatus)?{providerHttpStatus:error.providerStatus}:{}),elapsedMs:Date.now()-start};

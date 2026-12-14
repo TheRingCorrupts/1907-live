@@ -18,3 +18,11 @@ test("conventional opponent aliases pass locale-aware fact checks",()=>{
  for(const [lang,anchor,text] of [["fr","Parma","Côme reçoit Parme"],["fr","Napoli","Côme reçoit Naples"],["es","Milan","El Como visita Milán"],["de","Milan","Como trifft auf AC Mailand"],["de","Napoli","Como empfängt den SSC Neapel"],["it","Milan","Il Como sfida il Milan"]])assert.equal(hasLocalizedAnchor(text,anchor,lang),true);
  assert.equal(hasLocalizedAnchor("Côme reçoit Monza","Parma","fr"),false);
 });
+
+test("anchors cannot match a longer unrelated name or numeric token",()=>{
+ assert.equal(hasLocalizedAnchor("Pazienza joins the squad","Paz","en"),false);
+ assert.equal(hasLocalizedAnchor("Nico Paz joins the squad","Paz","en"),true);
+ assert.equal(hasLocalizedAnchor("120 goals","20","en"),false);
+ assert.equal(hasLocalizedAnchor("Example FC won 2–1.","2–1","en"),true);
+ assert.equal(hasLocalizedAnchor("Example FC won 12–1.","2–1","en"),false);
+});

@@ -1,5 +1,6 @@
 // Fixed fictional cases only: no user text, real article, personal data or RSS
 // headline can reach Gemini through this benchmark.
+import {hasLocalizedAnchor} from "./editorial-locale.mjs";
 const BASE_CASES={
   denial:{category:"Transfers",status:"reported",mustPreserve:["Example Player","Example Gazette"],sources:[{name:"Example Gazette",factNotes:"Fictional test: Example Gazette reports that Example Player is not a January transfer target for Example Club. There is no official club announcement."}]},
   result:{category:"Matchday",status:"official",mustPreserve:["Example FC","Sample United","0–2"],sources:[{name:"Example FC",factNotes:"Fictional test: Example FC confirmed a 0–2 home defeat against Sample United in the cup. Example FC were eliminated."}]},
@@ -293,6 +294,6 @@ export function benchmarkCatalog(){
  return {schema:1,mode:"private-benchmark-catalog",fictional:true,publishable:false,cases:Object.entries(CASES).map(([id,c])=>({id,category:c.category,status:c.status,reviewCriterion:REVIEW_CRITERIA[id]})),reviewDimensions:REVIEW_DIMENSIONS,scoring:"Human reviewer rates each dimension 0–4 for each language. Weighted score = sum(weight × rating / 4). Mark not reviewed until assessed; never treat structural success as factual accuracy."};
 }
 export function qualityScorecard(caseId,editions,evidence){
- const perLanguage=Object.fromEntries(Object.entries(editions).map(([lang,row])=>[lang,{headlineCharacters:row.headline.length,summaryCharacters:row.summary.length,requiredAnchorsPresent:evidence.mustPreserve.every(t=>(row.headline+" "+row.summary).normalize("NFC").includes(t.normalize("NFC"))),humanRatings:null,weightedScore:null}]));
+ const perLanguage=Object.fromEntries(Object.entries(editions).map(([lang,row])=>[lang,{headlineCharacters:row.headline.length,summaryCharacters:row.summary.length,requiredAnchorsPresent:evidence.mustPreserve.every(t=>hasLocalizedAnchor(row.headline+" "+row.summary,t,lang)),humanRatings:null,weightedScore:null}]));
  return {structuralChecks:"passed",caseCriterion:REVIEW_CRITERIA[caseId],reviewDimensions:REVIEW_DIMENSIONS,languageCount:Object.keys(editions).length,perLanguage,overallQualityScore:null,humanReviewRequired:true};
 }

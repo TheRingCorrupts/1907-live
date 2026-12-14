@@ -86,3 +86,10 @@ test("all fictional cases have anchors present in their fixed evidence",async()=
  const {CASES}=await import("./benchmark.mjs");
  for(const [id,c] of Object.entries(CASES)){const facts=c.sources.map(s=>s.factNotes).join(" ");assert.ok(c.mustPreserve.every(a=>facts.includes(a)),id);}
 });
+
+test("scorecard accepts established localized anchors without awarding human quality scores",async()=>{
+ const {qualityScorecard}=await import("./benchmark.mjs");
+ const q=qualityScorecard("proposal",{fr:{headline:"Côme reçoit Parme",summary:"Exemple de proposition."}},{mustPreserve:["Como","Parma"]});
+ assert.equal(q.perLanguage.fr.requiredAnchorsPresent,true);
+ assert.equal(q.overallQualityScore,null);
+});
