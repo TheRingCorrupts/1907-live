@@ -275,6 +275,7 @@ final class ComoNewsStore: ObservableObject {
     private let refreshCompletion = RefreshCompletion()
     init() {
         if InternalBeta.enabled { directory = []; return }
+        directory = Self.validSources(directory)
         let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
         let cached = UserDefaults.standard.data(forKey:configKey)
         let candidates = [cached,bundle].compactMap { $0 }.compactMap { try? JSONDecoder().decode(RemoteConfiguration.self,from:$0) }.filter { $0.schema == 1 }
@@ -297,10 +298,17 @@ final class ComoNewsStore: ObservableObject {
             editorialNews = payload.news
         }
     }
+    // Launch scope; other integrations remain in disabledSources in the manifest.
+    private static let launchNames = Set(["Como 1907","Como 1907 (IT)","Tutto Calcio Como","Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women","Official tickets"])
+    private static func launchSource(_ source: ComoNewsSource) -> Bool {
+        guard launchNames.contains(source.name), let host = source.website.host?.lowercased() else { return false }
+        let base = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return source.name.hasPrefix("Tutto Calcio Como") ? base == "tuttocalciocomo.it" : (base == "comofootball.com" || base == "tickets.comofootball.com")
+    }
     private static func validSources(_ sources: [ComoNewsSource]) -> [ComoNewsSource] {
         var seen = Set<String>()
         return Array(sources.filter { source in
-            guard source.website.scheme == "https", source.website.user == nil, source.website.password == nil,
+            guard launchSource(source), source.website.scheme == "https", source.website.user == nil, source.website.password == nil,
                   source.website.host != nil, source.name.count <= 100, seen.insert(source.name).inserted else { return false }
             if let feed = source.feed, !NewsRules.allowed(feed, source: source) { return false }
             return true
@@ -404,12 +412,16 @@ final class ComoNewsStore: ObservableObject {
             if (a.imageURL != nil) != (b.imageURL != nil) { return a.imageURL != nil }
             return a.id < b.id
         }
+        let launchEditorial = (editorialNews + editorial).filter { article in
+            guard let publisher = article.publisher, let source = directory.first(where: { $0.name == publisher }) else { return false }
+            return NewsRules.allowed(article.url,source:source) && NewsRules.allowed(article.urlIT,source:source)
+        }
         // A URL can be present in several feeds. Keep the specific feed tags and
         // publishers even when the displayed headline is the editorial version.
         var categoriesByLink:[String:Set<String>]=[:]
         var publishersByLink:[String:Set<String>]=[:]
         var timestampsByLink:[String:Date]=[:]
-        for article in editorialNews + editorial + preferred {
+        for article in launchEditorial + preferred {
             for link in Set([NewsRules.canonical(article.url),NewsRules.canonical(article.urlIT)]) {
                 categoriesByLink[link,default:[]].insert(article.category)
                 categoriesByLink[link,default:[]].formUnion(article.feedCategories ?? [])
@@ -423,7 +435,7 @@ final class ComoNewsStore: ObservableObject {
             let key = NewsRules.canonical(article.url)
             if imageByLink[key] == nil { imageByLink[key] = article }
         }
-        for original in editorialNews + editorial + preferred {
+        for original in launchEditorial + preferred {
             let category: String
             if original.category == "Stadium" { category = "Club" }
             else if (original.credit ?? "").hasPrefix("RSS") && original.category == "Football" {
@@ -442,7 +454,7 @@ final class ComoNewsStore: ObservableObject {
                 publishers.formUnion(publishersByLink[key] ?? [])
             }
             item.feedCategories=tags.sorted()
-            item.feedPublishers=publishers.sorted()
+            item.feedPublishers=publishers.intersection(enabled).sorted()
             item.publishedAt=keys.compactMap{timestampsByLink[$0]}.min() ?? original.publishedAt
             seen.formUnion(keys); ids.insert(item.id)
             output.append(item)

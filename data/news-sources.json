@@ -47,96 +47,6 @@
       "previewMetadata": true
     },
     {
-      "name": "TUTTOmercatoWEB",
-      "website": "https://www.tuttomercatoweb.com/como/",
-      "feed": "https://www.tuttomercatoweb.com/rss/?s=1",
-      "dedicated": false,
-      "language": "it",
-      "imageHosts": [
-        "www.tuttomercatoweb.com",
-        "tuttomercatoweb.com",
-        "tmw-storage-auto.tcccdn.com"
-      ],
-      "serverEnabled": true,
-      "previewMetadata": true,
-      "serverImages": false
-    },
-    {
-      "name": "La Provincia di Como",
-      "website": "https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/",
-      "feed": null,
-      "dedicated": false,
-      "language": "it",
-      "imageHosts": [
-        "www.laprovinciadicomo.it",
-        "laprovinciadicomo.it"
-      ],
-      "serverEnabled": false
-    },
-    {
-      "name": "Espansione TV",
-      "website": "https://www.espansionetv.it/",
-      "feed": null,
-      "dedicated": false,
-      "language": "it",
-      "imageHosts": [
-        "www.espansionetv.it",
-        "espansionetv.it"
-      ],
-      "serverEnabled": false,
-      "previewMetadata": true
-    },
-    {
-      "name": "Sky Sport",
-      "website": "https://sport.sky.it/calcio/serie-a",
-      "feed": "https://sport.sky.it/rss/sport_calcio.xml",
-      "dedicated": false,
-      "language": "it",
-      "imageHosts": [
-        "sport.sky.it"
-      ],
-      "serverEnabled": false
-    },
-    {
-      "name": "Corriere dello Sport",
-      "website": "https://www.corrieredellosport.it/",
-      "feed": "https://www.corrieredellosport.it/rss/calcio/serie-a",
-      "dedicated": false,
-      "language": "it",
-      "imageHosts": [
-        "www.corrieredellosport.it",
-        "corrieredellosport.it"
-      ],
-      "serverEnabled": false
-    },
-    {
-      "name": "Calcio Como",
-      "website": "https://www.calciocomo.it/",
-      "feed": "https://www.calciocomo.it/feed/",
-      "dedicated": true,
-      "language": "it",
-      "imageHosts": [
-        "www.calciocomo.it",
-        "calciocomo.it"
-      ],
-      "serverEnabled": false,
-      "previewMetadata": true
-    },
-    {
-      "name": "Calcio Como · Transfers",
-      "website": "https://www.calciocomo.it/news/calciomercato/",
-      "feed": "https://www.calciocomo.it/news/calciomercato/feed/",
-      "dedicated": true,
-      "language": "it",
-      "imageHosts": [
-        "www.calciocomo.it",
-        "calciocomo.it"
-      ],
-      "serverEnabled": false,
-      "forcedCategory": "Transfers",
-      "previewMetadata": true
-    },
-    {
       "name": "Tutto Calcio Como · Transfers",
       "website": "https://www.tuttocalciocomo.it/mercato/",
       "feed": "https://www.tuttocalciocomo.it/rss/?section=6",
@@ -151,20 +61,6 @@
       "forcedCategory": "Transfers",
       "previewMetadata": true,
       "requiredSection": "mercato"
-    },
-    {
-      "name": "Calcio Como · Academy",
-      "website": "https://www.calciocomo.it/news/settore-giovanile/",
-      "feed": "https://www.calciocomo.it/news/settore-giovanile/feed/",
-      "dedicated": true,
-      "language": "it",
-      "imageHosts": [
-        "www.calciocomo.it",
-        "calciocomo.it"
-      ],
-      "serverEnabled": false,
-      "previewMetadata": true,
-      "forcedCategory": "Academy"
     },
     {
       "name": "Tutto Calcio Como · Academy",
@@ -208,6 +104,123 @@
         "tickets.comofootball.com"
       ],
       "serverEnabled": false
+    }
+  ],
+  "revision": 10,
+  "disabledSources": [
+    {
+      "name": "TUTTOmercatoWEB",
+      "website": "https://www.tuttomercatoweb.com/como/",
+      "feed": "https://www.tuttomercatoweb.com/rss/?s=1",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.tuttomercatoweb.com",
+        "tuttomercatoweb.com",
+        "tmw-storage-auto.tcccdn.com"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "La Provincia di Como",
+      "website": "https://www.laprovinciadicomo.it/publisher/sport/calcio/como-calcio/section/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.laprovinciadicomo.it",
+        "laprovinciadicomo.it"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "Espansione TV",
+      "website": "https://www.espansionetv.it/",
+      "feed": null,
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.espansionetv.it",
+        "espansionetv.it"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "Sky Sport",
+      "website": "https://sport.sky.it/calcio/serie-a",
+      "feed": "https://sport.sky.it/rss/sport_calcio.xml",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "sport.sky.it"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "Corriere dello Sport",
+      "website": "https://www.corrieredellosport.it/",
+      "feed": "https://www.corrieredellosport.it/rss/calcio/serie-a",
+      "dedicated": false,
+      "language": "it",
+      "imageHosts": [
+        "www.corrieredellosport.it",
+        "corrieredellosport.it"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "Calcio Como",
+      "website": "https://www.calciocomo.it/",
+      "feed": "https://www.calciocomo.it/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.calciocomo.it",
+        "calciocomo.it"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "Calcio Como · Transfers",
+      "website": "https://www.calciocomo.it/news/calciomercato/",
+      "feed": "https://www.calciocomo.it/news/calciomercato/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.calciocomo.it",
+        "calciocomo.it"
+      ],
+      "serverEnabled": false,
+      "forcedCategory": "Transfers",
+      "previewMetadata": false,
+      "serverImages": false
+    },
+    {
+      "name": "Calcio Como · Academy",
+      "website": "https://www.calciocomo.it/news/settore-giovanile/",
+      "feed": "https://www.calciocomo.it/news/settore-giovanile/feed/",
+      "dedicated": true,
+      "language": "it",
+      "imageHosts": [
+        "www.calciocomo.it",
+        "calciocomo.it"
+      ],
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "forcedCategory": "Academy",
+      "serverImages": false
     },
     {
       "name": "UEFA Youth League",
@@ -219,7 +232,9 @@
         "www.uefa.com",
         "uefa.com"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
     },
     {
       "name": "Lariosport",
@@ -231,7 +246,9 @@
         "www.lariosport.it",
         "lariosport.it"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
     },
     {
       "name": "Gianluca Di Marzio",
@@ -242,7 +259,9 @@
       "imageHosts": [
         "gianlucadimarzio.com"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
     },
     {
       "name": "Fabrizio Romano",
@@ -253,8 +272,9 @@
       "imageHosts": [
         "x.com"
       ],
-      "serverEnabled": false
+      "serverEnabled": false,
+      "previewMetadata": false,
+      "serverImages": false
     }
-  ],
-  "revision": 9
+  ]
 }
