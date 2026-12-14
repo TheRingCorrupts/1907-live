@@ -1,4 +1,5 @@
 import {collectNews,collectionStatus} from "./collection.mjs";
+import {launchUrlAllowed} from "./source-policy.mjs";
 import {evidenceMode,importPrivateInput,privateInputStatus,validatePrivateInput} from "./private-evidence.mjs";
 import {LOCALE_STYLE,localizeEditorial} from "./editorial-locale.mjs";
 import {LANGS,validateOutput,checkEvidence,checkEditorialQuality} from "./editorial-quality.mjs";
@@ -118,6 +119,7 @@ async function generateEditorialDraft(input,ai){
 }
 export async function handle(request,env,ctx={},deps={}){
   const path=new URL(request.url).pathname;
+  const launchOnly=env?.EDITORIAL_SOURCE_SCOPE==="launch";
   // Content-free shell; every data route below remains authenticated.
   if(request.method==="GET"){const preview=servePreview(path);if(preview)return preview;}
   // Public liveness only: no binding information, credentials, or AI calls.
@@ -150,27 +152,27 @@ export async function handle(request,env,ctx={},deps={}){
     const db=env.EDITORIAL_DB;
     try{
       if(path==="/library/collection/import/status"&&request.method==="GET")return json(await privateInputStatus(db,evidenceMode(env.EDITORIAL_EVIDENCE_MODE)));
-      if(path==="/library/collection/status"&&request.method==="GET")return json(await collectionStatus(db,deps.now??Date.now()));
+      if(path==="/library/collection/status"&&request.method==="GET")return json(await collectionStatus(db,deps.now??Date.now(),launchOnly));
       if(path==="/library/collection/run"&&request.method==="POST"){
-        const state=await collectionStatus(db,deps.now??Date.now());
+        const state=await collectionStatus(db,deps.now??Date.now(),launchOnly);
         if(!state.ready)throw new LibraryError(state.code,503);
-        return json(await collectNews(db,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now(),evidenceMode(env.EDITORIAL_EVIDENCE_MODE)));
+        return json(await collectNews(db,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now(),evidenceMode(env.EDITORIAL_EVIDENCE_MODE),launchOnly));
       }
-      if(path==="/library/pipeline/status"&&request.method==="GET")return json(await pipelineStatus(db,MODEL,deps.now??Date.now(),typeof env.AI?.run==="function"));
+      if(path==="/library/pipeline/status"&&request.method==="GET")return json(await pipelineStatus(db,MODEL,deps.now??Date.now(),typeof env.AI?.run==="function",launchOnly));
       if(path==="/library/pipeline/run"&&request.method==="POST"){
         if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
-        const state=await pipelineStatus(db,MODEL,deps.now??Date.now(),true);
+        const state=await pipelineStatus(db,MODEL,deps.now??Date.now(),true,launchOnly);
         if(!state.ready)throw new LibraryError(state.code,503);
-        return json(await runPipeline(db,MODEL,evidence=>generateEditorialDraft(evidence,env.AI),deps.now??Date.now()));
+        return json(await runPipeline(db,MODEL,evidence=>generateEditorialDraft(evidence,env.AI),deps.now??Date.now(),launchOnly));
       }
-      if(path==="/library/feed-preview"&&request.method==="GET")return json(await previewFeed(db,new URL(request.url).searchParams));
+      if(path==="/library/feed-preview"&&request.method==="GET")return json(await previewFeed(db,new URL(request.url).searchParams,{launchOnly}));
       if(path==="/library/feed-preview"&&request.method==="POST"){
         let body;try{body=await readJson(request);}catch{throw new LibraryError("invalid_feed_selection",400);}
-        return json(await stageFeed(db,body));
+        return json(await stageFeed(db,body,launchOnly));
       }
       if(path==="/library/drafts"&&request.method==="GET")return json(await listDrafts(db));
       if(path==="/library/drafts"&&request.method==="POST"){
-        let input;try{input=validateInput(await readJson(request));}catch{return json({error:"Invalid or unapproved editorial input",publishable:false},400);}
+        let input;try{input=validateInput(await readJson(request));if(launchOnly&&input.sources.some(s=>!launchUrlAllowed(s.url,s.name)||s.name!=="Como 1907"))throw Error("Publisher paused");}catch{return json({error:"Invalid or unapproved editorial input",publishable:false},400);}
         return json(await savedDraft(db,input,MODEL,async evidence=>{
           if(typeof env.AI?.run!=="function")throw new LibraryError("ai_unavailable",503);
           return await generateEditorialDraft(evidence,env.AI);
@@ -183,11 +185,11 @@ export async function handle(request,env,ctx={},deps={}){
       }
       if(path==="/library/stories"&&request.method==="GET")return json(await listStories(db));
       if(path==="/library/stories"&&request.method==="POST"){
-        let body;try{body=await readJson(request);validateStoryBatch(body);}catch{throw new LibraryError("invalid_library_input",400);}
+        let body;try{body=await readJson(request);const validated=validateStoryBatch(body);if(launchOnly&&validated.some(s=>!launchUrlAllowed(s.url,s.publisher)))throw Error("Publisher paused");}catch{throw new LibraryError("invalid_library_input",400);}
         return json(await saveStories(db,body));
       }
       const historyMatch=path.match(/^\/library\/stories\/([a-f0-9]{64})\/review$/);
-      if(historyMatch&&request.method==="POST")return json(await reviewHistory(db,historyMatch[1],env.AI,MODEL));
+      if(historyMatch&&request.method==="POST")return json(await reviewHistory(db,historyMatch[1],env.AI,MODEL,launchOnly));
       return json({error:"Not found"},404);
     }catch(error){return json({error:"Editorial library request failed",code:error instanceof LibraryError?error.code:"library_storage_unavailable",publishable:false},error instanceof LibraryError?error.status:503);}
   }
@@ -212,16 +214,17 @@ export async function handle(request,env,ctx={},deps={}){
     return json({schema:1,mode:"private-benchmark",case:input.case,fictional:true,reviewRequired:true,publishable:false,results},Object.values(results).some(r=>r.status==="passed_structural_checks")?200:502);
   }
   if(path==="/story-review"&&request.method==="POST"){
-    try{return json(await reviewStories(await readJson(request),env.AI,MODEL));}
+    try{const body=await readJson(request);if(launchOnly&&validateStoryBatch(body).some(s=>!launchUrlAllowed(s.url,s.publisher)))throw Error("Publisher paused");return json(await reviewStories(body,env.AI,MODEL));}
     catch{return json({error:"Invalid or unapproved story batch",publishable:false},400);}
   }
   if(path==="/preview/news"&&request.method==="GET"){
     const params=new URL(request.url).searchParams,lang=params.get("lang")??"it";
     if(!LANGS.includes(lang)||[...params.keys()].some(k=>k!=="lang"))return json({error:"Invalid language",publishable:false},400);
-    return json(await combinedPreview(env.EDITORIAL_DB,lang,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now(),MODEL));
+    return json(await combinedPreview(env.EDITORIAL_DB,lang,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now(),MODEL,launchOnly));
   }
   if(path==="/discovery"&&request.method==="GET"){
     const params=new URL(request.url).searchParams,key=params.get("source")??"como-en";
+    if(launchOnly&&!["como-en","como-it"].includes(key))return json({error:"Publisher paused",publishable:false},403);
     if(!Object.hasOwn(SOURCES,key)||[...params.keys()].some(k=>k!=="source"))return json({error:"Unknown source",publishable:false},400);
     return json(await discover(key,deps.fetcher??((url,options)=>globalThis.fetch(url,options)),deps.now??Date.now()));
   }
@@ -248,7 +251,7 @@ export async function handle(request,env,ctx={},deps={}){
   if(path!=="/draft"||request.method!=="POST")return json({error:"Not found"},404);
   if(typeof env.AI?.run!=="function")return json({error:"AI binding unavailable"},503);
   let input;
-  try{input=validateInput(await readJson(request));}catch{return json({error:"Invalid or unapproved editorial input"},400);}
+  try{input=validateInput(await readJson(request));if(launchOnly&&input.sources.some(s=>!launchUrlAllowed(s.url,s.name)||s.name!=="Como 1907"))throw Error("Publisher paused");}catch{return json({error:"Invalid or unapproved editorial input"},400);}
   try{
     return json(await generateEditorialDraft(input,env.AI));
   }catch{return json({error:"Model failed or draft did not pass structural checks",reviewRequired:true,publishable:false},502);}
@@ -256,7 +259,7 @@ export async function handle(request,env,ctx={},deps={}){
 export default {fetch:handle,async scheduled(_event,env,ctx){
   if(!libraryConfigured(env))return;
   ctx.waitUntil((async()=>{
-    try{await collectNews(env.EDITORIAL_DB,undefined,Date.now(),evidenceMode(env.EDITORIAL_EVIDENCE_MODE));}catch{console.warn("Private news collection unavailable");}
-    if(typeof env.AI?.run==="function")try{await runPipeline(env.EDITORIAL_DB,MODEL,evidence=>generateEditorialDraft(evidence,env.AI));}catch{console.warn("Private editorial pipeline unavailable");}
+    try{await collectNews(env.EDITORIAL_DB,undefined,Date.now(),evidenceMode(env.EDITORIAL_EVIDENCE_MODE),env.EDITORIAL_SOURCE_SCOPE==="launch");}catch{console.warn("Private news collection unavailable");}
+    if(typeof env.AI?.run==="function")try{await runPipeline(env.EDITORIAL_DB,MODEL,evidence=>generateEditorialDraft(evidence,env.AI),Date.now(),env.EDITORIAL_SOURCE_SCOPE==="launch");}catch{console.warn("Private editorial pipeline unavailable");}
   })());
 }};

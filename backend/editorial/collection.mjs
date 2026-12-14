@@ -2,7 +2,7 @@
 // Only the project's own independently authored summaries may enter AI intake.
 // No publisher body scraping, automatic rights attestations or publication.
 import {discover,discoverOfficial,SOURCES} from "./discovery.mjs";
-import {AUTO_EVIDENCE_PUBLISHERS,COLLECTION_IDS} from "./source-policy.mjs";
+import {AUTO_EVIDENCE_PUBLISHERS,COLLECTION_IDS,LAUNCH_PUBLISHERS} from "./source-policy.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {FRESH_EVIDENCE} from "./fresh-evidence.mjs";
 import {editorialPriority,priorityRank} from "./editorial-priority.mjs";
@@ -117,7 +117,7 @@ async function save(db,id,result,now){
  // the last good data if a later request returns an older project revision.
  await db.prepare("INSERT INTO editorial_collection(source_id,checked_at,last_success_at,status,items_json,source_revision) VALUES (?,?,?,'loaded',?,?) ON CONFLICT(source_id) DO UPDATE SET checked_at=excluded.checked_at,last_success_at=excluded.last_success_at,status='loaded',items_json=excluded.items_json,source_revision=excluded.source_revision WHERE excluded.checked_at>=editorial_collection.checked_at AND (editorial_collection.source_revision IS NULL OR excluded.source_revision>=editorial_collection.source_revision)").bind(id,at,at,JSON.stringify(result.items),result.revision??null).run();
 }
-export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url,options),now=Date.now(),mode="legacy"){
+export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url,options),now=Date.now(),mode="legacy",launchOnly=false){
  mode=evidenceMode(mode);
  // Check schema before network operations. No migration or writes on a GET.
  await db.prepare("SELECT source_id FROM editorial_collection LIMIT 1").first();
@@ -125,7 +125,7 @@ export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url
   ["project",async()=>{const r=await (mode==="private"?readPrivateInput(db,"project",now):project(fetcher,now));return {status:"loaded",...r};}],
   ["curated",async()=>{const r=await (mode==="private"?readPrivateInput(db,"curated",now):curated(fetcher,now));return {status:"loaded",...r};}],
   ["tcc",async()=>({status:"loaded",items:linkItems(await fetchPublisherFeed("all",fetcher,now),now)})],
-  ...KEYS.map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})};}])
+  ...KEYS.filter(k=>!launchOnly||k==="como-it").map(k=>[k,async()=>{const r=await (k==="como-it"?discoverOfficial("it",fetcher,now):discover(k,fetcher,now));return {status:r.status,items:linkItems(r.articles,now),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})};}])
  ];
  const diagnostics={};
  for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4).map(async([id,run])=>{
@@ -133,7 +133,7 @@ export async function collectNews(db,fetcher=(url,options)=>globalThis.fetch(url
   if(result.feedAttempts||result.diagnostic)diagnostics[id]={...(result.feedAttempts?{feedAttempts:result.feedAttempts}:{}),...(result.diagnostic?{diagnostic:result.diagnostic}:{})};
   await save(db,id,result,now);
  }));
- const status=await collectionStatus(db,now);
+ const status=await collectionStatus(db,now,launchOnly);
  return {...status,sources:status.sources.map(s=>({...s,...(diagnostics[s.id]??{})}))};
 }
 export async function collectedNotes(db,now=Date.now()){
@@ -151,18 +151,18 @@ export async function curatedNotes(db,now=Date.now()){
  }catch{}
  return FRESH_EVIDENCE.filter(n=>recent(n.date,now)&&AUTO_EVIDENCE_PUBLISHERS.includes(n.publisher));
 }
-export async function collectionStatus(db,now=Date.now()){
+export async function collectionStatus(db,now=Date.now(),launchOnly=false){
  const base={schema:1,mode:"private-collection",publishable:false,ready:false,sources:[],projectEvidenceCount:0,curatedEvidenceCount:0,discoveredLinks:0,awaitingEvidence:0,evidenceQueue:[],researchQueue:[],researchReadyCount:0,editoriallyDeferredCount:0,deferredCounts:{lowPriority:0,olderThan72Hours:0},priorityCounts:{high:0,normal:0,low:0}};
  let rows;
  try{rows=(await db.prepare("SELECT source_id,checked_at,last_success_at,status,items_json,source_revision FROM editorial_collection ORDER BY source_id").all()).results;}catch{return {...base,code:"collection_migration_missing_or_unavailable"};}
  const known=new Set(),links=new Map(),sources=[],decisions=new Map();
  for(const r of rows){
-  if(!COLLECTION_IDS.includes(r.source_id))continue;
+  if(!COLLECTION_IDS.includes(r.source_id)||(launchOnly&&r.source_id==="calcio-como"))continue;
   const records=JSON.parse(r.items_json);
   if(r.source_id==="curated")for(const d of records){
    if(d.kind==="research-decision"&&recent(d.decisionPublishedAt,now))decisions.set(d.url,d);
   }
-  const items=records.filter(x=>x.kind!=="research-decision"&&recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
+  const items=records.filter(x=>(!launchOnly||LAUNCH_PUBLISHERS.includes(x.publisher))&&x.kind!=="research-decision"&&recent(x.date??x.publishedAt,now)&&(r.source_id!=="project"||AUTO_EVIDENCE_PUBLISHERS.includes(x.publisher)));
   const isProject=r.source_id==="project",isCurated=r.source_id==="curated";
   for(const a of items){
    const host=hosts[a.publisher]??(a.publisher==="Tutto Calcio Como"?"tuttocalciocomo.it":null),url=host?urlKey(a.url,host):a.url;
@@ -173,7 +173,7 @@ export async function collectionStatus(db,now=Date.now()){
  }
  // Account for independently entered evidence as well, without returning notes.
  try{const stored=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 80").all();for(const r of stored.results){const s=JSON.parse(r.story_json),host=hosts[s.publisher];if(host&&recent(s.publishedAt,now)){const url=urlKey(s.url,host);if(url)known.add(url);}}}catch{}
- const curated=await curatedNotes(db,now);
+ const curated=(await curatedNotes(db,now)).filter(n=>!launchOnly||LAUNCH_PUBLISHERS.includes(n.publisher));
  for(const n of curated){const url=urlKey(n.url,hosts[n.publisher]);if(url)known.add(url);for(const alternate of n.coveredUrls??[]){const match=urlKey(alternate,"calciocomo.it");if(match)known.add(match);}}
  const pending=[...links].filter(([url])=>!known.has(url)).map(([url,item])=>{
   const d=decisions.get(url);

@@ -83,3 +83,13 @@ test("similar score and transfer claims are never collapsed; ambiguous identical
  const ambiguous=duplicatePreview([a,{...a,url:"https://tuttocalciocomo.it/news/another"},exact]);
  assert.equal(ambiguous.suppressed.size,0);assert.equal(ambiguous.groups.length,0);
 });
+
+test("launch mode does not contact paused publishers and hides their old reviewed cards",async()=>{
+ const requests=[];
+ const cards=[{id:"old",publisher:"Calcio Como",url:"https://calciocomo.it/news/old",integration:"editorial",category:"Football",publishedAt:"2026-12-13T09:00:00Z",editions:{it:{headline:"Old paused article",summary:"Old summary"}}}];
+ const db={prepare:()=>({first:async()=>({cards_json:JSON.stringify(cards)})})};
+ const r=await combinedPreview(db,"it",async raw=>{requests.push(raw);return fetcher(raw);},now,undefined,true);
+ assert.deepEqual(new Set(r.articles.map(a=>a.publisher)),new Set(["Como 1907","Tutto Calcio Como"]));
+ assert.equal(r.externalSources.length,0);
+ assert.ok(requests.every(raw=>["www.comofootball.com","www.tuttocalciocomo.it"].includes(new URL(raw).hostname)));
+});

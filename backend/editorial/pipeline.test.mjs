@@ -137,3 +137,17 @@ test("generation favors operator notes and material fresh developments over rout
  assert.deepEqual(generationOrder(input),[manual,high,anotherHigh,normal,historical,low]);
  assert.deepEqual(input,[low,normal,high,historical,manual,anotherHigh]);
 });
+
+test("launch generation and previews retain only club evidence without deleting existing records",async()=>{
+ const {db,sqlite}=setup();
+ try{
+  const previous=await candidates(db,model,now);
+  const launch=await candidates(db,model,now,true);
+  assert.ok(previous.some(c=>c.publisher==="Calcio Como"));
+  assert.ok(launch.length>0&&launch.every(c=>c.publisher==="Como 1907"));
+  const r=await runPipeline(db,model,async input=>{assert.equal(input.sources[0].name,"Como 1907");return draft(input);},now,true);
+  assert.ok(r.attempted.length>0);
+  assert.ok((await pipelineCards(db,model,"it",now,true)).every(c=>c.publisher==="Como 1907"));
+  assert.ok((await candidates(db,model,now)).some(c=>c.publisher==="Calcio Como"));
+ }finally{sqlite.close();}
+});

@@ -6,6 +6,7 @@ preview_urls = false
 
 [vars]
 EDITORIAL_EVIDENCE_MODE = "private"
+EDITORIAL_SOURCE_SCOPE = "launch"
 
 [ai]
 binding = "AI"

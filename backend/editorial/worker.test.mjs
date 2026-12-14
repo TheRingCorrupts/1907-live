@@ -119,3 +119,13 @@ test("tracking variants of a single source do not count as separate evidence",as
  const distinct={...second,url:"https://calciocomo.it/example-fixture?edition=2"};
  assert.deepEqual(validateInput({...fixture,sources:[first,distinct]}).sources.map(s=>s.url),[first.url,distinct.url]);
 });
+
+test("launch configuration blocks paused discovery and manual AI drafts before upstream calls",async()=>{
+ let calls=0;
+ const env={EDITORIAL_TEST_TOKEN:token,EDITORIAL_SOURCE_SCOPE:"launch",AI:{run:async()=>{calls++;}}};
+ const request=new Request("https://example.test/discovery?source=calcio-como",{headers:{Authorization:"Bearer "+token}});
+ const result=await handle(request,env,{}, {fetcher:async()=>{calls++;}});
+ assert.equal(result.status,403);
+ assert.equal((await handle(req(fixture),env)).status,400);
+ assert.equal(calls,0);
+});

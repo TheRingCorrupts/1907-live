@@ -1,5 +1,6 @@
 // Private D1 library. No public read, publishing, or automatic background work.
 import {validateStoryBatch,reviewStoredStories} from "./story-review.mjs";
+import {launchUrlAllowed} from "./source-policy.mjs";
 const encoder=new TextEncoder();
 const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(JSON.stringify(value))))).map(b=>b.toString(16).padStart(2,"0")).join("");
 const idPattern=/^[a-f0-9]{64}$/;
@@ -67,13 +68,14 @@ export async function listStories(db){
  const rows=await db.prepare("SELECT story_json FROM editorial_stories ORDER BY published_at DESC,id LIMIT 30").all();
  return {schema:1,mode:"private-story-library",publishable:false,stories:rows.results.map(r=>viewStory(JSON.parse(r.story_json)))};
 }
-export async function reviewHistory(db,id,ai,model){
+export async function reviewHistory(db,id,ai,model,launchOnly=false){
  if(!idPattern.test(id))throw invalid();
  const row=await db.prepare("SELECT story_json FROM editorial_stories WHERE id=?").bind(id).first();
  if(!row)throw missing();
  const anchor=JSON.parse(row.story_json),time=Date.parse(anchor.publishedAt);
+ if(launchOnly&&!launchUrlAllowed(anchor.url,anchor.publisher))throw new LibraryError("publisher_paused",403);
  const rows=await db.prepare("SELECT story_json FROM editorial_stories WHERE context_key=? AND published_at BETWEEN ? AND ? AND id<>? ORDER BY published_at DESC,id LIMIT 8").bind(await context(anchor),new Date(time-72*3600000).toISOString(),new Date(time+72*3600000).toISOString(),id).all();
- const peers=rows.results.slice(0,7).map(r=>JSON.parse(r.story_json));
+ const peers=rows.results.slice(0,7).map(r=>JSON.parse(r.story_json)).filter(s=>!launchOnly||launchUrlAllowed(s.url,s.publisher));
  // Use the existing guarded comparison and complete-link clustering; no public
  // suppression and no automatic review acceptance.
  const result=await reviewStoredStories([anchor,...peers],ai,model);

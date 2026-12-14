@@ -2,7 +2,7 @@ import {collectionStatus} from "./collection.mjs";
 import {pipelineCards} from "./pipeline.mjs";
 // Private reader: one chronological feed, not a publication or ingestion job.
 import {discover,discoverOfficial,SOURCES} from "./discovery.mjs";
-import {OPTIONAL_SOURCE_KEYS} from "./source-policy.mjs";
+import {OPTIONAL_SOURCE_KEYS,launchUrlAllowed} from "./source-policy.mjs";
 import {fetchPublisherFeed} from "./publisher-feed.mjs";
 import {previewFeed} from "./feed-preview.mjs";
 function key(raw){const u=new URL(raw);u.hostname=u.hostname.replace(/^www\./,"");u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href.replace(/\/$/,"");}
@@ -59,19 +59,19 @@ export function duplicatePreview(articles){
  }
  return {suppressed,candidates,groups:[...groups.values()]};
 }
-export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
+export async function combinedPreview(db,lang,fetcher,now=Date.now(),model,launchOnly=false){
 
  const jobs=[
   async()=>{try{const rows=await fetchPublisherFeed("all",fetcher,now);return {publisher:"Tutto Calcio Como",status:"loaded",articles:rows.map(a=>({publisher:a.publisher,url:a.url,headline:a.originalTitle,language:"it",publishedAt:a.publishedAt,integration:"direct-rss",category:a.category,reviewed:false}))};}catch{return {publisher:"Tutto Calcio Como",status:"unavailable",articles:[]};}},
   ()=>discoverOfficial(lang,fetcher,now),
-  ()=>discover("calcio-como",fetcher,now),
-  async()=>{try{const r=await previewFeed(db,new URLSearchParams({lang,publisher:"all"}),{internal:true});return {publisher:"Reviewed editorial",status:"loaded",articles:r.articles.map(a=>({...a,reviewed:true})),suppressed:r.suppressed??[]};}catch{return {publisher:"Reviewed editorial",status:"unavailable",articles:[]};}}
+  ...(launchOnly?[]:[()=>discover("calcio-como",fetcher,now)]),
+  async()=>{try{const r=await previewFeed(db,new URLSearchParams({lang,publisher:"all"}),{internal:true,launchOnly});return {publisher:"Reviewed editorial",status:"loaded",articles:r.articles.map(a=>({...a,reviewed:true})),suppressed:r.suppressed??[]};}catch{return {publisher:"Reviewed editorial",status:"unavailable",articles:[]};}}
  ];
  // Limit upstream concurrency to four (Workers has a finite connection limit).
  const results=[];
  for(let i=0;i<jobs.length;i+=4)results.push(...await Promise.all(jobs.slice(i,i+4).map(run=>run())));
  const reviewed=results.at(-1),byURL=new Map(),hidden=new Set((reviewed.suppressed??[]).map(key));
- let generated=[],editionStatus=model?"loaded":"not_configured";if(model)try{generated=await pipelineCards(db,model,lang,now);}catch{editionStatus="unavailable";}
+ let generated=[],editionStatus=model?"loaded":"not_configured";if(model)try{generated=await pipelineCards(db,model,lang,now,launchOnly);}catch{editionStatus="unavailable";}
  // Official tab retains club-origin news even when a reviewed group gives
  // a different publisher priority in the main feed.
  const officialMap=new Map();
@@ -83,9 +83,9 @@ export async function combinedPreview(db,lang,fetcher,now=Date.now(),model){
  for(const a of reviewed.articles)byURL.set(key(a.url),a);
  for(const a of generated){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,a);}
  for(const r of results.slice(0,-1))for(const a of r.articles){const k=key(a.url);if(!byURL.has(k)&&!hidden.has(k))byURL.set(k,{...a,reviewed:false});}
- const all=[...byURL.values()];
+ const all=[...byURL.values()].filter(a=>!launchOnly||launchUrlAllowed(a.url,a.publisher));
  const duplicates=duplicatePreview(all);
  const grouped=new Map(duplicates.groups.map(g=>[key(g.leadUrl),g]));
  const articles=all.filter(a=>!duplicates.suppressed.has(key(a.url))).map(a=>{const group=grouped.get(key(a.url));return group?{...a,alternateSources:group.alternateSources,duplicateMatchBasis:group.matchBasis}:a;}).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.url.localeCompare(b.url));
- return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates,groups:duplicates.groups,possibleClaimDifferences:duplicates.candidates.reduce((n,c)=>n+c.comparisons.filter(p=>p.differenceFlags.length).length,0)},collection:await collectionStatus(db,now),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang&&!a.previousDraft).length,previousCompatible:articles.filter(a=>a.previousDraft&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length,...(r.feedLanguage?{feedLanguage:r.feedLanguage}:{}),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})})),externalSources:OPTIONAL_SOURCE_KEYS.map(k=>({name:SOURCES[k].name,url:SOURCES[k].website}))};
+ return {schema:1,mode:"private-combined-preview",publishable:false,language:lang,articles,officialArticles,duplicateCoverage:{exactHeadlineSuppressed:duplicates.suppressed.size,possibleMatches:duplicates.candidates.length,candidates:duplicates.candidates,groups:duplicates.groups,possibleClaimDifferences:duplicates.candidates.reduce((n,c)=>n+c.comparisons.filter(p=>p.differenceFlags.length).length,0)},collection:await collectionStatus(db,now,launchOnly),translationCoverage:{status:editionStatus,requestedLanguage:lang,prepared:articles.filter(a=>a.integration==="editorial"&&a.language===lang&&!a.previousDraft).length,previousCompatible:articles.filter(a=>a.previousDraft&&a.language===lang).length,original:articles.filter(a=>a.integration!=="editorial").length,unchangedTutto:articles.filter(a=>a.publisher==="Tutto Calcio Como").length},sources:results.map(r=>({name:r.publisher,status:r.status,count:r.articles.length,...(r.feedLanguage?{feedLanguage:r.feedLanguage}:{}),...(r.feedAttempts?{feedAttempts:r.feedAttempts}:{}),...(r.diagnostic?{diagnostic:r.diagnostic}:{})})),externalSources:(launchOnly?[]:OPTIONAL_SOURCE_KEYS).map(k=>({name:SOURCES[k].name,url:SOURCES[k].website}))};
 }
