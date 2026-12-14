@@ -136,6 +136,7 @@ final class LiveMatchUpdates:ObservableObject {
         scorerCache[key]=entry
     }
     func refreshScorers(for match:Match) async {
+        guard !InternalBeta.enabled else { return }
         guard ["Serie A","UEFA Champions League"].contains(match.competition),
               let kickoff=match.kickoff,Date().timeIntervalSince(kickoff)>=0,
               Date().timeIntervalSince(kickoff)<6*3600 else{return}
@@ -159,6 +160,7 @@ final class LiveMatchUpdates:ObservableObject {
         } catch {if Task.isCancelled {scorerAttempts.removeValue(forKey:key)}}
     }
     init() {
+        guard !InternalBeta.enabled else { return }
         if let bytes=UserDefaults.standard.data(forKey:cacheKey),
            let saved=try? JSONDecoder().decode([String:LiveObservation].self,from:bytes) {
             observations=saved.filter{$0.value.isConfirmedFinal}

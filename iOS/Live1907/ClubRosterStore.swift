@@ -48,11 +48,12 @@ final class ClubRosterStore: ObservableObject {
     private var loading = false
     private let refreshCompletion = RefreshCompletion()
     init() {
-        let local = UserDefaults.standard.data(forKey:key)
+        let local = InternalBeta.enabled ? nil : UserDefaults.standard.data(forKey:key)
         let bundled = Bundle.main.url(forResource:"club-rosters",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
         data = [local,bundled].compactMap { $0 }.compactMap { try? JSONDecoder().decode(ClubRosterPayload.self,from:$0) }.filter { $0.valid }.max { $0.revision < $1.revision }
     }
     func refresh(force: Bool = false) async {
+        guard !InternalBeta.enabled else { return }
         if loading {
             if force && !Task.isCancelled { await refreshCompletion.wait() }
             return
