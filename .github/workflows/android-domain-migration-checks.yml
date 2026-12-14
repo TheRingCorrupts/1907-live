@@ -1,7 +1,7 @@
 name: Android branded endpoints compile check
 on:
   push:
-    branches: [android-domain-migration]
+    branches: [android-domain-migration, android-domain-news-two-source-launch]
     paths: ['android/**', '.github/workflows/android-domain-migration-checks.yml']
 concurrency:
   group: android-domain-migration-${{ github.ref }}
