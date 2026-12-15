@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 # Runs only in the protected, main-only manual signing job.
 set -euo pipefail
+case "${BETA_PROFILE:-}" in
+  internal-sample) BETA_FLAGS=INTERNAL_BETA; INTERNAL_ONLY=true ;;
+  external-candidate) BETA_FLAGS=; INTERNAL_ONLY=false ;;
+  *) echo 'Unknown or missing TestFlight profile'; exit 1 ;;
+esac
+if [[ "$UPLOAD_REQUESTED" == true && "$BETA_PROFILE" == external-candidate ]]; then
+  if [[ "${EXTERNAL_APPROVED_SHA:-}" != "$GITHUB_SHA" ]]; then
+    echo 'External upload blocked: explicit content/privacy clearance for this exact commit is required.'
+    exit 1
+  fi
+fi
 if [[ "$UPLOAD_REQUESTED" == true && "$DISTRIBUTION_READY" != true ]]; then
-  echo 'Upload blocked: confirm restricted beta distribution readiness first.'
+  echo 'Upload blocked: confirm distribution readiness first.'
   exit 1
 fi
 : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID in the testflight environment}"
@@ -77,11 +88,11 @@ rm -f "$WORK/distribution.p12"
 echo 'Verified distribution identity and matching App Store Connect provisioning profile.'
 BUILD_NUMBER=$((10000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
 ARCHIVE="$RUNNER_TEMP/1907-testflight.xcarchive"
-xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$CERT_SHA1" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" SWIFT_ACTIVE_COMPILATION_CONDITIONS=INTERNAL_BETA archive
+xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$CERT_SHA1" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" SWIFT_ACTIVE_COMPILATION_CONDITIONS="$BETA_FLAGS" archive
 APP="$ARCHIVE/Products/Applications/Live1907.app"
 plutil -lint "$APP/PrivacyInfo.xcprivacy"
 cmp Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
-python3 ../scripts/internal_beta.py verify "$APP"
+python3 ../scripts/testflight_profile.py verify "$BETA_PROFILE" "$APP"
 codesign --verify --strict "$APP"
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$BUILD_NUMBER"
@@ -91,14 +102,15 @@ xcodebuild -help > "$WORK/xcodebuild-help.txt" 2>&1
 grep -q testFlightInternalTestingOnly "$WORK/xcodebuild-help.txt"
 DESTINATION=export
 if [[ "$UPLOAD_REQUESTED" == true ]]; then DESTINATION=upload; fi
-python3 - "$WORK/ExportOptions.plist" "$APPLE_TEAM_ID" "$CERT_SHA1" "$PROFILE_UUID" "$DESTINATION" <<'PY'
+python3 - "$WORK/ExportOptions.plist" "$APPLE_TEAM_ID" "$CERT_SHA1" "$PROFILE_UUID" "$DESTINATION" "$INTERNAL_ONLY" <<'PY'
 import plistlib, sys
-path, team, cert, profile, destination = sys.argv[1:]
+path, team, cert, profile, destination, internal_only = sys.argv[1:]
+assert internal_only in ('true', 'false')
 with open(path, "wb") as f:
     plistlib.dump(dict(method="app-store-connect", destination=destination, teamID=team,
         signingStyle="manual", signingCertificate=cert,
         provisioningProfiles={"com.theringcorrupts.live1907": profile},
-        manageAppVersionAndBuildNumber=False, testFlightInternalTestingOnly=True), f)
+        manageAppVersionAndBuildNumber=False, testFlightInternalTestingOnly=(internal_only == 'true')), f)
 PY
 if [[ "$UPLOAD_REQUESTED" != true ]]; then
   unset ASC_PRIVATE_KEY
