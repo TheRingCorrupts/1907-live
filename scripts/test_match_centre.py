@@ -5,7 +5,10 @@ class Tests(unittest.TestCase):
     def test_match_centre_fallback_and_cache(self):
         app=(ROOT/"iOS/Live1907/Live1907App.swift").read_text()
         centre=(ROOT/"iOS/Live1907/PitchMatchCentre.swift").read_text()
-        self.assertIn("PitchMatchCentre(match:current) { editorialFallback(current) }",app)
+        self.assertIn(") { editorialFallback(current) }",app)
+        self.assertIn('["overview","lineups","stats"]',centre)
+        self.assertIn("providerEnabled else{return}",centre)
+        self.assertIn("if let broadcast {broadcast}",centre)
         self.assertIn('next.status=="finished" && (!next.stale || next.isIncomplete)',centre)
         self.assertIn("let incomplete:Bool?",centre)
         self.assertIn("finishedAttempts >= 20",centre)

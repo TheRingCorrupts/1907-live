@@ -9,7 +9,7 @@ private let navy = Color(red: 10/255, green: 37/255, blue: 64/255)
 private let pale = Color(red: 207/255, green: 227/255, blue: 1)
 private let nightBackground = Heritage.night
 private let nightCard = Heritage.charcoalSurface
-private let dayBackground = Heritage.ivory
+private let dayBackground = Heritage.paperSurface
 private let nightAccent = Heritage.lake
 
 struct Match: Codable, Identifiable {
@@ -856,8 +856,11 @@ struct Surface<Content: View>: View {
     var body: some View {
         content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(scheme == .dark ? nightCard : Heritage.paperSurface)
-            .overlay(alignment:.top) { Rectangle().fill(Heritage.border(scheme)).frame(height:1).allowsHitTesting(false) }
+            .background {
+                RoundedRectangle(cornerRadius:8)
+                    .fill(scheme == .dark ? nightCard : Heritage.rgb(0xF5F7FA))
+                    .allowsHitTesting(false)
+            }
     }
 }
 
@@ -1377,7 +1380,7 @@ struct PlayerQuickView: View {
                     }
                     Spacer(minLength:0)
                     Text(String(player.number)).font(.system(.largeTitle,design:.default).weight(.black)).monospacedDigit().foregroundStyle(.white)
-                }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background{EditionBackdrop(watermark:String(player.number))}.padding(.horizontal,-18)
+                }.padding(18).frame(maxWidth:.infinity,alignment:.leading).background{EditionRankBackdrop()}.clipShape(RoundedRectangle(cornerRadius:12))
                 if let profile = player.profile {
                     HStack(spacing: 10) {
                         if let nationality = profile.nationality {
@@ -1458,7 +1461,6 @@ struct MatchCard: View {
     @Environment(\.scenePhase) private var scenePhase
     var onOpen: (() -> Void)? = nil
     var compact = false
-    var onWatch: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
     @AppStorage("language") private var lang = "en"
     private var knockoutLabel:String? {
@@ -1472,8 +1474,8 @@ struct MatchCard: View {
         default:return nil
         }
     }
-    @ScaledMetric(relativeTo:.largeTitle) private var comoSize:CGFloat=25
-    @ScaledMetric(relativeTo:.title2) private var opponentSize:CGFloat=23
+    @ScaledMetric(relativeTo:.largeTitle) private var comoSize:CGFloat=51
+    @ScaledMetric(relativeTo:.title2) private var opponentSize:CGFloat=24
     @ScaledMetric(relativeTo:.largeTitle) private var scoreSize:CGFloat=34
     private var scoreText:String {
         live?.score ?? resolved.score ?? (live != nil || awaitingResult || waitingForLive ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
@@ -1486,19 +1488,16 @@ struct MatchCard: View {
         if match.displayStatus == "SUSPENDED" {return Words.get("Suspended","Sospesa",lang)}
         return match.time == "TBD" ? Words.get("Time TBC","Orario da definire",lang) : match.zoneLabel()
     }
-    private func editionTeam(_ name:String,home:Bool)->some View {
-        VStack(alignment:home ? .leading:.trailing,spacing:9) {
-            Text(Words.team(name,lang).uppercased())
-                .font(.system(size:MatchdayEdition.isComo(name) ? comoSize:opponentSize,weight:MatchdayEdition.isComo(name) ? .black:.bold))
-                .tracking(-0.5).foregroundStyle(Heritage.teamText(name,scheme))
-                .multilineTextAlignment(home ? .leading:.trailing)
-                .lineLimit(3).minimumScaleFactor(0.7)
-            Text(Words.get(home ? "Home":"Away",home ? "Casa":"Trasferta",lang).uppercased())
-                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-        }.frame(maxWidth:.infinity,alignment:home ? .leading:.trailing)
+    private func editionTeam(_ name:String)->some View {
+        Text(Words.team(name,lang).uppercased())
+            .font(.system(size:MatchdayEdition.isComo(name) ? comoSize:opponentSize,weight:MatchdayEdition.isComo(name) ? .black:.bold))
+            .tracking(MatchdayEdition.isComo(name) ? -2:-0.5)
+            .foregroundStyle(Heritage.teamText(name,scheme))
+            .lineLimit(2).minimumScaleFactor(0.55)
+            .frame(maxWidth:.infinity,alignment:.leading)
     }
     private var scoreBlock:some View {
-        VStack(spacing:5) {
+        VStack(alignment:.trailing,spacing:5) {
             Text(scoreText).font(.system(size:scoreSize,weight:.heavy)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.55)
             if let live {ScoreboardLiveBadge(observation:live,lang:lang,previewNow:preview?.now,onBlue:false)}
@@ -1506,9 +1505,6 @@ struct MatchCard: View {
             Text(Words.date(match.localDay(),lang)).font(.caption2.weight(.medium)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let result=resolved.result {Text(ResultTone.label(result,lang)).font(.caption.weight(.semibold)).foregroundStyle(ResultTone.color(result,scheme))}
         }.foregroundStyle(.primary)
-    }
-    private var canWatch:Bool {
-        resolved.score == nil && !awaitingResult && !["POSTPONED","SUSPENDED","CANCELLED"].contains(match.status ?? "")
     }
     var body: some View {
         VStack(alignment:.leading,spacing:20) {
@@ -1519,15 +1515,17 @@ struct MatchCard: View {
                 else if let knockoutLabel {Text(knockoutLabel).font(.caption2.weight(.semibold))}
             }.foregroundStyle(.secondary)
             ViewThatFits(in:.horizontal) {
-                HStack(alignment:.top,spacing:10) {
-                    editionTeam(match.home,home:true)
-                    scoreBlock.frame(maxWidth:145)
-                    editionTeam(match.away,home:false)
+                HStack(alignment:.center,spacing:12) {
+                    VStack(alignment:.leading,spacing:4) {
+                        editionTeam(match.home)
+                        editionTeam(match.away)
+                    }
+                    scoreBlock.frame(maxWidth:140,alignment:.trailing)
                 }
-                VStack(spacing:12) {
-                    editionTeam(match.home,home:true)
-                    scoreBlock.frame(maxWidth:.infinity)
-                    editionTeam(match.away,home:false)
+                VStack(alignment:.leading,spacing:12) {
+                    editionTeam(match.home)
+                    editionTeam(match.away)
+                    scoreBlock.frame(maxWidth:.infinity,alignment:.trailing)
                 }
             }
             if !scoringGoals.isEmpty {
@@ -1540,16 +1538,15 @@ struct MatchCard: View {
                 LiveSourceCaption(observation:live,lang:lang)
             }
             if let onOpen {
-                ViewThatFits(in:.horizontal) {
-                    HStack(spacing:10) {
-                        if canWatch {matchAction(Words.get("Where to watch","Dove vederla",lang),primary:true,action:onWatch ?? onOpen)}
-                        matchAction(Words.get("Match centre","Centro partita",lang),primary:!canWatch,action:onOpen)
-                    }
-                    VStack(spacing:8) {
-                        if canWatch {matchAction(Words.get("Where to watch","Dove vederla",lang),primary:true,action:onWatch ?? onOpen)}
-                        matchAction(Words.get("Match centre","Centro partita",lang),primary:!canWatch,action:onOpen)
-                    }
-                }
+                Button(action:onOpen) {
+                    HStack {
+                        Text(Words.get("Match centre","Centro partita",lang)).font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Image(systemName:"arrow.up.right").font(.caption.weight(.semibold))
+                    }.padding(.horizontal,14).frame(minHeight:44)
+                        .foregroundStyle(.white)
+                        .background(MatchdayEdition.actionFill,in:RoundedRectangle(cornerRadius:8))
+                }.buttonStyle(.plain)
             }
         }.padding(.horizontal,18).padding(.vertical,24)
          .frame(maxWidth:.infinity,alignment:.leading)
@@ -1562,15 +1559,6 @@ struct MatchCard: View {
                 do {try await Task.sleep(for:.seconds(30))} catch{return}
             }
         }
-    }
-    private func matchAction(_ label:String,primary:Bool,action:@escaping ()->Void)->some View {
-        Button(action:action) {
-            Text(label).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
-                .frame(maxWidth:.infinity,minHeight:44).padding(.horizontal,5)
-                .foregroundStyle(primary ? Color.white:Color.primary)
-                .background(primary ? MatchdayEdition.actionFill:Color.clear,in:RoundedRectangle(cornerRadius:8))
-                .overlay {RoundedRectangle(cornerRadius:8).strokeBorder(primary ? Color.clear:Heritage.border(scheme),lineWidth:1)}
-        }.buttonStyle(.plain)
     }
 }
 struct MatchRow: View {
@@ -1666,36 +1654,31 @@ struct MatchDetailsSheet: View {
     @State private var selectedPlayer: Player?
     @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     let match: Match
-    var initialBroadcast=false
     @Environment(\.dismiss) private var dismiss
     @AppStorage("language") private var lang = "en"
     var body: some View {
         let latest=store.data?.matches.first{LiveObservation.key($0)==LiveObservation.key(match)} ?? match
         let current=liveUpdates.resolved(latest.score != nil ? latest : match)
         return NavigationStack {
-            ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 9) {
-                    MatchCard(match: current,compact:true).padding(.horizontal,-12)
-                    if ["Serie A","UEFA Champions League"].contains(current.competition), current.kickoff != nil,
-                       !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
-                        PitchMatchCentre(match:current) { editorialFallback(current) }
-                    } else {editorialFallback(current)}
-                    if current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") {
-                        Surface { BroadcastGuide(match: current) }.id("match-broadcast")
-                    }
+                VStack(alignment: .leading, spacing: 20) {
+                    MatchCard(match: current,compact:true)
+                        .clipShape(RoundedRectangle(cornerRadius:12))
+                    PitchMatchCentre(
+                        match:current,
+                        providerEnabled:["Serie A","UEFA Champions League"].contains(current.competition) && current.kickoff != nil && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? ""),
+                        broadcast:current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") ? AnyView(BroadcastGuide(match:current)):nil
+                    ) { editorialFallback(current) }
                     if current.score == nil && current.competition == "UEFA Champions League" {
                         Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:URL(string:"https://www.uefa.com/uefachampionsleague/fixtures-results/")!).font(AppFont.font(.caption))
                     }
                     if !InternalBeta.enabled { ClubArchiveMatchLinks(match:current) }
                     if match.providerMatchID == nil { Text(Words.get("Editorial match record", "Scheda partita redazionale", lang)).font(AppFont.font(.caption2)).foregroundStyle(.secondary) }
                     if ["Serie A","UEFA Champions League"].contains(current.competition) {SnapshotNote(compact:true)}
-                }.padding(12)
-            }
-            .task { if initialBroadcast { await Task.yield(); proxy.scrollTo("match-broadcast",anchor:.top) } }
-            }.background(scheme == .dark ? nightBackground : dayBackground)
-                .navigationTitle(Words.get("Match details", "Dettagli partita", lang))
-                .toolbarBackground(scheme == .dark ? nightBackground : dayBackground, for: .navigationBar)
+                }.padding(18).frame(maxWidth:760).frame(maxWidth:.infinity)
+            }.background(scheme == .dark ? nightBackground : Heritage.paperSurface)
+                .navigationTitle(Words.get("Match centre","Centro partita",lang))
+                .toolbarBackground(scheme == .dark ? nightBackground : Heritage.paperSurface, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(scheme, for: .navigationBar)
                 .navigationBarTitleDisplayMode(.inline)
@@ -2015,7 +1998,6 @@ struct HomeView: View {
     @Binding var womenMatches:Bool
     @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
-    @State private var openBroadcast=false
     @Environment(\.dynamicTypeSize) private var homeTextSize
     @ScaledMetric(relativeTo:.largeTitle) private var seasonRankSize:CGFloat=52
     @EnvironmentObject private var birthdayRoster:ClubRosterStore
@@ -2070,8 +2052,8 @@ struct HomeView: View {
                     }
                 }
             }
-            if let current=liveMatch {MatchCard(match:current,onOpen:{openBroadcast=false;selectedMatch=current},onWatch:{openBroadcast=true;selectedMatch=current}).padding(.horizontal,-18)}
-            else if let next=upcoming.first { MatchCard(match:next,onOpen:{openBroadcast=false;selectedMatch=next},onWatch:{openBroadcast=true;selectedMatch=next}).padding(.horizontal,-18) }
+            if let current=liveMatch {MatchCard(match:current,onOpen:{selectedMatch=current}).padding(.horizontal,-18)}
+            else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}).padding(.horizontal,-18) }
             else { Surface { Text(Words.get("No upcoming fixture available","Nessuna prossima gara disponibile",lang)).foregroundStyle(.secondary); Button(Words.get("View fixtures","Calendario",lang)){openMatches(0)} } }
             if rows.contains(where:{$0.team=="Como"}) || (!womenMatches && store.data?.standing != nil) || last != nil {
                 VStack(alignment:.leading,spacing:16) {
@@ -2120,7 +2102,7 @@ struct HomeView: View {
         }.toolbar(.hidden,for:.navigationBar)
         .task {await birthdayRoster.refresh()}
         .onChange(of:birthdayPhase){_,phase in if phase == .active {birthdayDay=Date();Task{await birthdayRoster.refresh()}}}
-        .sheet(item:$selectedMatch,onDismiss:{openBroadcast=false}){match in MatchDetailsSheet(match:match,initialBroadcast:openBroadcast)}
+        .sheet(item:$selectedMatch){match in MatchDetailsSheet(match:match)}
         .task(id:womenMatches){if womenMatches {await womenStore.refresh()}}
         .task(id:birthdayPhase) {
             guard birthdayPhase == .active else{return}
@@ -2520,8 +2502,8 @@ struct SquadView: View {
             if !women { await store.refresh(force:true) }
         }) {
             VStack(alignment:.leading,spacing:10) {
-                Text((women ? "Como 1907 Femminile":"Como 1907").uppercased()).font(MatchdayEdition.eyebrow).tracking(1).foregroundStyle(MatchdayEdition.onBlueSecondary)
-                Text(Words.get("Squad","Rosa",lang)).font(.largeTitle.weight(.black)).tracking(-1).foregroundStyle(.white)
+                Text((women ? "Como 1907 Femminile":"Como 1907").uppercased()).font(MatchdayEdition.eyebrow).tracking(1).foregroundStyle(Heritage.controlText(scheme))
+                Text(Words.get("Squad","Rosa",lang)).font(.largeTitle.weight(.black)).tracking(-1).foregroundStyle(.primary)
                 if query.isEmpty {
                     HStack(spacing:24) {
                         VStack(alignment:.leading,spacing:3) {
@@ -2533,11 +2515,11 @@ struct SquadView: View {
                             Text(Words.get("Average age","Età media",lang).uppercased()).font(MatchdayEdition.eyebrow)
                         }
                         Spacer(minLength:0)
-                    }.foregroundStyle(.white)
+                    }.foregroundStyle(.primary)
 
                 }
             }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
-                .background{EditionBackdrop()}.padding(.horizontal,-18)
+                .background{EditionMatchBackdrop()}.clipShape(RoundedRectangle(cornerRadius:12))
             EditionSearchField(title:Words.get("Find player","Cerca giocatore",lang),query:$query,clearLabel:Words.get("Clear search","Cancella ricerca",lang))
             if query.isEmpty && !birthdays.isEmpty {
                 DisclosureGroup {
@@ -2711,7 +2693,7 @@ struct MoreView: View {
                             Image(systemName:"arrow.up.right").font(.caption.weight(.bold))
                         }.foregroundStyle(.white).frame(minHeight:44)
                     }.padding(.horizontal,18).padding(.vertical,14).frame(maxWidth:.infinity,alignment:.leading)
-                        .background {EditionBackdrop(watermark:"1907")}
+                        .background {EditionRankBackdrop()}.clipShape(RoundedRectangle(cornerRadius:12))
                 }.buttonStyle(.plain).padding(.horizontal,-18).disabled(InternalBeta.enabled)
     }
     @ViewBuilder private var preferencesSection:some View {

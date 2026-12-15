@@ -74,9 +74,13 @@ struct PitchMatchCentre<Fallback:View>:View {
     let match:Match
     @ViewBuilder let fallback:Fallback
     private let previewDetail:PitchDetail?
-    init(match:Match,previewDetail:PitchDetail?=nil,@ViewBuilder fallback:()->Fallback) {
+    private let providerEnabled:Bool
+    private let broadcast:AnyView?
+    init(match:Match,previewDetail:PitchDetail?=nil,providerEnabled:Bool=true,broadcast:AnyView?=nil,@ViewBuilder fallback:()->Fallback) {
         self.match=match
         self.previewDetail=previewDetail
+        self.providerEnabled=providerEnabled
+        self.broadcast=broadcast
         self.fallback=fallback()
         _detail=State(initialValue:previewDetail)
     }
@@ -110,13 +114,13 @@ struct PitchMatchCentre<Fallback:View>:View {
         return showAll ? sorted : Array(sorted.prefix(10))
     }
     private var tabs:[String] {
-        guard let detail else{return []}
-        return (detail.events.isEmpty ? []:["overview"]) + (detail.homeLineup == nil && detail.awayLineup == nil ? []:["lineups"]) + (detail.stats.isEmpty ? []:["stats"])
+        ["overview","lineups","stats"] + (broadcast == nil ? []:["broadcast"])
     }
     private func tabTitle(_ value:String)->String {
         switch value {
         case "lineups":return Words.get("Lineups","Formazioni",lang)
         case "stats":return Words.get("Statistics","Statistiche",lang)
+        case "broadcast":return Words.get("Where to watch","Dove vederla",lang)
         default:return Words.get("Overview","Riepilogo",lang)
         }
     }
@@ -132,37 +136,44 @@ struct PitchMatchCentre<Fallback:View>:View {
                     Label(Words.get("Some data unavailable","Alcuni dati non disponibili",lang),systemImage:"info.circle").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if loading {ProgressView().controlSize(.small)}
-                Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44)}
-                    .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading || previewDetail != nil)
-                    .accessibilityLabel(Words.get("Refresh data","Aggiorna dati",lang))
-            }
-            if let detail,detail.useful {
-                 if tabs.count > 1 {
-                    HeritageSegments(selection:Binding(get:{tabs.firstIndex(of:tab) ?? 0},set:{if tabs.indices.contains($0){tab=tabs[$0]}}),options:tabs.map(tabTitle),label:Words.get("Match centre","Centro partita",lang))
+                if providerEnabled {
+                    Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44)}
+                        .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading || previewDetail != nil)
+                        .accessibilityLabel(Words.get("Refresh data","Aggiorna dati",lang))
                 }
-                let active=tabs.contains(tab) ? tab : (tabs.first ?? "")
-                if active=="overview" {eventSection(detail)}
-                if active=="lineups" {lineupSection(detail)}
-                if active=="stats" {statSection()}
+            }
+            ScrollView(.horizontal,showsIndicators:false) {
+                HStack(spacing:18) {
+                    ForEach(tabs,id:\.self) { value in
+                        Button {tab=value} label:{
+                            Text(tabTitle(value)).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(tab == value ? Heritage.controlText(scheme):Color.secondary)
+                                .fixedSize().frame(minHeight:44)
+                        }.buttonStyle(.plain).accessibilityAddTraits(tab == value ? [.isSelected]:[])
+                    }
+                }
+            }
+            Divider()
+            let active=tabs.contains(tab) ? tab : "overview"
+            if active=="overview" {
+                if let detail, !detail.events.isEmpty {eventSection(detail)}
+                else if !loading && (detail == nil || detail?.useful == false) {fallback}
+                matchInformation()
+            } else if active=="lineups" {
+                if let detail,detail.homeLineup != nil || detail.awayLineup != nil {lineupSection(detail)}
+                else {unavailable(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang))}
+            } else if active=="stats" {
+                if !stats.isEmpty {statSection()}
+                else {unavailable(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang))}
+            } else if let broadcast {broadcast}
+            if loading {
+                HStack(spacing:8) {ProgressView().controlSize(.small);Text(Words.get("Updating football data…","Aggiornamento dati calcio…",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
+            }
+            if detail?.useful == true {
                 HStack(spacing:6) {
                     Text(previewDetail == nil ? "PitchAPI":"SIMULATED")
                     if let lastChecked {Text("· "+lastChecked.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(InterfaceLanguage.locale(lang))))}
                 }.font(AppFont.font(.caption2)).foregroundStyle(.secondary)
-            } else if loading {
-                VStack(alignment:.leading,spacing:10) {
-                    HStack(spacing:8) {ProgressView().controlSize(.small);Text(Words.get("Updating football data…","Aggiornamento dati calcio…",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
-                    VStack(alignment:.leading,spacing:10) {
-                        ForEach(0..<3,id:\.self) { index in
-                            HStack(spacing:10) {
-                                RoundedRectangle(cornerRadius:5).frame(width:34,height:24)
-                                RoundedRectangle(cornerRadius:4).frame(height:12)
-                                Spacer(minLength:CGFloat(index+1)*16)
-                            }
-                        }
-                    }.foregroundStyle(Heritage.controlSurface(scheme)).accessibilityHidden(true)
-                }.padding(12).background(scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface)
-            } else {
-                fallback
             }
         }
         .sensoryFeedback(.selection,trigger:tab)
@@ -170,11 +181,11 @@ struct PitchMatchCentre<Fallback:View>:View {
         .sensoryFeedback(.selection,trigger:showPitch)
         .animation(reduceMotion ? nil : .easeInOut(duration:0.16),value:tab)
         .onAppear {teamSide=match.away=="Como" ? "away":"home"}
-        .task {if previewDetail == nil {await roster.refresh()}}
+        .task {if previewDetail == nil && providerEnabled {await roster.refresh()}}
         .onChange(of:tabs,initial:true) { _,next in if !next.contains(tab) {tab=next.first ?? "overview"} }
         .sheet(item:$selectedPlayer) { player in PlayerQuickView(player:player).presentationDetents([.large]).presentationDragIndicator(.visible) }
         .task(id:match.id+"|"+String(refreshID)+"|"+String(describing:phase)) {
-            guard previewDetail == nil,phase == .active else{return}
+            guard previewDetail == nil,phase == .active,providerEnabled else{return}
             if detail == nil,let cached=cache()[cacheID],cached.detail.matches(match) {
                 detail=cached.detail;lastChecked=cached.checked
                 liveUpdates.acceptScorers(cached.detail,for:match)
@@ -201,6 +212,24 @@ struct PitchMatchCentre<Fallback:View>:View {
                 do {try await Task.sleep(for:.seconds(interval))} catch {return}
             }
         }
+    }
+    private func unavailable(_ title:String)->some View {
+        Text(title).font(.subheadline).foregroundStyle(.secondary).padding(.vertical,12)
+            .frame(maxWidth:.infinity,alignment:.leading)
+    }
+    private func matchInformation()->some View {
+        VStack(alignment:.leading,spacing:12) {
+            SectionHeading(title:Words.get("Match information","Informazioni partita",lang))
+            if !match.venue.isEmpty {
+                HStack {Text(Words.get("Venue","Stadio",lang)).foregroundStyle(.secondary);Spacer();Text(match.venue).fontWeight(.semibold)}
+                Divider()
+            }
+            HStack {Text(Words.get("Competition","Competizione",lang)).foregroundStyle(.secondary);Spacer();Text(Words.competition(match.competition,lang)).fontWeight(.semibold)}
+            if let round=match.matchday {
+                Divider()
+                HStack {Text(Words.get("MD","G",lang)).foregroundStyle(.secondary);Spacer();Text(String(round)).monospacedDigit()}
+            }
+        }.font(.subheadline).padding(.vertical,10)
     }
     private func cache()->[String:Saved] {
         guard let data=UserDefaults.standard.data(forKey:cacheKey) else{return [:]}
@@ -254,7 +283,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     private func eventSection(_ detail:PitchDetail)->some View {
         VStack(alignment:.leading,spacing:8) {
             SectionHeading(title:Words.get("Match timeline","Cronologia partita",lang))
-            Surface {
+            Group {
                 VStack(spacing:10) {
                     ForEach(Array(detail.events.enumerated()),id:\.offset) { index,event in
                         if index>0 {Divider()}
@@ -291,7 +320,7 @@ struct PitchMatchCentre<Fallback:View>:View {
         }
     }
     private func teamLineup(_ lineup:PitchDetail.Lineup,team:String)->some View {
-        Surface {
+        Group {
             VStack(alignment:.leading,spacing:6) {
                 HStack {
                     Text(Words.team(team,lang)).font(AppFont.font(.headline)).foregroundStyle(Heritage.teamText(team,scheme))
@@ -362,20 +391,20 @@ struct PitchMatchCentre<Fallback:View>:View {
     private func formationView(_ lineup:PitchDetail.Lineup,points:[CGPoint],team:String)->some View {
         GeometryReader { g in
             ZStack {
-                RoundedRectangle(cornerRadius:12).fill(Color(red:0.12,green:0.30,blue:0.24))
-                RoundedRectangle(cornerRadius:2).stroke(Color.white.opacity(0.35),lineWidth:1).padding(10)
-                Rectangle().fill(Color.white.opacity(0.35)).frame(height:1).padding(.horizontal,10)
-                Circle().stroke(Color.white.opacity(0.35),lineWidth:1).frame(width:64,height:64)
+                RoundedRectangle(cornerRadius:12).fill(Heritage.rgb(scheme == .dark ? 0x192E27:0xE1ECE5))
+                RoundedRectangle(cornerRadius:2).stroke(Heritage.positive(scheme).opacity(0.35),lineWidth:1).padding(10)
+                Rectangle().fill(Heritage.positive(scheme).opacity(0.35)).frame(height:1).padding(.horizontal,10)
+                Circle().stroke(Heritage.positive(scheme).opacity(0.35),lineWidth:1).frame(width:64,height:64)
                 ForEach([0,1],id:\.self) { end in
-                    Rectangle().stroke(Color.white.opacity(0.35),lineWidth:1).frame(width:g.size.width*0.52,height:46).position(x:g.size.width/2,y:end==0 ? 33:g.size.height-33)
-                    Rectangle().stroke(Color.white.opacity(0.35),lineWidth:1).frame(width:g.size.width*0.24,height:18).position(x:g.size.width/2,y:end==0 ? 19:g.size.height-19)
+                    Rectangle().stroke(Heritage.positive(scheme).opacity(0.35),lineWidth:1).frame(width:g.size.width*0.52,height:46).position(x:g.size.width/2,y:end==0 ? 33:g.size.height-33)
+                    Rectangle().stroke(Heritage.positive(scheme).opacity(0.35),lineWidth:1).frame(width:g.size.width*0.24,height:18).position(x:g.size.width/2,y:end==0 ? 19:g.size.height-19)
                 }
                 ForEach(Array(lineup.starters.enumerated()),id:\.offset) { i,p in
                     VStack(spacing:2) {
-                        Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).monospacedDigit().frame(width:26,height:26).background(Color.black.opacity(0.45),in:RoundedRectangle(cornerRadius:4))
+                        Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).monospacedDigit().foregroundStyle(.white).frame(width:26,height:26).background(MatchdayEdition.isComo(team) ? MatchdayEdition.actionFill:Heritage.rgb(0x586579),in:Circle())
                         Text(p.name.split(separator:" ").last.map(String.init) ?? p.name).font(AppFont.font(.caption2,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        if lineup.confirmed,detail?.status != "not_started",let rating=p.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Color.black.opacity(0.5),in:Capsule())}
-                    }.foregroundStyle(.white).frame(width:62)
+                        if lineup.confirmed,detail?.status != "not_started",let rating=p.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Heritage.controlSurface(scheme),in:Capsule())}
+                    }.foregroundStyle(.primary).frame(width:62)
                     .position(x:32+points[i].x*(g.size.width-64),y:36+points[i].y*(g.size.height-72))
                     .accessibilityLabel(p.name)
                 }
@@ -385,7 +414,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     private func statSection()->some View {
         VStack(alignment:.leading,spacing:8) {
             SectionHeading(title:Words.get("Match statistics","Statistiche partita",lang))
-            Surface {
+            Group {
                 VStack(spacing:12) {
                     HStack {Text(Words.team(match.home,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.home,scheme));Spacer();Text(Words.team(match.away,lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.teamText(match.away,scheme))}
                     ForEach(stats,id:\.key) {stat in

@@ -16,7 +16,7 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn(".background {EditionMatchBackdrop()}",app)
         self.assertIn("EditionTabBar(selection:tabSelection,language:language)",app)
         self.assertIn("MatchdayEdition.isComo(name) ? comoSize:opponentSize",app)
-        self.assertIn("MatchCard(match:next,onOpen:{openBroadcast=false;selectedMatch=next},onWatch:{openBroadcast=true;selectedMatch=next}).padding(.horizontal,-18)",home)
+        self.assertIn("MatchCard(match:next,onOpen:{selectedMatch=next}).padding(.horizontal,-18)",home)
         card=app.split("struct MatchCard: View",1)[1].split("struct MatchRow:",1)[0]
         self.assertIn("ScoreboardLiveBadge(observation:live",card)
         self.assertIn("ScoreboardGoals(goals:scoringGoals",card)
@@ -80,8 +80,12 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn("Path(ellipseIn:rect)",shared)
         self.assertIn("RoundedRectangle(cornerRadius:12)",shared)
         self.assertIn("match.localTime()",app)
-        self.assertIn("onWatch ?? onOpen",app)
-        self.assertIn("proxy.scrollTo(\"match-broadcast\",anchor:.top)",app)
+        self.assertNotIn("onWatch",app)
+        self.assertIn("comoSize:CGFloat=51",app)
+        self.assertIn("opponentSize:CGFloat=24",app)
+        self.assertIn("editionTeam(match.home)",app)
+        self.assertIn("editionTeam(match.away)",app)
+        self.assertIn("AnyView(BroadcastGuide(match:current))",app)
     def test_colour_contrast(self):
         def luminance(rgb):
             values=[((rgb>>shift)&255)/255 for shift in (16,8,0)]
