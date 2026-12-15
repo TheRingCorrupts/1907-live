@@ -56,9 +56,12 @@ struct PitchDetail:Codable {
         let home=old?.homeLineup?.confirmed == true && homeLineup?.confirmed != true ? old?.homeLineup:homeLineup
         let away=old?.awayLineup?.confirmed == true && awayLineup?.confirmed != true ? old?.awayLineup:awayLineup
         let retain=old?.status != "not_started" && status != "not_started"
-        let mergedEvents=retain && events.isEmpty ? (old?.events ?? events):events
+        // A fresh empty timeline can be an official reversal; never restore goals
+        // merely because the new timeline is empty. Retain only explicitly partial events.
+        let mergedEvents=retain && (stale || incomplete == true) && events.isEmpty ? (old?.events ?? events):events
         let mergedStats=retain && stats.isEmpty ? (old?.stats ?? stats):stats
-        return PitchDetail(competition:competition,home:self.home,away:self.away,kickoff:kickoff,status:status,stale:stale,incomplete:incomplete,updated:updated,homeLineup:home,awayLineup:away,events:mergedEvents,stats:mergedStats)
+        let retained=mergedEvents.count>events.count || mergedStats.count>stats.count
+        return PitchDetail(competition:competition,home:self.home,away:self.away,kickoff:kickoff,status:status,stale:stale,incomplete:status=="finished" && retained ? true:incomplete,updated:updated,homeLineup:home,awayLineup:away,events:mergedEvents,stats:mergedStats)
     }
     var isIncomplete:Bool {status=="finished" && (incomplete ?? stale)}
     var useful:Bool {homeLineup != nil || awayLineup != nil || !events.isEmpty || !stats.isEmpty}
@@ -166,9 +169,12 @@ struct PitchMatchCentre<Fallback:View>:View {
                 if previewDetail == nil,match.score == nil,let kickoff=match.kickoff,kickoff>Date() { preMatchContext() }
                 matchInformation()
             } else if active=="lineups" {
-                if let detail,detail.homeLineup != nil || detail.awayLineup != nil {lineupSection(detail)}
-                else if let editorialLineups {editorialLineups}
+                if let detail,detail.homeLineup != nil || detail.awayLineup != nil {
+                    lineupSection(detail)
+                    if let editorialLineups, (MatchdayEdition.isComo(match.home) ? detail.homeLineup:detail.awayLineup) == nil {editorialLineups}
+                } else if let editorialLineups {editorialLineups}
                 else {unavailable(Words.get("Lineups unavailable","Formazioni non disponibili",lang))}
+                if previewDetail == nil,match.score == nil,let kickoff=match.kickoff,kickoff>Date() {currentCoach()}
             } else if active=="stats" {
                 if !stats.isEmpty {statSection()}
                 else {unavailable(Words.get("Statistics unavailable","Statistiche non disponibili",lang))}
@@ -255,6 +261,9 @@ struct PitchMatchCentre<Fallback:View>:View {
                 }.font(.subheadline)
             }
         }
+    }
+    @ViewBuilder private func currentCoach()->some View {
+        let women=match.competition.contains("Women")
         if let coach=roster.data?.coaches?[women ? "women":"men"],coach.valid {
             SectionHeading(title:Words.get("Current club coach","Allenatore attuale del club",lang))
             Text(coach.name).font(.subheadline.weight(.semibold))
@@ -294,11 +303,8 @@ struct PitchMatchCentre<Fallback:View>:View {
                (next.homeLineup == nil && old.homeLineup != nil || next.awayLineup == nil && old.awayLineup != nil ||
                 next.stats.isEmpty && !old.stats.isEmpty || next.events.isEmpty && !old.events.isEmpty) {saved=true;return}
             // Preserve official XIs without blocking newer events or statistics.
-            let retained=detail.map{ old in
-                old.status != "not_started" && next.status != "not_started" &&
-                ((!old.events.isEmpty && next.events.isEmpty) || (!old.stats.isEmpty && next.stats.isEmpty))
-            } ?? false
             let merged=next.preservingConfirmedLineups(from:detail)
+            let retained=merged.events.count>next.events.count || merged.stats.count>next.stats.count
             detail=merged;lastChecked=Date();saved=retained
             liveUpdates.acceptScorers(merged,for:match)
             if next.status=="finished" && (!next.stale || next.isIncomplete) {
