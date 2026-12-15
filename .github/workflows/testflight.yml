@@ -20,10 +20,38 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: testflight-1907
-  cancel-in-progress: false
+  group: testflight-${{ github.event_name == 'pull_request' && github.ref || 'manual' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate release configuration and data without signing credentials
+        env:
+          SIGN_REQUESTED: ${{ inputs.sign }}
+          UPLOAD_REQUESTED: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          if [[ "$SIGN_REQUESTED" == true || "$UPLOAD_REQUESTED" == true ]]; then
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            test "$GITHUB_REF" = refs/heads/main
+          fi
+          bash -n .github/scripts/sign-testflight.sh
+          python3 scripts/validate_snapshot.py data/snapshot.json
+          python3 scripts/test_validation.py
+          python3 scripts/test_release_security.py
+          python3 scripts/test_release_order.py
+          python3 scripts/test_match_centre.py
+          python3 scripts/test_language_coverage.py
+          python3 scripts/internal_beta.py self-test
+          python3 -c 'import plistlib; plistlib.load(open("iOS/Live1907/PrivacyInfo.xcprivacy", "rb"))'
   preflight:
+    needs: checks
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.sign && !inputs.upload)
     runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
@@ -38,18 +66,11 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version | grep -E '^26([.]|$)'
-      - name: Validate data and release configuration
+      - name: Build unsigned internal beta
         run: |
           set -euo pipefail
-          bash -n .github/scripts/sign-testflight.sh
-          python3 scripts/validate_snapshot.py data/snapshot.json
-          python3 scripts/test_validation.py
-          python3 scripts/test_release_security.py
-          python3 scripts/test_release_order.py
-          python3 scripts/test_match_centre.py
-          python3 scripts/test_language_coverage.py
           python3 scripts/internal_beta.py stage
-          brew install xcodegen
+          command -v xcodegen >/dev/null || brew install xcodegen
           swift iOS/prepare-icon.swift
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           cd iOS
@@ -66,7 +87,7 @@ jobs:
           cmp iOS/Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
           python3 scripts/internal_beta.py verify "$APP"
   signing:
-    needs: preflight
+    needs: checks
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.sign == true || inputs.upload == true)
     environment: testflight
     runs-on: macos-15-intel
@@ -84,7 +105,7 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version | grep -E '^26([.]|$)'
           python3 scripts/internal_beta.py stage
-          brew install xcodegen
+          command -v xcodegen >/dev/null || brew install xcodegen
           swift iOS/prepare-icon.swift
           sips -z 1024 1024 iOS/Live1907/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           cd iOS
