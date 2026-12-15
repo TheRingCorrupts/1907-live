@@ -96,7 +96,6 @@ enum InterfaceLanguage {
         "Match centre": ["Centre du match", "Centro del partido", "Matchcenter", "Pusat pertandingan"],
         "Venue": ["Stade", "Estadio", "Spielort", "Stadion"],
         "Lineups unavailable": ["Compositions indisponibles","Alineaciones no disponibles","Aufstellungen nicht verfügbar","Susunan pemain tidak tersedia"],
-        "Statistics unavailable": ["Statistiques indisponibles","Estadísticas no disponibles","Statistiken nicht verfügbar","Statistik tidak tersedia"],
         "Current club coach": ["Entraîneur actuel du club","Entrenador actual del club","Aktueller Vereinstrainer","Pelatih klub saat ini"],
         "Match information": ["Informations du match", "Información del partido", "Spielinformationen", "Informasi pertandingan"],
         "Match details": ["Détails du match", "Detalles del partido", "Spieldetails", "Detail pertandingan"],
