@@ -10,7 +10,10 @@ class InterfaceTests(unittest.TestCase):
     def test_home_table_route_resets_matches_view(self):
         self.assertIn("tableCompetition=0; matchMode=mode; matchesRoute += 1; selection=1", APP)
         self.assertIn(".id(matchesRoute)", APP)
-        self.assertIn("leagueCard(position:", APP)
+        home = APP.split("struct HomeView: View",1)[1].split("struct MatchesView:",1)[0]
+        self.assertIn("EditionRankSummary(row:row,teamCount:rows.count", home)
+        self.assertIn("EditionRankSummary(position:standing.position", home)
+        self.assertNotIn("private func leagueCard", home)
         self.assertIn("openMatches(2)", APP)
     def test_language_catalog(self):
         keys = re.findall(r'^        "([^"]+)": \[', LANG, re.M)

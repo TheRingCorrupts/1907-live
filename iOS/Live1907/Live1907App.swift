@@ -1999,7 +1999,6 @@ struct HomeView: View {
     @Binding var matchesRoute:Int
     @State private var selectedMatch:Match?
     @Environment(\.dynamicTypeSize) private var homeTextSize
-    @ScaledMetric(relativeTo:.largeTitle) private var seasonRankSize:CGFloat=52
     @EnvironmentObject private var birthdayRoster:ClubRosterStore
     @Environment(\.scenePhase) private var birthdayPhase
     @State private var birthdayDay=Date()
@@ -2055,13 +2054,23 @@ struct HomeView: View {
             if let current=liveMatch {MatchCard(match:current,onOpen:{selectedMatch=current}).padding(.horizontal,-18)}
             else if let next=upcoming.first { MatchCard(match:next,onOpen:{selectedMatch=next}).padding(.horizontal,-18) }
             else { Surface { Text(Words.get("No upcoming fixture available","Nessuna prossima gara disponibile",lang)).foregroundStyle(.secondary); Button(Words.get("View fixtures","Calendario",lang)){openMatches(0)} } }
-            if rows.contains(where:{$0.team=="Como"}) || (!womenMatches && store.data?.standing != nil) || last != nil {
+            if rows.contains(where:{MatchdayEdition.isComo($0.team)}) || (!womenMatches && store.data?.standing != nil) || last != nil {
                 VStack(alignment:.leading,spacing:16) {
                     if let last {lastResultCard(last)}
-                    if let row=rows.first(where:{$0.team=="Como"}) {
-                        leagueCard(position:row.position,points:row.points,played:row.played,goalDifference:row.goalDifference)
+                    if let row=rows.first(where:{MatchdayEdition.isComo($0.team)}) {
+                        Button {openMatches(2)} label:{
+                            EditionRankSummary(row:row,teamCount:rows.count,champions:false,women:womenMatches,
+                                season:womenMatches ? womenStore.data?.season:store.data?.season,
+                                asOf:womenMatches ? womenStore.data?.tableAsOf:store.data?.dataStatus?.leagueCheckedAt.map{String($0.prefix(10))},
+                                lang:lang,showsTableLink:true)
+                        }.buttonStyle(DashboardPressStyle()).accessibilityElement(children:.combine)
                     } else if !womenMatches,let standing=store.data?.standing {
-                        leagueCard(position:standing.position,points:standing.points,played:standing.played,goalDifference:nil)
+                        Button {openMatches(2)} label:{
+                            EditionRankSummary(position:standing.position,points:standing.points,played:standing.played,
+                                teamCount:nil,champions:false,women:false,season:store.data?.season,
+                                asOf:store.data?.dataStatus?.leagueCheckedAt.map{String($0.prefix(10))},
+                                lang:lang,showsTableLink:true)
+                        }.buttonStyle(DashboardPressStyle()).accessibilityElement(children:.combine)
                     }
                 }.fixedSize(horizontal:false,vertical:true)
             }
@@ -2200,36 +2209,7 @@ struct HomeView: View {
             .lineLimit(homeTextSize.isAccessibilitySize ? nil:2).minimumScaleFactor(0.7)
             .frame(maxWidth:.infinity,alignment:leading ? .leading:.trailing)
     }
-    private func seasonMetric(_ value:String,_ label:String)->some View {
-        VStack(alignment:.leading,spacing:5) {
-            Text(value).font(.largeTitle.weight(.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-            Text(label.uppercased()).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
-        }.frame(maxWidth:.infinity,alignment:.leading)
-    }
-    private func leagueCard(position:Int,points:Int,played:Int,goalDifference:Int?)->some View {
-        let zone=FootballZone.domestic(position,women:womenMatches)
-        let palette=DashboardPalette.zone(zone,scheme)
-        return Button {openMatches(2)} label:{
-            VStack(alignment:.leading,spacing:14) {
-                HStack {
-                    Text((womenMatches ? Words.get("League position","Posizione",lang):"Serie A / "+Words.get("Standings","Classifica",lang)).uppercased()).font(.caption2.weight(.bold)).tracking(1)
-                    Spacer(minLength:4)
-                    Image(systemName:"arrow.up.right").font(.caption.weight(.semibold))
-                }.foregroundStyle(.secondary)
-                let metrics=homeTextSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:12)):AnyLayout(HStackLayout(alignment:.top,spacing:12))
-                metrics {
-                    VStack(alignment:.leading,spacing:5) {
-                        Text(String(format:"%02d",position)).font(.system(size:seasonRankSize,weight:.black)).monospacedDigit()
-                            .accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang))
-                        Rectangle().fill(zone?.accent(scheme) ?? palette.accent).frame(height:3)
-                        if let zone {LeagueZoneLabel(zone:zone,lang:lang).foregroundStyle(palette.accent)}
-                    }.frame(maxWidth:.infinity,alignment:.leading)
-                    seasonMetric(String(points),Words.get("Points","Punti",lang))
-                    seasonMetric(String(played),Words.get("played","giocate",lang))
-                }
-            }.foregroundStyle(.primary).padding(.vertical,8).frame(maxWidth:.infinity,alignment:.leading)
-        }.buttonStyle(DashboardPressStyle()).accessibilityElement(children:.combine)
-    }
+
 }
 struct MatchesView: View {
     @Environment(\.colorScheme) private var scheme

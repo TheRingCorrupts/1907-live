@@ -16,3 +16,7 @@ Use the existing native app and the approved simple matchday prototype as refere
 - Persistent Overview, Lineups, Statistics across upcoming/live/final. Broadcast only when the existing eligibility rules allow it. Never fabricate missing data. Keep editorial fallback, refresh, formation coordinates, rating guards and source captions.
 - Neutral headings for News/Matches, softer squad/profile/archive surfaces and subtle circles. Preserve standings rank tracker and all zone colours.
 - Device check all three match states, long translated labels, light/dark, men/women and broadcast selection before approving visual fidelity.
+
+## 0.6.9 — Home standings
+
+Home and full table now render EditionRankSummary. Remove old duplicate leagueCard and seasonMetric. Keep real rank/points/played, qualification zone, table routing, and men's/women's season. If full table is missing, display known standing without inventing team count or tracker. Regression checks target Home specifically.

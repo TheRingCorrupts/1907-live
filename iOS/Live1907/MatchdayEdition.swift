@@ -163,13 +163,26 @@ struct EditionSearchField:View {
 }
 
 struct EditionRankSummary:View {
-    let row:LeagueRow
-    let teamCount:Int
+    let position:Int
+    let points:Int
+    let played:Int
+    let teamCount:Int?
     let champions:Bool
     let women:Bool
     let season:String?
     let asOf:String?
     let lang:String
+    let showsTableLink:Bool
+    init(row:LeagueRow,teamCount:Int,champions:Bool,women:Bool,season:String?,asOf:String?,lang:String,showsTableLink:Bool=false) {
+        self.init(position:row.position,points:row.points,played:row.played,teamCount:teamCount,
+                  champions:champions,women:women,season:season,asOf:asOf,lang:lang,showsTableLink:showsTableLink)
+    }
+    init(position:Int,points:Int,played:Int,teamCount:Int?,champions:Bool,women:Bool,season:String?,asOf:String?,lang:String,showsTableLink:Bool=false) {
+        self.position=position;self.points=points;self.played=played
+        self.teamCount=teamCount.flatMap{ $0 > 0 && $0 >= position ? $0:nil }
+        self.champions=champions;self.women=women;self.season=season;self.asOf=asOf
+        self.lang=lang;self.showsTableLink=showsTableLink
+    }
     @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=79
     @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=36
     private func zone(_ position:Int)->FootballZone? {
@@ -202,12 +215,14 @@ struct EditionRankSummary:View {
     }
     private var rank:some View {
         HStack(alignment:.firstTextBaseline,spacing:4) {
-            Text(String(format:"%02d",row.position))
+            Text(String(format:"%02d",position))
                 .font(.system(size:rankSize,weight:.black)).tracking(-3).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.65)
-            Text("/ "+String(teamCount)).font(.headline.weight(.semibold))
-                .foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize()
-        }.accessibilityLabel(InterfaceLanguage.rankLabel(row.position,language:lang)+" / "+String(teamCount))
+            if let teamCount {
+                Text("/ "+String(teamCount)).font(.headline.weight(.semibold))
+                    .foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize()
+            }
+        }.accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang)+(teamCount.map{" / "+String($0)} ?? ""))
     }
     private func metric(_ value:Int,_ label:String)->some View {
         VStack(alignment:.leading,spacing:3) {
@@ -215,7 +230,7 @@ struct EditionRankSummary:View {
             Text(label.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(MatchdayEdition.onBlueSecondary)
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
-    private var tracker:some View {
+    private func tracker(_ teamCount:Int)->some View {
         VStack(alignment:.leading,spacing:6) {
             GeometryReader { geo in
                 let gap:CGFloat=2
@@ -223,11 +238,11 @@ struct EditionRankSummary:View {
                 HStack(alignment:.bottom,spacing:gap) {
                     ForEach(1...teamCount,id:\.self) { position in
                         VStack(spacing:3) {
-                            if position==row.position {
+                            if position==self.position {
                                 Text(String(position)).font(.system(size:8,weight:.bold)).fixedSize()
                             }
-                            RoundedRectangle(cornerRadius:2).fill(position==row.position ? Color.white:ink(zone(position)))
-                                .frame(width:width,height:position==row.position ? 18:7)
+                            RoundedRectangle(cornerRadius:2).fill(position==self.position ? Color.white:ink(zone(position)))
+                                .frame(width:width,height:position==self.position ? 18:7)
                         }.frame(width:width)
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading)
@@ -252,25 +267,26 @@ struct EditionRankSummary:View {
                         .font(.caption.weight(.bold)).tracking(1)
                     Spacer(minLength:4)
                     if let season {Text(season).font(.caption2).foregroundStyle(MatchdayEdition.onBlueSecondary)}
+                    if showsTableLink {Image(systemName:"arrow.up.right").font(.caption.weight(.semibold)).accessibilityLabel(Words.get("Full table","Completa",lang))}
                 }
                 Rectangle().fill(.white.opacity(0.23)).frame(height:1)
                 ViewThatFits(in:.horizontal) {
                     HStack(alignment:.center,spacing:16) {
                         rank
-                        metric(row.points,Words.get("Points","Punti",lang))
-                        metric(row.played,Words.get("played","giocate",lang))
+                        metric(points,Words.get("Points","Punti",lang))
+                        metric(played,Words.get("played","giocate",lang))
                     }
                     VStack(alignment:.leading,spacing:8) {
                         rank
-                        HStack {metric(row.points,Words.get("Points","Punti",lang));metric(row.played,Words.get("played","giocate",lang))}
+                        HStack {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
                     }
                 }
-                tracker
+                if let teamCount {tracker(teamCount)}
             }.padding(.horizontal,18).padding(.vertical,12)
                 .frame(maxWidth:.infinity,alignment:.leading)
                 .background{EditionRankBackdrop()}
             HStack(alignment:.center,spacing:8) {
-                if let current=zone(row.position) {
+                if let current=zone(position) {
                     Rectangle().fill(ink(current)).frame(width:3,height:14)
                     Text(current.label(lang)).font(.caption.weight(.semibold)).foregroundStyle(.white)
                 } else {
