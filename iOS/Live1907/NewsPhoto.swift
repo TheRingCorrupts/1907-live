@@ -27,7 +27,7 @@ private actor NewsPhotoCache {
         return URLSession(configuration:c,delegate:SameHostRedirect(),delegateQueue:nil)
     }()
     func preview(_ article: URL, hosts: [String]) async -> URL? {
-        guard !InternalBeta.enabled else { return nil }
+        guard !InternalBeta.enabled, !ExternalBeta.enabled else { return nil }
         guard article.scheme == "https", article.user == nil, article.password == nil, article.port == nil,
               !hosts.isEmpty else { return nil }
         if let cached = previews[article], let host = cached.host, hosts.contains(host) { return cached }
@@ -67,7 +67,7 @@ private actor NewsPhotoCache {
         return result
     }
     func image(_ url: URL,maxPixelSize:Int) async -> UIImage? {
-        guard !InternalBeta.enabled else { return nil }
+        guard !InternalBeta.enabled, !ExternalBeta.enabled else { return nil }
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil else { return nil }
         let pixelSize=max(120,min(maxPixelSize,960))
         let imageKey=url.absoluteString+"|"+String(pixelSize)
