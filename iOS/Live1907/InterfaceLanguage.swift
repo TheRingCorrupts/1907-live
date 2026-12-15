@@ -95,6 +95,8 @@ enum InterfaceLanguage {
         "Matchday": ["Jour de match", "Jornada", "Spieltag", "Hari pertandingan"],
         "Match centre": ["Centre du match", "Centro del partido", "Matchcenter", "Pusat pertandingan"],
         "Venue": ["Stade", "Estadio", "Spielort", "Stadion"],
+        "Lineups unavailable": ["Compositions indisponibles","Alineaciones no disponibles","Aufstellungen nicht verfügbar","Susunan pemain tidak tersedia"],
+        "Current club coach": ["Entraîneur actuel du club","Entrenador actual del club","Aktueller Vereinstrainer","Pelatih klub saat ini"],
         "Match information": ["Informations du match", "Información del partido", "Spielinformationen", "Informasi pertandingan"],
         "Match details": ["Détails du match", "Detalles del partido", "Spieldetails", "Detail pertandingan"],
         "Como starting XI": ["Onze de départ du Como", "Once inicial del Como", "Como-Startelf", "Sebelas awal Como"],

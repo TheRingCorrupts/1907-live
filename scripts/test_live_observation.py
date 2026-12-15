@@ -79,3 +79,31 @@ with tempfile.TemporaryDirectory() as tmp:
     path=pathlib.Path(tmp)/"live.swift"
     path.write_text("import Foundation\n"+stub+logic+cases)
     subprocess.run(["swift",str(path)],check=True)
+
+# Exercise the real PitchDetail merge logic without SwiftUI or network access.
+pitch_src=(root/"iOS/Live1907/PitchMatchCentre.swift").read_text()
+pitch_model=pitch_src[pitch_src.index("struct PitchDetail:Codable"):pitch_src.index("    func matches(_ match:Match)")]+ "\n}\n"
+pitch_cases=r'''
+let goal=PitchDetail.Event(type:"goal",minute:10,added:0,side:"home",player:"Example 1",incoming:nil,outgoing:nil)
+let stat=PitchDetail.Stat(key:"shots",title:"Shots",home:"3",away:"2",group:nil)
+let xi=PitchDetail.Lineup(confirmed:true,formation:"4-3-3",starters:[],bench:[])
+func sample(_ status:String="started",stale:Bool=false,incomplete:Bool?=nil,events:[PitchDetail.Event]=[],stats:[PitchDetail.Stat]=[],lineup:PitchDetail.Lineup?=nil)->PitchDetail {
+    PitchDetail(competition:"Serie A",home:"Como",away:"Example FC",kickoff:"2026-01-01T20:45:00Z",status:status,stale:stale,incomplete:incomplete,updated:nil,homeLineup:lineup,awayLineup:nil,events:events,stats:stats)
+}
+let old=sample(events:[goal],stats:[stat],lineup:xi)
+let stale=sample(stale:true).preservingConfirmedLineups(from:old)
+precondition(stale.events.count==1 && stale.stats.count==1 && stale.homeLineup?.confirmed==true)
+let reversal=sample().preservingConfirmedLineups(from:old)
+precondition(reversal.events.isEmpty && reversal.stats.count==1)
+let fresh=sample(events:[],stats:[stat]).preservingConfirmedLineups(from:old)
+precondition(fresh.events.isEmpty && fresh.stats.count==1)
+let final=sample("finished").preservingConfirmedLineups(from:old)
+precondition(final.isIncomplete && final.stats.count==1)
+let upcoming=sample("not_started").preservingConfirmedLineups(from:old)
+precondition(upcoming.events.isEmpty && upcoming.stats.isEmpty)
+print("Pitch detail merge regression cases passed")
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    path=pathlib.Path(tmp)/"pitch.swift"
+    path.write_text("import Foundation\n"+pitch_model+pitch_cases)
+    subprocess.run(["swift",str(path)],check=True)
