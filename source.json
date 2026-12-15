@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.7-build-250/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.8-build-253/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.6.7",
-      "buildVersion": "250",
-      "versionDate": "2026-12-15T04:48:17.340848+00:00",
-      "versionDescription": "# 0.6.7 \u2014 Visual refinement\n\n- Neutral match hero with a subtle diagonal band, compact horizontal teams and kickoff, and 8-point actions. Home retains the current/next match. No new Next match tab or individual reminder.\n- Softer result corners and fixture rows; retain score, scorers, result and match-centre links.\n- Rounded signature-blue league summary with restrained concentric circles; retain rank tracker, qualification zones and status strip for men's, women's and European tables.\n- Place the internal beta disclosure in its own layout row to avoid covering the masthead.\n- Where to watch opens the existing match detail broadcast section; Match centre opens the normal detail.\n\nNo provider, cache, kickoff/time-zone conversion, score resolution, polling, lineup, or restricted beta resource changes. The live badge keeps its existing clock logic with theme-aware ink on the neutral hero. The existing match centre is retained. This is the first visual pass, not a rewrite or a public release.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.7-build-250/1907-Live.ipa",
-      "size": 1865044,
+      "version": "0.6.8",
+      "buildVersion": "253",
+      "versionDate": "2026-12-15T05:48:12.278659+00:00",
+      "versionDescription": "# 0.6.8 \u2014 Unified match centre\n\nRestore oversized Como typography, compact opponent, and one Match centre action. Stable Overview, Lineups and Statistics tabs; eligible broadcasts remain inside the centre. Neutral headings and softened surfaces across tabs. Existing provider matching, polling, data caches, clock, score resolution, ratings and formation geometry retained. No public release or new data permissions.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.8-build-253/1907-Live.ipa",
+      "size": 1860514,
       "versions": [
+        {
+          "version": "0.6.8",
+          "buildVersion": "253",
+          "date": "2026-12-15T05:48:12.278659+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.8-build-253/1907-Live.ipa",
+          "size": 1860514,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 0.6.8 \u2014 Unified match centre\n\nRestore oversized Como typography, compact opponent, and one Match centre action. Stable Overview, Lineups and Statistics tabs; eligible broadcasts remain inside the centre. Neutral headings and softened surfaces across tabs. Existing provider matching, polling, data caches, clock, score resolution, ratings and formation geometry retained. No public release or new data permissions."
+        },
         {
           "version": "0.6.7",
           "buildVersion": "250",
@@ -52,19 +61,10 @@
           "size": 1856638,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced."
-        },
-        {
-          "version": "0.6.6",
-          "buildVersion": "239",
-          "date": "2026-12-14T00:19:08.033362+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-239/1907-Live.ipa",
-          "size": 1849644,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.7-build-250/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.8-build-253/AppIcon.png"
 }
