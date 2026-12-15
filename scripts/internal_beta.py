@@ -89,6 +89,14 @@ def verify(app):
     info=plistlib.loads((app/"Info.plist").read_bytes())
     assert info.get("InternalOfflineBeta") is True
     assert info.get("CFBundleDisplayName")=="1907+ Beta"
+    # App Store Connect validates the packaged plist, not the XcodeGen source.
+    assert set(info.get("UIDeviceFamily", [])) == {1, 2}, "Expected universal iPhone/iPad build"
+    phone = {"UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft",
+             "UIInterfaceOrientationLandscapeRight"}
+    tablet = phone | {"UIInterfaceOrientationPortraitUpsideDown"}
+    assert set(info.get("UISupportedInterfaceOrientations", [])) == phone, "Missing iPhone orientations"
+    assert set(info.get("UISupportedInterfaceOrientations~ipad", [])) == tablet, "Missing iPad multitasking orientations"
+    assert not info.get("UIRequiresFullScreen", False), "Unexpected iPad full-screen restriction"
     for name in FILES:
         expected=(ROOT/"data"/name).read_bytes()
         assert (app/name).read_bytes()==expected, name

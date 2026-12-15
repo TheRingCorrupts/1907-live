@@ -18,3 +18,6 @@ The TestFlight workflow compiles INTERNAL_BETA, stages invented football/news/ro
 
 ## Reusable signing credentials
 GitHub-hosted macOS runners are ephemeral. The three signing secrets contain the base64-encoded password-protected PKCS#12, matching App Store Connect provisioning profile, and package password. The script installs them only in the manual main-branch signing job and removes the temporary keychain, profile and credential files on exit. Xcode 16+ profile location is used. Do not commit credentials or paste them into chat. Reference: https://docs.github.com/en/actions/how-tos/deploy/deploy-to-third-party-platforms/sign-xcode-applications. A sign-only run now verifies local export as well as archive; no Apple upload or readiness override occurs.
+
+## Apple upload validation — orientation metadata
+Run #11 reached Apple upload validation after successful archive/signing. Apple rejected the missing UISupportedInterfaceOrientations metadata. Declare standard iPhone orientations (portrait and both landscapes) and all four iPad orientations in XcodeGen, preserving universal device support and multitasking. The internal beta verification now checks the actual generated app Info.plist on both preflight and signed archive. This is a metadata correction; rotation and multitasking still need device testing. No credential changes or content-gate bypass.
