@@ -90,7 +90,7 @@ jobs:
           cd iOS
           xcodegen generate
           BETA_FLAGS=
-          if [[ "$BETA_PROFILE" == internal-sample ]]; then BETA_FLAGS=INTERNAL_BETA; fi
+          if [[ "$BETA_PROFILE" == internal-sample ]]; then BETA_FLAGS=INTERNAL_BETA; else BETA_FLAGS=EXTERNAL_BETA; fi
           xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/testflight-preflight" SWIFT_ACTIVE_COMPILATION_CONDITIONS="$BETA_FLAGS" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Check expected app identity
         run: |
