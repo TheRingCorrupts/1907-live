@@ -21,3 +21,20 @@ GitHub-hosted macOS runners are ephemeral. The three signing secrets contain the
 
 ## Apple upload validation — orientation metadata
 Run #11 reached Apple upload validation after successful archive/signing. Apple rejected the missing UISupportedInterfaceOrientations metadata. Declare standard iPhone orientations (portrait and both landscapes) and all four iPad orientations in XcodeGen, preserving universal device support and multitasking. The internal beta verification now checks the actual generated app Info.plist on both preflight and signed archive. This is a metadata correction; rotation and multitasking still need device testing. No credential changes or content-gate bypass.
+
+## Feature-parity external candidate (proposed)
+
+Manual workflow now has an explicit profile:
+- `internal-sample` (default): unchanged offline mode, synthetic resources, Internal Only export. Retain for simulation and signing regression tests.
+- `external-candidate`: no sample staging, no INTERNAL_BETA compilation flag, normal 1907 Plus name, normal six bundled JSON resources and normal runtime/network behavior, standard App Store Connect export rather than Internal Only. No separate app redesign. PR preflight verifies both profiles without signing credentials or upload. Manual preflight checks the selected profile. Sign-only on main can verify the selected archive and export without uploading or retaining an IPA.
+
+External upload requires the existing protected readiness variable AND `TESTFLIGHT_EXTERNAL_APPROVED_SHA` equal to the exact main commit being uploaded. Do not set the latter until the release owner has explicitly approved distribution and documented all applicable content and privacy clearances for that revision. The internal-only approval does not authorize an external build. No secrets, protected-environment settings, backend deploys, or public tester groups are changed by this patch.
+
+Content checklist before approval:
+- Confirm football data and provider redistribution rights, including delayed results, standings, match events, squads, broadcast listings and historical material. Disable or remove anything without clearance from bundled resources AND all runtime responses/caches.
+- TuttoCalcioComo has granted conditional permission for reduced content linking to the original site, with no ad revenue from its news. This does not establish permission for third-party photos, other publishers or sports data. Verify actual title/summary/source links and avoid unapproved imagery. Do not assume official club feeds or publisher metadata are licensed.
+- Review remaining asset and network paths, production gateway readiness, backend access/log retention, privacy notice and Apple privacy answers; verify export compliance for the actual uploaded build.
+- Compare on-device with SideStore in both themes, all core screens, iPad and matchday states. Confirm stale/live data labels are accurate; verify real publisher links and feedback contact.
+- Only after these checks: run main with external-candidate and upload selected. Confirm Apple processing, add the external-eligible build to a private group, submit for Beta App Review, then invite named testers. No public link or automatic external distribution is part of the workflow.
+
+A green parity build proves packaging/compilation, not content clearance or runtime reliability. The present normal app still requires a source-by-source review; this patch deliberately does not bypass that requirement.
