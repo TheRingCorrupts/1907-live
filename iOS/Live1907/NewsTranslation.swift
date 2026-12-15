@@ -9,7 +9,7 @@ final class NewsTranslationStore: ObservableObject {
     @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled,forKey:"translateNews") } }
     private let key = "1907.news.translations.v1"
     init() {
-        values = InternalBeta.enabled ? [:] : (UserDefaults.standard.dictionary(forKey:"1907.news.translations.v1") as? [String:String] ?? [:])
+        values = (InternalBeta.enabled || ExternalBeta.enabled) ? [:] : (UserDefaults.standard.dictionary(forKey:"1907.news.translations.v1") as? [String:String] ?? [:])
         enabled = UserDefaults.standard.object(forKey:"translateNews") as? Bool ?? true
     }
     nonisolated static func cacheKey(_ text:String,_ language:String) -> String { language + "|" + text }
@@ -54,11 +54,11 @@ final class NewsTranslationStore: ObservableObject {
     }
     func headline(_ article:Article,language:String) -> String {
         let text=Self.baseHeadline(article,language:language)
-        return enabled ? values[Self.cacheKey(text,language)] ?? text : text
+        return enabled && !ExternalBeta.enabled ? values[Self.cacheKey(text,language)] ?? text : text
     }
     func summary(_ article:Article,language:String) -> String? {
         guard let text=Self.baseSummary(article,language:language) else { return nil }
-        return enabled ? values[Self.cacheKey(text,language)] ?? text : text
+        return enabled && !ExternalBeta.enabled ? values[Self.cacheKey(text,language)] ?? text : text
     }
     func isTranslated(_ article:Article,language:String) -> Bool {
         headline(article,language:language) != Self.baseHeadline(article,language:language) ||
@@ -87,6 +87,8 @@ struct NewsTranslationSettings: View {
     var body: some View {
         if InternalBeta.enabled {
             Text("Live translation is disabled in this offline beta. Sample English and Italian text is bundled.").font(AppFont.font(.caption)).foregroundStyle(.secondary)
+        } else if ExternalBeta.enabled {
+            Text(Words.get("Publisher headlines remain in their original language in this beta.", "I titoli delle fonti restano in lingua originale in questa beta.", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         } else if #available(iOS 18.0,*) {
             Toggle(Words.get("Translate news headlines and summaries","Traduci titoli e sintesi delle notizie",lang),isOn:$store.enabled)
             Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
@@ -115,7 +117,7 @@ struct NewsTranslationHost: ViewModifier {
     let articles:[Article]
     let language:String
     @ViewBuilder func body(content:Content) -> some View {
-        if InternalBeta.enabled { content }
+        if InternalBeta.enabled || ExternalBeta.enabled { content }
         else if #available(iOS 18.0,*) { content.modifier(TranslationDriver(articles:articles,language:language,source:"en")).modifier(TranslationDriver(articles:articles,language:language,source:"it")) }
         else { content }
     }
