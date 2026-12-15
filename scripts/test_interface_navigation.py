@@ -44,7 +44,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("NativeTabPalette.apply(to: tab.tabBar, scheme: scheme)", tab)
 
     def test_primary_action_and_more_layout(self):
-        self.assertIn("MatchdayEdition.signatureFooter", APP)
+        self.assertIn("MatchdayEdition.actionFill", APP)
         self.assertIn("EditionTitle(title:Words.get", APP)
         more = APP.split("struct MoreView: View {", 1)[1]
         self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)

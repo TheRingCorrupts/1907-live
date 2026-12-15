@@ -13,14 +13,14 @@ class DashboardDesignTests(unittest.TestCase):
             self.assertIn(marker,palette)
         self.assertIn("DashboardPalette.outcome(last.result,scheme)",home)
         self.assertIn("DashboardPalette.zone(zone,scheme)",home)
-        self.assertIn(".background {EditionBackdrop()}",app)
+        self.assertIn(".background {EditionMatchBackdrop()}",app)
         self.assertIn("EditionTabBar(selection:tabSelection,language:language)",app)
         self.assertIn("MatchdayEdition.isComo(name) ? comoSize:opponentSize",app)
-        self.assertIn("MatchCard(match:next,onOpen:{selectedMatch=next}).padding(.horizontal,-18)",home)
+        self.assertIn("MatchCard(match:next,onOpen:{openBroadcast=false;selectedMatch=next},onWatch:{openBroadcast=true;selectedMatch=next}).padding(.horizontal,-18)",home)
         card=app.split("struct MatchCard: View",1)[1].split("struct MatchRow:",1)[0]
         self.assertIn("ScoreboardLiveBadge(observation:live",card)
         self.assertIn("ScoreboardGoals(goals:scoringGoals",card)
-        self.assertIn("onBlue:true",card)
+        self.assertIn("onBlue:false",card)
         self.assertNotIn("LiveMatchLabel(observation:live",card)
         self.assertIn("MatchdayEdition.resultBackground(last.result,scheme)",home)
         score=home.split("private func resultTeam",1)[1].split("private func leagueCard",1)[0]
@@ -76,6 +76,12 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn("editorialResult:mode==1",app)
         self.assertIn("EditionResultBackdrop(result:result,score:score)",app)
         self.assertIn("Color.primary.opacity(0.045)",shared)
+        self.assertIn("EditionRankBackdrop()",shared)
+        self.assertIn("Path(ellipseIn:rect)",shared)
+        self.assertIn("RoundedRectangle(cornerRadius:12)",shared)
+        self.assertIn("match.localTime()",app)
+        self.assertIn("onWatch ?? onOpen",app)
+        self.assertIn("proxy.scrollTo(\"match-broadcast\",anchor:.top)",app)
     def test_colour_contrast(self):
         def luminance(rgb):
             values=[((rgb>>shift)&255)/255 for shift in (16,8,0)]
