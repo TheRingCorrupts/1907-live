@@ -143,6 +143,7 @@ enum NewsRules {
         guard link.scheme?.lowercased() == "https", link.user == nil, link.password == nil, link.port == nil,
               let host = link.host?.lowercased(), let original = source.website.host?.lowercased() else { return false }
         let base = original.hasPrefix("www.") ? String(original.dropFirst(4)) : original
+        if ExternalBeta.enabled { return base == "tuttocalciocomo.it" && ["tuttocalciocomo.it","www.tuttocalciocomo.it"].contains(host) }
         return host == base || host.hasSuffix("." + base)
     }
     static func imageAllowed(_ url: URL, source: ComoNewsSource) -> Bool {
@@ -278,7 +279,7 @@ final class ComoNewsStore: ObservableObject {
         if InternalBeta.enabled { directory = []; return }
         directory = Self.validSources(directory)
         let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
-        let cached = UserDefaults.standard.data(forKey:configKey)
+        let cached = ExternalBeta.enabled ? nil : UserDefaults.standard.data(forKey:configKey)
         let candidates = [cached,bundle].compactMap { $0 }.compactMap { try? JSONDecoder().decode(RemoteConfiguration.self,from:$0) }.filter { $0.schema == 1 }
         if let config = candidates.max(by:{ ($0.revision ?? 0) < ($1.revision ?? 0) }) {
             let accepted = Self.validSources(config.sources)
