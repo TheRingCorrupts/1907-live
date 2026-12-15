@@ -232,6 +232,7 @@ struct ScoreboardLiveBadge:View {
     let observation:LiveObservation
     let lang:String
     var previewNow:Date?=nil
+    var onBlue=true
     private func title(at now:Date)->String {
         switch observation.status {
         case "PAUSED":return Words.get("Break","Intervallo",lang)
@@ -257,7 +258,7 @@ struct ScoreboardLiveBadge:View {
             if observation.isOutdated(at:now) {
                 Text(Words.get("Last check may be stale","Ultimo controllo non recente",lang)).font(.caption2).multilineTextAlignment(.trailing)
             }
-        }.foregroundStyle(.white).accessibilityElement(children:.combine)
+        }.foregroundStyle(onBlue ? Color.white:Color.primary).accessibilityElement(children:.combine)
     }
     var body:some View {
         if let previewNow {badge(at:previewNow)}

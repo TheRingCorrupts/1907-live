@@ -3,6 +3,7 @@ import SwiftUI
 enum MatchdayEdition {
     static let signature = Heritage.rgb(0x0756D9)
     static let signatureFooter = Heritage.rgb(0x0043B6)
+    static let actionFill = Heritage.rgb(0x2C64BD)
     static let onBlueSecondary = Heritage.rgb(0xDBEAFF)
     static let inset:CGFloat=18
     static let sectionSpacing:CGFloat=8
@@ -48,6 +49,42 @@ struct EditionBackdrop:View {
                 Text(watermark).font(.system(size:170,weight:.black)).tracking(-8)
                     .foregroundStyle(.white.opacity(0.075)).padding(.trailing,8)
             }.clipped().accessibilityHidden(true).allowsHitTesting(false)
+    }
+}
+
+// Match hero: neutral surfaces, a single tonal diagonal band, no heavy border.
+struct EditionMatchBackdrop:View {
+    @Environment(\.colorScheme) private var scheme
+    var body:some View {
+        Heritage.rgb(scheme == .dark ? 0x151920:0xEEF1F7)
+            .overlay {
+                Canvas { context,size in
+                    var band=Path()
+                    band.move(to:CGPoint(x:size.width*0.88,y:0))
+                    band.addLine(to:CGPoint(x:size.width*1.17,y:0))
+                    band.addLine(to:CGPoint(x:size.width*0.80,y:size.height))
+                    band.addLine(to:CGPoint(x:size.width*0.51,y:size.height))
+                    band.closeSubpath()
+                    context.fill(band,with:.color(Heritage.rgb(scheme == .dark ? 0x1E2839:0xE2E8F2)))
+                }
+            }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+// Standings retain signature blue and functional zone colours; circles are decorative.
+struct EditionRankBackdrop:View {
+    var body:some View {
+        LinearGradient(colors:[Heritage.rgb(0x0756D9),Heritage.rgb(0x245BC4)],startPoint:.topLeading,endPoint:.bottomTrailing)
+            .overlay {
+                Canvas { context,size in
+                    let center=CGPoint(x:size.width*0.91,y:size.height*0.24)
+                    for index in 1...5 {
+                        let radius=CGFloat(index)*39
+                        let rect=CGRect(x:center.x-radius,y:center.y-radius,width:radius*2,height:radius*2)
+                        context.stroke(Path(ellipseIn:rect),with:.color(.white.opacity(0.095)),lineWidth:1.2)
+                    }
+                }
+            }.clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
@@ -185,7 +222,7 @@ struct EditionRankSummary:View {
                             if position==row.position {
                                 Text(String(position)).font(.system(size:8,weight:.bold)).fixedSize()
                             }
-                            Rectangle().fill(position==row.position ? Color.white:ink(zone(position)))
+                            RoundedRectangle(cornerRadius:2).fill(position==row.position ? Color.white:ink(zone(position)))
                                 .frame(width:width,height:position==row.position ? 18:7)
                         }.frame(width:width)
                     }
@@ -227,7 +264,7 @@ struct EditionRankSummary:View {
                 tracker
             }.padding(.horizontal,18).padding(.vertical,12)
                 .frame(maxWidth:.infinity,alignment:.leading)
-                .background{EditionBackdrop(watermark:"")}
+                .background{EditionRankBackdrop()}
             HStack(alignment:.center,spacing:8) {
                 if let current=zone(row.position) {
                     Rectangle().fill(ink(current)).frame(width:3,height:14)
@@ -242,7 +279,7 @@ struct EditionRankSummary:View {
                 }
             }.padding(.horizontal,18).padding(.vertical,9)
                 .frame(maxWidth:.infinity,alignment:.leading).background(MatchdayEdition.signatureFooter)
-        }.foregroundStyle(.white)
+        }.foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius:12))
     }
 }
 
