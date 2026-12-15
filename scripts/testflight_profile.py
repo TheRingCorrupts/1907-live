@@ -191,6 +191,15 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("imageURL", result[0])
         verify_external_news(self.root)
 
+    def test_external_runtime_scope(self):
+        swift = ROOT / "iOS/Live1907"
+        football = (swift / "Live1907App.swift").read_text()
+        self.assertIn('ExternalBeta.enabled ? "1907.snapshot.external.v1" : "1907.snapshot.v7"', football)
+        self.assertIn("var baseline = data\n            // The beta uses its staged editorial snapshot, not an unrestricted remote replacement.\n            if !ExternalBeta.enabled {", football)
+        stats = (swift / "ComoStatisticsData.swift").read_text()
+        self.assertIn("guard !InternalBeta.enabled, !ExternalBeta.enabled else", stats)
+        self.assertIn("EXTERNAL_BETA", (ROOT / ".github/scripts/sign-testflight.sh").read_text())
+
     def test_reject_sample_identity(self):
         self.info["InternalOfflineBeta"] = True
         self.write_info()
