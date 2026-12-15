@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-246/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-247/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.6.6",
-      "buildVersion": "246",
-      "versionDate": "2026-12-15T01:18:05.840455+00:00",
+      "buildVersion": "247",
+      "versionDate": "2026-12-15T01:28:21.299765+00:00",
       "versionDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-246/1907-Live.ipa",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-247/1907-Live.ipa",
       "size": 1858005,
       "versions": [
+        {
+          "version": "0.6.6",
+          "buildVersion": "247",
+          "date": "2026-12-15T01:28:21.299765+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-247/1907-Live.ipa",
+          "size": 1858005,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced."
+        },
         {
           "version": "0.6.6",
           "buildVersion": "246",
@@ -52,19 +61,10 @@
           "size": 1849173,
           "minOSVersion": "17.0",
           "localizedDescription": "# 1907+ 0.6.6 \u2014 European campaign, settings and recovery\n\n- Reorganise More into preferences, club resources and app information, with consistent accessible rows and dedicated broadcast, translation and data-status pages.\n- Preserve the existing preferences, links, data refresh, and version/build information. No broad visual redesign.\n- Remove the automatically featured lowest-shirt-number player from the squad header while retaining roster count, average age, birthdays and player navigation.\n- Retain the Champions League league-phase table and introduce a Como-first knockout view with a campaign tracker, confirmed fixtures and aggregate only for a complete recorded two-leg tie. No invented fixtures, progression claims or full competition bracket; the existing feed contains Como fixtures only.\n- Carry forward the public recovery and release-health workflow, allowlisted checksums, structural checks and recovery runbook. Actual scheduled execution, offsite backups and a restore drill remain to be verified.\n\nTestFlight preparation stays separate pending Apple membership, identity/publishing decision, signing and permissions. No live Cloudflare changes, Android changes, paid services or new publisher content rights are introduced."
-        },
-        {
-          "version": "0.6.5",
-          "buildVersion": "232",
-          "date": "2026-12-10T22:18:22.106446+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.5-build-232/1907-Live.ipa",
-          "size": 1807052,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 1907+ 0.6.5 \u2014 Backend & Deployment Protection\n\n- Prepare a backwards-compatible PitchAPI Worker fragment with strict upstream route validation, bounded concurrent upstream work and a short cooldown after provider rate limiting.\n- Prepare optional Cloudflare request admission control and sanitized errors; add regression tests for invalid paths, concurrency, cooldown and rate-limit failures.\n- Document staging, rate-limit configuration, verification and rollback without changing live credentials or existing routes.\n\nThis is a backend preparation patch, not a live Cloudflare deployment. The complete production Worker export, rate-limit binding, credential isolation and global quota enforcement remain operator-gated. No interface redesign, Android changes, new provider contracts or API key changes. iOS release publication does not activate the Worker changes."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-246/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.6-build-247/AppIcon.png"
 }
