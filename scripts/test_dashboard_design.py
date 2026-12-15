@@ -71,6 +71,9 @@ class DashboardDesignTests(unittest.TestCase):
         women=(IOS/"WomenFootball.swift").read_text()
         self.assertIn("EditionRankSummary(row:como,teamCount:rows.count",app)
         self.assertIn("rankSize:CGFloat=79",shared)
+        rank=shared.split("private var rank:some View",1)[1].split("private func metric",1)[0]
+        self.assertIn(".fixedSize(horizontal:true,vertical:false).layoutPriority(2)",rank)
+        self.assertNotIn(".lineLimit(1)",rank)
         self.assertIn("ForEach(1...teamCount",shared)
         self.assertIn("position==self.position ? 18:7",shared)
         self.assertIn("if let teamCount {tracker(teamCount)}",shared)

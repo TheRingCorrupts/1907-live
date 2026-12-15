@@ -26,7 +26,8 @@ class InterfaceTests(unittest.TestCase):
     def test_localized_home_rank_and_competitions(self):
         for key in ["Recent form", "FT", "Champions League", "Coppa Italia"]:
             self.assertIn(f'"{key}": [', LANG)
-        self.assertIn("InterfaceLanguage.rankLabel(position,language:lang)", APP)
+        shared = (ROOT / "iOS/Live1907/MatchdayEdition.swift").read_text()
+        self.assertIn("InterfaceLanguage.rankLabel(position,language:lang)", shared)
         self.assertIn("Words.competition(match.competition,lang)", APP)
         self.assertIn("Words.get(\"Recent form\",\"Forma recente\",lang)", APP)
         self.assertIn('if (11...13).contains(lastTwo)', LANG)

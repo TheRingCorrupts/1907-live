@@ -217,18 +217,19 @@ struct EditionRankSummary:View {
         HStack(alignment:.firstTextBaseline,spacing:4) {
             Text(String(format:"%02d",position))
                 .font(.system(size:rankSize,weight:.black)).tracking(-3).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.65)
+                .fixedSize(horizontal:true,vertical:false).layoutPriority(2)
             if let teamCount {
                 Text("/ "+String(teamCount)).font(.headline.weight(.semibold))
                     .foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize()
             }
-        }.accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang)+(teamCount.map{" / "+String($0)} ?? ""))
+        }.fixedSize(horizontal:true,vertical:false).layoutPriority(2)
+            .accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang)+(teamCount.map{" / "+String($0)} ?? ""))
     }
     private func metric(_ value:Int,_ label:String)->some View {
         VStack(alignment:.leading,spacing:3) {
-            Text(String(value)).font(.system(size:metricSize,weight:.heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(label.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(MatchdayEdition.onBlueSecondary)
-        }.frame(maxWidth:.infinity,alignment:.leading)
+            Text(String(value)).font(.system(size:metricSize,weight:.heavy)).monospacedDigit().fixedSize(horizontal:true,vertical:false)
+            Text(label.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize(horizontal:false,vertical:true)
+        }.frame(minWidth:62,maxWidth:.infinity,alignment:.leading)
     }
     private func tracker(_ teamCount:Int)->some View {
         VStack(alignment:.leading,spacing:6) {
@@ -278,7 +279,10 @@ struct EditionRankSummary:View {
                     }
                     VStack(alignment:.leading,spacing:8) {
                         rank
-                        HStack {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
+                        ViewThatFits(in:.horizontal) {
+                            HStack {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
+                            VStack(alignment:.leading,spacing:10) {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
+                        }
                     }
                 }
                 if let teamCount {tracker(teamCount)}
