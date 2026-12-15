@@ -856,7 +856,11 @@ struct Surface<Content: View>: View {
     var body: some View {
         content.padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(scheme == .dark ? nightCard : Heritage.rgb(0xF5F7FA),in:RoundedRectangle(cornerRadius:8))
+            .background {
+                RoundedRectangle(cornerRadius:8)
+                    .fill(scheme == .dark ? nightCard : Heritage.rgb(0xF5F7FA))
+                    .allowsHitTesting(false)
+            }
     }
 }
 

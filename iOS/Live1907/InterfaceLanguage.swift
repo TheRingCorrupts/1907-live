@@ -94,6 +94,7 @@ enum InterfaceLanguage {
         "Suspended": ["Suspendu", "Suspendido", "Unterbrochen", "Dihentikan"],
         "Matchday": ["Jour de match", "Jornada", "Spieltag", "Hari pertandingan"],
         "Match centre": ["Centre du match", "Centro del partido", "Matchcenter", "Pusat pertandingan"],
+        "Venue": ["Stade", "Estadio", "Spielort", "Stadion"],
         "Match information": ["Informations du match", "Información del partido", "Spielinformationen", "Informasi pertandingan"],
         "Match details": ["Détails du match", "Detalles del partido", "Spieldetails", "Detail pertandingan"],
         "Como starting XI": ["Onze de départ du Como", "Once inicial del Como", "Como-Startelf", "Sebelas awal Como"],
