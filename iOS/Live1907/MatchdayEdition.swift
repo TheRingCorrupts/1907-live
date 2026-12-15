@@ -66,6 +66,11 @@ struct EditionMatchBackdrop:View {
                     band.addLine(to:CGPoint(x:size.width*0.51,y:size.height))
                     band.closeSubpath()
                     context.fill(band,with:.color(Heritage.rgb(scheme == .dark ? 0x1E2839:0xE2E8F2)))
+                    let center=CGPoint(x:size.width*0.94,y:size.height*0.12)
+                    for index in 1...4 {
+                        let radius=CGFloat(index)*37
+                        context.stroke(Path(ellipseIn:CGRect(x:center.x-radius,y:center.y-radius,width:radius*2,height:radius*2)),with:.color(Heritage.controlText(scheme).opacity(0.10)),lineWidth:1)
+                    }
                 }
             }.clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
@@ -93,9 +98,8 @@ struct EditionTitle:View {
     var watermark="07"
     var body:some View {
         Text(title).font(.largeTitle.weight(.black)).tracking(-1)
-            .foregroundStyle(.white).frame(maxWidth:.infinity,alignment:.leading)
+            .foregroundStyle(.primary).frame(maxWidth:.infinity,alignment:.leading)
             .padding(.horizontal,MatchdayEdition.inset).padding(.vertical,14)
-            .background {EditionBackdrop(watermark:watermark)}
             .accessibilityAddTraits(.isHeader)
     }
 }
