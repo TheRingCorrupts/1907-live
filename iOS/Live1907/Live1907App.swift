@@ -519,7 +519,7 @@ final class FootballStore: ObservableObject {
     private(set) var livePollDelay:Double=15
     private var liveLastAttempt:Date?
     private var fallbackLastAttempt:Date?
-    private let cacheKey = "1907.snapshot.v7"
+    private let cacheKey = ExternalBeta.enabled ? "1907.snapshot.external.v1" : "1907.snapshot.v7"
     private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
     private var lastAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
@@ -623,6 +623,8 @@ final class FootballStore: ObservableObject {
             // The editorial snapshot supplies news, squad and cup data; a temporary
             // GitHub failure must not prevent a refresh from the football Worker.
             var baseline = data
+            // The beta uses its staged editorial snapshot, not an unrestricted remote replacement.
+            if !ExternalBeta.enabled {
             do {
                 var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
                 components.queryItems = [URLQueryItem(name: "revision", value: "7")]
@@ -650,6 +652,7 @@ final class FootballStore: ObservableObject {
                 }
             } catch {
                 // Keep the last accepted snapshot as a baseline.
+            }
             }
             guard let baseline else { throw URLError(.cannotParseResponse) }
             try Task.checkCancellation()
