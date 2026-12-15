@@ -1,6 +1,8 @@
 import pathlib
 import plistlib
 import re
+import os
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -90,6 +92,35 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", audit)
         self.assertNotIn("github.head_ref", audit)
         self.assertNotIn("github.event.pull_request", audit)
+
+class TestFlightApprovalTests(unittest.TestCase):
+    def run_without_credentials(self, profile, approved="", ready="true", upload="true"):
+        env = {"PATH": os.defpath, "BETA_PROFILE": profile, "UPLOAD_REQUESTED": upload,
+               "DISTRIBUTION_READY": ready, "GITHUB_SHA": "a" * 40,
+               "EXTERNAL_APPROVED_SHA": approved}
+        result = subprocess.run(["bash", str(ROOT / ".github/scripts/sign-testflight.sh")],
+                                env=env, capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        return result.stdout + result.stderr
+
+    def test_external_upload_requires_exact_approved_revision(self):
+        for approved in ("", "b" * 40):
+            self.assertIn("External upload blocked", self.run_without_credentials("external-candidate", approved))
+
+    def test_external_upload_preserves_existing_readiness_gate(self):
+        self.assertIn("Upload blocked: confirm distribution readiness",
+                      self.run_without_credentials("external-candidate", "a" * 40, ready="false"))
+
+    def test_approved_external_and_internal_still_require_signing_credentials(self):
+        self.assertIn("APPLE_TEAM_ID", self.run_without_credentials("external-candidate", "a" * 40))
+        self.assertIn("APPLE_TEAM_ID", self.run_without_credentials("internal-sample"))
+
+    def test_sign_only_does_not_require_external_upload_approval(self):
+        self.assertIn("APPLE_TEAM_ID", self.run_without_credentials("external-candidate", upload="false"))
+
+    def test_unknown_profile_fails_before_credentials(self):
+        self.assertIn("Unknown or missing TestFlight profile", self.run_without_credentials("unknown"))
+
 
 if __name__ == "__main__":
     unittest.main()
