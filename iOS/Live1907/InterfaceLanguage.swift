@@ -39,6 +39,7 @@ enum InterfaceLanguage {
         return values[index]
     }
     private static let translations: [String:[String]] = [
+        "Publisher headlines remain in their original language in this beta.": ["Les titres des éditeurs restent dans leur langue d’origine dans cette version bêta.", "Los titulares de los medios se mantienen en su idioma original en esta beta.", "Die Schlagzeilen der Herausgeber bleiben in dieser Beta in ihrer Originalsprache.", "Judul berita dari penerbit tetap dalam bahasa aslinya pada versi beta ini."],
         "News translation": ["Traduction des actualités","Traducción de noticias","Nachrichtenübersetzung","Terjemahan berita"],
         "Data and updates": ["Données et mises à jour","Datos y actualizaciones","Daten und Aktualisierungen","Data dan pembaruan"],
         "League phase": ["Phase de ligue","Fase de liga","Ligaphase","Fase liga"],
