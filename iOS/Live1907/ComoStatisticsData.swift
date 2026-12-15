@@ -123,7 +123,8 @@ actor ComoStatisticsCache {
     private var inFlight: Task<ComoStatsEnvelope, Error>?
 
     func load(now: Date = Date()) async throws -> Result {
-        guard !InternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
+        // The aggregate endpoint includes historical seasons whose redistribution rights are unresolved.
+        guard !InternalBeta.enabled, !ExternalBeta.enabled else { throw URLError(.resourceUnavailable) }
         if let lastGood, let checkedAt, now.timeIntervalSince(checkedAt) >= 0,
            now.timeIntervalSince(checkedAt) < 300 {
             return Result(snapshot:lastGood,isCached:false)
