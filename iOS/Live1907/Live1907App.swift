@@ -1513,7 +1513,7 @@ struct MatchCard: View {
     var body: some View {
         VStack(alignment:.leading,spacing:20) {
             HStack(alignment:.top,spacing:8) {
-                Text(Words.competition(match.competition,lang).uppercased()).font(.caption.weight(.bold)).tracking(1)
+                Text(Words.competition(match.competition,lang)).textCase(.uppercase).font(.caption.weight(.bold)).tracking(1)
                 Spacer(minLength:4)
                 if let round=match.matchday {Text(Words.get("MD","G",lang)+" "+String(round)).font(.caption2.weight(.semibold))}
                 else if let knockoutLabel {Text(knockoutLabel).font(.caption2.weight(.semibold))}
