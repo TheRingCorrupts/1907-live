@@ -1007,7 +1007,7 @@ private enum MediaCache {
     // Small decoded crests stay resident independently of the portrait cache.
     private static var crestMemory: [URL:UIImage] = [:]
     static func cached(_ url: URL) -> UIImage? {
-        guard !InternalBeta.enabled else { return nil }
+        guard !InternalBeta.enabled, !ExternalBeta.enabled else { return nil }
         return crestMemory[url] ?? memory.object(forKey:url as NSURL)
     }
     static let session: URLSession = {
@@ -1019,7 +1019,7 @@ private enum MediaCache {
         return URLSession(configuration: config)
     }()
     static func load(_ url: URL, fresh: Bool = false) async throws -> UIImage {
-        guard !InternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
+        guard !InternalBeta.enabled, !ExternalBeta.enabled else { throw URLError(.notConnectedToInternet) }
         guard allowed(url) else { throw URLError(.unsupportedURL) }
         if !fresh, let image = cached(url) { return image }
         if !fresh, let task = inFlight[url] { return try await task.value }
@@ -1110,7 +1110,7 @@ struct CachedMedia<Placeholder: View>: View {
     @State private var bitmap: UIImage?
     @State private var loadedURL: URL?
     @State private var loadedIdentity: String?
-    private var candidates: [URL] {guard !InternalBeta.enabled else { return [] }; var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
+    private var candidates: [URL] {guard !InternalBeta.enabled, !ExternalBeta.enabled else { return [] }; var seen=Set<URL>();return ([url].compactMap{$0}+alternateURLs).filter{seen.insert($0).inserted}}
     private var identity: String { stableIdentity ?? url?.absoluteString ?? "" }
     var body: some View {
         ZStack {
