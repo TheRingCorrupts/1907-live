@@ -1650,6 +1650,7 @@ struct MatchRow: View {
 }
 struct MatchDetailsSheet: View {
     @EnvironmentObject private var store: FootballStore
+    @EnvironmentObject private var womenStore:WomenFootballStore
     @Environment(\.colorScheme) private var scheme
     @State private var selectedPlayer: Player?
     @EnvironmentObject private var liveUpdates:LiveMatchUpdates
@@ -1657,8 +1658,13 @@ struct MatchDetailsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("language") private var lang = "en"
     var body: some View {
-        let latest=store.data?.matches.first{LiveObservation.key($0)==LiveObservation.key(match)} ?? match
-        let current=liveUpdates.resolved(latest.score != nil ? latest : match)
+        let fixtures=match.competition.contains("Women") ? (womenStore.data?.matches ?? []):(store.data?.matches ?? [])
+        let latest=fixtures.first { candidate in
+            if let providerID=match.providerMatchID,candidate.providerMatchID==providerID {return candidate.competition==match.competition && candidate.home==match.home && candidate.away==match.away}
+            return candidate.id==match.id || LiveObservation.key(candidate)==LiveObservation.key(match)
+        } ?? match
+        let current=liveUpdates.resolved(match.score != nil && latest.score == nil ? match:latest)
+        let report=current.details ?? match.details
         return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -1667,8 +1673,10 @@ struct MatchDetailsSheet: View {
                     PitchMatchCentre(
                         match:current,
                         providerEnabled:["Serie A","UEFA Champions League"].contains(current.competition) && current.kickoff != nil && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? ""),
-                        broadcast:current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") ? AnyView(BroadcastGuide(match:current)):nil
+                        broadcast:current.score == nil && !current.awaitingFinal && !["POSTPONED","SUSPENDED","CANCELLED"].contains(current.status ?? "") ? AnyView(BroadcastGuide(match:current)):nil,
+                        editorialLineups:report.map { value in AnyView(VStack(alignment:.leading,spacing:12) {lineupSection(value);substitutionsSection(value)}) }
                     ) { editorialFallback(current) }
+                    .id(current.id+"|"+(current.kickoff.map{String(Int($0.timeIntervalSince1970))} ?? current.date))
                     if current.score == nil && current.competition == "UEFA Champions League" {
                         Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:URL(string:"https://www.uefa.com/uefachampionsleague/fixtures-results/")!).font(AppFont.font(.caption))
                     }
@@ -1689,19 +1697,14 @@ struct MatchDetailsSheet: View {
     @ViewBuilder private func editorialFallback(_ current:Match)->some View {
         if let report=current.details ?? match.details {
             Text(Words.get("Editorial match report","Resoconto redazionale",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-            reportContent(report)
+            goalsSection(report)
+            reportFooter(report)
         } else {
             Text(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang)).font(AppFont.font(.footnote)).foregroundStyle(Heritage.muted(scheme))
             if current.score != nil {
                 Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:match.competition.contains("Women") ? WomenFootballStore.fixturesURL : Official.fixtures(lang)).font(AppFont.font(.footnote))
             }
         }
-    }
-    @ViewBuilder private func reportContent(_ report: MatchReport) -> some View {
-        goalsSection(report)
-        lineupSection(report)
-        substitutionsSection(report)
-        reportFooter(report)
     }
     @ViewBuilder private func goalsSection(_ report: MatchReport) -> some View {
                         SectionHeading(title: Words.get("Goals", "Gol", lang))
@@ -1725,7 +1728,7 @@ struct MatchDetailsSheet: View {
                         Surface {
                             VStack(spacing: 8) {
                                 ForEach(report.comoXI, id: \.self) { number in
-                                    if let player = store.data?.players.first(where: { $0.number == number }) {
+                                    if let player = editorialPlayer(number,report:report) {
                                         Button { selectedPlayer = player } label: {
                                             HStack(spacing: 9) {
                                                 PlayerPortrait(player: player, size: 33)
@@ -1740,7 +1743,7 @@ struct MatchDetailsSheet: View {
                                             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                                         }.buttonStyle(.plain)
                                     } else {
-                                        Text("#" + String(number)).font(AppFont.font(.subheadline))
+                                        Text(report.playerNames?[String(number)] ?? "#"+String(number)).font(AppFont.font(.subheadline))
                                     }
                                     Divider()
                                 }
@@ -1786,9 +1789,14 @@ struct MatchDetailsSheet: View {
             .font(AppFont.font(.caption,weight:.bold)).monospacedDigit().foregroundStyle(color)
             .padding(5).background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
     }
+    private func editorialPlayer(_ number:Int,report:MatchReport)->Player? {
+        guard !match.competition.contains("Women"),let recorded=report.playerNames?[String(number)] else{return nil}
+        let normalize:(String)->String = {$0.folding(options:[.diacriticInsensitive,.caseInsensitive],locale:nil).trimmingCharacters(in:.whitespacesAndNewlines)}
+        return store.data?.players.first { $0.number == number && normalize($0.name)==normalize(recorded) }
+    }
     private func substitutionPlayer(_ number: Int, incoming: Bool, report: MatchReport) -> some View {
-        let player = store.data?.players.first { $0.number == number }
-        let name = player?.name ?? report.playerNames?[String(number)] ?? "#" + String(number)
+        let player = editorialPlayer(number,report:report)
+        let name = report.playerNames?[String(number)] ?? "#" + String(number)
         return Button {
             if let player { selectedPlayer = player }
         } label: {

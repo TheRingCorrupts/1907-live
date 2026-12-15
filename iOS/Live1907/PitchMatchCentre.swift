@@ -55,7 +55,10 @@ struct PitchDetail:Codable {
     func preservingConfirmedLineups(from old:PitchDetail?)->PitchDetail {
         let home=old?.homeLineup?.confirmed == true && homeLineup?.confirmed != true ? old?.homeLineup:homeLineup
         let away=old?.awayLineup?.confirmed == true && awayLineup?.confirmed != true ? old?.awayLineup:awayLineup
-        return PitchDetail(competition:competition,home:self.home,away:self.away,kickoff:kickoff,status:status,stale:stale,incomplete:incomplete,updated:updated,homeLineup:home,awayLineup:away,events:events,stats:stats)
+        let retain=old?.status != "not_started" && status != "not_started"
+        let mergedEvents=retain && events.isEmpty ? (old?.events ?? events):events
+        let mergedStats=retain && stats.isEmpty ? (old?.stats ?? stats):stats
+        return PitchDetail(competition:competition,home:self.home,away:self.away,kickoff:kickoff,status:status,stale:stale,incomplete:incomplete,updated:updated,homeLineup:home,awayLineup:away,events:mergedEvents,stats:mergedStats)
     }
     var isIncomplete:Bool {status=="finished" && (incomplete ?? stale)}
     var useful:Bool {homeLineup != nil || awayLineup != nil || !events.isEmpty || !stats.isEmpty}
@@ -76,11 +79,13 @@ struct PitchMatchCentre<Fallback:View>:View {
     private let previewDetail:PitchDetail?
     private let providerEnabled:Bool
     private let broadcast:AnyView?
-    init(match:Match,previewDetail:PitchDetail?=nil,providerEnabled:Bool=true,broadcast:AnyView?=nil,@ViewBuilder fallback:()->Fallback) {
+    private let editorialLineups:AnyView?
+    init(match:Match,previewDetail:PitchDetail?=nil,providerEnabled:Bool=true,broadcast:AnyView?=nil,editorialLineups:AnyView?=nil,@ViewBuilder fallback:()->Fallback) {
         self.match=match
         self.previewDetail=previewDetail
         self.providerEnabled=providerEnabled
         self.broadcast=broadcast
+        self.editorialLineups=editorialLineups
         self.fallback=fallback()
         _detail=State(initialValue:previewDetail)
     }
@@ -101,6 +106,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     @EnvironmentObject private var roster:ClubRosterStore
     @EnvironmentObject private var liveUpdates:LiveMatchUpdates
     @EnvironmentObject private var store:FootballStore
+    @EnvironmentObject private var womenStore:WomenFootballStore
     @State private var selectedPlayer:Player?
     private let cacheKey="1907.pitch.details.v2"
     private struct Saved:Codable {let detail:PitchDetail;let checked:Date}
@@ -127,7 +133,6 @@ struct PitchMatchCentre<Fallback:View>:View {
     var body:some View {
         VStack(alignment:.leading,spacing:8) {
             HStack {
-                Text(Words.get("Match centre","Centro partita",lang)).font(AppFont.font(.headline))
                 Spacer()
                 if saved || (detail?.stale == true && detail?.isIncomplete != true) {
                     Label(Words.get("Showing last saved data","Dati salvati",lang),systemImage:"clock").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
@@ -157,14 +162,16 @@ struct PitchMatchCentre<Fallback:View>:View {
             let active=tabs.contains(tab) ? tab : "overview"
             if active=="overview" {
                 if let detail, !detail.events.isEmpty {eventSection(detail)}
-                else if !loading && (detail == nil || detail?.useful == false) {fallback}
+                else if !loading && (detail == nil || detail?.useful == false || editorialLineups != nil) {fallback}
+                if previewDetail == nil,match.score == nil,let kickoff=match.kickoff,kickoff>Date() { preMatchContext() }
                 matchInformation()
             } else if active=="lineups" {
                 if let detail,detail.homeLineup != nil || detail.awayLineup != nil {lineupSection(detail)}
-                else {unavailable(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang))}
+                else if let editorialLineups {editorialLineups}
+                else {unavailable(Words.get("Lineups unavailable","Formazioni non disponibili",lang))}
             } else if active=="stats" {
                 if !stats.isEmpty {statSection()}
-                else {unavailable(Words.get("Lineups and detailed match statistics are not yet available.","Formazioni e statistiche dettagliate non ancora disponibili.",lang))}
+                else {unavailable(Words.get("Statistics unavailable","Statistiche non disponibili",lang))}
             } else if let broadcast {broadcast}
             if loading {
                 HStack(spacing:8) {ProgressView().controlSize(.small);Text(Words.get("Updating football data…","Aggiornamento dati calcio…",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)}
@@ -217,6 +224,43 @@ struct PitchMatchCentre<Fallback:View>:View {
         Text(title).font(.subheadline).foregroundStyle(.secondary).padding(.vertical,12)
             .frame(maxWidth:.infinity,alignment:.leading)
     }
+    @ViewBuilder private func preMatchContext()->some View {
+        let women=match.competition.contains("Women")
+        let rows:[LeagueRow]=women ? (womenStore.data?.table ?? []):(match.competition=="UEFA Champions League" ? (store.data?.championsTable ?? []):(match.competition=="Serie A" ? (store.data?.leagueTable ?? []):[]))
+        let fixtures=women ? (womenStore.data?.matches ?? []):(store.data?.matches ?? [])
+        let recent=fixtures.filter { $0.score != nil && ($0.kickoff ?? .distantFuture)<Date() && (MatchdayEdition.isComo($0.home) || MatchdayEdition.isComo($0.away)) }
+            .sorted{($0.date,$0.time,$0.id)<($1.date,$1.time,$1.id)}.suffix(5)
+        if !recent.isEmpty {
+            SectionHeading(title:Words.get("Recent form","Forma recente",lang))
+            VStack(spacing:8) {
+                ForEach(Array(recent)) { fixture in
+                    HStack {
+                        Text(Words.team(MatchdayEdition.isComo(fixture.home) ? fixture.away:fixture.home,lang)).font(.subheadline)
+                        Spacer()
+                        Text(fixture.score ?? "—").font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(ResultTone.label(fixture.result,lang)).font(.caption.weight(.medium)).foregroundStyle(ResultTone.color(fixture.result,scheme))
+                    }
+                }
+            }
+        }
+        let sides=rows.filter{$0.team==match.home || $0.team==match.away}
+        if sides.count==2 {
+            SectionHeading(title:Words.get("League position","Posizione",lang))
+            ForEach(sides) { row in
+                HStack {
+                    Text(Words.team(row.team,lang)).foregroundStyle(Heritage.teamText(row.team,scheme))
+                    Spacer()
+                    Text(String(row.position)).monospacedDigit()
+                    Text(String(row.points)+" "+Words.get("pts","pt",lang)).foregroundStyle(.secondary)
+                }.font(.subheadline)
+            }
+        }
+        if let coach=roster.data?.coaches?[women ? "women":"men"],coach.valid {
+            SectionHeading(title:Words.get("Current club coach","Allenatore attuale del club",lang))
+            Text(coach.name).font(.subheadline.weight(.semibold))
+            Text(Words.date(String(coach.verifiedAt.prefix(10)),lang)).font(.caption).foregroundStyle(.secondary)
+        }
+    }
     private func matchInformation()->some View {
         VStack(alignment:.leading,spacing:12) {
             SectionHeading(title:Words.get("Match information","Informazioni partita",lang))
@@ -250,8 +294,12 @@ struct PitchMatchCentre<Fallback:View>:View {
                (next.homeLineup == nil && old.homeLineup != nil || next.awayLineup == nil && old.awayLineup != nil ||
                 next.stats.isEmpty && !old.stats.isEmpty || next.events.isEmpty && !old.events.isEmpty) {saved=true;return}
             // Preserve official XIs without blocking newer events or statistics.
+            let retained=detail.map{ old in
+                old.status != "not_started" && next.status != "not_started" &&
+                ((!old.events.isEmpty && next.events.isEmpty) || (!old.stats.isEmpty && next.stats.isEmpty))
+            } ?? false
             let merged=next.preservingConfirmedLineups(from:detail)
-            detail=merged;lastChecked=Date();saved=false
+            detail=merged;lastChecked=Date();saved=retained
             liveUpdates.acceptScorers(merged,for:match)
             if next.status=="finished" && (!next.stale || next.isIncomplete) {
                 var entries=cache()
@@ -400,12 +448,16 @@ struct PitchMatchCentre<Fallback:View>:View {
                     Rectangle().stroke(Heritage.positive(scheme).opacity(0.35),lineWidth:1).frame(width:g.size.width*0.24,height:18).position(x:g.size.width/2,y:end==0 ? 19:g.size.height-19)
                 }
                 ForEach(Array(lineup.starters.enumerated()),id:\.offset) { i,p in
-                    VStack(spacing:2) {
+                    let marker=VStack(spacing:2) {
                         Text(p.number ?? "—").font(AppFont.font(.caption,weight:.bold)).monospacedDigit().foregroundStyle(.white).frame(width:26,height:26).background(MatchdayEdition.isComo(team) ? MatchdayEdition.actionFill:Heritage.rgb(0x586579),in:Circle())
                         Text(p.name.split(separator:" ").last.map(String.init) ?? p.name).font(AppFont.font(.caption2,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         if lineup.confirmed,detail?.status != "not_started",let rating=p.rating,(0...10).contains(rating) {Text(rating.formatted(.number.precision(.fractionLength(1)).locale(InterfaceLanguage.locale(lang)))).font(.caption2.monospacedDigit()).padding(.horizontal,4).background(Heritage.controlSurface(scheme),in:Capsule())}
                     }.foregroundStyle(.primary).frame(width:62)
-                    .position(x:32+points[i].x*(g.size.width-64),y:36+points[i].y*(g.size.height-72))
+                    Group {
+                        if let local=localPlayer(p,team:team) {
+                            Button {selectedPlayer=local} label:{marker}.buttonStyle(.plain)
+                        } else {marker}
+                    }.position(x:32+points[i].x*(g.size.width-64),y:36+points[i].y*(g.size.height-72))
                     .accessibilityLabel(p.name)
                 }
             }
