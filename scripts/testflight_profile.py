@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import shutil
+from urllib.parse import urlsplit
 import tempfile
 import unittest
 
@@ -38,17 +40,85 @@ def verify_normal_sources(root):
         require((root / "data" / name).is_file(), f"Missing normal resource: {name}")
 
 
+TCC_NAMES = {"Tutto Calcio Como", "Tutto Calcio Como · Transfers",
+             "Tutto Calcio Como · Academy", "Tutto Calcio Como · Women"}
+
+
+def approved_link(value):
+    try:
+        u = urlsplit(value)
+        return (u.scheme == "https" and u.hostname in {"www.tuttocalciocomo.it", "tuttocalciocomo.it"}
+                and u.username is None and u.password is None and u.port is None)
+    except (ValueError, TypeError):
+        return False
+
+
+def stage_external_news(root):
+    snap_path = root / "data/snapshot.json"
+    snap = json.loads(snap_path.read_bytes())
+    allowed = []
+    for article in snap.get("news", []):
+        if article.get("publisher") not in TCC_NAMES or not approved_link(article.get("urlIT")) or not approved_link(article.get("url")):
+            continue
+        title = article.get("titleIT")
+        if not isinstance(title, str) or not title.strip() or len(title) > 350:
+            continue
+        allowed.append(dict(id=article["id"], category=article["category"], title=title, titleIT=title,
+                            date=article["date"], url=article["urlIT"], urlIT=article["urlIT"],
+                            publisher=article["publisher"], credit="RSS · beta"))
+    snap["news"] = allowed
+    snap_path.write_text(json.dumps(snap, ensure_ascii=False, indent=2) + "\n")
+    config_path = root / "data/news-sources.json"
+    config = json.loads(config_path.read_bytes())
+    config["sources"] = [dict(s, imageHosts=[], previewMetadata=False, serverEnabled=False, serverImages=False)
+                         for s in config.get("sources", [])
+                         if s.get("name") in TCC_NAMES and approved_link(s.get("website"))
+                         and (s.get("feed") is None or approved_link(s["feed"]))]
+    config.pop("disabledSources", None)
+    config.pop("newsEndpoint", None)
+    config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n")
+
+
+def verify_external_news(root):
+    snap = json.loads((root / "data/snapshot.json").read_bytes())
+    for article in snap.get("news", []):
+        require(article.get("publisher") in TCC_NAMES and approved_link(article.get("url")) and approved_link(article.get("urlIT")),
+                "Unapproved bundled article")
+        require(article.get("title") == article.get("titleIT") and article.get("url") == article.get("urlIT"),
+                "Unexpected translated title or different link")
+        require(not any(article.get(k) for k in ("summary", "summaryIT", "imageURL", "imageCredit")),
+                "Unexpected article body or photograph")
+    config = json.loads((root / "data/news-sources.json").read_bytes())
+    require(not config.get("newsEndpoint"), "Unapproved central news feed")
+    for source in config.get("sources", []):
+        require(source.get("name") in TCC_NAMES and approved_link(source.get("website")) and
+                (source.get("feed") is None or approved_link(source["feed"])) and
+                not source.get("imageHosts") and not source.get("previewMetadata") and not source.get("serverEnabled"),
+                "Unapproved bundled source")
+
+
 def stage(profile):
     require(os.environ.get("GITHUB_ACTIONS") == "true", "Use a disposable CI checkout")
     if profile == "internal-sample":
         internal_beta.stage()
     else:
         verify_normal_sources(ROOT)
-        print("Normal app resources retained; this is not content clearance.")
+        stage_external_news(ROOT)
+        # Reuse the sample profile's conservative visual asset allowlist, not its invented data.
+        assets = ROOT / "iOS/Live1907/Assets.xcassets"
+        for path in assets.iterdir():
+            if path.name not in {"Contents.json", "AppIcon.appiconset"}:
+                if path.is_dir():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink()
+        verify_external_news(ROOT)
+        print("Real football resources retained; bundled news and imagery restricted. Content clearance still required.")
 
 
 def verify_external(app, root=ROOT):
     verify_normal_sources(root)
+    verify_external_news(root)
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == "com.theringcorrupts.live1907", "Wrong bundle identifier")
     require(info.get("CFBundleDisplayName") == "1907 Plus", "Wrong normal display name")
@@ -89,8 +159,8 @@ class ProfileTests(unittest.TestCase):
         self.write_info()
         for name in internal_beta.FILES:
             value = ({"dataStatus": {"mode": "editorial"}, "matches": [{"id": "match-1"}],
-                      "players": [{"name": "Player"}], "news": [{"id": "news-1"}]}
-                     if name == "snapshot.json" else [])
+                      "players": [{"name": "Player"}], "news": []}
+                     if name == "snapshot.json" else {"sources": []} if name == "news-sources.json" else [])
             raw = json.dumps(value).encode()
             (self.root / "data" / name).write_bytes(raw)
             (self.app / name).write_bytes(raw)
@@ -103,6 +173,32 @@ class ProfileTests(unittest.TestCase):
 
     def test_normal_candidate(self):
         verify_external(self.app, self.root)
+
+    def test_news_policy_removes_unapproved_content(self):
+        path = self.root / "data/snapshot.json"
+        snap = json.loads(path.read_bytes())
+        approved = dict(id="news-1", category="Football", date="2026-12-15", publisher="Tutto Calcio Como",
+                        title="Translated", titleIT="Titolo", url="https://www.tuttocalciocomo.it/story",
+                        urlIT="https://www.tuttocalciocomo.it/story", summary="Body", imageURL="https://example.com/image.jpg")
+        snap["news"] = [approved, dict(approved, id="bad", publisher="TUTTOmercatoWEB"),
+                        dict(approved, id="spoof", url="https://tuttocalciocomo.it.example.com/story")]
+        path.write_text(json.dumps(snap))
+        stage_external_news(self.root)
+        result = json.loads(path.read_bytes())["news"]
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["title"], "Titolo")
+        self.assertNotIn("summary", result[0])
+        self.assertNotIn("imageURL", result[0])
+        verify_external_news(self.root)
+
+    def test_external_runtime_scope(self):
+        swift = ROOT / "iOS/Live1907"
+        football = (swift / "Live1907App.swift").read_text()
+        self.assertIn('ExternalBeta.enabled ? "1907.snapshot.external.v1" : "1907.snapshot.v7"', football)
+        self.assertIn("var baseline = data\n            // The beta uses its staged editorial snapshot, not an unrestricted remote replacement.\n            if !ExternalBeta.enabled {", football)
+        stats = (swift / "ComoStatisticsData.swift").read_text()
+        self.assertIn("guard !InternalBeta.enabled, !ExternalBeta.enabled else", stats)
+        self.assertIn("EXTERNAL_BETA", (ROOT / ".github/scripts/sign-testflight.sh").read_text())
 
     def test_reject_sample_identity(self):
         self.info["InternalOfflineBeta"] = True

@@ -3,7 +3,7 @@
 set -euo pipefail
 case "${BETA_PROFILE:-}" in
   internal-sample) BETA_FLAGS=INTERNAL_BETA; INTERNAL_ONLY=true ;;
-  external-candidate) BETA_FLAGS=; INTERNAL_ONLY=false ;;
+  external-candidate) BETA_FLAGS=EXTERNAL_BETA; INTERNAL_ONLY=false ;;
   *) echo 'Unknown or missing TestFlight profile'; exit 1 ;;
 esac
 if [[ "$UPLOAD_REQUESTED" == true && "$BETA_PROFILE" == external-candidate ]]; then

@@ -143,9 +143,11 @@ enum NewsRules {
         guard link.scheme?.lowercased() == "https", link.user == nil, link.password == nil, link.port == nil,
               let host = link.host?.lowercased(), let original = source.website.host?.lowercased() else { return false }
         let base = original.hasPrefix("www.") ? String(original.dropFirst(4)) : original
+        if ExternalBeta.enabled { return base == "tuttocalciocomo.it" && ["tuttocalciocomo.it","www.tuttocalciocomo.it"].contains(host) }
         return host == base || host.hasSuffix("." + base)
     }
     static func imageAllowed(_ url: URL, source: ComoNewsSource) -> Bool {
+        guard !ExternalBeta.enabled else { return false }
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               let host = url.host?.lowercased(), !host.isEmpty else { return false }
         return (source.imageHosts ?? []).contains(host) && !url.path.lowercased().hasSuffix(".svg")
@@ -277,7 +279,7 @@ final class ComoNewsStore: ObservableObject {
         if InternalBeta.enabled { directory = []; return }
         directory = Self.validSources(directory)
         let bundle = Bundle.main.url(forResource:"news-sources",withExtension:"json").flatMap { try? Data(contentsOf:$0) }
-        let cached = UserDefaults.standard.data(forKey:configKey)
+        let cached = ExternalBeta.enabled ? nil : UserDefaults.standard.data(forKey:configKey)
         let candidates = [cached,bundle].compactMap { $0 }.compactMap { try? JSONDecoder().decode(RemoteConfiguration.self,from:$0) }.filter { $0.schema == 1 }
         if let config = candidates.max(by:{ ($0.revision ?? 0) < ($1.revision ?? 0) }) {
             let accepted = Self.validSources(config.sources)
@@ -288,11 +290,11 @@ final class ComoNewsStore: ObservableObject {
                 configIsCached = true
             }
         }
-        if let data = UserDefaults.standard.data(forKey: centralKey),
+        if !ExternalBeta.enabled, let data = UserDefaults.standard.data(forKey: centralKey),
            let articles = try? JSONDecoder().decode([Article].self, from: data) { centralArticles = articles }
-        if let data = UserDefaults.standard.data(forKey: cacheKey),
+        if !ExternalBeta.enabled, let data = UserDefaults.standard.data(forKey: cacheKey),
            let articles = try? JSONDecoder().decode([Article].self, from: data) { saved = articles }
-        if let data = UserDefaults.standard.data(forKey: editorialKey),
+        if !ExternalBeta.enabled, let data = UserDefaults.standard.data(forKey: editorialKey),
            let payload = try? JSONDecoder().decode(EditorialPayload.self, from: data) {
             editorialRevision = payload.revision
             editorialNews = payload.news
@@ -301,6 +303,7 @@ final class ComoNewsStore: ObservableObject {
     // Launch scope; other integrations remain in disabledSources in the manifest.
     private static let launchNames = Set(["Como 1907","Como 1907 (IT)","Tutto Calcio Como","Tutto Calcio Como · Transfers","Tutto Calcio Como · Academy","Tutto Calcio Como · Women","Official tickets"])
     private static func launchSource(_ source: ComoNewsSource) -> Bool {
+        if ExternalBeta.enabled && !source.name.hasPrefix("Tutto Calcio Como") { return false }
         guard launchNames.contains(source.name), let host = source.website.host?.lowercased() else { return false }
         let base = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         return source.name.hasPrefix("Tutto Calcio Como") ? base == "tuttocalciocomo.it" : (base == "comofootball.com" || base == "tickets.comofootball.com")
@@ -334,6 +337,7 @@ final class ComoNewsStore: ObservableObject {
         } catch { configIsCached = true; return acceptedConfig }
     }
     private func refreshCentral(_ config: RemoteConfiguration?) async -> Set<String> {
+        guard !ExternalBeta.enabled else { return [] }
         var received = false
         defer {
             if !received && !Task.isCancelled {
@@ -375,12 +379,14 @@ final class ComoNewsStore: ObservableObject {
         } catch { return [] }
     }
     func previewHosts(for article: Article) -> [String] {
+        guard !ExternalBeta.enabled else { return [] }
         let sources = directory.filter { source in
             source.previewMetadata == true && NewsRules.allowed(article.url,source:source)
         }
         return Array(Set(sources.flatMap { $0.imageHosts ?? [] })).sorted()
     }
     private func refreshEditorial() async {
+        guard !ExternalBeta.enabled else { return }
         guard let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json") else { return }
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:10))
@@ -436,6 +442,10 @@ final class ComoNewsStore: ObservableObject {
             if imageByLink[key] == nil { imageByLink[key] = article }
         }
         for original in launchEditorial + preferred {
+            if ExternalBeta.enabled {
+                guard let publisher = original.publisher, let source = directory.first(where: { $0.name == publisher }),
+                      NewsRules.allowed(original.url, source: source), NewsRules.allowed(original.urlIT, source: source) else { continue }
+            }
             let category: String
             if original.category == "Stadium" { category = "Club" }
             else if (original.credit ?? "").hasPrefix("RSS") && original.category == "Football" {
@@ -446,6 +456,11 @@ final class ComoNewsStore: ObservableObject {
             let imageCredit = original.imageCredit ?? matching?.imageCredit
             let verifiedImage = image.flatMap { url in directory.contains(where: { NewsRules.imageAllowed(url,source:$0) && $0.name == imageCredit }) ? url : nil }
             var item = Article(id:original.id,category:category,title:original.title,titleIT:original.titleIT,date:original.date,url:original.url,urlIT:original.urlIT,summary:original.summary,summaryIT:original.summaryIT,publisher:original.publisher,credit:original.credit,opponent:original.opponent,imageURL:verifiedImage,imageCredit:verifiedImage == nil ? nil : imageCredit)
+            if ExternalBeta.enabled {
+                // Headlines and original links only; no translated or copied article body or photos.
+                let title = original.titleIT
+                item = Article(id:original.id,category:category,title:title,titleIT:title,date:original.date,url:original.urlIT,urlIT:original.urlIT,summary:nil,summaryIT:nil,publisher:original.publisher,credit:"RSS · beta",opponent:nil)
+            }
             let keys = [NewsRules.canonical(item.url),NewsRules.canonical(item.urlIT)]
             if keys.contains(where: { seen.contains($0) }) || ids.contains(item.id) { continue }
             var tags=Set<String>();var publishers=Set<String>()
