@@ -5,14 +5,14 @@ enum Heritage {
         Color(red:Double((hex >> 16) & 255)/255,green:Double((hex >> 8) & 255)/255,blue:Double(hex & 255)/255)
     }
     static let ink=rgb(0x0B2E4B)
-    static let actionBlue=rgb(0x0068E8)
-    static let lake=rgb(0x459BFF)
-    static let ivory=rgb(0xF5F5F2)
+    static let actionBlue=rgb(0x1759C4)
+    static let lake=rgb(0x83B8FF)
+    static let ivory=rgb(0xEEF0F3)
     static let paperSurface=Color.white
-    static let charcoalSurface=rgb(0x17191E)
-    static let night=rgb(0x0C0D10)
-    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x262629):rgb(0xE0E3E9)}
-    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x19374D):rgb(0xBDD8FF)}
+    static let charcoalSurface=rgb(0x191C21)
+    static let night=rgb(0x101216)
+    static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x292D34):rgb(0xE0E3E9)}
+    static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x22334A):rgb(0xE5EFFC)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
     static func teamText(_ team:String,_ scheme:ColorScheme)->Color {
         let key = team.lowercased().trimmingCharacters(in:.whitespacesAndNewlines)
@@ -20,7 +20,7 @@ enum Heritage {
     }
     static func buttonText(_ scheme:ColorScheme)->Color {scheme == .dark ? night : .white}
     static func muted(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xA6AFBD):rgb(0x626D7B)}
-    static func border(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x343438):rgb(0xDDE0E5)}
+    static func border(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x2C3037):rgb(0xDDE0E5)}
     static func europa(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFFAD42):rgb(0xBC4900)}
     static func positive(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x39D98A):rgb(0x087F4B)}
     static func negative(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0xFF667D):rgb(0xD01E36)}
@@ -38,7 +38,7 @@ struct HeritageMasthead:View {
     var body:some View {
         VStack(spacing:3) {
             HStack(alignment:.center,spacing:9) {
-                (Text("1907").font(AppFont.font(.largeTitle,weight:.black)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.largeTitle,weight:.black)).foregroundColor(Heritage.controlText(scheme)))
+                (Text("1907").font(AppFont.font(.title,weight:.bold)).foregroundColor(scheme == .dark ? .white : Heritage.ink) + Text("+").font(AppFont.font(.title,weight:.bold)).foregroundColor(Heritage.controlText(scheme)))
                     .lineLimit(1).minimumScaleFactor(0.75)
                     .accessibilityLabel("1907 Plus")
                 Spacer(minLength:6)
@@ -57,7 +57,7 @@ struct HeritageMasthead:View {
         Button {
             binding.wrappedValue=value
         } label:{
-            Text(label.uppercased()).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .bold : .medium))
+            Text(label).font(AppFont.font(.caption,weight:binding.wrappedValue == value ? .bold : .medium))
                 .foregroundStyle(binding.wrappedValue == value ? Heritage.controlText(scheme) : Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal,8).frame(minHeight:44)

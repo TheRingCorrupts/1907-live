@@ -9,9 +9,12 @@ class DashboardDesignTests(unittest.TestCase):
         palette=(IOS/"DashboardDesign.swift").read_text()
         app=(IOS/"Live1907App.swift").read_text()
         home=app.split("struct HomeView: View",1)[1].split("struct MatchesView:",1)[0]
-        for marker in ["0xFFC574","0xFFB8C4","0x9DE3B5","0xD2D5DD","0x8DBDFF"]:
+        for marker in ["0xFFC574","0xFCEFF1","0xEDF7F0","0xF1F3F5","0x8DBDFF"]:
             self.assertIn(marker,palette)
-        self.assertIn("DashboardPalette.outcome(last.result,scheme)",home)
+        results=app.split("struct MatchRow: View",1)[1].split("struct MatchDetailsSheet:",1)[0]
+        self.assertIn("DashboardPalette.outcome(result,scheme)",results)
+        self.assertIn("ForEach(Array(recentForm.reversed().prefix(3)))",home)
+        self.assertIn("MatchRow(match:match,editorialResult:true)",home)
         self.assertIn("EditionRankSummary(row:row,teamCount:rows.count",home)
         self.assertIn("EditionRankSummary(position:standing.position",home)
         self.assertIn("teamCount:nil,champions:false",home)
@@ -25,15 +28,17 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn("ScoreboardGoals(goals:scoringGoals",card)
         self.assertIn("onBlue:false",card)
         self.assertNotIn("LiveMatchLabel(observation:live",card)
-        self.assertIn("MatchdayEdition.resultBackground(last.result,scheme)",home)
-        score=home.split("private func resultTeam",1)[1]
-        self.assertIn("Words.team(team,lang).uppercased()",score)
-        self.assertIn("MatchdayEdition.isComo(team) ? .title2:.subheadline",score)
-        self.assertIn('Text(last.score ?? "—")',home)
+        self.assertIn("MatchdayEdition.resultBackground(result,scheme)",results)
+        score=results.split("private func resultTeam",1)[1]
+        self.assertIn("Words.team(name,lang)",score)
+        self.assertIn("MatchdayEdition.isComo(name) ? .headline : .subheadline",score)
+        self.assertIn("Text(score).font(AppFont.number(.title2,weight:.bold))",results)
+        self.assertNotIn(".uppercased()",score)
+        self.assertNotIn("lastResultCard(",home)
         self.assertIn("showsTableLink:true",home)
         self.assertNotIn("ResultIndicator(",home)
         self.assertNotIn("Text(Words.get(\"GD\"",home)
-        self.assertIn("Button {selectedMatch=last}",home)
+        self.assertIn("MatchDetailsSheet(match: match)",results)
         self.assertIn("Button {openMatches(2)}",home)
     def test_design_fidelity(self):
         app=(IOS/"Live1907App.swift").read_text()
@@ -43,8 +48,10 @@ class DashboardDesignTests(unittest.TestCase):
         squad=app.split("struct SquadView: View",1)[1].split("struct MoreView: View",1)[0]
         more=app.split("struct MoreView: View",1)[1].split("struct SettingsMenu",1)[0]
         self.assertIn(".safeAreaInset(edge:.bottom,spacing:0)",app)
-        self.assertIn(".subheadline.weight(index == selection",shared)
-        self.assertIn("minHeight:44,alignment:.center",shared)
+        self.assertIn("AppFont.font(.caption2,weight:index == selection",shared)
+        self.assertIn("minHeight:49",shared)
+        self.assertIn("Image(systemName:symbols[index])",shared)
+        self.assertIn(".accessibilityLabel(labels[index])",shared)
         self.assertIn("EditionSearchField",news)
         self.assertNotIn("in:Capsule()",news)
         self.assertIn("filter == category ? Heritage.controlText(scheme):Color.clear",news)
@@ -70,7 +77,7 @@ class DashboardDesignTests(unittest.TestCase):
         shared=(IOS/"MatchdayEdition.swift").read_text()
         women=(IOS/"WomenFootball.swift").read_text()
         self.assertIn("EditionRankSummary(row:como,teamCount:rows.count",app)
-        self.assertIn("rankSize:CGFloat=79",shared)
+        self.assertIn("rankSize:CGFloat=48",shared)
         rank=shared.split("private var rank:some View",1)[1].split("private func metric",1)[0]
         self.assertIn(".fixedSize(horizontal:true,vertical:false).layoutPriority(2)",rank)
         self.assertNotIn(".lineLimit(1)",rank)
@@ -81,15 +88,16 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn("LeagueTableView(rows:data.table,women:true,season:data.season,asOf:data.tableAsOf)",women)
         self.assertIn("editorialResult:mode==1",women)
         self.assertIn("editorialResult:mode==1",app)
-        self.assertIn("EditionResultBackdrop(result:result,score:score)",app)
-        self.assertIn("Color.primary.opacity(0.045)",shared)
+        self.assertIn("MatchdayEdition.resultBackground(result,scheme)",app)
         self.assertIn("EditionRankBackdrop()",shared)
-        self.assertIn("Path(ellipseIn:rect)",shared)
-        self.assertIn("RoundedRectangle(cornerRadius:12)",shared)
+        self.assertIn("position==self.position && zone(position)==nil ? Color.white:ink(zone(position))",shared)
+        self.assertNotIn("Canvas {",shared)
+        self.assertNotIn("Path(ellipseIn:rect)",shared)
+        self.assertNotIn("Text(watermark)",shared)
         self.assertIn("match.localTime()",app)
         self.assertNotIn("onWatch",app)
-        self.assertIn("comoSize:CGFloat=51",app)
-        self.assertIn("opponentSize:CGFloat=24",app)
+        self.assertIn("comoSize:CGFloat=37",app)
+        self.assertIn("opponentSize:CGFloat=19",app)
         self.assertIn("editionTeam(match.home)",app)
         self.assertIn("editionTeam(match.away)",app)
         self.assertIn("AnyView(BroadcastGuide(match:current))",app)
@@ -100,7 +108,7 @@ class DashboardDesignTests(unittest.TestCase):
         def contrast(a,b):
             high,low=sorted((luminance(a),luminance(b)),reverse=True)
             return (high+.05)/(low+.05)
-        for surface,ink in [(0xFFC574,0x783900),(0xFFB8C4,0x98132D),(0x9DE3B5,0x075C30),(0xD2D5DD,0x454955),(0x8DBDFF,0x123F91),(0x85DDB9,0x075C39),(0x30251C,0xFFB15B),(0x2D2024,0xFF8796),(0x1D3026,0x65DC99),(0x29292D,0xC5C5CB)]:
+        for surface,ink in [(0xFFC574,0x783900),(0xFCEFF1,0xC92E49),(0xEDF7F0,0x126C3B),(0xF1F3F5,0x586673),(0x8DBDFF,0x123F91),(0x85DDB9,0x075C39),(0x30251C,0xFFB15B),(0x302126,0xFA92A4),(0x192B23,0x69D49A),(0x23272D,0xA6AFBB)]:
             self.assertGreaterEqual(contrast(surface,ink),4.5)
     def test_native_typography_and_packaging(self):
         font=(IOS/"AppFont.swift").read_text()

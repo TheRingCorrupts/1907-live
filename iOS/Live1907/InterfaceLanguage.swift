@@ -65,6 +65,7 @@ enum InterfaceLanguage {
         "Champions League": ["Ligue des champions", "Champions League", "Champions League", "Liga Champions"],
         "Coppa Italia": ["Coupe d’Italie", "Copa de Italia", "Italienischer Pokal", "Coppa Italia"],
         "Last result": ["Dernier résultat", "Último resultado", "Letztes Ergebnis", "Hasil terakhir"],
+        "Latest results": ["Derniers résultats", "Últimos resultados", "Letzte Ergebnisse", "Hasil terbaru"],
         "Latest news": ["Dernières actualités", "Últimas noticias", "Neueste Meldungen", "Berita terbaru"],
         "See all": ["Tout voir", "Ver todo", "Alle anzeigen", "Lihat semua"],
         "Upcoming fixtures": ["Matchs à venir", "Próximos partidos", "Kommende Spiele", "Jadwal mendatang"],

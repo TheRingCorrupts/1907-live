@@ -11,9 +11,9 @@ struct DashboardPalette {
     }
     static func outcome(_ result:String?,_ scheme:ColorScheme)->Self {
         switch result {
-        case "W":return make(scheme,light:0x9DE3B5,dark:0x1D3026,lightInk:0x075C30,darkInk:0x65DC99,lightFooter:0x7BD39B,darkFooter:0x243D30)
-        case "L":return make(scheme,light:0xFFB8C4,dark:0x2D2024,lightInk:0x98132D,darkInk:0xFF8796,lightFooter:0xFFA0B1,darkFooter:0x39272E)
-        default:return make(scheme,light:0xD2D5DD,dark:0x29292D,lightInk:0x454955,darkInk:0xC5C5CB,lightFooter:0xBEC3CE,darkFooter:0x35353A)
+        case "W":return make(scheme,light:0xEDF7F0,dark:0x192B23,lightInk:0x126C3B,darkInk:0x69D49A,lightFooter:0xDCEFE3,darkFooter:0x20382B)
+        case "L":return make(scheme,light:0xFCEFF1,dark:0x302126,lightInk:0xC92E49,darkInk:0xFA92A4,lightFooter:0xF4DBE1,darkFooter:0x402A31)
+        default:return make(scheme,light:0xF1F3F5,dark:0x23272D,lightInk:0x586673,darkInk:0xA6AFBB,lightFooter:0xE3E7EB,darkFooter:0x2C3138)
         }
     }
     static func zone(_ zone:FootballZone?,_ scheme:ColorScheme)->Self {
