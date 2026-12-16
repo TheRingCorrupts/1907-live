@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-272/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-274/AppIcon.png",
       "tintColor": "0068E8",
       "version": "0.6.9",
-      "buildVersion": "272",
-      "versionDate": "2026-12-16T08:22:32.027780+00:00",
+      "buildVersion": "274",
+      "versionDate": "2026-12-16T12:21:28.026088+00:00",
       "versionDescription": "# 0.6.9 \u2014 Home standings\n\nUse the same rounded blue circular standings summary on Home and the full table. Preserve actual standings, qualification zones and tap-through. Do not invent a league size for fallback data. No provider or refresh logic changes.\n\nAlso fix rank truncation, refresh fixture metadata, separate editorial lineups from overview, add available pre-match form/table context, and show verified current club coach before kickoff. Improve formation interactions and historical name matching. Extend offline scenarios and add executable merge regression cases. Historical match-specific coaches are not provided by the source; no inferred coaches or fabricated production data.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-272/1907-Live.ipa",
-      "size": 1837439,
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-274/1907-Live.ipa",
+      "size": 1839297,
       "versions": [
+        {
+          "version": "0.6.9",
+          "buildVersion": "274",
+          "date": "2026-12-16T12:21:28.026088+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-274/1907-Live.ipa",
+          "size": 1839297,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 0.6.9 \u2014 Home standings\n\nUse the same rounded blue circular standings summary on Home and the full table. Preserve actual standings, qualification zones and tap-through. Do not invent a league size for fallback data. No provider or refresh logic changes.\n\nAlso fix rank truncation, refresh fixture metadata, separate editorial lineups from overview, add available pre-match form/table context, and show verified current club coach before kickoff. Improve formation interactions and historical name matching. Extend offline scenarios and add executable merge regression cases. Historical match-specific coaches are not provided by the source; no inferred coaches or fabricated production data."
+        },
         {
           "version": "0.6.9",
           "buildVersion": "272",
@@ -52,19 +61,10 @@
           "size": 1860514,
           "minOSVersion": "17.0",
           "localizedDescription": "# 0.6.8 \u2014 Unified match centre\n\nRestore oversized Como typography, compact opponent, and one Match centre action. Stable Overview, Lineups and Statistics tabs; eligible broadcasts remain inside the centre. Neutral headings and softened surfaces across tabs. Existing provider matching, polling, data caches, clock, score resolution, ratings and formation geometry retained. No public release or new data permissions."
-        },
-        {
-          "version": "0.6.7",
-          "buildVersion": "250",
-          "date": "2026-12-15T04:48:17.340848+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.7-build-250/1907-Live.ipa",
-          "size": 1865044,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 0.6.7 \u2014 Visual refinement\n\n- Neutral match hero with a subtle diagonal band, compact horizontal teams and kickoff, and 8-point actions. Home retains the current/next match. No new Next match tab or individual reminder.\n- Softer result corners and fixture rows; retain score, scorers, result and match-centre links.\n- Rounded signature-blue league summary with restrained concentric circles; retain rank tracker, qualification zones and status strip for men's, women's and European tables.\n- Place the internal beta disclosure in its own layout row to avoid covering the masthead.\n- Where to watch opens the existing match detail broadcast section; Match centre opens the normal detail.\n\nNo provider, cache, kickoff/time-zone conversion, score resolution, polling, lineup, or restricted beta resource changes. The live badge keeps its existing clock logic with theme-aware ink on the neutral hero. The existing match centre is retained. This is the first visual pass, not a rewrite or a public release."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-272/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-274/AppIcon.png"
 }
