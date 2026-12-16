@@ -48,7 +48,12 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("NativeTabPalette.apply(to: tab.tabBar, scheme: scheme)", tab)
 
     def test_primary_action_and_more_layout(self):
-        self.assertIn("MatchdayEdition.actionFill", APP)
+        card = APP.split("struct MatchCard: View", 1)[1].split("struct MatchRow: View", 1)[0]
+        self.assertIn("Button(action:onOpen)", card)
+        self.assertIn('Words.get("Match centre","Centro partita",lang)', card)
+        self.assertIn(".foregroundStyle(Heritage.controlText(scheme))", card)
+        self.assertIn(".frame(minHeight:44)", card)
+        self.assertIn(".background {EditionMatchBackdrop()}", card)
         self.assertIn("EditionTitle(title:Words.get", APP)
         more = APP.split("struct MoreView: View {", 1)[1]
         self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)
@@ -67,15 +72,25 @@ class InterfaceTests(unittest.TestCase):
             high, low = sorted((luminance(a),luminance(b)),reverse=True)
             return (high+.05)/(low+.05)
         for role, light, dark in [
-            ("controlText",0x0068E8,0x459BFF),("europa",0xBC4900,0xFFAD42),
+            ("controlText",0x1759C4,0x83B8FF),("europa",0xBC4900,0xFFAD42),
             ("positive",0x087F4B,0x39D98A),("negative",0xD01E36,0xFF667D),
             ("muted",0x626D7B,0xA6AFBD),("playoff",0x6D49C8,0xB9A1FF)
         ]:
             for rgb in (light,dark):
                 self.assertIn(f"0x{rgb:06X}",theme)
             self.assertGreaterEqual(contrast(light,0xFFFFFF),4.5,role)
-            self.assertGreaterEqual(contrast(dark,0x1A1F26),4.5,role)
+            self.assertGreaterEqual(contrast(dark,0x191C21),4.5,role)
+            self.assertGreaterEqual(contrast(dark,0x101216),4.5,role)
             self.assertIn(f"Heritage.{role}(scheme)",status)
+        # Result-specific rows retain semantic colour and readable labels in both themes.
+        palette = (ROOT / "iOS/Live1907/DashboardDesign.swift").read_text()
+        outcome = palette.split("static func outcome",1)[1].split("static func zone",1)[0]
+        pairs = re.findall(r"light:0x([0-9A-F]{6}),dark:0x([0-9A-F]{6}),lightInk:0x([0-9A-F]{6}),darkInk:0x([0-9A-F]{6})", outcome)
+        self.assertEqual(len(pairs), 3)
+        self.assertEqual([a for a,_,_,_ in pairs], ["EDF7F0", "FCEFF1", "F1F3F5"])
+        for light, dark, light_ink, dark_ink in pairs:
+            self.assertGreaterEqual(contrast(int(light,16),int(light_ink,16)),4.5)
+            self.assertGreaterEqual(contrast(int(dark,16),int(dark_ink,16)),4.5)
         self.assertIn('case "D":return Heritage.muted(scheme)',status)
         self.assertIn("case .europa:return Heritage.europa(scheme)",status)
         self.assertIn("case .relegation,.eliminated:return Heritage.negative(scheme)",status)
@@ -134,7 +149,16 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("LeagueZoneLabel(zone:zone,lang:lang)", APP)
         self.assertIn("ResultIndicator(result:result,lang:lang)", APP)
         self.assertIn("ForEach(recentForm)", APP)
-        self.assertIn("lastResultCard(last)", APP)
+        home = APP.split("struct HomeView: View",1)[1].split("struct MatchesView:",1)[0]
+        self.assertIn("ForEach(Array(recentForm.reversed().prefix(3)))", home)
+        self.assertIn("MatchRow(match:match,editorialResult:true)", home)
+        self.assertIn("openMatches(1)", home)
+        self.assertNotIn("lastResultCard(", home)
+        row = APP.split("struct MatchRow: View",1)[1].split("struct MatchDetailsSheet:",1)[0]
+        self.assertIn("DashboardPalette.outcome(result,scheme)", row)
+        self.assertIn("MatchdayEdition.resultBackground(result,scheme)", row)
+        self.assertIn("MatchDetailsSheet(match: match)", row)
+        self.assertIn("MatchdayEdition.isComo(name) ? .headline", row)
         self.assertIn("formLetter(result)", APP)
         self.assertIn("liveUpdates.observation(for:m) == nil", APP)
         self.assertIn(".suffix(5)", APP)
