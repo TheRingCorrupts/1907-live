@@ -152,6 +152,9 @@ class InterfaceTests(unittest.TestCase):
         home = APP.split("struct HomeView: View",1)[1].split("struct MatchesView:",1)[0]
         self.assertIn("ForEach(Array(recentForm.reversed().prefix(3)))", home)
         self.assertIn("MatchRow(match:match,editorialResult:true)", home)
+        self.assertLess(home.index("MatchRow(match:match,editorialResult:true)"), home.index("if !recentForm.isEmpty"))
+        self.assertLess(home.index("if !recentForm.isEmpty"), home.index("EditionRankSummary(row:row"))
+        self.assertEqual(home.count("if !recentForm.isEmpty"),1)
         self.assertIn("openMatches(1)", home)
         self.assertNotIn("lastResultCard(", home)
         row = APP.split("struct MatchRow: View",1)[1].split("struct MatchDetailsSheet:",1)[0]

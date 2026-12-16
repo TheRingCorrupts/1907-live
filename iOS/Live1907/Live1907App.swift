@@ -2069,6 +2069,13 @@ struct HomeView: View {
                             ForEach(Array(recentForm.reversed().prefix(3))) {match in
                                 MatchRow(match:match,editorialResult:true)
                             }
+                            if !recentForm.isEmpty {
+                                ViewThatFits(in:.horizontal) {
+                                    HStack(spacing:4) {formLabel;Spacer(minLength:2);formButtons}
+                                    VStack(alignment:.leading,spacing:4) {formLabel;ScrollView(.horizontal,showsIndicators:false){formButtons}}
+                                }.padding(.vertical,4)
+                                .frame(maxWidth:.infinity,alignment:.leading)
+                            }
                         }
                     }
                     if let row=rows.first(where:{MatchdayEdition.isComo($0.team)}) {
@@ -2087,14 +2094,6 @@ struct HomeView: View {
                         }.buttonStyle(DashboardPressStyle()).accessibilityElement(children:.combine)
                     }
                 }.fixedSize(horizontal:false,vertical:true)
-            }
-            if !recentForm.isEmpty {
-                ViewThatFits(in:.horizontal) {
-                    HStack(spacing:4) {formLabel;Spacer(minLength:2);formButtons}
-                    VStack(alignment:.leading,spacing:4) {formLabel;ScrollView(.horizontal,showsIndicators:false){formButtons}}
-                }.padding(.horizontal,12).padding(.vertical,4)
-                .frame(maxWidth:.infinity,alignment:.leading)
-                
             }
             SectionHeading(title:Words.get("Latest news","Ultime notizie",lang),action:Words.get("See all","Tutte",lang)){selection=2}
             if let first=articles.first {ArticleRow(article:first,featured:true)}

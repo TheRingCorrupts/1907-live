@@ -118,6 +118,7 @@ struct EditionRankSummary:View {
     let asOf:String?
     let lang:String
     let showsTableLink:Bool
+    @Environment(\.colorScheme) private var scheme
     init(row:LeagueRow,teamCount:Int,champions:Bool,women:Bool,season:String?,asOf:String?,lang:String,showsTableLink:Bool=false) {
         self.init(position:row.position,points:row.points,played:row.played,teamCount:teamCount,
                   champions:champions,women:women,season:season,asOf:asOf,lang:lang,showsTableLink:showsTableLink)
@@ -128,20 +129,16 @@ struct EditionRankSummary:View {
         self.champions=champions;self.women=women;self.season=season;self.asOf=asOf
         self.lang=lang;self.showsTableLink=showsTableLink
     }
-    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=48
-    @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=28
+    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=36
+    @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=24
     private func zone(_ position:Int)->FootballZone? {
         champions ? FootballZone.european(position):FootballZone.domestic(position,women:women)
     }
     private func ink(_ value:FootballZone?)->Color {
-        switch value {
-        case .roundOf16,.conference:return Heritage.rgb(0x5AE0A0)
-        case .playoff:return Heritage.rgb(0xBAA8FF)
-        case .eliminated,.relegation:return Heritage.rgb(0xF395A9)
-        case .champions,.womenChampions:return Heritage.rgb(0x9CCBFF)
-        case .europa:return Heritage.rgb(0xFFC574)
-        case nil:return Color.white.opacity(0.35)
-        }
+        value?.accent(scheme) ?? Heritage.controlSurface(scheme)
+    }
+    private var rankText:Color {
+        zone(position)?.color(scheme) ?? Heritage.controlText(scheme)
     }
     private var legendZones:[FootballZone] {
         champions ? [.roundOf16,.playoff,.eliminated] : women ? [.womenChampions,.relegation] : [.champions,.europa,.conference,.relegation]
@@ -161,19 +158,20 @@ struct EditionRankSummary:View {
     private var rank:some View {
         HStack(alignment:.firstTextBaseline,spacing:4) {
             Text(String(position))
-                .font(.system(size:rankSize,weight:.bold)).tracking(-1).monospacedDigit()
+                .font(AppFont.fixed(rankSize,weight:.bold)).tracking(-0.7).monospacedDigit()
+                .foregroundStyle(rankText)
                 .fixedSize(horizontal:true,vertical:false).layoutPriority(2)
             if let teamCount {
                 Text("/ "+String(teamCount)).font(.headline.weight(.semibold))
-                    .foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize()
+                    .foregroundStyle(Heritage.muted(scheme)).fixedSize()
             }
         }.fixedSize(horizontal:true,vertical:false).layoutPriority(2)
             .accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang)+(teamCount.map{" / "+String($0)} ?? ""))
     }
     private func metric(_ value:Int,_ label:String)->some View {
         VStack(alignment:.leading,spacing:3) {
-            Text(String(value)).font(.system(size:metricSize,weight:.heavy)).monospacedDigit().fixedSize(horizontal:true,vertical:false)
-            Text(label).font(.caption2.weight(.semibold)).foregroundStyle(MatchdayEdition.onBlueSecondary).fixedSize(horizontal:false,vertical:true)
+            Text(String(value)).font(AppFont.fixed(metricSize,weight:.bold)).monospacedDigit().fixedSize(horizontal:true,vertical:false)
+            Text(label).font(.caption2.weight(.medium)).foregroundStyle(Heritage.muted(scheme)).fixedSize(horizontal:false,vertical:true)
         }.frame(minWidth:62,maxWidth:.infinity,alignment:.leading)
     }
     private func tracker(_ teamCount:Int)->some View {
@@ -185,18 +183,18 @@ struct EditionRankSummary:View {
                     ForEach(1...teamCount,id:\.self) { position in
                         VStack(spacing:3) {
                             if position==self.position {
-                                Text(String(position)).font(.system(size:8,weight:.bold)).fixedSize()
+                                Text(String(position)).font(AppFont.fixed(9,weight:.semibold)).foregroundStyle(rankText).fixedSize()
                             }
-                            RoundedRectangle(cornerRadius:2).fill(position==self.position && zone(position)==nil ? Color.white:ink(zone(position)))
-                                .frame(width:width,height:position==self.position ? 18:7)
+                            RoundedRectangle(cornerRadius:2).fill(position==self.position && zone(position)==nil ? Heritage.controlText(scheme):ink(zone(position)))
+                                .frame(width:width,height:position==self.position ? 16:5)
                         }.frame(width:width)
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading)
-            }.frame(height:34).accessibilityHidden(true)
+            }.frame(height:28).accessibilityHidden(true)
             ViewThatFits(in:.horizontal) {
                 HStack(spacing:12) {ForEach(legendZones,id:\.self) {value in legend(value)}}
                 VStack(alignment:.leading,spacing:4) {ForEach(legendZones,id:\.self) {value in legend(value)}}
-            }.foregroundStyle(MatchdayEdition.onBlueSecondary)
+            }.foregroundStyle(Heritage.muted(scheme))
         }
     }
     private func legend(_ value:FootballZone)->some View {
@@ -206,49 +204,65 @@ struct EditionRankSummary:View {
         }.accessibilityLabel(value.label(lang))
     }
     var body:some View {
-        VStack(spacing:0) {
-            VStack(alignment:.leading,spacing:9) {
-                HStack(alignment:.top) {
-                    Text(champions ? Words.competition("UEFA Champions League",lang):women ? Words.competition("Serie A Women",lang):"Serie A")
-                        .font(.caption.weight(.bold)).tracking(1)
-                    Spacer(minLength:4)
-                    if let season {Text(season).font(.caption2).foregroundStyle(MatchdayEdition.onBlueSecondary)}
-                    if showsTableLink {Image(systemName:"arrow.up.right").font(.caption.weight(.semibold)).accessibilityLabel(Words.get("Full table","Completa",lang))}
-                }
-                Rectangle().fill(.white.opacity(0.23)).frame(height:1)
-                ViewThatFits(in:.horizontal) {
-                    HStack(alignment:.center,spacing:16) {
-                        rank
-                        metric(points,Words.get("Points","Punti",lang))
-                        metric(played,Words.get("played","giocate",lang))
-                    }
-                    VStack(alignment:.leading,spacing:8) {
-                        rank
-                        ViewThatFits(in:.horizontal) {
-                            HStack {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
-                            VStack(alignment:.leading,spacing:10) {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
-                        }
-                    }
-                }
-                if let teamCount {tracker(teamCount)}
-            }.padding(.horizontal,18).padding(.vertical,12)
-                .frame(maxWidth:.infinity,alignment:.leading)
-                .background{EditionRankBackdrop()}
+        VStack(alignment:.leading,spacing:10) {
             HStack(alignment:.center,spacing:8) {
-                if let current=zone(position) {
-                    Rectangle().fill(ink(current)).frame(width:3,height:14)
-                    Text(current.label(lang)).font(.caption.weight(.semibold)).foregroundStyle(.white)
-                } else {
-                    Text(Words.get("Outside qualification zones","Fuori dalle zone di qualificazione",lang)).font(.caption.weight(.medium))
-                }
+                Text(champions ? Words.competition("UEFA Champions League",lang):women ? Words.competition("Serie A Women",lang):"Serie A")
+                    .font(AppFont.font(.headline,weight:.semibold)).foregroundStyle(.primary)
                 Spacer(minLength:4)
-                if let asOf {
-                    Text(Words.get("Updated","Agg.",lang)+" "+Words.date(asOf,lang))
-                        .font(.caption2).foregroundStyle(MatchdayEdition.onBlueSecondary).multilineTextAlignment(.trailing)
+                if let season {Text(season).font(AppFont.font(.caption)).foregroundStyle(Heritage.muted(scheme))}
+                if showsTableLink {
+                    Image(systemName:"arrow.up.right").font(.caption.weight(.semibold))
+                        .foregroundStyle(Heritage.controlText(scheme))
+                        .accessibilityLabel(Words.get("Full table","Completa",lang))
                 }
-            }.padding(.horizontal,18).padding(.vertical,9)
-                .frame(maxWidth:.infinity,alignment:.leading).background(MatchdayEdition.signatureFooter)
-        }.foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius:6))
+            }
+            ViewThatFits(in:.horizontal) {
+                HStack(alignment:.center,spacing:16) {
+                    rank
+                    metric(points,Words.get("Points","Punti",lang))
+                    metric(played,Words.get("played","giocate",lang))
+                }
+                VStack(alignment:.leading,spacing:8) {
+                    rank
+                    ViewThatFits(in:.horizontal) {
+                        HStack {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
+                        VStack(alignment:.leading,spacing:8) {metric(points,Words.get("Points","Punti",lang));metric(played,Words.get("played","giocate",lang))}
+                    }
+                }
+            }
+            if let teamCount {tracker(teamCount)}
+            Rectangle().fill(Heritage.border(scheme)).frame(height:1)
+            ViewThatFits(in:.horizontal) {
+                HStack(alignment:.center,spacing:8) {
+                    zoneLabel
+                    Spacer(minLength:4)
+                    updatedLabel
+                }
+                VStack(alignment:.leading,spacing:4) {
+                    zoneLabel
+                    updatedLabel
+                }
+            }
+        }.foregroundStyle(.primary)
+         .frame(maxWidth:.infinity,alignment:.leading)
+         .padding(.vertical,10)
+    }
+    private var zoneLabel:some View {
+        HStack(spacing:6) {
+            if let current=zone(position) {
+                Rectangle().fill(current.accent(scheme)).frame(width:3,height:14)
+                Text(current.label(lang)).font(.caption.weight(.semibold)).foregroundStyle(current.color(scheme))
+            } else {
+                Text(Words.get("Outside qualification zones","Fuori dalle zone di qualificazione",lang))
+                    .font(.caption.weight(.medium)).foregroundStyle(Heritage.muted(scheme))
+            }
+        }
+    }
+    @ViewBuilder private var updatedLabel:some View {
+        if let asOf {
+            Text(Words.get("Updated","Agg.",lang)+" "+Words.date(asOf,lang))
+                .font(.caption2).foregroundStyle(Heritage.muted(scheme))
+        }
     }
 }
 
