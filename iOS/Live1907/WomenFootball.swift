@@ -88,7 +88,7 @@ final class WomenFootballStore:ObservableObject {
 }
 struct WomenMatchesContent:View {
     @EnvironmentObject private var store:WomenFootballStore
-    @AppStorage("language") private var lang="en"
+    @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
     let mode:Int
     @State private var competition="All"
     var body:some View {

@@ -51,13 +51,15 @@ class InterfaceTests(unittest.TestCase):
         card = APP.split("struct MatchCard: View", 1)[1].split("struct MatchRow: View", 1)[0]
         self.assertIn("Button(action:onOpen)", card)
         self.assertIn('Words.get("Match centre","Centro partita",lang)', card)
-        self.assertIn(".foregroundStyle(Heritage.controlText(scheme))", card)
+        self.assertIn(".foregroundStyle(.white)", card)
         self.assertIn(".frame(minHeight:44)", card)
         self.assertIn(".background {EditionMatchBackdrop()}", card)
         self.assertIn("EditionTitle(title:Words.get", APP)
         more = APP.split("struct MoreView: View {", 1)[1]
         self.assertIn(".toolbar(.hidden,for:.navigationBar)", more)
         self.assertIn("EditionSectionLabel", more)
+        self.assertNotIn('detail(Words.get("Broadcast country"',more)
+        self.assertIn('link("1907plus.com", "globe", "https://1907plus.com/")',more)
         self.assertNotIn("List {", more)
         self.assertIn(".frame(minHeight:44)", more)
 
@@ -72,15 +74,15 @@ class InterfaceTests(unittest.TestCase):
             high, low = sorted((luminance(a),luminance(b)),reverse=True)
             return (high+.05)/(low+.05)
         for role, light, dark in [
-            ("controlText",0x1759C4,0x83B8FF),("europa",0xBC4900,0xFFAD42),
+            ("controlText",0x0555B8,0x66A6FF),("europa",0xBC4900,0xFFAD42),
             ("positive",0x087F4B,0x39D98A),("negative",0xD01E36,0xFF667D),
             ("muted",0x626D7B,0xA6AFBD),("playoff",0x6D49C8,0xB9A1FF)
         ]:
             for rgb in (light,dark):
                 self.assertIn(f"0x{rgb:06X}",theme)
             self.assertGreaterEqual(contrast(light,0xFFFFFF),4.5,role)
-            self.assertGreaterEqual(contrast(dark,0x191C21),4.5,role)
-            self.assertGreaterEqual(contrast(dark,0x101216),4.5,role)
+            self.assertGreaterEqual(contrast(dark,0x131313),4.5,role)
+            self.assertGreaterEqual(contrast(dark,0x000000),4.5,role)
             self.assertIn(f"Heritage.{role}(scheme)",status)
         # Result-specific rows retain semantic colour and readable labels in both themes.
         palette = (ROOT / "iOS/Live1907/DashboardDesign.swift").read_text()
@@ -161,7 +163,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("DashboardPalette.outcome(result,scheme)", row)
         self.assertIn("MatchdayEdition.resultBackground(result,scheme)", row)
         self.assertIn("MatchDetailsSheet(match: match)", row)
-        self.assertIn("MatchdayEdition.isComo(name) ? .headline", row)
+        self.assertIn("MatchdayEdition.isComo(name) ? .title3", row)
         self.assertIn("formLetter(result)", APP)
         self.assertIn("liveUpdates.observation(for:m) == nil", APP)
         self.assertIn(".suffix(5)", APP)

@@ -1017,5 +1017,171 @@
     "opponents": [
       "Manchester United"
     ]
+  },
+  {
+    "id": "comense-1926",
+    "category": "origins",
+    "year": 1926,
+    "date": null,
+    "sources": [
+      {
+        "name": "Como 1907 – club history",
+        "url": "https://comofootball.com/en/the-history-of-como-1907-part-two-1925-1945/"
+      }
+    ],
+    "titles": {
+      "en": "The Comense years",
+      "it": "Gli anni della Comense",
+      "fr": "Les années Comense",
+      "es": "Los años de la Comense",
+      "de": "Die Comense-Jahre",
+      "id": "Masa Comense"
+    },
+    "bodies": {
+      "en": "In 1926 the Como Foot-Ball Club joined forces with local side Esperia. The merged club competed under the name Associazione Calcio Comense, with Gustavo Carrer on the bench.",
+      "it": "Nel 1926 il Como Foot-Ball Club si unì alla società locale Esperia. Nacque così l’Associazione Calcio Comense, guidata in panchina da Gustavo Carrer.",
+      "fr": "En 1926, le Como Foot-Ball Club fusionna avec le club local Esperia. La nouvelle équipe prit le nom d’Associazione Calcio Comense, avec Gustavo Carrer sur le banc.",
+      "es": "En 1926, el Como Foot-Ball Club se fusionó con el equipo local Esperia. El nuevo club se llamó Associazione Calcio Comense y tuvo a Gustavo Carrer como entrenador.",
+      "de": "1926 schloss sich der Como Foot-Ball Club mit dem örtlichen Verein Esperia zusammen. Die neue Associazione Calcio Comense wurde von Gustavo Carrer trainiert.",
+      "id": "Pada 1926, Como Foot-Ball Club bergabung dengan klub setempat Esperia. Klub baru itu bernama Associazione Calcio Comense, dengan Gustavo Carrer sebagai pelatih."
+    },
+    "opponents": []
+  },
+  {
+    "id": "inter-1950",
+    "category": "matches",
+    "year": 1950,
+    "date": "1950-05-14",
+    "sources": [
+      {
+        "name": "Lega Serie A – matchday insights",
+        "url": "https://img.legaseriea.it/vimages/69318dbe/Insights%20-%20Matchday%2014_ok.pdf#page=5"
+      },
+      {
+        "name": "Como 1907 – match preview",
+        "url": "https://comofootball.com/en/match-preview-inter-v-como-1907/"
+      }
+    ],
+    "titles": {
+      "en": "A victory away to Inter",
+      "it": "Una vittoria in casa dell’Inter",
+      "fr": "Une victoire chez l’Inter",
+      "es": "Una victoria en casa del Inter",
+      "de": "Ein Auswärtssieg bei Inter",
+      "id": "Kemenangan di kandang Inter"
+    },
+    "bodies": {
+      "en": "A 2–1 away victory over Inter came on 14 May 1950. Ercole Rabitti and Vittorio Ghiandi scored the goals for Como, then coached by Mario Varglien.",
+      "it": "Il 14 maggio 1950 il Como vinse 2–1 sul campo dell’Inter. Ercole Rabitti e Vittorio Ghiandi segnarono per la squadra di Mario Varglien.",
+      "fr": "Le 14 mai 1950, Côme s’imposa 2–1 sur le terrain de l’Inter. Ercole Rabitti et Vittorio Ghiandi marquèrent pour l’équipe de Mario Varglien.",
+      "es": "El 14 de mayo de 1950, el Como ganó 2–1 en el campo del Inter. Ercole Rabitti y Vittorio Ghiandi marcaron para el equipo de Mario Varglien.",
+      "de": "Am 14. Mai 1950 gewann Como auswärts mit 2:1 gegen Inter. Ercole Rabitti und Vittorio Ghiandi trafen für die Mannschaft von Mario Varglien.",
+      "id": "Pada 14 Mei 1950, Como menang 2–1 di kandang Inter. Ercole Rabitti dan Vittorio Ghiandi mencetak gol untuk tim asuhan Mario Varglien."
+    },
+    "opponents": [
+      "Inter",
+      "Inter Milan",
+      "Internazionale"
+    ]
+  },
+  {
+    "id": "playoffs-2015",
+    "category": "honours",
+    "year": 2015,
+    "date": null,
+    "sources": [
+      {
+        "name": "Como 1907 – club history",
+        "url": "https://comofootball.com/en/history/"
+      }
+    ],
+    "titles": {
+      "en": "The 2015 play-off ascent",
+      "it": "La promozione ai playoff del 2015",
+      "fr": "La montée de 2015",
+      "es": "El ascenso de 2015",
+      "de": "Der Aufstieg 2015",
+      "id": "Promosi lewat play-off 2015"
+    },
+    "bodies": {
+      "en": "After finishing fourth in the third tier, Como earned promotion via the 2015 play-offs under Carlo Sabatini. Simone Andrea Ganz contributed 18 league goals that season.",
+      "it": "Dopo il quarto posto in terza serie, il Como di Carlo Sabatini conquistò la promozione ai playoff del 2015. Simone Andrea Ganz contribuì con 18 reti in campionato.",
+      "fr": "Après une quatrième place en troisième division, Côme monta à l’issue des barrages de 2015 avec Carlo Sabatini. Simone Andrea Ganz inscrivit 18 buts en championnat cette saison-là.",
+      "es": "Tras terminar cuarto en tercera división, el Como de Carlo Sabatini ascendió en los play-offs de 2015. Simone Andrea Ganz aportó 18 goles de liga esa temporada.",
+      "de": "Nach Platz vier in der dritten Liga stieg Como 2015 unter Carlo Sabatini über die Play-offs auf. Simone Andrea Ganz erzielte in jener Saison 18 Ligatore.",
+      "id": "Setelah finis keempat di kasta ketiga, Como asuhan Carlo Sabatini promosi melalui play-off 2015. Simone Andrea Ganz menyumbang 18 gol liga pada musim itu."
+    },
+    "opponents": []
+  },
+  {
+    "id": "six-wins-2025",
+    "category": "matches",
+    "year": 2025,
+    "date": "2025-05-10",
+    "sources": [
+      {
+        "name": "Como 1907 – match report",
+        "url": "https://comofootball.com/en/sesta-vittoria-consecutiva/"
+      },
+      {
+        "name": "Lega Serie A – matchday 36 results",
+        "url": "https://img.legaseriea.it/vimages/6821ccb1/2024-25_A_UNICO_UNI_36_VENFIO.pdf#page=6"
+      }
+    ],
+    "titles": {
+      "en": "Six league wins in succession",
+      "it": "Sei vittorie di fila",
+      "fr": "Six victoires consécutives",
+      "es": "Seis victorias consecutivas",
+      "de": "Sechs Ligasiege in Folge",
+      "id": "Enam kemenangan beruntun"
+    },
+    "bodies": {
+      "en": "Como beat Cagliari 3–1 on 10 May 2025, completing a run of six consecutive league wins. Patrick Cutrone scored the final goal on his 100th Como appearance.",
+      "it": "Il 10 maggio 2025 il Como batté il Cagliari 3–1, centrando il sesto successo consecutivo in campionato. Patrick Cutrone firmò l’ultimo gol alla sua centesima presenza con il Como.",
+      "fr": "Le 10 mai 2025, Côme battit Cagliari 3–1 pour signer une sixième victoire de suite en championnat. Patrick Cutrone marqua le dernier but lors de sa centième apparition pour Côme.",
+      "es": "El 10 de mayo de 2025, el Como venció 3–1 al Cagliari y sumó seis triunfos ligueros consecutivos. Patrick Cutrone marcó el último gol en su partido número cien con el Como.",
+      "de": "Am 10. Mai 2025 schlug Como Cagliari mit 3:1 und feierte den sechsten Ligasieg in Folge. Patrick Cutrone erzielte in seinem 100. Einsatz für Como das letzte Tor.",
+      "id": "Pada 10 Mei 2025, Como mengalahkan Cagliari 3–1 dan meraih enam kemenangan liga berturut-turut. Patrick Cutrone mencetak gol terakhir pada penampilan ke-100 untuk Como."
+    },
+    "opponents": [
+      "Cagliari"
+    ]
+  },
+  {
+    "id": "tenth-2025",
+    "category": "honours",
+    "year": 2025,
+    "date": "2025-05-23",
+    "sources": [
+      {
+        "name": "Como 1907 – season finish",
+        "url": "https://comofootball.com/en/como-1907-ends-the-season-at-10th-place/"
+      },
+      {
+        "name": "Lega Serie A – final match programme",
+        "url": "https://img.legaseriea.it/vimages/68303ace/2024-25_A_UNICO_UNI_38_COMINT_ENG.pdf#page=2"
+      }
+    ],
+    "titles": {
+      "en": "A top-half Serie A return",
+      "it": "Il ritorno nella metà alta",
+      "fr": "Un retour dans la première moitié",
+      "es": "Un regreso a la mitad alta",
+      "de": "Rückkehr in die obere Tabellenhälfte",
+      "id": "Kembali ke papan atas klasemen"
+    },
+    "bodies": {
+      "en": "Como ended its first Serie A season after promotion in tenth place with 49 points. The final fixture against Inter also marked farewell appearances for Pepe Reina and Alessio Iovine.",
+      "it": "Alla prima stagione in Serie A dopo la promozione, il Como chiuse decimo con 49 punti. L’ultima gara contro l’Inter segnò anche il saluto di Pepe Reina e Alessio Iovine.",
+      "fr": "Pour sa première saison en Serie A après la montée, Côme termina dixième avec 49 points. Le dernier match face à l’Inter fut aussi celui des adieux de Pepe Reina et d’Alessio Iovine.",
+      "es": "En su primera temporada en Serie A tras ascender, el Como terminó décimo con 49 puntos. El último partido ante el Inter sirvió también de despedida para Pepe Reina y Alessio Iovine.",
+      "de": "In der ersten Serie-A-Saison nach dem Aufstieg belegte Como mit 49 Punkten Platz zehn. Im letzten Spiel gegen Inter verabschiedeten sich auch Pepe Reina und Alessio Iovine.",
+      "id": "Pada musim Serie A pertama setelah promosi, Como finis kesepuluh dengan 49 poin. Laga terakhir melawan Inter juga menjadi penampilan perpisahan Pepe Reina dan Alessio Iovine."
+    },
+    "opponents": [
+      "Inter",
+      "Inter Milan"
+    ]
   }
 ]

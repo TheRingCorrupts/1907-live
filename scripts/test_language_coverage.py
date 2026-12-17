@@ -16,6 +16,19 @@ class Coverage(unittest.TestCase):
         self.assertIn('source:"en"',source)
         self.assertIn('source:"it"',source)
         self.assertNotIn('["en","it"].contains(target)',source)
+    def test_device_default_and_safe_download(self):
+        app=(IOS/"Live1907App.swift").read_text()
+        catalog=(IOS/"InterfaceLanguage.swift").read_text()
+        source=(IOS/"NewsTranslation.swift").read_text()
+        self.assertIn("Locale.preferredLanguages",catalog)
+        self.assertIn('UserDefaults.standard.register(defaults:["language":InterfaceLanguage.deviceDefault])',app)
+        self.assertIn('if codes.contains(normalized)',catalog)
+        self.assertIn('guard canTranslate(a) else{continue}',source)
+        self.assertIn('!InternalBeta.enabled && !ExternalBeta.enabled',source)
+        self.assertIn("session.prepareTranslation()",source)
+        self.assertIn("availability == .installed",source)
+        self.assertIn("store.languagesPrepared()",source)
+        self.assertIn("if InternalBeta.enabled || ExternalBeta.enabled { content }",source)
     def test_settings_menu_explicit_contrast(self):
         source=(IOS/"Live1907App.swift").read_text().split("struct SettingsMenu<",1)[1]
         self.assertIn("scheme == .dark ? nightAccent : blue",source)

@@ -222,7 +222,7 @@ struct BroadcastCountryPicker: View {
     var matchCountries:Set<String>? = nil
     @State private var knownCountries:Set<String> = []
     @AppStorage("broadcastCountry") private var country = "auto"
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @Environment(\.colorScheme) private var scheme
     @State private var showCountries=false
     @State private var query=""
@@ -290,7 +290,7 @@ struct BroadcastCountryPicker: View {
 struct BroadcastGuide: View {
     let match:Match
     @AppStorage("broadcastCountry") private var selection="auto"
-    @AppStorage("language") private var lang="en"
+    @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
     @State private var confirmed:MatchBroadcastEntry?
     @State private var loading=true
     @State private var checked:Date?

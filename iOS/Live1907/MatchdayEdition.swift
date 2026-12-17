@@ -1,12 +1,12 @@
 import SwiftUI
 
 enum MatchdayEdition {
-    static let signature = Heritage.rgb(0x1759C4)
-    static let signatureFooter = Heritage.rgb(0x164CA3)
-    static let actionFill = Heritage.rgb(0x1759C4)
+    static let signature = Heritage.rgb(0x0555B8)
+    static let signatureFooter = Heritage.rgb(0x064595)
+    static let actionFill = Heritage.rgb(0x0555B8)
     static let onBlueSecondary = Heritage.rgb(0xDBEAFF)
     static let inset:CGFloat=18
-    static let sectionSpacing:CGFloat=12
+    static let sectionSpacing:CGFloat=16
     static var headline:Font {AppFont.font(.title3,weight:.semibold)}
     static var eyebrow:Font {.caption2.weight(.bold)}
     static var rowTitle:Font {AppFont.font(.subheadline,weight:.semibold)}
@@ -29,8 +29,7 @@ struct EditionBackdrop:View {
 struct EditionMatchBackdrop:View {
     @Environment(\.colorScheme) private var scheme
     var body:some View {
-        (scheme == .dark ? Heritage.charcoalSurface : Heritage.paperSurface)
-            .accessibilityHidden(true).allowsHitTesting(false)
+        MatchdayEdition.signature.accessibilityHidden(true).allowsHitTesting(false)
     }
 }
 struct EditionRankBackdrop:View {
@@ -129,7 +128,7 @@ struct EditionRankSummary:View {
         self.champions=champions;self.women=women;self.season=season;self.asOf=asOf
         self.lang=lang;self.showsTableLink=showsTableLink
     }
-    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=36
+    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=46
     @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=24
     private func zone(_ position:Int)->FootballZone? {
         champions ? FootballZone.european(position):FootballZone.domestic(position,women:women)
@@ -231,7 +230,6 @@ struct EditionRankSummary:View {
                 }
             }
             if let teamCount {tracker(teamCount)}
-            Rectangle().fill(Heritage.border(scheme)).frame(height:1)
             ViewThatFits(in:.horizontal) {
                 HStack(alignment:.center,spacing:8) {
                     zoneLabel
@@ -245,7 +243,7 @@ struct EditionRankSummary:View {
             }
         }.foregroundStyle(.primary)
          .frame(maxWidth:.infinity,alignment:.leading)
-         .padding(.vertical,10)
+         .padding(.vertical,14)
     }
     private var zoneLabel:some View {
         HStack(spacing:6) {
@@ -273,5 +271,44 @@ struct EditionResultBackdrop:View {
     var body:some View {
         MatchdayEdition.resultBackground(result,scheme)
             .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+// The day appears once. Weekday and month remain independent, so narrow cells
+// never wrap the full date or shift the team column across fixtures.
+struct FixtureDateColumn:View {
+    let day:String
+    let lang:String
+    private static let dateParts:NSCache<NSString,NSArray> = {
+        let cache=NSCache<NSString,NSArray>();cache.countLimit=512;return cache
+    }()
+    private var parts:(weekday:String,number:String,month:String) {
+        let key=(lang+"|"+day) as NSString
+        if let values=Self.dateParts.object(forKey:key) as? [String],values.count==3 {
+            return (values[0],values[1],values[2])
+        }
+        let parser=DateFormatter()
+        parser.locale=Locale(identifier:"en_US_POSIX")
+        parser.timeZone=TimeZone(secondsFromGMT:0)
+        parser.dateFormat="yyyy-MM-dd"
+        guard let date=parser.date(from:day) else{return ("",day,"")}
+        parser.locale=InterfaceLanguage.locale(lang)
+        parser.dateFormat="EEE"; let weekday=parser.string(from:date)
+        parser.dateFormat="dd"; let number=parser.string(from:date)
+        parser.dateFormat="MMM"; let month=parser.string(from:date)
+        Self.dateParts.setObject([weekday,number,month] as NSArray,forKey:key)
+        return (weekday,number,month)
+    }
+    var body:some View {
+        let date=parts
+        VStack(spacing:2) {
+            Text(date.weekday).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.65)
+            Text(date.number).font(AppFont.number(.title2,weight:.bold)).foregroundStyle(.primary)
+                .lineLimit(1).minimumScaleFactor(0.65)
+            Text(date.month).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.65)
+        }.frame(width:58).accessibilityElement(children:.ignore)
+            .accessibilityLabel(Words.date(day,lang))
     }
 }

@@ -5,12 +5,12 @@ enum Heritage {
         Color(red:Double((hex >> 16) & 255)/255,green:Double((hex >> 8) & 255)/255,blue:Double(hex & 255)/255)
     }
     static let ink=rgb(0x0B2E4B)
-    static let actionBlue=rgb(0x1759C4)
-    static let lake=rgb(0x83B8FF)
+    static let actionBlue=rgb(0x0555B8)
+    static let lake=rgb(0x66A6FF)
     static let ivory=rgb(0xEEF0F3)
     static let paperSurface=Color.white
-    static let charcoalSurface=rgb(0x191C21)
-    static let night=rgb(0x101216)
+    static let charcoalSurface=rgb(0x131313)
+    static let night=rgb(0x000000)
     static func controlSurface(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x292D34):rgb(0xE0E3E9)}
     static func selectedControl(_ scheme:ColorScheme)->Color {scheme == .dark ? rgb(0x22334A):rgb(0xE5EFFC)}
     static func controlText(_ scheme:ColorScheme)->Color {scheme == .dark ? lake : actionBlue}
@@ -33,7 +33,7 @@ enum Heritage {
 }
 struct HeritageMasthead:View {
     @Environment(\.colorScheme) private var scheme
-    @AppStorage("language") private var lang="en"
+    @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
     let women:Binding<Bool>?
     var body:some View {
         VStack(spacing:3) {
@@ -50,7 +50,6 @@ struct HeritageMasthead:View {
                         .sensoryFeedback(.selection,trigger:women.wrappedValue)
                 }
             }
-            Divider()
         }
     }
     private func teamButton(_ label:String,_ value:Bool,_ binding:Binding<Bool>)->some View {
