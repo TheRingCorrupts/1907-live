@@ -50,6 +50,8 @@ enum InterfaceLanguage {
         return values[index]
     }
     private static let translations: [String:[String]] = [
+        "Retry editorial translations": ["Réessayer les traductions rédactionnelles","Reintentar traducciones editoriales","Redaktionelle Übersetzungen erneut versuchen","Coba lagi terjemahan editorial"],
+        "Open Home or News to translate eligible articles.": ["Ouvrez Accueil ou Actualités pour traduire les articles admissibles.","Abre Inicio o Noticias para traducir los artículos aptos.","Öffne Start oder News, um zulässige Beiträge zu übersetzen.","Buka Beranda atau Berita untuk menerjemahkan artikel yang memenuhi syarat."],
         "Oldest to latest": ["De la plus ancienne à la plus récente","De la más antigua a la más reciente","Älteste bis neueste","Terlama ke terbaru"],
         "Football data updated": ["Données football actualisées","Datos de fútbol actualizados","Fußballdaten aktualisiert","Data sepak bola diperbarui"],
         "Sources and schedules": ["Sources et programmes","Fuentes y programación","Quellen und Programm","Sumber dan jadwal"],

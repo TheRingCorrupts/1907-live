@@ -33,7 +33,6 @@ struct HeritageSegments:View {
                         .lineLimit(2)
                         .frame(maxWidth:.infinity,minHeight:44)
                         .padding(.horizontal,3)
-                        .overlay(alignment:.bottom) {Rectangle().fill(selection==index ? Heritage.controlText(scheme):Color.clear).frame(height:3)}
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
                  .accessibilityAddTraits(selection==index ? [.isSelected]:[])
