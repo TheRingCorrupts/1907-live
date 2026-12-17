@@ -28,6 +28,12 @@ class Coverage(unittest.TestCase):
         self.assertIn("session.prepareTranslation()",source)
         self.assertIn("availability == .installed",source)
         self.assertIn("store.languagesPrepared()",source)
+        self.assertIn("No eligible articles currently need translation.",source)
+        self.assertIn("Language pack installed",source)
+        self.assertIn("NewsTranslationStore.canTranslate(article)",source)
+        self.assertIn("article.summary ??",source)
+        self.assertIn("article.credit ??",source)
+        self.assertIn("Translate 1907 Plus editorial news",source)
         self.assertIn("if InternalBeta.enabled || ExternalBeta.enabled { content }",source)
     def test_settings_menu_explicit_contrast(self):
         source=(IOS/"Live1907App.swift").read_text().split("struct SettingsMenu<",1)[1]

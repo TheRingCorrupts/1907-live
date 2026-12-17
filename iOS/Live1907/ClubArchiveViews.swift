@@ -214,19 +214,28 @@ struct ClubArchiveHomeCards: View {
                 .presentationDragIndicator(.visible)
         }
     }
+    private func archiveTeaser(_ body:String)->String {
+        let sentence=body.range(of:". ").map{String(body[..<$0.upperBound]).trimmingCharacters(in:.whitespacesAndNewlines)} ?? body
+        guard sentence.count > 180 else{return sentence}
+        let prefix=sentence.prefix(180)
+        return (prefix.lastIndex(where:{$0.isWhitespace}).map{String(prefix[..<$0])} ?? String(prefix))+"…"
+    }
     private func feature(_ entry:ClubArchiveEntry,key:String,icon:String) -> some View {
         let dark=scheme == .dark
         let paper=Heritage.rgb(dark ? 0x132339:0xE5EFFC)
         let ink=Heritage.controlText(scheme)
         return Button { selected = entry } label: {
             VStack(alignment:.leading,spacing:8) {
-                Label(ClubArchiveLabels.text(key,lang),systemImage:icon)
-                    .font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(ink)
-                HStack(alignment:.top,spacing:12) {
-                    Text(String(entry.year)).font(AppFont.number(.title2,weight:.bold)).monospacedDigit().foregroundStyle(ink)
-                    VStack(alignment:.leading,spacing:5) {
+                HStack {
+                    Label(ClubArchiveLabels.text(key,lang),systemImage:icon)
+                        .font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(ink)
+                    Spacer()
+                    Text(String(entry.year)).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(ink)
+                }
+                HStack(alignment:.center,spacing:8) {
+                    VStack(alignment:.leading,spacing:4) {
                         Text(entry.title(lang)).font(MatchdayEdition.rowTitle).foregroundStyle(.primary)
-                        Text(entry.body(lang)).font(MatchdayEdition.metadata).foregroundStyle(Color.primary.opacity(0.82)).lineLimit(3)
+                        Text(archiveTeaser(entry.body(lang))).font(MatchdayEdition.metadata).foregroundStyle(Color.primary.opacity(0.82)).fixedSize(horizontal:false,vertical:true)
                     }
                     Spacer(minLength:2)
                     Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(ink)

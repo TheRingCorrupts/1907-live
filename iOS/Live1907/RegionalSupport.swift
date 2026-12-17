@@ -242,14 +242,11 @@ struct BroadcastCountryPicker: View {
     var body: some View {
         Button {query="";showCountries=true} label:{
             HStack(spacing:8) {
-                Text(Words.get("Broadcast country","Paese TV",lang)).foregroundStyle(Color.primary)
+                Text(Words.get("Broadcast country","Paese TV",lang)).font(MatchdayEdition.rowTitle).foregroundStyle(Color.primary)
                 Spacer(minLength:8)
-                HStack(spacing:5) {
-                    Text(countryName(country)).font(AppFont.font(.caption,weight:.semibold)).lineLimit(1)
-                    Image(systemName:"chevron.right").font(.caption2.weight(.semibold))
-                }.padding(.horizontal,9).padding(.vertical,7)
-                    .background(Heritage.selectedControl(scheme),in:RoundedRectangle(cornerRadius:7))
-            }.foregroundStyle(Heritage.controlText(scheme)).frame(maxWidth:.infinity).contentShape(Rectangle())
+                Text(countryName(country)).font(AppFont.font(.caption,weight:.semibold)).lineLimit(1)
+                Image(systemName:"chevron.right").font(.caption2.weight(.semibold))
+            }.foregroundStyle(Heritage.controlText(scheme)).frame(maxWidth:.infinity,minHeight:44).contentShape(Rectangle())
         }.buttonStyle(.plain)
         .task {
             guard matchCountries == nil else{return}
@@ -283,7 +280,7 @@ struct BroadcastCountryPicker: View {
         .accessibilityAddTraits(country==code ? [.isSelected]:[])
     }
     private func countryName(_ code:String)->String {
-        if code == "auto" { return Words.get("Automatic","Automatico",lang) + " · " + (locale.localizedString(forRegionCode:BroadcastDirectory.country) ?? BroadcastDirectory.country) }
+        if code == "auto" { return (locale.localizedString(forRegionCode:BroadcastDirectory.country) ?? BroadcastDirectory.country) + " · " + Words.get("Automatic","Automatico",lang) }
         return locale.localizedString(forRegionCode:code) ?? code
     }
 }
@@ -305,23 +302,21 @@ struct BroadcastGuide: View {
         // selected-match partner carries a fixture which the club did not list.
         return rights.filter{!known.contains(BroadcastService.canonical($0.name)) && (local == nil || $0.scope == "all")}
     }
-    private func serviceRow(_ name:String,_ label:String,source:URL? = nil)->some View {
-        HStack(alignment:.top,spacing:9) {
+    private func serviceRow(_ name:String,_ label:String)->some View {
+        HStack(spacing:10) {
             Image(systemName:BroadcastService.kind(name) == "stream" ? "play.tv" : "tv")
                 .font(.subheadline.weight(.medium)).foregroundStyle(Heritage.controlText(scheme))
-                .frame(width:30,height:30).background(Heritage.selectedControl(scheme),in:RoundedRectangle(cornerRadius:7))
+                .frame(width:24)
             VStack(alignment:.leading,spacing:2) {
-                Text(name).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
-                Text(label).font(AppFont.font(.caption2)).foregroundStyle(Heritage.muted(scheme))
-                if let source {
-                    Link(destination:source) {Label(Words.get("Rights source","Fonte diritti",lang),systemImage:"arrow.up.right").font(AppFont.font(.caption2))}
-                }
+                Text(name).font(MatchdayEdition.rowTitle).foregroundStyle(.primary)
+                Text(label).font(MatchdayEdition.metadata).foregroundStyle(Heritage.muted(scheme))
             }
-        }
+            Spacer(minLength:4)
+        }.padding(.vertical,7)
     }
     private func scope(_ item:RightsListing)->String {
         switch item.scope {
-        case "all":return Words.get("All matches under current competition rights","Tutte le gare secondo i diritti della competizione",lang)
+        case "all":return Words.get("All matches under current competition rights","Tutte le partite della competizione",lang)
         case "regional":return Words.get("Regional rights · check this match","Diritti regionali · verifica la gara",lang)
         case "selected":return Words.get("Selected matches only","Solo alcune partite",lang)
         default:return Words.get("Season partner · match not confirmed","Partner stagionale · partita non confermata",lang)
@@ -336,49 +331,57 @@ struct BroadcastGuide: View {
         }
     }
     var body:some View {
-        VStack(alignment:.leading,spacing:9) {
-            HStack {
-                Text(Words.get("Where to watch","Dove vederla",lang)).font(AppFont.font(.headline))
-                Spacer()
-                if loading {ProgressView().controlSize(.small)}
-                Button {Task {await refresh(force:true)}} label:{Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44)}
-                    .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
+        VStack(alignment:.leading,spacing:12) {
+            HStack(spacing:8) {
+                BroadcastCountryPicker(matchCountries:BroadcastDirectory.supportedCountries(
+                    competitions:[match.competition],date:match.date,
+                    confirmed:confirmed?.listings.flatMap(\.countries) ?? []))
+                Button {Task {await refresh(force:true)}} label:{
+                    Group {if loading {ProgressView().controlSize(.small)} else {Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium))}}
+                        .frame(width:44,height:44)
+                }.buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading)
                     .accessibilityLabel(Words.get("Refresh broadcast listings","Aggiorna palinsesti",lang))
             }
-            BroadcastCountryPicker(matchCountries:BroadcastDirectory.supportedCountries(
-                competitions:[match.competition],date:match.date,
-                confirmed:confirmed?.listings.flatMap(\.countries) ?? []))
-            Divider()
             if let local {
-                Label(local.region == nil ? Words.get("Confirmed for this match","Confermato per questa partita",lang) : Words.get("Regional match listing","Palinsesto regionale della partita",lang),systemImage:local.region == nil ? "checkmark.seal":"globe")
-                    .font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.controlText(scheme))
-                ForEach(local.services,id:\.self) { service in
-                    serviceRow(service,BroadcastService.kind(service) == "stream" ? Words.get("Streaming","Streaming",lang) : Words.get("TV / streaming","TV / streaming",lang))
-                }
-                Text(local.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; verify local availability.","Indicazione regionale; verifica la disponibilità locale.",lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.muted(scheme))
+                VStack(alignment:.leading,spacing:4) {
+                    Label(local.region == nil ? Words.get("Confirmed for this match","Confermato per questa partita",lang) : Words.get("Regional match listing","Palinsesto regionale della partita",lang),systemImage:local.region == nil ? "checkmark.seal":"globe")
+                        .font(MatchdayEdition.rowTitle).foregroundStyle(Heritage.controlText(scheme))
+                    ForEach(local.services,id:\.self) { service in
+                        serviceRow(service,BroadcastService.kind(service) == "stream" ? Words.get("Streaming","Streaming",lang) : Words.get("TV / streaming","TV / streaming",lang))
+                    }
+                    Text(local.region == nil ? Words.get("Confirmed by the club for this match.","Confermato dal club per questa partita.",lang) : Words.get("Regional listing; verify local availability.","Indicazione regionale; verifica la disponibilità locale.",lang)).font(MatchdayEdition.metadata).foregroundStyle(Heritage.muted(scheme))
+                }.padding(12).background(Heritage.selectedControl(scheme),in:RoundedRectangle(cornerRadius:8))
             }
             if !additional.isEmpty {
-                if local != nil { Divider() }
-                Label(Words.get("Competition rights","Diritti della competizione",lang),systemImage:"tv").font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(Heritage.muted(scheme))
-                Text(Words.get("Check the provider’s schedule for this fixture.","Verifica la programmazione del fornitore per questa partita.",lang)).font(AppFont.font(.caption2)).foregroundStyle(Heritage.muted(scheme))
-                ForEach(additional) { item in
-                    serviceRow(item.name,scope(item),source:item.source)
+                VStack(alignment:.leading,spacing:4) {
+                    Text(Words.get("Competition rights","Diritti della competizione",lang)).font(MatchdayEdition.rowTitle)
+                    Text(Words.get("Check the provider’s schedule for this fixture.","Programmazione di questa partita da verificare.",lang)).font(MatchdayEdition.metadata).foregroundStyle(Heritage.muted(scheme))
+                    ForEach(additional) { item in
+                        serviceRow(item.name,scope(item))
+                        if item.id != additional.last?.id {Divider()}
+                    }
                 }
             }
-            if local == nil && additional.isEmpty {
-                if !loading {Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.muted(scheme))}
+            if local == nil && additional.isEmpty && !loading {
+                Text(Words.get("Match broadcaster not verified for this country. Check the local schedule below.","Emittente non verificata per questo paese. Consulta i palinsesti locali.",lang)).font(AppFont.font(.caption)).foregroundStyle(Heritage.muted(scheme))
             }
-            if let confirmed { Link(Words.get("Official match preview","Presentazione ufficiale",lang),destination:confirmed.source).font(AppFont.font(.caption2)) }
-            else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(AppFont.font(.caption2)) }
-            else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(AppFont.font(.caption2)) }
-            else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(AppFont.font(.caption2)) }
-            if let checked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+checked.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(InterfaceLanguage.locale(lang)))).font(AppFont.font(.caption2)).foregroundStyle(Heritage.muted(scheme))}
-            if cached {Text(Words.get("Showing saved broadcast information","Palinsesti salvati",lang)).font(AppFont.font(.caption2)).foregroundStyle(Heritage.muted(scheme))}
             Divider()
-            Text(Words.get("Check local listings independently","Verifica i palinsesti locali",lang)).font(AppFont.font(.caption,weight:.bold))
-            Link("Live Soccer TV",destination:URL(string:"https://www.livesoccertv.com/")!).font(AppFont.font(.caption))
-            Link("JustWatch Sports",destination:URL(string:"https://sports.justwatch.com/")!).font(AppFont.font(.caption))
-            Text(Words.get("External guides; their availability is not verified by 1907 Live.","Guide esterne; disponibilità non verificata da 1907 Live.",lang)).font(AppFont.font(.caption2)).foregroundStyle(Heritage.muted(scheme))
+            DisclosureGroup(Words.get("Sources and schedules","Fonti e palinsesti",lang)) {
+                VStack(alignment:.leading,spacing:8) {
+                    ForEach(additional) {item in
+                        Link(destination:item.source) {Label(item.name,systemImage:"arrow.up.right").font(AppFont.font(.caption))}
+                    }
+                    if let confirmed { Link(Words.get("Official match preview","Presentazione ufficiale",lang),destination:confirmed.source).font(AppFont.font(.caption)) }
+                    else if BroadcastDirectory.competitionKey(match.competition) == "ucl" { Link(Words.get("UEFA broadcast partners","Emittenti UEFA",lang),destination:BroadcastDirectory.uefa).font(AppFont.font(.caption)) }
+                    else if match.competition.contains("Women") { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:WomenFootballStore.fixturesURL).font(AppFont.font(.caption)) }
+                    else { Link(Words.get("Official fixture information","Informazioni ufficiali partita",lang),destination:Official.fixtures(lang)).font(AppFont.font(.caption)) }
+                    Link("Live Soccer TV",destination:URL(string:"https://www.livesoccertv.com/")!).font(AppFont.font(.caption))
+                    Link("JustWatch Sports",destination:URL(string:"https://sports.justwatch.com/")!).font(AppFont.font(.caption))
+                    Text(Words.get("External guides; their availability is not verified by 1907 Plus.","Guide esterne; disponibilità non verificata da 1907 Plus.",lang)).font(MatchdayEdition.metadata).foregroundStyle(Heritage.muted(scheme))
+                }.padding(.top,8).frame(maxWidth:.infinity,alignment:.leading)
+            }.font(MatchdayEdition.rowTitle).tint(Heritage.controlText(scheme))
+            if let checked {Text(Words.get("Last checked: ","Ultimo controllo: ",lang)+checked.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(InterfaceLanguage.locale(lang)))).font(MatchdayEdition.metadata).foregroundStyle(Heritage.muted(scheme))}
+            if cached {Text(Words.get("Showing saved broadcast information","Palinsesti salvati",lang)).font(MatchdayEdition.metadata).foregroundStyle(Heritage.muted(scheme))}
         }.task(id:match.id) {await refresh(force:false)}
     }
     @MainActor private func refresh(force:Bool) async {
