@@ -6,6 +6,8 @@ import Translation
 @MainActor
 final class NewsTranslationStore: ObservableObject {
     @Published private(set) var values: [String:String]
+    @Published private(set) var preparationRevision=0
+    func languagesPrepared() {preparationRevision += 1}
     @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled,forKey:"translateNews") } }
     private let key = "1907.news.translations.v1"
     init() {
@@ -40,12 +42,19 @@ final class NewsTranslationStore: ObservableObject {
         if article.publisher == "Como 1907" { return "en" }
         return "it"
     }
+    // Only 1907 Plus's original editorial text may be machine translated.
+    // Publisher-supplied headlines and RSS copy stay unchanged. The external
+    // beta's stricter headline-only mode remains unchanged for every source.
+    nonisolated static func canTranslate(_ article:Article)->Bool {
+        !InternalBeta.enabled && !ExternalBeta.enabled && ["1907 Plus","1907 Live"].contains(article.credit ?? "")
+    }
     nonisolated static func candidates(_ articles:[Article], target:String, source:String, cachedKeys:Set<String> = [])->[String] {
         var seen=Set<String>()
         var result:[String]=[]
         guard InterfaceLanguage.codes.contains(target),target != source else { return [] }
         for a in articles.prefix(160) {
             if Task.isCancelled {break}
+            guard canTranslate(a) else{continue}
             let headline=baseHeadline(a,language:target)
             if headline.count >= 4, headline.count <= 2000, !cachedKeys.contains(cacheKey(headline,target)),!seen.contains(headline), sourceLanguage(headline,article:a,target:target,summary:false)==source,seen.insert(headline).inserted { result.append(headline) }
             if let s=baseSummary(a,language:target),s.count >= 4,s.count <= 4000,!cachedKeys.contains(cacheKey(s,target)),!seen.contains(s),sourceLanguage(s,article:a,target:target,summary:true)==source,seen.insert(s).inserted { result.append(s) }
@@ -54,11 +63,11 @@ final class NewsTranslationStore: ObservableObject {
     }
     func headline(_ article:Article,language:String) -> String {
         let text=Self.baseHeadline(article,language:language)
-        return enabled && !ExternalBeta.enabled ? values[Self.cacheKey(text,language)] ?? text : text
+        return enabled && Self.canTranslate(article) ? values[Self.cacheKey(text,language)] ?? text : text
     }
     func summary(_ article:Article,language:String) -> String? {
         guard let text=Self.baseSummary(article,language:language) else { return nil }
-        return enabled && !ExternalBeta.enabled ? values[Self.cacheKey(text,language)] ?? text : text
+        return enabled && Self.canTranslate(article) ? values[Self.cacheKey(text,language)] ?? text : text
     }
     func isTranslated(_ article:Article,language:String) -> Bool {
         headline(article,language:language) != Self.baseHeadline(article,language:language) ||
@@ -83,7 +92,7 @@ final class NewsTranslationStore: ObservableObject {
 }
 struct NewsTranslationSettings: View {
     @EnvironmentObject private var store:NewsTranslationStore
-    @AppStorage("language") private var lang="en"
+    @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
     var body: some View {
         if InternalBeta.enabled {
             Text("Live translation is disabled in this offline beta. Sample English and Italian text is bundled.").font(AppFont.font(.caption)).foregroundStyle(.secondary)
@@ -92,24 +101,64 @@ struct NewsTranslationSettings: View {
         } else if #available(iOS 18.0,*) {
             Toggle(Words.get("Translate news headlines and summaries","Traduci titoli e sintesi delle notizie",lang),isOn:$store.enabled)
             Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
-            TranslationAvailabilityNote(language:lang)
+            Text(Words.get("Original publisher headlines are not automatically translated.","I titoli originali degli editori non vengono tradotti automaticamente.",lang))
+                .font(.caption).foregroundStyle(.secondary)
+            ForEach(["en","it"].filter{$0 != lang},id:\.self) { source in
+                TranslationLanguageRow(source:source,target:lang)
+            }
         } else {
             Text(Words.get("Automatic translation requires iOS 18 or later.","La traduzione automatica richiede iOS 18 o successivo.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         }
     }
 }
 @available(iOS 18.0,*)
-private struct TranslationAvailabilityNote: View {
-    let language:String
-    @State private var unavailable=false
+private struct TranslationLanguageRow: View {
+    let source:String
+    let target:String
+    @EnvironmentObject private var store:NewsTranslationStore
+    @State private var status="checking"
+    @State private var preparing=false
+    @State private var config:TranslationSession.Configuration?
+    private var pair:String {(InterfaceLanguage.names[source] ?? source)+" → "+(InterfaceLanguage.names[target] ?? target)}
+    private func check() async {
+        let availability=await LanguageAvailability().status(from:Locale.Language(identifier:source),to:Locale.Language(identifier:target))
+        guard !Task.isCancelled else{return}
+        switch availability {
+        case .installed:status="installed"
+        case .supported:status="supported"
+        case .unsupported:status="unsupported"
+        @unknown default:status="unsupported"
+        }
+    }
     var body:some View {
-        Group {
-            if unavailable { Text(Words.get("Translation is unavailable on this device for the selected language.","Traduzione non disponibile su questo dispositivo per la lingua selezionata.",language)).font(AppFont.font(.caption)).foregroundStyle(.secondary) }
-        }.task(id:language) {
-            unavailable=false
-            let source = language == "en" ? "it" : "en"
-            let status=await LanguageAvailability().status(from:Locale.Language(identifier:source),to:Locale.Language(identifier:language))
-            if !Task.isCancelled { unavailable = status == .unsupported }
+        VStack(alignment:.leading,spacing:6) {
+            Text(pair).font(.subheadline.weight(.semibold))
+            if preparing || status=="checking" {ProgressView().controlSize(.small)}
+            else if status=="installed" {
+                Label(Words.get("Translation languages ready","Lingue di traduzione pronte",target),systemImage:"checkmark.circle").font(.caption).foregroundStyle(.secondary)
+            } else if status=="supported" || status=="failed" {
+                Text(status=="failed" ? Words.get("Translation could not be prepared. Try again.","Impossibile preparare la traduzione. Riprova.",target):Words.get("Translation requires a language download","La traduzione richiede il download della lingua",target))
+                    .font(.caption).foregroundStyle(.secondary)
+                Button(Words.get("Download translation languages","Scarica le lingue di traduzione",target)) {
+                    preparing=true
+                    config=TranslationSession.Configuration(source:Locale.Language(identifier:source),target:Locale.Language(identifier:target))
+                    config?.invalidate()
+                }.font(.subheadline.weight(.semibold))
+            } else {
+                Text(Words.get("Translation is unavailable on this device for the selected language.","Traduzione non disponibile su questo dispositivo per la lingua selezionata.",target))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }.task(id:source+"|"+target) {await check()}
+        .translationTask(config) { session in
+            defer {preparing=false}
+            do {
+                try await session.prepareTranslation()
+                guard !Task.isCancelled else{return}
+                await check()
+                store.languagesPrepared()
+            } catch {
+                if !Task.isCancelled {status="failed"}
+            }
         }
     }
 }
@@ -132,7 +181,7 @@ private struct TranslationDriver: ViewModifier {
     @State private var pending:[String]=[]
     private var workKey:String {
         guard store.enabled,source != language else{return "off"}
-        return language+"|"+articles.prefix(160).map{$0.id+"|"+$0.title+"|"+$0.titleIT}.joined(separator:"\n")
+        return language+"|"+String(store.preparationRevision)+"|"+articles.prefix(160).map{$0.id+"|"+$0.title+"|"+$0.titleIT}.joined(separator:"\n")
     }
     func body(content:Content) -> some View {
         content.task(id:workKey) {
@@ -148,6 +197,10 @@ private struct TranslationDriver: ViewModifier {
             }
             let candidates=await withTaskCancellationHandler(operation:{await preparation.value},onCancel:{preparation.cancel()})
             guard !Task.isCancelled,store.enabled else{return}
+            // Never interrupt browsing with two simultaneous language-download prompts.
+            // Downloads are initiated deliberately in News translation settings.
+            let availability=await LanguageAvailability().status(from:Locale.Language(identifier:origin),to:Locale.Language(identifier:target))
+            guard !Task.isCancelled,availability == .installed else{return}
             pending=candidates.filter{store.values[NewsTranslationStore.cacheKey($0,target)] == nil}
             guard !pending.isEmpty else{return}
             config=TranslationSession.Configuration(source:Locale.Language(identifier:origin),target:Locale.Language(identifier:target))
@@ -155,7 +208,7 @@ private struct TranslationDriver: ViewModifier {
         }.translationTask(config) { session in
             let target=language
             let status=await LanguageAvailability().status(from:Locale.Language(identifier:source),to:Locale.Language(identifier:target))
-            guard status != .unsupported else {return}
+            guard status == .installed else {return}
             let queue=pending
             var updates:[String:String]=[:]
             for text in queue {

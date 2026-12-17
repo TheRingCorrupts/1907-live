@@ -7,7 +7,7 @@ struct ComoKnockoutView: View {
     let season:String?
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var liveUpdates:LiveMatchUpdates
-    @AppStorage("language") private var lang="en"
+    @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
     private let stages=[["PLAYOFFS","PLAYOFF_ROUND_1","PLAYOFF_ROUND_2"],["LAST_16"],["QUARTER_FINALS"],["SEMI_FINALS"],["FINAL"]]
     private var labels:[String] {
         [Words.get("Playoffs","Spareggi",lang),Words.get("Round of 16","Ottavi di finale",lang),Words.get("Quarter-finals","Quarti di finale",lang),Words.get("Semi-finals","Semifinali",lang),Words.get("Final","Finale",lang)]

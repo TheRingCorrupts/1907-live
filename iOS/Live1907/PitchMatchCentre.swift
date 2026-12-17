@@ -80,11 +80,13 @@ struct PitchMatchCentre<Fallback:View>:View {
     let match:Match
     @ViewBuilder let fallback:Fallback
     private let previewDetail:PitchDetail?
+    private let showsHeader:Bool
     private let providerEnabled:Bool
     private let broadcast:AnyView?
     private let editorialLineups:AnyView?
-    init(match:Match,previewDetail:PitchDetail?=nil,providerEnabled:Bool=true,broadcast:AnyView?=nil,editorialLineups:AnyView?=nil,@ViewBuilder fallback:()->Fallback) {
+    init(match:Match,showsHeader:Bool=false,previewDetail:PitchDetail?=nil,providerEnabled:Bool=true,broadcast:AnyView?=nil,editorialLineups:AnyView?=nil,@ViewBuilder fallback:()->Fallback) {
         self.match=match
+        self.showsHeader=showsHeader
         self.previewDetail=previewDetail
         self.providerEnabled=providerEnabled
         self.broadcast=broadcast
@@ -95,7 +97,7 @@ struct PitchMatchCentre<Fallback:View>:View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
-    @AppStorage("language") private var lang="en"
+    @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
     @State private var detail:PitchDetail?
     @State private var loading=false
     @State private var saved=false
@@ -133,41 +135,47 @@ struct PitchMatchCentre<Fallback:View>:View {
         default:return Words.get("Overview","Riepilogo",lang)
         }
     }
+    private var headerRefresh:(() -> Void)? {
+        guard providerEnabled,previewDetail == nil else{return nil}
+        return {
+            refreshID += 1
+            if match.pendingMatchday() || liveUpdates.observation(for:match)?.isPlaying == true {
+                Task {await store.refreshLive(force:true)}
+            }
+        }
+    }
     var body:some View {
-        VStack(alignment:.leading,spacing:8) {
-            HStack {
-                Spacer()
-                if saved || (detail?.stale == true && detail?.isIncomplete != true) {
-                    Label(Words.get("Showing last saved data","Dati salvati",lang),systemImage:"clock").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
-                }
-                else if detail?.isIncomplete == true {
-                    Label(Words.get("Some data unavailable","Alcuni dati non disponibili",lang),systemImage:"info.circle").font(AppFont.font(.caption2)).foregroundStyle(.secondary).lineLimit(1)
-                }
-                if loading {ProgressView().controlSize(.small)}
-                if providerEnabled {
-                    Button {refreshID += 1} label:{Image(systemName:"arrow.clockwise").font(.subheadline.weight(.medium)).frame(width:44,height:44)}
-                        .buttonStyle(.plain).foregroundStyle(Heritage.controlText(scheme)).disabled(loading || previewDetail != nil)
-                        .accessibilityLabel(Words.get("Refresh data","Aggiorna dati",lang))
-                }
+        VStack(alignment:.leading,spacing:14) {
+            if showsHeader {
+                MatchCard(match:match,compact:true,onRefresh:headerRefresh,refreshing:loading)
+            }
+            if saved || (detail?.stale == true && detail?.isIncomplete != true) {
+                Label(Words.get("Showing last saved data","Dati salvati",lang),systemImage:"clock").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
+            } else if detail?.isIncomplete == true {
+                Label(Words.get("Some data unavailable","Alcuni dati non disponibili",lang),systemImage:"info.circle").font(AppFont.font(.caption2)).foregroundStyle(.secondary)
             }
             ScrollView(.horizontal,showsIndicators:false) {
-                HStack(spacing:18) {
+                HStack(spacing:16) {
                     ForEach(tabs,id:\.self) { value in
                         Button {tab=value} label:{
-                            Text(tabTitle(value)).font(.subheadline.weight(.semibold))
+                            Text(tabTitle(value)).font(.subheadline.weight(tab == value ? .bold:.medium))
                                 .foregroundStyle(tab == value ? Heritage.controlText(scheme):Color.secondary)
                                 .fixedSize().frame(minHeight:44)
+                                .contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityAddTraits(tab == value ? [.isSelected]:[])
                     }
                 }
             }
-            Divider()
             let active=tabs.contains(tab) ? tab : "overview"
             if active=="overview" {
                 if let detail, !detail.events.isEmpty {eventSection(detail)}
-                else if !loading && (detail == nil || detail?.useful == false || editorialLineups != nil) {fallback}
+                else if !loading && (detail == nil || detail?.useful == false || editorialLineups != nil), match.score != nil {fallback}
                 if previewDetail == nil,match.score == nil,let kickoff=match.kickoff,kickoff>Date() { preMatchContext() }
                 matchInformation()
+                if previewDetail == nil && !InternalBeta.enabled {ClubArchiveMatchLinks(match:match)}
+                if match.score == nil && match.competition == "UEFA Champions League" && previewDetail == nil {
+                    Link(Words.get("Official match information","Informazioni ufficiali",lang),destination:URL(string:"https://www.uefa.com/uefachampionsleague/fixtures-results/")!).font(AppFont.font(.caption))
+                }
             } else if active=="lineups" {
                 if let detail,detail.homeLineup != nil || detail.awayLineup != nil {
                     lineupSection(detail)
@@ -193,7 +201,7 @@ struct PitchMatchCentre<Fallback:View>:View {
         .sensoryFeedback(.selection,trigger:teamSide)
         .sensoryFeedback(.selection,trigger:showPitch)
         .animation(reduceMotion ? nil : .easeInOut(duration:0.16),value:tab)
-        .onAppear {teamSide=match.away=="Como" ? "away":"home"}
+        .onAppear {teamSide=MatchdayEdition.isComo(match.away) ? "away":"home"}
         .task {if previewDetail == nil && providerEnabled {await roster.refresh()}}
         .onChange(of:tabs,initial:true) { _,next in if !next.contains(tab) {tab=next.first ?? "overview"} }
         .sheet(item:$selectedPlayer) { player in PlayerQuickView(player:player).presentationDetents([.large]).presentationDragIndicator(.visible) }
@@ -233,32 +241,68 @@ struct PitchMatchCentre<Fallback:View>:View {
     @ViewBuilder private func preMatchContext()->some View {
         let women=match.competition.contains("Women")
         let rows:[LeagueRow]=women ? (womenStore.data?.table ?? []):(match.competition=="UEFA Champions League" ? (store.data?.championsTable ?? []):(match.competition=="Serie A" ? (store.data?.leagueTable ?? []):[]))
-        let fixtures=women ? (womenStore.data?.matches ?? []):(store.data?.matches ?? [])
-        let recent=fixtures.filter { $0.score != nil && ($0.kickoff ?? .distantFuture)<Date() && (MatchdayEdition.isComo($0.home) || MatchdayEdition.isComo($0.away)) }
-            .sorted{($0.date,$0.time,$0.id)<($1.date,$1.time,$1.id)}.suffix(5)
+        let fixtures=(women ? (womenStore.data?.matches ?? []):(store.data?.matches ?? [])).map{liveUpdates.resolved($0)}
+        let cutoff=min(match.kickoff ?? Date(),Date())
+        let finished=fixtures.filter { $0.score != nil && ($0.kickoff ?? .distantFuture)<cutoff }
+            .sorted{($0.date,$0.time,$0.id)>($1.date,$1.time,$1.id)}
+        let como=MatchdayEdition.isComo(match.home) ? match.home:match.away
+        let recent=Array(finished.filter { MatchdayEdition.isComo($0.home) || MatchdayEdition.isComo($0.away) }.prefix(5))
+        // The feed contains Como fixtures, not a complete opponent schedule.
+        // Do not infer the opponent's form from Como's head-to-head history.
         if !recent.isEmpty {
-            SectionHeading(title:Words.get("Recent form","Forma recente",lang))
-            VStack(spacing:8) {
-                ForEach(Array(recent)) { fixture in
-                    HStack {
-                        Text(Words.team(MatchdayEdition.isComo(fixture.home) ? fixture.away:fixture.home,lang)).font(.subheadline)
-                        Spacer()
-                        Text(fixture.score ?? "—").font(.subheadline.weight(.semibold)).monospacedDigit()
-                        Text(ResultTone.label(fixture.result,lang)).font(.caption.weight(.medium)).foregroundStyle(ResultTone.color(fixture.result,scheme))
-                    }
+            SectionHeading(title:Words.get("Recent form","Forma recente",lang)+" · "+Words.team(como,lang))
+            Text(Words.get("Como score first","Risultato del Como per primo",lang)).font(.caption2).foregroundStyle(.secondary)
+            VStack(spacing:7) {
+                ForEach(recent) { fixture in
+                    let home=MatchdayEdition.isComo(fixture.home)
+                    let palette=DashboardPalette.outcome(fixture.result,scheme)
+                    HStack(spacing:8) {
+                        VStack(alignment:.leading,spacing:2) {
+                            Text(Words.team(home ? fixture.away:fixture.home,lang)).font(.subheadline.weight(.semibold))
+                            Text(Words.date(fixture.localDay(),lang)+" · "+(home ? Words.get("Home team","Casa",lang):Words.get("Away team","Trasferta",lang))).font(.caption2).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength:4)
+                        // Scores here are explicitly from Como's perspective (Como first).
+                        if let h=fixture.homeScore,let a=fixture.awayScore {
+                            Text(home ? "\(h) – \(a)":"\(a) – \(h)").font(AppFont.number(.subheadline,weight:.bold))
+                        }
+                        Text(ResultTone.label(fixture.result,lang)).font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
+                            .frame(minWidth:55,alignment:.trailing)
+                    }.padding(.horizontal,10).padding(.vertical,8)
+                        .background(palette.surface,in:RoundedRectangle(cornerRadius:7))
                 }
             }
         }
-        let sides=rows.filter{$0.team==match.home || $0.team==match.away}
+        let sides=[match.home,match.away].compactMap { team in rows.first(where: { $0.team.caseInsensitiveCompare(team) == .orderedSame || (MatchdayEdition.isComo($0.team) && MatchdayEdition.isComo(team)) }) }
         if sides.count==2 {
             SectionHeading(title:Words.get("League position","Posizione",lang))
-            ForEach(sides) { row in
+            HStack(alignment:.top,spacing:14) {
+                ForEach(sides) { row in
+                    let zone=match.competition=="UEFA Champions League" ? FootballZone.european(row.position):FootballZone.domestic(row.position,women:women)
+                    VStack(alignment:.leading,spacing:5) {
+                        Text(Words.team(row.team,lang)).font(.subheadline.weight(.bold)).foregroundStyle(Heritage.teamText(row.team,scheme))
+                        Text(InterfaceLanguage.rankLabel(row.position,language:lang)).font(.title2.weight(.heavy)).foregroundStyle(zone?.color(scheme) ?? .primary)
+                        Text(String(row.points)+" "+Words.get("pts","pt",lang)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        if let zone {Text(zone.label(lang)).font(.caption2).foregroundStyle(zone.color(scheme))}
+                    }.frame(maxWidth:.infinity,alignment:.leading)
+                }
+            }.padding(.vertical,6)
+        }
+        let opponent=MatchdayEdition.isComo(match.home) ? match.away:match.home
+        let meetings=finished.filter { fixture in
+            (MatchdayEdition.isComo(fixture.home) && fixture.away.caseInsensitiveCompare(opponent) == .orderedSame) ||
+            (MatchdayEdition.isComo(fixture.away) && fixture.home.caseInsensitiveCompare(opponent) == .orderedSame)
+        }.prefix(3)
+        if !meetings.isEmpty {
+            SectionHeading(title:Words.get("Recent meetings","Ultimi precedenti",lang))
+            ForEach(Array(meetings)) { fixture in
                 HStack {
-                    Text(Words.team(row.team,lang)).foregroundStyle(Heritage.teamText(row.team,scheme))
-                    Spacer()
-                    Text(String(row.position)).monospacedDigit()
-                    Text(String(row.points)+" "+Words.get("pts","pt",lang)).foregroundStyle(.secondary)
-                }.font(.subheadline)
+                    Text(Words.date(fixture.localDay(),lang)).font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength:4)
+                    Text(Words.team(fixture.home,lang)).font(.caption.weight(.semibold))
+                    Text(fixture.score ?? "—").font(AppFont.number(.subheadline))
+                    Text(Words.team(fixture.away,lang)).font(.caption.weight(.semibold))
+                }
             }
         }
     }
@@ -275,11 +319,9 @@ struct PitchMatchCentre<Fallback:View>:View {
             SectionHeading(title:Words.get("Match information","Informazioni partita",lang))
             if !match.venue.isEmpty {
                 HStack {Text(Words.get("Venue","Stadio",lang)).foregroundStyle(.secondary);Spacer();Text(match.venue).fontWeight(.semibold)}
-                Divider()
             }
             HStack {Text(Words.get("Competition","Competizione",lang)).foregroundStyle(.secondary);Spacer();Text(Words.competition(match.competition,lang)).fontWeight(.semibold)}
             if let round=match.matchday {
-                Divider()
                 HStack {Text(Words.get("MD","G",lang)).foregroundStyle(.secondary);Spacer();Text(String(round)).monospacedDigit()}
             }
         }.font(.subheadline).padding(.vertical,10)
@@ -487,8 +529,8 @@ struct PitchMatchCentre<Fallback:View>:View {
                             if let home=number(stat.home),let away=number(stat.away),home+away>0 {
                                 GeometryReader {g in
                                     HStack(spacing:2) {
-                                        Capsule().fill(match.home=="Como" ? Heritage.controlText(scheme):Color.secondary.opacity(0.45)).frame(width:max(0,(g.size.width-2)*CGFloat(home/(home+away))))
-                                        Capsule().fill(match.away=="Como" ? Heritage.controlText(scheme):Color.secondary.opacity(0.45))
+                                        Capsule().fill(MatchdayEdition.isComo(match.home) ? Heritage.controlText(scheme):Color.secondary.opacity(0.45)).frame(width:max(0,(g.size.width-2)*CGFloat(home/(home+away))))
+                                        Capsule().fill(MatchdayEdition.isComo(match.away) ? Heritage.controlText(scheme):Color.secondary.opacity(0.45))
                                     }
                                 }.frame(height:4)
                             }

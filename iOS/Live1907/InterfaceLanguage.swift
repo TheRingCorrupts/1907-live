@@ -5,6 +5,17 @@ import Foundation
 enum InterfaceLanguage {
     static let codes = ["en","it","fr","es","de","id"]
     static let names = ["en":"English","it":"Italiano","fr":"Français","es":"Español","de":"Deutsch","id":"Bahasa Indonesia"]
+    // First launch follows the first supported preferred device language.
+    // Saved explicit choices remain in UserDefaults, including existing installs.
+    static var deviceDefault: String { preferredCode(Locale.preferredLanguages) }
+    static func preferredCode(_ preferred: [String]) -> String {
+        for identifier in preferred {
+            let code = identifier.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? ""
+            let normalized = code == "in" ? "id" : code
+            if codes.contains(normalized) { return normalized }
+        }
+        return "en"
+    }
     static func locale(_ language: String) -> Locale {
         Locale(identifier: ["en":"en_GB","it":"it_IT","fr":"fr_FR","es":"es_ES","de":"de_DE","id":"id_ID"][language] ?? "en_GB")
     }
@@ -39,6 +50,16 @@ enum InterfaceLanguage {
         return values[index]
     }
     private static let translations: [String:[String]] = [
+        "Home team": ["Domicile","Local","Heim","Tuan rumah"],
+        "Away team": ["Extérieur","Visitante","Auswärts","Tandang"],
+        "Como score first": ["Score de Côme en premier","Marcador del Como primero","Comos Tore zuerst","Skor Como ditampilkan pertama"],
+        "Recent meetings": ["Dernières confrontations","Últimos enfrentamientos","Letzte Begegnungen","Pertemuan terakhir"],
+        "Download translation languages": ["Télécharger les langues","Descargar idiomas","Übersetzungssprachen laden","Unduh bahasa terjemahan"],
+        "Translation languages ready": ["Langues de traduction prêtes","Idiomas de traducción listos","Übersetzungssprachen bereit","Bahasa terjemahan siap"],
+        "Translation requires a language download": ["La traduction nécessite un téléchargement","La traducción requiere una descarga","Übersetzung benötigt einen Sprachdownload","Terjemahan memerlukan unduhan bahasa"],
+        "Translation could not be prepared. Try again.": ["Impossible de préparer la traduction. Réessayez.","No se pudo preparar la traducción. Inténtalo de nuevo.","Übersetzung konnte nicht vorbereitet werden. Erneut versuchen.","Terjemahan tidak dapat disiapkan. Coba lagi."],
+        "Original publisher headlines are not automatically translated.": ["Les titres originaux des éditeurs ne sont pas traduits automatiquement.","Los titulares originales de los medios no se traducen automáticamente.","Originalschlagzeilen der Herausgeber werden nicht automatisch übersetzt.","Judul asli penerbit tidak diterjemahkan secara otomatis."],
+
         "Publisher headlines remain in their original language in this beta.": ["Les titres des éditeurs restent dans leur langue d’origine dans cette version bêta.", "Los titulares de los medios se mantienen en su idioma original en esta beta.", "Die Schlagzeilen der Herausgeber bleiben in dieser Beta in ihrer Originalsprache.", "Judul berita dari penerbit tetap dalam bahasa aslinya pada versi beta ini."],
         "News translation": ["Traduction des actualités","Traducción de noticias","Nachrichtenübersetzung","Terjemahan berita"],
         "Data and updates": ["Données et mises à jour","Datos y actualizaciones","Daten und Aktualisierungen","Data dan pembaruan"],

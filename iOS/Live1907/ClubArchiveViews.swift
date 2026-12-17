@@ -63,7 +63,7 @@ enum ClubArchiveLabels {
 
 struct ArchiveStoryRow: View {
     let entry: ClubArchiveEntry
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -84,7 +84,7 @@ struct ArchiveStoryRow: View {
 
 struct ClubArchiveReader: View {
     let entry: ClubArchiveEntry
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @AppStorage("clubArchiveSaved") private var saved = ""
     @Environment(\.colorScheme) private var scheme
     private var isSaved: Bool { saved.split(separator:",").contains(Substring(entry.id)) }
@@ -135,7 +135,7 @@ struct ClubArchiveReader: View {
 
 struct ClubArchiveLibrary: View {
     let initialCategory: String
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @AppStorage("clubArchiveSaved") private var saved = ""
     @Environment(\.colorScheme) private var scheme
     @State private var category: String
@@ -194,27 +194,18 @@ struct ClubArchiveLibrary: View {
 }
 
 struct ClubArchiveHomeCards: View {
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @Environment(\.colorScheme) private var scheme
     @State private var selected: ClubArchiveEntry?
-    @State private var showLibrary = false
     var body: some View {
         TimelineView(.everyMinute) { context in
             if !ClubArchive.entries.isEmpty {
                 VStack(alignment:.leading,spacing:10) {
-                    ForEach(ClubArchive.anniversaries(in:ClubArchive.entries,now:context.date)) { entry in
+                    if let entry=ClubArchive.anniversaries(in:ClubArchive.entries,now:context.date).first {
                         feature(entry,key:"today",icon:"calendar")
-                    }
-                    if let fact = ClubArchive.fact(in:ClubArchive.entries,now:context.date) {
+                    } else if let fact = ClubArchive.fact(in:ClubArchive.entries,now:context.date) {
                         feature(fact,key:"fact",icon:"lightbulb")
                     }
-                    Button { showLibrary = true } label: {
-                        HStack {
-                            Text(ClubArchiveLabels.text("browse",lang)).font(AppFont.font(.subheadline,weight:.semibold))
-                            Spacer()
-                            Image(systemName:"chevron.right").font(.caption.weight(.semibold))
-                        }.foregroundStyle(Heritage.controlText(scheme)).frame(minHeight:44)
-                    }.buttonStyle(.plain)
                 }
             }
         }
@@ -222,15 +213,11 @@ struct ClubArchiveHomeCards: View {
             ArchiveModal { ClubArchiveReader(entry:entry) }
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented:$showLibrary) {
-            ArchiveModal { ClubArchiveLibrary() }
-                .presentationDragIndicator(.visible)
-        }
     }
     private func feature(_ entry:ClubArchiveEntry,key:String,icon:String) -> some View {
         let dark=scheme == .dark
-        let paper=Heritage.rgb(key == "today" ? (dark ? 0x192A46:0xA8CBFF):(dark ? 0x302543:0xD3BFFF))
-        let ink=Heritage.rgb(key == "today" ? (dark ? 0x83AFFF:0x123F91):(dark ? 0xC4A0FF:0x4C278C))
+        let paper=Heritage.rgb(dark ? 0x132339:0xE5EFFC)
+        let ink=Heritage.controlText(scheme)
         return Button { selected = entry } label: {
             VStack(alignment:.leading,spacing:8) {
                 Label(ClubArchiveLabels.text(key,lang),systemImage:icon)
@@ -245,19 +232,13 @@ struct ClubArchiveHomeCards: View {
                     Image(systemName:"chevron.right").font(.caption.weight(.semibold)).foregroundStyle(ink)
                 }
             }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
-            .background {
-                paper.overlay(alignment:.trailing) {
-                    Text(String(entry.year)).font(.system(size:72,weight:.black))
-                        .foregroundStyle(ink.opacity(0.055)).rotationEffect(.degrees(-8))
-                        .accessibilityHidden(true).allowsHitTesting(false)
-                }
-            }.clipped()
+            .background(paper,in:RoundedRectangle(cornerRadius:10))
         }.buttonStyle(DashboardPressStyle())
     }
 }
 
 struct TheClubView: View {
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ScrollView {
@@ -304,11 +285,11 @@ struct TheClubView: View {
 
 struct ClubArchiveMatchLinks: View {
     let match: Match
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @State private var selected: ClubArchiveEntry?
     private var related: [ClubArchiveEntry] {
-        guard match.home == "Como" || match.away == "Como" else { return [] }
-        let opponent = match.home == "Como" ? match.away : match.home
+        guard MatchdayEdition.isComo(match.home) || MatchdayEdition.isComo(match.away) else { return [] }
+        let opponent = MatchdayEdition.isComo(match.home) ? match.away : match.home
         return ClubArchive.related(in:ClubArchive.entries,opponent:opponent,women:match.competition.localizedCaseInsensitiveContains("women") || match.competition.localizedCaseInsensitiveContains("femminile"))
     }
     var body: some View {
@@ -330,7 +311,7 @@ struct ClubArchiveMatchLinks: View {
 
 private struct ArchiveModal<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @ViewBuilder let content: Content
     var body: some View {
         NavigationStack {
@@ -345,7 +326,7 @@ private struct ArchiveModal<Content: View>: View {
 
 struct ArchiveLocalDataView: View {
     @EnvironmentObject private var translations: NewsTranslationStore
-    @AppStorage("language") private var lang = "en"
+    @AppStorage("language") private var lang = InterfaceLanguage.deviceDefault
     @AppStorage("clubArchiveSaved") private var saved = ""
     @State private var clearTranslations = false
     @State private var clearBookmarks = false

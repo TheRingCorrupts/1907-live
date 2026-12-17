@@ -13,7 +13,7 @@ CATEGORIES = {"origins", "stadium", "people", "honours", "matches", "culture", "
 
 class ClubArchiveTests(unittest.TestCase):
     def test_content(self):
-        self.assertGreaterEqual(len(DATA), 32)
+        self.assertGreaterEqual(len(DATA), 37)
         self.assertGreaterEqual(sum(bool(e["date"]) for e in DATA), 22)
         self.assertEqual(len(DATA), len({e["id"] for e in DATA}))
         self.assertEqual({e["category"] for e in DATA}, CATEGORIES)
@@ -31,9 +31,13 @@ class ClubArchiveTests(unittest.TestCase):
             self.assertNotIn("imageURL", e)
 
     def test_entry_points_and_local_storage(self):
-        for marker in ["ClubArchiveHomeCards()", "TheClubView()", "ClubArchiveMatchLinks(match:current)", "ArchiveLocalDataView()"]:
+        for marker in ["ClubArchiveHomeCards()", "TheClubView()", "ArchiveLocalDataView()"]:
             self.assertIn(marker, APP)
         self.assertIn('path: ../data/club-archive.json', (ROOT / "iOS/project.yml").read_text())
+        self.assertIn('ClubArchiveMatchLinks(match:match)', (ROOT/"iOS/Live1907/PitchMatchCentre.swift").read_text())
+        home=VIEWS.split("struct ClubArchiveHomeCards: View",1)[1].split("struct TheClubView: View",1)[0]
+        self.assertNotIn("rotationEffect",home)
+        self.assertIn("else if let fact = ClubArchive.fact",home)
         self.assertIn('clubArchiveSaved', VIEWS)
         self.assertIn('ClubArchive.anniversaries', VIEWS)
         self.assertIn('ClubArchive.fact', VIEWS)
