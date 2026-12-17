@@ -92,17 +92,41 @@ final class NewsTranslationStore: ObservableObject {
 }
 struct NewsTranslationSettings: View {
     @EnvironmentObject private var store:NewsTranslationStore
+    @EnvironmentObject private var newsStore:ComoNewsStore
+    @EnvironmentObject private var football:FootballStore
     @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
+    private var eligible:[Article] {
+        newsStore.articles(editorial:football.data?.news ?? [],language:lang).prefix(160).filter { article in
+            guard NewsTranslationStore.canTranslate(article) else{return false}
+            return ["en","it"].contains { source in
+                !NewsTranslationStore.candidates([article],target:lang,source:source).isEmpty
+            }
+        }
+    }
+    private var translatedCount:Int {eligible.filter{store.isTranslated($0,language:lang)}.count}
     var body: some View {
         if InternalBeta.enabled {
             Text("Live translation is disabled in this offline beta. Sample English and Italian text is bundled.").font(AppFont.font(.caption)).foregroundStyle(.secondary)
         } else if ExternalBeta.enabled {
             Text(Words.get("Publisher headlines remain in their original language in this beta.", "I titoli delle fonti restano in lingua originale in questa beta.", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         } else if #available(iOS 18.0,*) {
-            Toggle(Words.get("Translate news headlines and summaries","Traduci titoli e sintesi delle notizie",lang),isOn:$store.enabled)
-            Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
+            Toggle(Words.get("Translate 1907 Plus editorial news","Traduci le notizie redazionali di 1907 Plus",lang),isOn:$store.enabled)
+                .font(MatchdayEdition.rowTitle)
             Text(Words.get("Original publisher headlines are not automatically translated.","I titoli originali degli editori non vengono tradotti automaticamente.",lang))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(AppFont.font(.caption)).foregroundStyle(.secondary)
+            VStack(alignment:.leading,spacing:6) {
+                Text(Words.get("Editorial articles needing translation","Articoli redazionali da tradurre",lang)).font(MatchdayEdition.rowTitle)
+                Text("\(eligible.count)").font(AppFont.number(.title2,weight:.bold)).monospacedDigit()
+                if eligible.isEmpty {
+                    Text(Words.get("No eligible articles currently need translation. Downloaded languages do not change publisher permissions.","Nessun articolo idoneo da tradurre al momento. Le lingue scaricate non modificano le autorizzazioni degli editori.",lang))
+                        .font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                } else {
+                    Text(Words.get("Articles with a local translation","Articoli con una traduzione locale",lang)+": "+String(translatedCount)+"/"+String(eligible.count))
+                        .font(AppFont.font(.caption)).foregroundStyle(.secondary)
+                }
+            }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
+             .background(Color.secondary.opacity(0.10),in:RoundedRectangle(cornerRadius:8))
+            Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             ForEach(["en","it"].filter{$0 != lang},id:\.self) { source in
                 TranslationLanguageRow(source:source,target:lang)
             }
@@ -135,7 +159,7 @@ private struct TranslationLanguageRow: View {
             Text(pair).font(.subheadline.weight(.semibold))
             if preparing || status=="checking" {ProgressView().controlSize(.small)}
             else if status=="installed" {
-                Label(Words.get("Translation languages ready","Lingue di traduzione pronte",target),systemImage:"checkmark.circle").font(.caption).foregroundStyle(.secondary)
+                Label(Words.get("Language pack installed","Pacchetto lingua installato",target),systemImage:"checkmark.circle").font(.caption).foregroundStyle(.secondary)
             } else if status=="supported" || status=="failed" {
                 Text(status=="failed" ? Words.get("Translation could not be prepared. Try again.","Impossibile preparare la traduzione. Riprova.",target):Words.get("Translation requires a language download","La traduzione richiede il download della lingua",target))
                     .font(.caption).foregroundStyle(.secondary)
@@ -181,7 +205,11 @@ private struct TranslationDriver: ViewModifier {
     @State private var pending:[String]=[]
     private var workKey:String {
         guard store.enabled,source != language else{return "off"}
-        return language+"|"+String(store.preparationRevision)+"|"+articles.prefix(160).map{$0.id+"|"+$0.title+"|"+$0.titleIT}.joined(separator:"\n")
+        let content=articles.prefix(160).map { article in
+            let fields:[String]=[article.id,article.title,article.titleIT,article.summary ?? "",article.summaryIT ?? "",article.credit ?? "",article.publisher ?? ""]
+            return fields.joined(separator:"|")
+        }.joined(separator:"\n")
+        return language+"|"+String(store.preparationRevision)+"|"+content
     }
     func body(content:Content) -> some View {
         content.task(id:workKey) {
@@ -217,7 +245,7 @@ private struct TranslationDriver: ViewModifier {
                     let result=try await session.translate(text)
                     if !Task.isCancelled && !result.targetText.isEmpty {updates[NewsTranslationStore.cacheKey(text,target)]=result.targetText}
                     if updates.count>=24 {store.store(updates);updates.removeAll(keepingCapacity:true);await Task.yield()}
-                } catch {break}
+                } catch {if Task.isCancelled {break};continue}
             }
             if !Task.isCancelled {store.store(updates)}
         }

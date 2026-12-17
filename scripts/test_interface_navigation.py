@@ -106,8 +106,10 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("Heritage.teamText(team,scheme)", pitch)
         self.assertIn("Heritage.teamText(name,scheme)", APP)
         self.assertIn("Text(coachName).font(MatchdayEdition.headline).foregroundStyle(.primary)", APP)
-        self.assertIn("serviceRow(item.name,scope(item),source:item.source)", broadcast)
-        self.assertIn("if let source", broadcast)
+        self.assertIn("serviceRow(item.name,scope(item))", broadcast)
+        self.assertIn("Link(destination:item.source)", broadcast)
+        self.assertIn("Sources and schedules",broadcast)
+        self.assertNotIn("1907 Live.",broadcast)
         self.assertIn("Confirmed for this match", broadcast)
         self.assertIn("Heritage.selectedControl(scheme)", broadcast)
 

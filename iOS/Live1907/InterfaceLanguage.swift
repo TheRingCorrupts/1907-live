@@ -50,6 +50,14 @@ enum InterfaceLanguage {
         return values[index]
     }
     private static let translations: [String:[String]] = [
+        "Oldest to latest": ["De la plus ancienne à la plus récente","De la más antigua a la más reciente","Älteste bis neueste","Terlama ke terbaru"],
+        "Football data updated": ["Données football actualisées","Datos de fútbol actualizados","Fußballdaten aktualisiert","Data sepak bola diperbarui"],
+        "Sources and schedules": ["Sources et programmes","Fuentes y programación","Quellen und Programm","Sumber dan jadwal"],
+        "Translate 1907 Plus editorial news": ["Traduire les articles de 1907 Plus","Traducir las noticias de 1907 Plus","Redaktionelle Beiträge von 1907 Plus übersetzen","Terjemahkan berita editorial 1907 Plus"],
+        "Editorial articles needing translation": ["Articles de la rédaction à traduire","Artículos editoriales pendientes de traducción","Redaktionelle Beiträge mit Übersetzungsbedarf","Artikel editorial yang perlu diterjemahkan"],
+        "No eligible articles currently need translation. Downloaded languages do not change publisher permissions.": ["Aucun article admissible ne nécessite actuellement de traduction. Les langues téléchargées ne changent pas les autorisations des éditeurs.","Actualmente no hay artículos aptos que necesiten traducción. Los idiomas descargados no cambian los permisos de los editores.","Derzeit müssen keine zulässigen Beiträge übersetzt werden. Heruntergeladene Sprachen ändern keine Verlagsrechte.","Saat ini tidak ada artikel yang memenuhi syarat dan perlu diterjemahkan. Bahasa yang diunduh tidak mengubah izin penerbit."],
+        "Articles with a local translation": ["Articles avec traduction locale","Artículos con traducción local","Beiträge mit lokaler Übersetzung","Artikel dengan terjemahan lokal"],
+        "Language pack installed": ["Module linguistique installé","Paquete de idioma instalado","Sprachpaket installiert","Paket bahasa terpasang"],
         "Home team": ["Domicile","Local","Heim","Tuan rumah"],
         "Away team": ["Extérieur","Visitante","Auswärts","Tandang"],
         "Como score first": ["Score de Côme en premier","Marcador del Como primero","Comos Tore zuerst","Skor Como ditampilkan pertama"],
@@ -281,7 +289,6 @@ enum InterfaceLanguage {
         "Official fixture information": ["Informations officielles du match", "Información oficial del partido", "Offizielle Spielansetzung", "Informasi resmi jadwal"],
         "Check local listings independently": ["Vérifier les programmes locaux", "Comprueba la programación local", "Lokale Programme selbst prüfen", "Periksa jadwal lokal secara mandiri"],
         "External guides; their availability is not verified by 1907 Plus.": ["Guides externes ; disponibilité non vérifiée par 1907 Plus.", "Guías externas; disponibilidad no verificada por 1907 Plus.", "Externe Übersichten; Verfügbarkeit nicht von 1907 Plus geprüft.", "Panduan eksternal; ketersediaan tidak diverifikasi 1907 Plus."],
-        "External guides; their availability is not verified by 1907 Live.": ["Guides externes ; disponibilité non vérifiée par 1907 Plus.", "Guías externas; disponibilidad no verificada por 1907 Plus.", "Externe Übersichten; Verfügbarkeit nicht von 1907 Plus geprüft.", "Panduan eksternal; ketersediaan tidak diverifikasi 1907 Plus."],
         "Build": ["Compilation", "Compilación", "Build", "Build"],
         "Football data provided by the Football-Data.org API": ["Données fournies par l’API Football-Data.org", "Datos proporcionados por la API de Football-Data.org", "Fußballdaten von der Football-Data.org-API", "Data sepak bola dari API Football-Data.org"],
         "Translate news headlines and summaries": ["Traduire les titres et résumés", "Traducir titulares y resúmenes", "Schlagzeilen und Zusammenfassungen übersetzen", "Terjemahkan judul dan ringkasan berita"],

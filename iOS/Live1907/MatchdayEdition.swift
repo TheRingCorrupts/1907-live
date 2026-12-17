@@ -6,7 +6,7 @@ enum MatchdayEdition {
     static let actionFill = Heritage.rgb(0x0555B8)
     static let onBlueSecondary = Heritage.rgb(0xDBEAFF)
     static let inset:CGFloat=18
-    static let sectionSpacing:CGFloat=16
+    static let sectionSpacing:CGFloat=14
     static var headline:Font {AppFont.font(.title3,weight:.semibold)}
     static var eyebrow:Font {.caption2.weight(.bold)}
     static var rowTitle:Font {AppFont.font(.subheadline,weight:.semibold)}
@@ -128,7 +128,7 @@ struct EditionRankSummary:View {
         self.champions=champions;self.women=women;self.season=season;self.asOf=asOf
         self.lang=lang;self.showsTableLink=showsTableLink
     }
-    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=46
+    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=34
     @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=24
     private func zone(_ position:Int)->FootballZone? {
         champions ? FootballZone.european(position):FootballZone.domestic(position,women:women)
@@ -184,12 +184,12 @@ struct EditionRankSummary:View {
                             if position==self.position {
                                 Text(String(position)).font(AppFont.fixed(9,weight:.semibold)).foregroundStyle(rankText).fixedSize()
                             }
-                            RoundedRectangle(cornerRadius:2).fill(position==self.position && zone(position)==nil ? Heritage.controlText(scheme):ink(zone(position)))
-                                .frame(width:width,height:position==self.position ? 16:5)
+                            Circle().fill(position==self.position && zone(position)==nil ? Heritage.controlText(scheme):ink(zone(position)))
+                                .frame(width:min(width,position==self.position ? 13:8),height:min(width,position==self.position ? 13:8))
                         }.frame(width:width)
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading)
-            }.frame(height:28).accessibilityHidden(true)
+            }.frame(height:25).accessibilityHidden(true)
             ViewThatFits(in:.horizontal) {
                 HStack(spacing:12) {ForEach(legendZones,id:\.self) {value in legend(value)}}
                 VStack(alignment:.leading,spacing:4) {ForEach(legendZones,id:\.self) {value in legend(value)}}
@@ -198,7 +198,7 @@ struct EditionRankSummary:View {
     }
     private func legend(_ value:FootballZone)->some View {
         HStack(spacing:4) {
-            Rectangle().fill(ink(value)).frame(width:3,height:9)
+            Circle().fill(ink(value)).frame(width:6,height:6)
             Text(shortLabel(value)).font(.caption2.weight(.medium)).fixedSize(horizontal:true,vertical:false)
         }.accessibilityLabel(value.label(lang))
     }
@@ -216,7 +216,7 @@ struct EditionRankSummary:View {
                 }
             }
             ViewThatFits(in:.horizontal) {
-                HStack(alignment:.center,spacing:16) {
+                HStack(alignment:.center,spacing:12) {
                     rank
                     metric(points,Words.get("Points","Punti",lang))
                     metric(played,Words.get("played","giocate",lang))
@@ -243,7 +243,7 @@ struct EditionRankSummary:View {
             }
         }.foregroundStyle(.primary)
          .frame(maxWidth:.infinity,alignment:.leading)
-         .padding(.vertical,14)
+         .padding(.vertical,7)
     }
     private var zoneLabel:some View {
         HStack(spacing:6) {
@@ -279,6 +279,7 @@ struct EditionResultBackdrop:View {
 struct FixtureDateColumn:View {
     let day:String
     let lang:String
+    var compact=false
     private static let dateParts:NSCache<NSString,NSArray> = {
         let cache=NSCache<NSString,NSArray>();cache.countLimit=512;return cache
     }()
@@ -302,13 +303,18 @@ struct FixtureDateColumn:View {
     var body:some View {
         let date=parts
         VStack(spacing:2) {
-            Text(date.weekday).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
-                .lineLimit(1).minimumScaleFactor(0.65)
-            Text(date.number).font(AppFont.number(.title2,weight:.bold)).foregroundStyle(.primary)
-                .lineLimit(1).minimumScaleFactor(0.65)
-            Text(date.month).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
-                .lineLimit(1).minimumScaleFactor(0.65)
-        }.frame(width:58).accessibilityElement(children:.ignore)
+            if compact {
+                Text(date.number+" "+date.month).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.65)
+                Text(date.weekday).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            } else {
+                Text(date.weekday).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                Text(date.number).font(AppFont.number(.title2,weight:.bold)).foregroundStyle(.primary)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                Text(date.month).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+            }
+        }.frame(width:compact ? 52:58).accessibilityElement(children:.ignore)
             .accessibilityLabel(Words.date(day,lang))
     }
 }
