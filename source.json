@@ -8,15 +8,24 @@
       "developerName": "1907 Plus",
       "subtitle": "Independent Como 1907 fan app",
       "localizedDescription": "Browse delayed football data, fixtures, standings, publisher news feeds and the first-team squad. Not a real-time feed.",
-      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.0-build-279/AppIcon.png",
+      "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.1-build-281/AppIcon.png",
       "tintColor": "0068E8",
-      "version": "0.7.0",
-      "buildVersion": "279",
-      "versionDate": "2026-12-17T14:21:26.700802+00:00",
-      "versionDescription": "# 1907 Plus 0.7.0 \u2014 development candidate\n\n- Flat Como-blue match headers, a side-by-side match centre, compact match details, and clear home/away labels.\n- Cleaner Home: one next/live match, colour-graded results, integrated qualification position, news and one daily archive story.\n- Consistent fixture date columns and result orientation for Como men's and women's fixtures.\n- Match Centre Overview includes recent Como form, league comparison, available recent meetings and relevant archive stories; other tabs retain their own content.\n- Match-specific broadcast country selection, existing device-region default, and a direct link to 1907plus.com.\n- First launch uses the first supported device language; existing manual language preferences are retained.\n- On-device translation setup displays actual language-pair availability and provides an explicit download action for eligible original editorial text. Third-party headline and external beta restrictions remain enabled.\n\nDevelopment scope: no additional news publishers or data providers activated. No push notification service, unverified opponent fixtures, referee information, or fabricated match data added. Five new historical entries are supported by official club or league references. This branch is not an App Store or TestFlight submission.",
-      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.0-build-279/1907-Live.ipa",
-      "size": 1868900,
+      "version": "0.7.1",
+      "buildVersion": "281",
+      "versionDate": "2026-12-17T17:12:50.680311+00:00",
+      "versionDescription": "# 0.7.1 \u2014 Design refinement\n\n- Compact flat-blue scoreboard, preserve live/final data and team order, group date and time.\n- Compact results with per-team scores and accessible result text; chronological form and circular qualification tracker.\n- Consistent matchday TV guide with separate fixture-confirmed and competition-rights states; source links remain available.\n- Refined daily heritage card; preserve news photos and logo-free identity.\n- Make the original-editorial-only translation restriction explicit and show eligible-article counts separately from installed language packs. Do not change external-beta publisher permissions or signing profiles.",
+      "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.1-build-281/1907-Live.ipa",
+      "size": 1888897,
       "versions": [
+        {
+          "version": "0.7.1",
+          "buildVersion": "281",
+          "date": "2026-12-17T17:12:50.680311+00:00",
+          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.1-build-281/1907-Live.ipa",
+          "size": 1888897,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# 0.7.1 \u2014 Design refinement\n\n- Compact flat-blue scoreboard, preserve live/final data and team order, group date and time.\n- Compact results with per-team scores and accessible result text; chronological form and circular qualification tracker.\n- Consistent matchday TV guide with separate fixture-confirmed and competition-rights states; source links remain available.\n- Refined daily heritage card; preserve news photos and logo-free identity.\n- Make the original-editorial-only translation restriction explicit and show eligible-article counts separately from installed language packs. Do not change external-beta publisher permissions or signing profiles."
+        },
         {
           "version": "0.7.0",
           "buildVersion": "279",
@@ -52,19 +61,10 @@
           "size": 1867671,
           "minOSVersion": "17.0",
           "localizedDescription": "# 0.6.9 \u2014 Home standings\n\nUse the same rounded blue circular standings summary on Home and the full table. Preserve actual standings, qualification zones and tap-through. Do not invent a league size for fallback data. No provider or refresh logic changes.\n\nAlso fix rank truncation, refresh fixture metadata, separate editorial lineups from overview, add available pre-match form/table context, and show verified current club coach before kickoff. Improve formation interactions and historical name matching. Extend offline scenarios and add executable merge regression cases. Historical match-specific coaches are not provided by the source; no inferred coaches or fabricated production data."
-        },
-        {
-          "version": "0.6.9",
-          "buildVersion": "259",
-          "date": "2026-12-15T06:32:02.117883+00:00",
-          "downloadURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.6.9-build-259/1907-Live.ipa",
-          "size": 1867673,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# 0.6.9 \u2014 Home standings\n\nUse the same rounded blue circular standings summary on Home and the full table. Preserve actual standings, qualification zones and tap-through. Do not invent a league size for fallback data. No provider or refresh logic changes.\n\nAlso fix rank truncation, refresh fixture metadata, separate editorial lineups from overview, add available pre-match form/table context, and show verified current club coach before kickoff. Improve formation interactions and historical name matching. Extend offline scenarios and add executable merge regression cases. Historical match-specific coaches are not provided by the source; no inferred coaches or fabricated production data."
         }
       ]
     }
   ],
   "news": [],
-  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.0-build-279/AppIcon.png"
+  "iconURL": "https://github.com/TheRingCorrupts/1907-live/releases/download/v0.7.1-build-281/AppIcon.png"
 }
