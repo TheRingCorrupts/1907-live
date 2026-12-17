@@ -35,9 +35,12 @@ struct Match: Codable, Identifiable {
         default: return nil
         }
     }
+    static func isComo(_ name:String)->Bool {
+        ["como","como 1907","como 1907 femminile","como 1907 women","como women"].contains(name.trimmingCharacters(in:.whitespacesAndNewlines).lowercased())
+    }
     var result: String? {
         guard let homeScore, let awayScore else { return nil }
-        let comoHome=MatchdayEdition.isComo(home), comoAway=MatchdayEdition.isComo(away)
+        let comoHome=Self.isComo(home), comoAway=Self.isComo(away)
         guard comoHome != comoAway else{return nil}
         if homeScore == awayScore { return "D" }
         return (comoHome ? homeScore > awayScore : awayScore > homeScore) ? "W" : "L"

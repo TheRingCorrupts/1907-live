@@ -63,6 +63,15 @@ precondition(completed.id == sample.id && completed.utcKickoff == sample.utcKick
 let delayed = LiveObservation.make(status:"IN_PLAY",home:0,away:0,minute:20,checked:Date(),updated:nil)!
 precondition(sample.withFinalScore(delayed).score == nil)
 precondition(completed.withFinalScore(delayed).score == "2 – 1")
+// Results must be from the supported Como team's perspective.
+func result(_ home:String,_ away:String,_ h:Int,_ a:Int)->String? {
+    Match(id:"result",date:"2026-12-05",time:"20:45",competition:"Serie A",home:home,away:away,homeScore:h,awayScore:a,venue:"",matchday:nil,details:nil,status:"FINISHED",providerMatchID:nil).result
+}
+precondition(result("Como 1907 Femminile","Milan",2,1)=="W")
+precondition(result("Milan","Como Women",0,2)=="W")
+precondition(result("Milan","Como 1907 Women",2,0)=="L")
+precondition(result("Milan","Como",1,1)=="D")
+precondition(result("Milan","Monza",2,1)==nil)
 let summer = Match(id:"summer",date:"2027-08-21",time:"20:45",competition:"Serie A",home:"Como",away:"Monza",homeScore:nil,awayScore:nil,venue:"",matchday:nil,details:nil,status:"TIMED",providerMatchID:nil)
 precondition(summer.zoneLabel(in:rome) == "CEST")
 precondition(summer.localDay(in:TimeZone(identifier:"Asia/Tokyo")!) == "2027-08-22")

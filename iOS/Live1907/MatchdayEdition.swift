@@ -12,7 +12,7 @@ enum MatchdayEdition {
     static var rowTitle:Font {AppFont.font(.subheadline,weight:.semibold)}
     static var metadata:Font {.caption2}
     static func isComo(_ name:String)->Bool {
-        ["como","como 1907","como 1907 femminile","como 1907 women","como women"].contains(name.trimmingCharacters(in:.whitespacesAndNewlines).lowercased())
+        Match.isComo(name)
     }
     static func resultBackground(_ result:String?,_ scheme:ColorScheme)->Color {
         DashboardPalette.outcome(result,scheme).surface
