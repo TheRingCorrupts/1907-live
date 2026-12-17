@@ -290,8 +290,8 @@ struct PitchMatchCentre<Fallback:View>:View {
         }
         let opponent=MatchdayEdition.isComo(match.home) ? match.away:match.home
         let meetings=finished.filter { fixture in
-            (MatchdayEdition.isComo(fixture.home) && fixture.away.caseInsensitiveCompare(opponent)==.orderedSame) ||
-            (MatchdayEdition.isComo(fixture.away) && fixture.home.caseInsensitiveCompare(opponent)==.orderedSame)
+            (MatchdayEdition.isComo(fixture.home) && fixture.away.caseInsensitiveCompare(opponent) == .orderedSame) ||
+            (MatchdayEdition.isComo(fixture.away) && fixture.home.caseInsensitiveCompare(opponent) == .orderedSame)
         }.prefix(3)
         if !meetings.isEmpty {
             SectionHeading(title:Words.get("Recent meetings","Ultimi precedenti",lang))

@@ -41,6 +41,8 @@ class Tests(unittest.TestCase):
         self.assertIn("fixture.awayScore",centre)
         self.assertIn("if sides.count==2",centre)
         self.assertIn("let meetings=finished.filter",centre)
+        self.assertEqual(centre.count("caseInsensitiveCompare(opponent) == .orderedSame"),2)
+        self.assertNotRegex(centre,r"(?:==|!=|<=|>=)\.[A-Za-z_]")
         self.assertNotIn("Match information",sheet)
         self.assertLess(sheet.index("PitchMatchCentre"),sheet.index("BroadcastGuide"))
         self.assertIn("saved = !recent",centre)
