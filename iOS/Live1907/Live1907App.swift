@@ -1488,6 +1488,14 @@ struct MatchCard: View {
     @ScaledMetric(relativeTo:.largeTitle) private var comoSize:CGFloat=34
     @ScaledMetric(relativeTo:.title2) private var opponentSize:CGFloat=23
     @ScaledMetric(relativeTo:.largeTitle) private var scoreSize:CGFloat=30
+    init(match:Match,preview:MatchdayPreview?=nil,onOpen:(() -> Void)?=nil,compact:Bool=false,onRefresh:(() -> Void)?=nil,refreshing:Bool=false) {
+        self.match=match
+        self.preview=preview
+        self.onOpen=onOpen
+        self.compact=compact
+        self.onRefresh=onRefresh
+        self.refreshing=refreshing
+    }
     private var scoreText:String {
         live?.score ?? resolved.score ?? (live != nil || awaitingResult || waitingForLive ? "—" : match.time == "TBD" ? Words.get("TBD","Da def.",lang) : match.localTime())
     }

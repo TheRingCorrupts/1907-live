@@ -6,8 +6,8 @@ func day(_ year:Int,_ month:Int,_ day:Int) -> Date {
     ClubArchive.calendar.date(from:DateComponents(year:year,month:month,day:day,hour:12))!
 }
 precondition(archive.count >= 18)
-precondition(Set(ClubArchive.anniversaries(in:archive,now:day(2027,5,10)).map(\.id)) == Set(["promotion-2024","europe-2026"]))
-precondition(ClubArchive.anniversaries(in:archive,now:day(2026,5,10)).map(\.id) == ["promotion-2024"])
+precondition(Set(ClubArchive.anniversaries(in:archive,now:day(2027,5,10)).map(\.id)) == Set(["promotion-2024","six-wins-2025","europe-2026"]))
+precondition(ClubArchive.anniversaries(in:archive,now:day(2026,5,10)).map(\.id) == ["promotion-2024","six-wins-2025"])
 precondition(ClubArchive.anniversaries(in:archive,now:day(2026,12,9)).isEmpty)
 precondition(ClubArchive.anniversaries(in:archive,now:day(2027,7,30)).map(\.id) == ["sinigaglia"])
 let first = ClubArchive.fact(in:archive,now:day(2026,12,9))
