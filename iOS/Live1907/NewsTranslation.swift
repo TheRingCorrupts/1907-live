@@ -8,6 +8,7 @@ final class NewsTranslationStore: ObservableObject {
     @Published private(set) var values: [String:String]
     @Published private(set) var preparationRevision=0
     func languagesPrepared() {preparationRevision += 1}
+    func retryEligibleTranslations() {preparationRevision += 1}
     @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled,forKey:"translateNews") } }
     private let key = "1907.news.translations.v1"
     init() {
@@ -91,11 +92,12 @@ final class NewsTranslationStore: ObservableObject {
     }
 }
 struct NewsTranslationSettings: View {
+    @Environment(\.colorScheme) private var appearance
     @EnvironmentObject private var store:NewsTranslationStore
     @EnvironmentObject private var newsStore:ComoNewsStore
     @EnvironmentObject private var football:FootballStore
     @AppStorage("language") private var lang=InterfaceLanguage.deviceDefault
-    private var eligible:[Article] {
+    private var eligibleArticles:[Article] {
         newsStore.articles(editorial:football.data?.news ?? [],language:lang).prefix(160).filter { article in
             guard NewsTranslationStore.canTranslate(article) else{return false}
             return ["en","it"].contains { source in
@@ -103,13 +105,14 @@ struct NewsTranslationSettings: View {
             }
         }
     }
-    private var translatedCount:Int {eligible.filter{store.isTranslated($0,language:lang)}.count}
     var body: some View {
         if InternalBeta.enabled {
             Text("Live translation is disabled in this offline beta. Sample English and Italian text is bundled.").font(AppFont.font(.caption)).foregroundStyle(.secondary)
         } else if ExternalBeta.enabled {
             Text(Words.get("Publisher headlines remain in their original language in this beta.", "I titoli delle fonti restano in lingua originale in questa beta.", lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
         } else if #available(iOS 18.0,*) {
+            let eligible=eligibleArticles
+            let translatedCount=eligible.filter{store.isTranslated($0,language:lang)}.count
             Toggle(Words.get("Translate 1907 Plus editorial news","Traduci le notizie redazionali di 1907 Plus",lang),isOn:$store.enabled)
                 .font(MatchdayEdition.rowTitle)
             Text(Words.get("Original publisher headlines are not automatically translated.","I titoli originali degli editori non vengono tradotti automaticamente.",lang))
@@ -126,6 +129,16 @@ struct NewsTranslationSettings: View {
                 }
             }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
              .background(Color.secondary.opacity(0.10),in:RoundedRectangle(cornerRadius:8))
+            if store.enabled && !eligible.isEmpty {
+                Button {
+                    store.retryEligibleTranslations()
+                } label: {
+                    Label(Words.get("Retry editorial translations","Riprova traduzioni redazionali",lang),systemImage:"arrow.clockwise")
+                        .foregroundStyle(Heritage.controlText(appearance))
+                }.buttonStyle(.plain)
+                Text(Words.get("Open Home or News to translate eligible articles.","Apri Home o News per tradurre gli articoli idonei.",lang))
+                    .font(AppFont.font(.caption)).foregroundStyle(.secondary)
+            }
             Text(Words.get("On-device translation may require a language download. Original links are unchanged.","La traduzione sul dispositivo può richiedere il download delle lingue. I link originali restano invariati.",lang)).font(AppFont.font(.caption)).foregroundStyle(.secondary)
             ForEach(["en","it"].filter{$0 != lang},id:\.self) { source in
                 TranslationLanguageRow(source:source,target:lang)
@@ -239,15 +252,27 @@ private struct TranslationDriver: ViewModifier {
             guard status == .installed else {return}
             let queue=pending
             var updates:[String:String]=[:]
+            var failed:[String]=[]
             for text in queue {
                 if Task.isCancelled || !store.enabled {break}
                 do {
                     let result=try await session.translate(text)
                     if !Task.isCancelled && !result.targetText.isEmpty {updates[NewsTranslationStore.cacheKey(text,target)]=result.targetText}
                     if updates.count>=24 {store.store(updates);updates.removeAll(keepingCapacity:true);await Task.yield()}
-                } catch {if Task.isCancelled {break};continue}
+                } catch {if Task.isCancelled {break};failed.append(text)}
             }
-            if !Task.isCancelled {store.store(updates)}
+            if !Task.isCancelled && store.enabled {store.store(updates)}
+            if !failed.isEmpty, !Task.isCancelled, store.enabled {
+                do {try await Task.sleep(for:.milliseconds(500))} catch{return}
+                var retries:[String:String]=[:]
+                for text in failed {
+                    guard !Task.isCancelled,store.enabled else{return}
+                    if let result=try? await session.translate(text),!result.targetText.isEmpty {
+                        retries[NewsTranslationStore.cacheKey(text,target)]=result.targetText
+                    }
+                }
+                if !Task.isCancelled && store.enabled {store.store(retries)}
+            }
         }
     }
 }

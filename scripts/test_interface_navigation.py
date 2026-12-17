@@ -51,7 +51,7 @@ class InterfaceTests(unittest.TestCase):
         card = APP.split("struct MatchCard: View", 1)[1].split("struct MatchRow: View", 1)[0]
         self.assertIn("Button(action:onOpen)", card)
         self.assertIn('Words.get("Match centre","Centro partita",lang)', card)
-        self.assertIn(".foregroundStyle(.white)", card)
+        self.assertIn(".foregroundStyle(Heritage.controlText(scheme))", card)
         self.assertIn(".frame(minHeight:44)", card)
         self.assertIn(".background {EditionMatchBackdrop()}", card)
         self.assertIn("EditionTitle(title:Words.get", APP)
@@ -162,10 +162,10 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("openMatches(1)", home)
         self.assertNotIn("lastResultCard(", home)
         row = APP.split("struct MatchRow: View",1)[1].split("struct MatchDetailsSheet:",1)[0]
-        self.assertIn("DashboardPalette.outcome(result,scheme)", row)
+        self.assertIn(".accessibilityValue(ResultTone.label(result,lang))",row)
         self.assertIn("MatchdayEdition.resultBackground(result,scheme)", row)
         self.assertIn("MatchDetailsSheet(match: match)", row)
-        self.assertIn("MatchdayEdition.isComo(name) ? .title3", row)
+        self.assertIn("MatchdayEdition.isComo(name) ? .headline", row)
         self.assertIn("formLetter(result)", APP)
         self.assertIn("liveUpdates.observation(for:m) == nil", APP)
         self.assertIn(".suffix(5)", APP)

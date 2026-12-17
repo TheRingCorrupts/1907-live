@@ -6,7 +6,7 @@ enum MatchdayEdition {
     static let actionFill = Heritage.rgb(0x0555B8)
     static let onBlueSecondary = Heritage.rgb(0xDBEAFF)
     static let inset:CGFloat=18
-    static let sectionSpacing:CGFloat=14
+    static let sectionSpacing:CGFloat=12
     static var headline:Font {AppFont.font(.title3,weight:.semibold)}
     static var eyebrow:Font {.caption2.weight(.bold)}
     static var rowTitle:Font {AppFont.font(.subheadline,weight:.semibold)}
@@ -29,7 +29,8 @@ struct EditionBackdrop:View {
 struct EditionMatchBackdrop:View {
     @Environment(\.colorScheme) private var scheme
     var body:some View {
-        MatchdayEdition.signature.accessibilityHidden(true).allowsHitTesting(false)
+        (scheme == .dark ? Heritage.charcoalSurface : Heritage.rgb(0xF2F4F7))
+            .accessibilityHidden(true).allowsHitTesting(false)
     }
 }
 struct EditionRankBackdrop:View {
@@ -56,21 +57,52 @@ struct EditionTabBar:View {
     var body:some View {
         let labels=[Words.get("Home","Home",language),Words.get("Matches","Partite",language),Words.get("News","News",language),Words.get("Squad","Rosa",language),Words.get("More","Altro",language)]
         let symbols=["house","calendar","newspaper","tshirt","ellipsis"]
+        let filledSymbols=["house.fill","calendar","newspaper.fill","tshirt.fill","ellipsis"]
         HStack(spacing:0) {
             ForEach(labels.indices,id:\.self) { index in
                 Button {selection=index} label:{
                     VStack(spacing:3) {
-                        Image(systemName:symbols[index]).font(.system(size:20,weight:index == selection ? .semibold:.regular))
+                        Group {
+                            if index == selection && index == 1 {
+                                FilledCalendarTabIcon().fill(style:FillStyle(eoFill:true))
+                                    .frame(width:24,height:24)
+                            } else {
+                                Image(systemName:index == selection ? filledSymbols[index]:symbols[index])
+                                    .font(.system(size:23,weight:index == selection ? .semibold:.regular))
+                            }
+                        }.frame(height:25)
                         Text(labels[index]).font(AppFont.font(.caption2,weight:index == selection ? .semibold:.medium))
                             .lineLimit(2).minimumScaleFactor(0.75)
                     }.foregroundStyle(index == selection ? Heritage.controlText(scheme):Color.secondary)
-                     .frame(maxWidth:.infinity,minHeight:49).contentShape(Rectangle())
+                     .frame(maxWidth:.infinity,minHeight:54).contentShape(Rectangle())
                 }.buttonStyle(.plain)
                  .accessibilityLabel(labels[index])
                  .accessibilityAddTraits(index == selection ? [.isSelected]:[])
             }
         }.background { (scheme == .dark ? Heritage.charcoalSurface:Heritage.paperSurface).ignoresSafeArea(edges:.bottom) }
          .overlay(alignment:.top) {Rectangle().fill(Heritage.border(scheme)).frame(height:1).allowsHitTesting(false)}
+    }
+}
+
+private struct FilledCalendarTabIcon:Shape {
+    func path(in rect:CGRect)->Path {
+        let scale=min(rect.width,rect.height)/24
+        let x=rect.midX-scale*12,y=rect.midY-scale*12
+        func box(_ left:CGFloat,_ top:CGFloat,_ width:CGFloat,_ height:CGFloat)->CGRect {
+            CGRect(x:x+left*scale,y:y+top*scale,width:width*scale,height:height*scale)
+        }
+        var shape=Path()
+        shape.addRoundedRect(in:box(2.5,4,19,18),cornerSize:CGSize(width:3*scale,height:3*scale))
+        // Binder tabs attach to the body's top. The line and dots are transparent cut-outs.
+        shape.addRoundedRect(in:box(7,1.5,2.3,2.5),cornerSize:CGSize(width:1.15*scale,height:1.15*scale))
+        shape.addRoundedRect(in:box(14.7,1.5,2.3,2.5),cornerSize:CGSize(width:1.15*scale,height:1.15*scale))
+        shape.addRect(box(2.6,9.3,18.8,1.1))
+        for column in 0..<3 {
+            for row in 0..<2 {
+                shape.addEllipse(in:box(6.7+CGFloat(column)*4.3,12.3+CGFloat(row)*4.4,2.2,2.2))
+            }
+        }
+        return shape
     }
 }
 
@@ -128,7 +160,7 @@ struct EditionRankSummary:View {
         self.champions=champions;self.women=women;self.season=season;self.asOf=asOf
         self.lang=lang;self.showsTableLink=showsTableLink
     }
-    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=34
+    @ScaledMetric(relativeTo:.largeTitle) private var rankSize:CGFloat=36
     @ScaledMetric(relativeTo:.title) private var metricSize:CGFloat=24
     private func zone(_ position:Int)->FootballZone? {
         champions ? FootballZone.european(position):FootballZone.domestic(position,women:women)
@@ -168,10 +200,12 @@ struct EditionRankSummary:View {
             .accessibilityLabel(InterfaceLanguage.rankLabel(position,language:lang)+(teamCount.map{" / "+String($0)} ?? ""))
     }
     private func metric(_ value:Int,_ label:String)->some View {
-        VStack(alignment:.leading,spacing:3) {
-            Text(String(value)).font(AppFont.fixed(metricSize,weight:.bold)).monospacedDigit().fixedSize(horizontal:true,vertical:false)
-            Text(label).font(.caption2.weight(.medium)).foregroundStyle(Heritage.muted(scheme)).fixedSize(horizontal:false,vertical:true)
-        }.frame(minWidth:62,maxWidth:.infinity,alignment:.leading)
+        VStack(alignment:.center,spacing:3) {
+            Text(String(value)).font(AppFont.fixed(metricSize,weight:.bold)).monospacedDigit()
+                .frame(minHeight:rankSize*1.25,alignment:.center).fixedSize(horizontal:true,vertical:false)
+            Text(label).font(.caption2.weight(.medium)).foregroundStyle(Heritage.muted(scheme))
+                .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
+        }.frame(minWidth:0,maxWidth:.infinity,alignment:.center)
     }
     private func tracker(_ teamCount:Int)->some View {
         VStack(alignment:.leading,spacing:6) {
@@ -184,12 +218,12 @@ struct EditionRankSummary:View {
                             if position==self.position {
                                 Text(String(position)).font(AppFont.fixed(9,weight:.semibold)).foregroundStyle(rankText).fixedSize()
                             }
-                            Circle().fill(position==self.position && zone(position)==nil ? Heritage.controlText(scheme):ink(zone(position)))
-                                .frame(width:min(width,position==self.position ? 13:8),height:min(width,position==self.position ? 13:8))
+                            RoundedRectangle(cornerRadius:2).fill(position==self.position && zone(position)==nil ? Heritage.controlText(scheme):ink(zone(position)))
+                                .frame(width:width,height:position==self.position ? 16:5)
                         }.frame(width:width)
                     }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading)
-            }.frame(height:25).accessibilityHidden(true)
+            }.frame(height:28).accessibilityHidden(true)
             ViewThatFits(in:.horizontal) {
                 HStack(spacing:12) {ForEach(legendZones,id:\.self) {value in legend(value)}}
                 VStack(alignment:.leading,spacing:4) {ForEach(legendZones,id:\.self) {value in legend(value)}}
@@ -198,7 +232,7 @@ struct EditionRankSummary:View {
     }
     private func legend(_ value:FootballZone)->some View {
         HStack(spacing:4) {
-            Circle().fill(ink(value)).frame(width:6,height:6)
+            Rectangle().fill(ink(value)).frame(width:3,height:9)
             Text(shortLabel(value)).font(.caption2.weight(.medium)).fixedSize(horizontal:true,vertical:false)
         }.accessibilityLabel(value.label(lang))
     }
@@ -216,8 +250,13 @@ struct EditionRankSummary:View {
                 }
             }
             ViewThatFits(in:.horizontal) {
-                HStack(alignment:.center,spacing:12) {
-                    rank
+                HStack(alignment:.top,spacing:4) {
+                    VStack(spacing:3) {
+                        rank.frame(minHeight:rankSize*1.25)
+                        Text(Words.get("League position","Posizione",lang))
+                            .font(.caption2.weight(.medium)).foregroundStyle(Heritage.muted(scheme))
+                            .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
+                    }.frame(minWidth:0,maxWidth:.infinity)
                     metric(points,Words.get("Points","Punti",lang))
                     metric(played,Words.get("played","giocate",lang))
                 }
@@ -280,6 +319,7 @@ struct FixtureDateColumn:View {
     let day:String
     let lang:String
     var compact=false
+    var showsFullTime=false
     private static let dateParts:NSCache<NSString,NSArray> = {
         let cache=NSCache<NSString,NSArray>();cache.countLimit=512;return cache
     }()
@@ -302,10 +342,10 @@ struct FixtureDateColumn:View {
     }
     var body:some View {
         let date=parts
-        VStack(spacing:2) {
+        VStack(alignment:showsFullTime ? .leading:.center,spacing:2) {
             if compact {
-                Text(date.number+" "+date.month).font(AppFont.font(.subheadline,weight:.semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.65)
-                Text(date.weekday).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(date.number+" "+date.month).font(AppFont.font(.caption,weight:.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
+                Text(showsFullTime ? Words.get("FT","FIN",lang):date.weekday).font(.caption2.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
             } else {
                 Text(date.weekday).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.65)
@@ -314,7 +354,7 @@ struct FixtureDateColumn:View {
                 Text(date.month).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }
-        }.frame(width:compact ? 52:58).accessibilityElement(children:.ignore)
-            .accessibilityLabel(Words.date(day,lang))
+        }.frame(width:showsFullTime ? 58:compact ? 52:58,alignment:showsFullTime ? .leading:.center).accessibilityElement(children:.ignore)
+            .accessibilityLabel(Words.date(day,lang)+(showsFullTime ? ", "+Words.get("Full time","Finale",lang):""))
     }
 }

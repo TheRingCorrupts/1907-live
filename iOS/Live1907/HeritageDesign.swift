@@ -60,7 +60,6 @@ struct HeritageMasthead:View {
                 .foregroundStyle(binding.wrappedValue == value ? Heritage.controlText(scheme) : Color.secondary)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal,8).frame(minHeight:44)
-                .overlay(alignment:.bottom) {Rectangle().fill(binding.wrappedValue == value ? Heritage.controlText(scheme):Color.clear).frame(height:3)}
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(binding.wrappedValue == value ? [.isSelected] : [])
     }
@@ -82,6 +81,7 @@ enum HeritageNews {
     static func publisherName(_ name:String?)->String {
         let source=name ?? "Como 1907"
         if source=="Como 1907 (IT)" {return "Como 1907"}
+        if source=="1907 Live" {return "1907 Plus"}
         return source.components(separatedBy:" · ").first ?? source
     }
     static func sourceNames(_ article:Article)->Set<String> {
