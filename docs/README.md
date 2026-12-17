@@ -14,3 +14,7 @@ Static website served from `docs/` through Cloudflare Pages. Italian at `/`, Eng
 ## Test locally
 
 From the repository root, run `python3 -m http.server 8765 --directory docs` and visit `http://localhost:8765/` and `/en/`. Verify current manifest/fallback, responsive layout, link targets, inaccessible/disabled gateway, approved gateway contract with mock responses, local bug-report generation and keyboard controls. Do not change permission or deployment settings from this site-only branch.
+
+## Preview review
+
+Owner approved a preview-only Cloudflare Pages deployment from `website/web-1.1` on 17 December 2026. Production deployment and merge into `main` remain unapproved. Verify both language versions on desktop and a phone before requesting production approval.
