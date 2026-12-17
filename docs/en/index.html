@@ -1,64 +1,24 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101722">
-  <meta name="description" content="1907 Plus, the independent project for following Como 1907. Matches, results, news and beta downloads.">
-  <title>1907+ — Como, wherever you are</title>
-  <link rel="stylesheet" href="../product.css">
-  <link rel="alternate" hreflang="it" href="https://1907plus.com/">
-  <link rel="alternate" hreflang="en" href="https://1907plus.com/en/">
-  <link rel="canonical" href="https://1907plus.com/en/">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101722"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6fa">
+  <meta name="description" content="1907 Plus is an independent app for following Como 1907. Information, results, standings and download availability.">
+  <title>1907 Plus</title><link rel="stylesheet" href="../product.css">
+  <link rel="alternate" hreflang="it" href="https://1907plus.com/"><link rel="alternate" hreflang="en" href="https://1907plus.com/en/"><link rel="canonical" href="https://1907plus.com/en/">
   <script src="../website.js" defer></script>
 </head>
-<body>
-  <a class="skip" href="#home">Skip to content</a>
-  <header class="topbar"><div class="shell nav-shell">
-    <a class="brand" href="index.html" aria-label="1907 Plus">1907<span>+</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#home" aria-current="page">Home</a><a href="#download">Download</a><a href="#updates">Updates</a><a href="support.html">Support</a>
-    </nav>
-    <div class="nav-end"><a class="language" href="../index.html" lang="it" hreflang="it">IT</a><a class="button primary nav-cta" href="#download">Get the app</a></div>
-  </div></header>
-  <main id="home">
-    <section class="shell hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="status-dot"></span> Independent project · App in beta</p>
-        <h1>Como,<br><span>wherever you are.</span></h1>
-        <p class="hero-description">Fixtures, results, standings, news and club history. Everything Como, in one app.</p>
-        <div class="action-line"><a class="button primary" href="#download">Try 1907+ <span aria-hidden="true">↗</span></a><a class="text-link" href="report.html">Report a bug <span aria-hidden="true">→</span></a></div>
-        <div class="build-line"><span>Last verified iOS build</span><strong id="hero-version">0.6.9 · 274</strong><span id="hero-version-status" class="quiet">Sideloading · 16 Dec 2026</span></div>
-      </div>
-      <section class="match-panel" aria-labelledby="match-heading">
-        <div class="match-top"><h2 id="match-heading">Matchday</h2><span id="match-source-status" class="match-status" role="status">Data unavailable</span></div>
-        <article class="match-block" aria-labelledby="next-heading"><h3 id="next-heading">Next match</h3><div id="next-match" class="match-content"><p class="match-empty">Fixtures currently unavailable.</p></div></article>
-        <article class="match-block" aria-labelledby="last-heading"><h3 id="last-heading">Last result</h3><div id="last-match" class="match-content"><p class="match-empty">Result currently unavailable.</p></div></article>
-        <div class="match-footer"><span>Serie A data · Rome time</span><a href="https://comofootball.com/" target="_blank" rel="noopener noreferrer">Club website ↗</a></div>
-        <p id="match-attribution" class="fixture-meta" hidden><a href="https://www.football-data.org/" target="_blank" rel="noopener noreferrer">Football data provided by the Football-Data.org API</a></p>
-      </section>
-    </section>
-    <section class="features shell" aria-label="App features">
-      <div><strong>Match centre</strong><span>Results, lineups and statistics</span></div>
-      <div><strong>Standings</strong><span>Competitions and fixtures</span></div>
-      <div><strong>News and archive</strong><span>Project sources and club history</span></div>
-      <div><strong>Men and women</strong><span>Como’s teams</span></div>
-    </section>
-    <section class="shell section" id="download" aria-labelledby="download-heading">
-      <div class="section-heading"><div><h2 id="download-heading">Download</h2><p>Choose how to try the app. Builds are still in development.</p></div><a class="text-link" href="support.html">Need help? →</a></div>
-      <div class="download-list">
-        <article class="download-row"><div class="platform-icon" aria-hidden="true">iOS</div><div class="platform-info"><h3>AltStore / SideStore</h3><p id="sideload-details">Development build · iOS 17 or later</p><p class="meta" id="sideload-version">0.6.9 · 274 · last verified 16 Dec 2026</p></div><div class="row-actions"><button class="button secondary" id="copy-source" type="button" hidden>Copy source</button><a class="button primary" href="https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/source.json" target="_blank" rel="noopener noreferrer">Open source ↗</a><p class="control-message" id="copy-status" role="status"></p></div></article>
-        <article class="download-row"><div class="platform-icon" aria-hidden="true">TF</div><div class="platform-info"><h3>TestFlight</h3><p>Beta testing on iPhone and iPad through Apple.</p><p class="meta">A public invitation link has not been confirmed.</p></div><div class="row-actions"><span class="availability"><span></span>Invites not available here</span></div></article>
-        <article class="download-row"><div class="platform-icon" aria-hidden="true">A</div><div class="platform-info"><h3>Android</h3><p>Version in development.</p><p class="meta">No verified public APK.</p></div><div class="row-actions"><a class="button secondary" href="https://downloads.1907plus.com/ready.json" target="_blank" rel="noopener noreferrer">Service status ↗</a></div></article>
-      </div>
-      <p class="download-note">Add the iOS source to your sideloading tool. It is not a TestFlight or App Store installation link.</p>
-    </section>
-    <section class="shell section updates" id="updates" aria-labelledby="updates-heading">
-      <div class="section-heading"><div><h2 id="updates-heading">What’s new</h2><p id="release-status" role="status">Source last verified: 16 December 2026.</p></div><a class="text-link" href="https://github.com/TheRingCorrupts/1907-live/releases" target="_blank" rel="noopener noreferrer">All releases ↗</a></div>
-      <div id="release-list" class="release-list"><article class="release-row"><div class="release-version"><strong>0.6.9</strong><span>Build 274 · 16/12/2026</span></div><div><h3>Home standings</h3><p>Consistent standings summary on Home and the full table; fixes for the match centre, fixtures and pre-match information.</p></div></article></div>
-    </section>
-    <section class="shell feedback"><div><h2>Help improve 1907+.</h2><p>Found a bug or incorrect data? Send us a report.</p></div><a class="button primary" href="report.html">Report a bug →</a></section>
-  </main>
-  <footer class="shell footer"><div><a class="brand footer-brand" href="index.html" aria-label="1907 Plus">1907<span>+</span></a><p>Independent supporter project. Not affiliated with Como 1907.</p></div><nav aria-label="Useful links"><a href="support.html">Support</a><a href="report.html">Bug reports</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="credits.html">Sources</a><a href="roadmap.html">Roadmap</a><a href="mailto:contact@1907plus.com">Contact</a></nav></footer>
-</body>
-</html>
+<body class="home-page"><a class="skip" href="#home">Skip to content</a><header class="topbar"><div class="shell nav-shell"><a class="brand" href="index.html" aria-label="1907 Plus">1907<span>+</span></a><nav aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="updates.html">Updates</a><a href="support.html">Support</a></nav><div class="nav-end"><a class="language" href="../index.html" lang="it" hreflang="it">IT</a></div></div></header>
+<main class="shell home-layout" id="home">
+  <section class="intro" aria-labelledby="page-heading"><h1 id="page-heading">1907 Plus</h1><p>Independent application for Como 1907. Fixtures, results, standings, news and statistics.</p></section>
+  <section class="downloads" id="download" aria-labelledby="download-heading"><h2 id="download-heading">Download</h2><div class="store-grid">
+    <article class="store"><div class="store-info"><span class="platform-label">iOS / iPadOS</span><h3>TestFlight</h3></div><p class="store-status" id="testflight-status">Public invite not confirmed</p><a class="button primary store-link" id="testflight-link" target="_blank" rel="noopener noreferrer" hidden>Open TestFlight</a></article>
+    <article class="store"><div class="store-info"><span class="platform-label">Android</span><h3>Google Play</h3></div><p class="store-status" id="google-play-status">Not yet available</p><a class="button primary store-link" id="google-play-link" target="_blank" rel="noopener noreferrer" hidden>Open Google Play</a></article>
+  </div></section>
+  <section class="match-panel compact-match" aria-labelledby="match-heading"><div class="match-top"><h2 id="match-heading">Matchday</h2><span id="match-source-status" class="match-status" role="status">Data unavailable</span></div>
+    <div id="match-grid" class="match-grid" hidden><article class="match-block" id="next-block" aria-labelledby="next-heading" hidden><h3 id="next-heading">Next match</h3><div id="next-match" class="match-content"></div></article><article class="match-block" id="last-block" aria-labelledby="last-heading" hidden><h3 id="last-heading">Last result</h3><div id="last-match" class="match-content"></div></article></div>
+    <div class="match-footer"><span id="match-attribution" hidden><a href="https://www.football-data.org/" target="_blank" rel="noopener noreferrer">Football data provided by the Football-Data.org API · Rome time</a></span><a href="https://comofootball.com/" target="_blank" rel="noopener noreferrer">Club website ↗</a></div>
+  </section>
+  <section class="overview" aria-labelledby="overview-heading"><h2 id="overview-heading">Features</h2><div class="features"><span>Match centre</span><span>Fixtures and standings</span><span>News and archive</span><span>Men’s and women’s teams</span></div></section>
+  <nav class="utility-links" aria-label="Project information"><a href="roadmap.html">Roadmap <span aria-hidden="true">↗</span></a><a href="report.html">Report a bug <span aria-hidden="true">↗</span></a></nav>
+</main><footer class="shell footer"><p>1907 Plus · Independent project. Not affiliated with Como 1907.</p><nav aria-label="Useful links"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="credits.html">Sources</a><a href="mailto:contact@1907plus.com">Contact</a></nav></footer></body></html>
