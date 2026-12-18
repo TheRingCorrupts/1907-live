@@ -93,8 +93,36 @@ def verify_external_news(root):
     for source in config.get("sources", []):
         require(source.get("name") in TCC_NAMES and approved_link(source.get("website")) and
                 (source.get("feed") is None or approved_link(source["feed"])) and
-                not source.get("imageHosts") and not source.get("previewMetadata") and not source.get("serverEnabled"),
+                not source.get("imageHosts") and not source.get("previewMetadata") and
+                not source.get("serverEnabled") and not source.get("serverImages"),
                 "Unapproved bundled source")
+
+
+# Remove unused third-party media references from the external archive itself.
+# Names, factual football data, original source links and normal app data remain.
+MEDIA_KEYS = {"teamCrests", "competitionLogos", "imageSource", "photoURL", "crestURL", "imageURL", "imageCredit"}
+MEDIA_FILES = ("snapshot.json", "club-rosters.json", "women-football.json")
+
+
+def without_media(value):
+    if isinstance(value, dict):
+        return {key: without_media(item) for key, item in value.items() if key not in MEDIA_KEYS}
+    if isinstance(value, list):
+        return [without_media(item) for item in value]
+    return value
+
+
+def stage_external_media(root):
+    for name in MEDIA_FILES:
+        path = root / "data" / name
+        value = json.loads(path.read_bytes())
+        path.write_text(json.dumps(without_media(value), ensure_ascii=False, indent=2) + "\n")
+
+
+def verify_external_media(root):
+    for name in MEDIA_FILES:
+        value = json.loads((root / "data" / name).read_bytes())
+        require(value == without_media(value), f"Unexpected media references: {name}")
 
 
 def stage(profile):
@@ -104,6 +132,7 @@ def stage(profile):
     else:
         verify_normal_sources(ROOT)
         stage_external_news(ROOT)
+        stage_external_media(ROOT)
         # Reuse the sample profile's conservative visual asset allowlist, not its invented data.
         assets = ROOT / "iOS/Live1907/Assets.xcassets"
         for path in assets.iterdir():
@@ -113,12 +142,14 @@ def stage(profile):
                 else:
                     path.unlink()
         verify_external_news(ROOT)
+        verify_external_media(ROOT)
         print("Real football resources retained; bundled news and imagery restricted. Content clearance still required.")
 
 
 def verify_external(app, root=ROOT):
     verify_normal_sources(root)
     verify_external_news(root)
+    verify_external_media(root)
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == "com.theringcorrupts.live1907", "Wrong bundle identifier")
     require(info.get("CFBundleDisplayName") == "1907 Plus", "Wrong normal display name")
@@ -191,11 +222,31 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("imageURL", result[0])
         verify_external_news(self.root)
 
+    def test_external_media_keeps_factual_roster_and_match_data(self):
+        path = self.root / "data/snapshot.json"
+        value = json.loads(path.read_bytes())
+        value.update(teamCrests={"Como": "https://example.com/crest.png"},
+                     players=[{"name": "Player", "photoURL": "https://example.com/player.png",
+                               "profile": {"sourceURL": "https://example.com/facts"}}],
+                     leagueTable=[{"team": "Como", "points": 12, "crestURL": "https://example.com/crest.png"}])
+        path.write_text(json.dumps(value))
+        with self.assertRaises(ValueError):
+            verify_external_media(self.root)
+        stage_external_media(self.root)
+        verify_external_media(self.root)
+        clean = json.loads(path.read_bytes())
+        self.assertEqual(clean["matches"], value["matches"])
+        self.assertEqual(clean["players"], [{"name": "Player", "profile": {"sourceURL": "https://example.com/facts"}}])
+        self.assertEqual(clean["leagueTable"], [{"team": "Como", "points": 12}])
+        self.assertNotIn("teamCrests", clean)
+
     def test_external_runtime_scope(self):
         swift = ROOT / "iOS/Live1907"
         football = (swift / "Live1907App.swift").read_text()
         self.assertIn('ExternalBeta.enabled ? "1907.snapshot.external.v1" : "1907.snapshot.v7"', football)
         self.assertIn("var baseline = data\n            // The beta uses its staged editorial snapshot, not an unrestricted remote replacement.\n            if !ExternalBeta.enabled {", football)
+        news = (swift / "ComoNewsStore.swift").read_text()
+        self.assertIn("guard !ExternalBeta.enabled else { return acceptedConfig }", news)
         stats = (swift / "ComoStatisticsData.swift").read_text()
         self.assertIn("guard !InternalBeta.enabled, !ExternalBeta.enabled else", stats)
         self.assertIn("EXTERNAL_BETA", (ROOT / ".github/scripts/sign-testflight.sh").read_text())

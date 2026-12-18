@@ -116,6 +116,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Check release approval before preparing Xcode
+        env:
+          UPLOAD_REQUESTED: ${{ inputs.upload }}
+          DISTRIBUTION_READY: ${{ vars.TESTFLIGHT_DISTRIBUTION_READY }}
+          EXTERNAL_APPROVED_SHA: ${{ vars.TESTFLIGHT_EXTERNAL_APPROVED_SHA }}
+        run: bash .github/scripts/sign-testflight.sh --check-approval
       - name: Prepare Xcode and project
         run: |
           set -euo pipefail

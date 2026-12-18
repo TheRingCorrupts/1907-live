@@ -123,6 +123,22 @@ class TestFlightApprovalTests(unittest.TestCase):
     def test_sign_only_does_not_require_external_upload_approval(self):
         self.assertIn("APPLE_TEAM_ID", self.run_without_credentials("external-candidate", upload="false"))
 
+    def test_approval_only_passes_without_signing_credentials(self):
+        env = {"PATH": os.defpath, "BETA_PROFILE": "external-candidate", "UPLOAD_REQUESTED": "true",
+               "DISTRIBUTION_READY": "true", "GITHUB_SHA": "a" * 40, "EXTERNAL_APPROVED_SHA": "a" * 40}
+        command = ["bash", str(ROOT / ".github/scripts/sign-testflight.sh"), "--check-approval"]
+        result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        env["EXTERNAL_APPROVED_SHA"] = "b" * 40
+        result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("External upload blocked", result.stdout)
+
+    def test_workflow_checks_release_approval_before_xcode(self):
+        workflow = (ROOT / ".github/workflows/testflight.yml").read_text().split("\n  signing:\n", 1)[1]
+        self.assertLess(workflow.index("--check-approval"), workflow.index("Prepare Xcode and project"))
+        self.assertIn("EXTERNAL_APPROVED_SHA", workflow)
+
     def test_unknown_profile_fails_before_credentials(self):
         self.assertIn("Unknown or missing TestFlight profile", self.run_without_credentials("unknown"))
 

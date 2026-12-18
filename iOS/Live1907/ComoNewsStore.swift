@@ -318,6 +318,8 @@ final class ComoNewsStore: ObservableObject {
         }.prefix(32))
     }
     private func refreshConfiguration() async -> RemoteConfiguration? {
+        // External beta uses the staged TCC-only configuration; do not restore other publisher settings.
+        guard !ExternalBeta.enabled else { return acceptedConfig }
         let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/news-sources.json")!
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
