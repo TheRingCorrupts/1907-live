@@ -16,6 +16,12 @@ if [[ "$UPLOAD_REQUESTED" == true && "$DISTRIBUTION_READY" != true ]]; then
   echo 'Upload blocked: confirm distribution readiness first.'
   exit 1
 fi
+# The protected workflow can check approval before Xcode setup, without receiving credentials.
+if [[ "${1:-}" == --check-approval ]]; then
+  echo 'Selected TestFlight profile passed the release approval checks.'
+  exit 0
+fi
+if [[ $# -ne 0 ]]; then echo 'Unknown signing argument'; exit 1; fi
 : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID in the testflight environment}"
 : "${BUILD_CERTIFICATE_BASE64:?Missing distribution certificate secret}"
 : "${BUILD_PROVISION_PROFILE_BASE64:?Missing provisioning profile secret}"
