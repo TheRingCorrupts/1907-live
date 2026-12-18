@@ -43,7 +43,7 @@ actor MatchBroadcastStore {
     private var lastSuccessfulCheck: Date?
     private var refreshFailed=false
     private let key = "1907.broadcast.v1"
-    private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/broadcasts.json")!
+    private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/broadcasts.json")!
     private func decode(_ bytes:Data) -> BroadcastPayload? {
         guard bytes.count < 300_000, let value = try? JSONDecoder().decode(BroadcastPayload.self,from:bytes),
               value.schema == 1, value.revision >= 1, value.matches.count <= 120, value.matches.allSatisfy(\.valid) else { return nil }

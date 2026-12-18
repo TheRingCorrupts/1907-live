@@ -51,6 +51,7 @@ jobs:
           python3 scripts/test_news_filters.py
           python3 scripts/test_release_order.py
           python3 scripts/test_release_security.py
+          python3 scripts/test_distribution_migration.py
           python3 scripts/public_recovery.py self-test
           python3 scripts/test_broadcast_rights.py
           python3 scripts/test_broadcasts.py
@@ -121,11 +122,11 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && vars.DISTRIBUTION_READY == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -140,52 +141,52 @@ jobs:
           set -euo pipefail
           VERSION="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' iOS/project.yml)"
           python3 scripts/release_integrity.py verify "$RUNNER_TEMP/release-assets" "$VERSION" "$GITHUB_RUN_NUMBER"
-      - name: Publish version and update source
+      - name: Publish to the download-only repository
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.DISTRIBUTION_TOKEN }}
+          DISTRIBUTION_REPOSITORY: TheRingCorrupts/1907-plus-distribution
         run: |
           set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "Configure the distribution-only credential."; exit 1; }
           VERSION="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' iOS/project.yml)"
-          LABEL="$VERSION"
-          TAG="v$LABEL-build-$GITHUB_RUN_NUMBER"
+          TAG="v$VERSION-build-$GITHUB_RUN_NUMBER"
           ASSETS="$RUNNER_TEMP/release-assets"
-          export VERSION LABEL TAG
+          export VERSION TAG
           export BUILD_VERSION="$GITHUB_RUN_NUMBER"
-          NOTES="1907 Plus: see the commit history for changes."
+          NOTES="1907 Plus development candidate."
           if [ -f "release-notes/$VERSION.md" ]; then NOTES="$(cat "release-notes/$VERSION.md")"; fi
           export RELEASE_NOTES="$NOTES"
-          # Release assets are data, never executed. Recheck a pre-existing tag
-          # and the actual published bytes on retry before listing the release.
-          cp scripts/publish_source.py scripts/release_order.py "$RUNNER_TEMP/"
+          cp scripts/publish_source.py scripts/release_order.py scripts/release_integrity.py "$RUNNER_TEMP/"
+          # Authenticate only with a credential scoped to the public distribution repository.
           gh auth setup-git
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            git fetch --no-tags origin "refs/tags/$TAG"
-            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          gh repo clone "$DISTRIBUTION_REPOSITORY" "$RUNNER_TEMP/distribution" -- --single-branch --branch main
+          cd "$RUNNER_TEMP/distribution"
+          MARKER="Source revision: $GITHUB_SHA"
+          if gh release view "$TAG" --repo "$DISTRIBUTION_REPOSITORY" >/dev/null 2>&1; then
+            gh release view "$TAG" --repo "$DISTRIBUTION_REPOSITORY" --json body --jq .body | grep -Fx "$MARKER" >/dev/null
             mkdir -p "$RUNNER_TEMP/release-retry"
-            gh release download "$TAG" --pattern '1907-Live.ipa' --pattern 'AppIcon.png' --pattern 'SHA256SUMS' --dir "$RUNNER_TEMP/release-retry" --clobber
-            ASSETS="$RUNNER_TEMP/release-retry"
-            python3 scripts/release_integrity.py verify "$ASSETS" "$VERSION" "$BUILD_VERSION"
           else
-            gh release create "$TAG" "$ASSETS/1907-Live.ipa" "$ASSETS/AppIcon.png" "$ASSETS/SHA256SUMS" --target "$GITHUB_SHA" --title "1907 Plus $LABEL (build $GITHUB_RUN_NUMBER)" --notes "$RELEASE_NOTES" --prerelease
-            git fetch --no-tags origin "refs/tags/$TAG"
-            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+            printf '%s\n\n%s\n' "$NOTES" "$MARKER" > "$RUNNER_TEMP/release-notes.md"
+            gh release create "$TAG" "$ASSETS/1907-Live.ipa" "$ASSETS/AppIcon.png" "$ASSETS/SHA256SUMS" --repo "$DISTRIBUTION_REPOSITORY" --target "$(git rev-parse HEAD)" --title "1907 Plus $VERSION (build $GITHUB_RUN_NUMBER)" --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease
+            mkdir -p "$RUNNER_TEMP/release-retry"
           fi
+          # Never trust a listing until the bytes uploaded to the public repo are verified.
+          gh release download "$TAG" --repo "$DISTRIBUTION_REPOSITORY" --pattern '1907-Live.ipa' --pattern 'AppIcon.png' --pattern 'SHA256SUMS' --dir "$RUNNER_TEMP/release-retry" --clobber
+          ASSETS="$RUNNER_TEMP/release-retry"
+          python3 "$RUNNER_TEMP/release_integrity.py" verify "$ASSETS" "$VERSION" "$BUILD_VERSION"
           export IPA="$ASSETS/1907-Live.ipa"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Preserve monotonic release order even if scheduled data jobs advance main.
+          # Only the public listing may be staged; no source tree is ever copied.
           for attempt in 1 2 3; do
             git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
             git checkout -B main origin/main
             python3 "$RUNNER_TEMP/publish_source.py"
-            if git diff --quiet -- source.json; then
-              echo "No source update needed."
-              exit 0
-            fi
-            git add source.json
-            git commit -m "Publish 1907 Plus $LABEL source listing"
+            if git diff --quiet -- source.json; then exit 0; fi
+            git add -- source.json
+            git commit -m "Publish 1907 Plus $VERSION source listing"
             if git push origin main; then exit 0; fi
             sleep "$attempt"
           done
-          echo "Could not publish source after three attempts" >&2
+          echo "Could not publish public source listing after three attempts"
           exit 1

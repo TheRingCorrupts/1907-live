@@ -1,7 +1,7 @@
 import json, os, datetime, pathlib
 p = pathlib.Path("source.json")
 source = json.loads(p.read_text())
-base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/releases/download/" + os.environ["TAG"] + "/"
+base = "https://github.com/" + os.environ["DISTRIBUTION_REPOSITORY"] + "/releases/download/" + os.environ["TAG"] + "/"
 version = os.environ["VERSION"]
 date = datetime.datetime.now(datetime.timezone.utc).isoformat()
 size = pathlib.Path(os.environ["IPA"]).stat().st_size

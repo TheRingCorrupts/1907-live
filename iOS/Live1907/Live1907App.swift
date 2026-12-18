@@ -547,7 +547,7 @@ final class FootballStore: ObservableObject {
     private var liveLastAttempt:Date?
     private var fallbackLastAttempt:Date?
     private let cacheKey = ExternalBeta.enabled ? "1907.snapshot.external.v1" : "1907.snapshot.v7"
-    private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
+    private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/snapshot.json")!
     private var lastAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
@@ -1097,7 +1097,7 @@ private enum MediaCache {
     }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
-        request.setValue("1907Live/0.3.4 (https://github.com/TheRingCorrupts/1907-live)",forHTTPHeaderField:"User-Agent")
+        request.setValue("1907Live/0.3.4 (https://github.com/TheRingCorrupts/1907-plus-distribution)",forHTTPHeaderField:"User-Agent")
         request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -2755,7 +2755,7 @@ struct MoreView: View {
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("1907plus.com", "globe", "https://1907plus.com/")
-                link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
+                link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-plus-distribution")
             }
             #if DEBUG || INTERNAL_BETA
             detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
@@ -2786,7 +2786,7 @@ struct MoreView: View {
             }.foregroundStyle(.secondary).frame(maxWidth:.infinity).padding(.vertical,16)
     }
     private func legalURL(_ page:String)->String {
-        "https://theringcorrupts.github.io/1907-live/" + (lang == "it" ? "" : "en/") + page + ".html"
+        "https://1907plus.com/" + (lang == "it" ? "" : "en/") + page + ".html"
     }
     private func appearanceName(_ value:String)->String {
         switch value {

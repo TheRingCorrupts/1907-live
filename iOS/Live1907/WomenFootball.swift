@@ -59,7 +59,7 @@ final class WomenFootballStore:ObservableObject {
     @Published private(set) var loading=false
     @Published private(set) var failed=false
     private let key="1907.women.football.v1"
-    private let endpoint=URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/women-football.json")!
+    private let endpoint=URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/women-football.json")!
     private var lastAttempt:Date?
     private let refreshCompletion = RefreshCompletion()
     init() {

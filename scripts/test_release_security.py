@@ -78,7 +78,12 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/main'", publish)
         self.assertIn("github.event_name == 'push'", publish)
         self.assertIn("github.event_name == 'workflow_dispatch'", publish)
-        self.assertIn("contents: write", publish)
+        self.assertNotIn("contents: write", publish)
+        self.assertIn("contents: read", publish)
+        self.assertIn("secrets.DISTRIBUTION_TOKEN", publish)
+        self.assertNotIn("secrets.DISTRIBUTION_TOKEN", build)
+        self.assertIn("vars.DISTRIBUTION_READY", publish)
+        self.assertIn("git add -- source.json", publish)
         self.assertIn("release_integrity.py verify", publish)
         self.assertEqual(workflow.count("persist-credentials: false"), 2)
         for action in re.findall(r"(?m)^\s*- uses: ([^\s]+)", workflow):
