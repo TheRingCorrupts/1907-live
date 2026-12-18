@@ -6,6 +6,7 @@ on:
       - '.github/workflows/testflight.yml'
       - '.github/scripts/sign-testflight.sh'
       - 'iOS/**'
+      - 'LICENSE'
       - 'scripts/**'
   workflow_dispatch:
     inputs:
@@ -99,6 +100,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907
           test -f "$APP/snapshot.json"
           test -f "$APP/club-archive.json"
+          cmp LICENSE "$APP/LICENSE"
           plutil -lint "$APP/PrivacyInfo.xcprivacy"
           cmp iOS/Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
           python3 scripts/testflight_profile.py verify "$BETA_PROFILE" "$APP"

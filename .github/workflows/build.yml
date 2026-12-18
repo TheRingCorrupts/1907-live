@@ -7,6 +7,7 @@ on:
     paths:
       - 'iOS/**'
       - 'data/club-archive.json'
+      - 'LICENSE'
       - 'scripts/**'
       - 'backend/football/**'
       - '.github/workflows/build.yml'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'iOS/**'
       - 'data/club-archive.json'
+      - 'LICENSE'
       - 'scripts/**'
       - 'backend/football/**'
       - '.github/workflows/build.yml'
@@ -98,6 +100,7 @@ jobs:
           cp -R "$RUNNER_TEMP/live1907-build/Build/Products/Release-iphoneos/Live1907.app" "$RUNNER_TEMP/ipa/Payload/"
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/snapshot.json"
           test -f "$RUNNER_TEMP/ipa/Payload/Live1907.app/club-archive.json"
+          cmp LICENSE "$RUNNER_TEMP/ipa/Payload/Live1907.app/LICENSE"
           test "$(/usr/libexec/PlistBuddy -c 'Print CADisableMinimumFrameDurationOnPhone' "$RUNNER_TEMP/ipa/Payload/Live1907.app/Info.plist")" = true
           test ! -d "$RUNNER_TEMP/ipa/Payload/Live1907.app/Fonts"
           test -z "$(find "$RUNNER_TEMP/ipa/Payload/Live1907.app" -type f \( -iname '*.ttf' -o -iname '*.otf' -o -iname '*.ttc' \) -print -quit)"

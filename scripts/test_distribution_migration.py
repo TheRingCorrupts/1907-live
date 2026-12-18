@@ -14,7 +14,12 @@ class DistributionTests(unittest.TestCase):
             self.assertNotIn(f"raw.githubusercontent.com/{OLD}/", source, path.name)
             self.assertNotIn("theringcorrupts.github.io/1907-live/", source, path.name)
         main = (ROOT / "iOS/Live1907/Live1907App.swift").read_text()
-        self.assertIn("https://1907plus.com/", main)
+        self.assertIn('link("1907plus.com", "globe", "https://1907plus.com/")', main)
+        self.assertNotIn('link("GitHub",', main)
+        self.assertIn("1907Plus/\\(version) (https://1907plus.com/)", main)
+        for page in ("privacy", "terms", "credits", "support"):
+            self.assertIn(f'legalURL("{page}")', main)
+        self.assertIn("path: ../LICENSE", (ROOT / "iOS/project.yml").read_text())
     def test_public_listing_and_mirror_allowlist(self):
         source = json.loads((ROOT / "source.json").read_text())
         self.assertEqual(len(source["apps"]), 1)

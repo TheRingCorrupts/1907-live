@@ -29,6 +29,8 @@ targets:
         excludes: [Fonts, PrivacyInfo.xcprivacy]
       - path: Live1907/PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: ../LICENSE
+        buildPhase: resources
       - path: ../data/snapshot.json
         buildPhase: resources
       - path: ../data/news-sources.json

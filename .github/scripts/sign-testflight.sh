@@ -92,6 +92,7 @@ xcodebuild -project Live1907.xcodeproj -scheme Live1907 -configuration Release -
 APP="$ARCHIVE/Products/Applications/Live1907.app"
 plutil -lint "$APP/PrivacyInfo.xcprivacy"
 cmp Live1907/PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
+cmp ../LICENSE "$APP/LICENSE"
 python3 ../scripts/testflight_profile.py verify "$BETA_PROFILE" "$APP"
 codesign --verify --strict "$APP"
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = com.theringcorrupts.live1907

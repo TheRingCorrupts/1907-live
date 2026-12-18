@@ -1097,7 +1097,8 @@ private enum MediaCache {
     }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
-        request.setValue("1907Live/0.3.4 (https://github.com/TheRingCorrupts/1907-plus-distribution)",forHTTPHeaderField:"User-Agent")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.7"
+        request.setValue("1907Plus/\(version) (https://1907plus.com/)",forHTTPHeaderField:"User-Agent")
         request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -2755,7 +2756,6 @@ struct MoreView: View {
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("1907plus.com", "globe", "https://1907plus.com/")
-                link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-plus-distribution")
             }
             #if DEBUG || INTERNAL_BETA
             detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
