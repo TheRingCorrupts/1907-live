@@ -41,7 +41,7 @@ jobs:
           ref: a6c9cdc5d9560815918c8e41414fd119a942b3c3
           path: transfer
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
       - name: Install transfer dependencies without lifecycle scripts
