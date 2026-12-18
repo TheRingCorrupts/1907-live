@@ -1,0 +1,58 @@
+name: Mirror approved public runtime data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 */3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: public-runtime-data
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.DISTRIBUTION_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate the existing public runtime allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_snapshot.py data/snapshot.json
+          for path in data/snapshot.json data/club-rosters.json data/news-sources.json data/women-football.json data/broadcasts.json; do
+            test -f "$path" && test ! -L "$path"
+            python3 -m json.tool "$path" >/dev/null
+          done
+      - name: Sync only the existing public JSON files
+        env:
+          GH_TOKEN: ${{ secrets.DISTRIBUTION_TOKEN }}
+          DISTRIBUTION_REPOSITORY: TheRingCorrupts/1907-plus-distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "Configure the distribution-only credential."; exit 1; }
+          gh auth setup-git
+          gh repo clone "$DISTRIBUTION_REPOSITORY" "$RUNNER_TEMP/distribution" -- --single-branch --branch main
+          cd "$RUNNER_TEMP/distribution"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          paths=(data/snapshot.json data/club-rosters.json data/news-sources.json data/women-football.json data/broadcasts.json)
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+            git checkout -B main origin/main
+            mkdir -p data
+            for path in "${paths[@]}"; do
+              cp -- "$GITHUB_WORKSPACE/$path" "$path"
+            done
+            git add -- "${paths[@]}"
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Sync allowlisted public runtime data"
+            if git push origin main; then exit 0; fi
+            sleep "$attempt"
+          done
+          echo "Could not sync public data after three attempts"
+          exit 1

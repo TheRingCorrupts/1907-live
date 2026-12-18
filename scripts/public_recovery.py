@@ -14,7 +14,7 @@ FILES = ("source.json", "data/snapshot.json", "data/news-sources.json",
 MAX_BYTES = 20 * 1024 * 1024
 MANIFEST = "manifest.json"
 BUNDLE = "com.theringcorrupts.live1907"
-BASE = "https://github.com/TheRingCorrupts/1907-live/releases/download/"
+BASE = "https://github.com/TheRingCorrupts/1907-plus-distribution/releases/download/"
 
 def require(ok, message):
     if not ok:

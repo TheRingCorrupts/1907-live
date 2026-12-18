@@ -110,6 +110,15 @@ def merge_comp(d, code, name, key, size, standings, payload, year):
                      utcKickoff=m["utcDate"] if status != "SCHEDULED" else None,
                      status=status,competition=name,home=labels[h],away=labels[a],
                      venue=m.get("venue") or "",matchday=None if code == "CL" and not league_phase else m.get("matchday"),stage=m.get("stage"))
+        # A missing venue in the competition feed is not a stadium change.
+        # Restore only the same fixture on the same local date.
+        if not str(match["venue"]).strip() and previous and (
+            previous.get("home") == match["home"] and previous.get("away") == match["away"]
+            and previous.get("date") == match["date"] and previous.get("matchday") == match["matchday"]
+            and (previous.get("providerMatchID") is None or previous.get("providerMatchID") == match["providerMatchID"])
+            and (previous.get("stage") is None or previous.get("stage") == match["stage"])
+        ):
+            match["venue"] = (previous.get("venue") or "").strip()
         if status == "FINISHED":
             score = m["score"]["fullTime"]
             require(type(score["home"]) is int and type(score["away"]) is int, "Finished game without score")

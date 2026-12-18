@@ -43,7 +43,7 @@ struct ClubRosterPayload: Codable {
 final class ClubRosterStore: ObservableObject {
     @Published private(set) var data: ClubRosterPayload?
     private let key = "1907.club.roster.v1"
-    private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/club-rosters.json")!
+    private let endpoint = URL(string:"https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/club-rosters.json")!
     private var lastAttempt: Date?
     private var loading = false
     private let refreshCompletion = RefreshCompletion()

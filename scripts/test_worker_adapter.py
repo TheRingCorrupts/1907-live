@@ -57,6 +57,15 @@ let sample = Match(id:"test",date:"2026-12-05",time:"20:45",competition:"Serie A
 precondition(sample.localTime(in:rome) == "20:45" && sample.zoneLabel(in:rome) == "CET")
 precondition(sample.localTime(in:ny) == "14:45")
 let final = LiveObservation.make(status:"FINISHED",home:2,away:1,minute:90,checked:Date(),updated:nil)!
+var knownVenue=sample
+knownVenue.venue="Example Stadium"
+precondition(sample.retainingVenue(from:[knownVenue]).venue=="Example Stadium")
+var providerVenue=sample
+providerVenue.venue="New Stadium"
+precondition(providerVenue.retainingVenue(from:[knownVenue]).venue=="New Stadium")
+precondition(sample.retainingVenue(from:[knownVenue,providerVenue]).venue.isEmpty)
+let differentDay = Match(id:"test",date:"2026-12-06",time:"20:45",competition:"Serie A",home:"Como",away:"Monza",homeScore:nil,awayScore:nil,venue:"Other Stadium",matchday:nil,details:nil,status:"TIMED",providerMatchID:nil)
+precondition(sample.retainingVenue(from:[differentDay]).venue.isEmpty)
 let completed = sample.withFinalScore(final)
 precondition(completed.score == "2 – 1" && completed.result == "W" && completed.status == "FINISHED")
 precondition(completed.id == sample.id && completed.utcKickoff == sample.utcKickoff)

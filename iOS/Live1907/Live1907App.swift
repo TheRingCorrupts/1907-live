@@ -21,7 +21,7 @@ struct Match: Codable, Identifiable {
     let away: String
     let homeScore: Int?
     let awayScore: Int?
-    let venue: String
+    var venue: String
     let matchday: Int?
     let details: MatchReport?
     let status: String?
@@ -48,6 +48,21 @@ struct Match: Codable, Identifiable {
     func withFinalScore(_ final:LiveObservation)->Match {
         guard score==nil,final.isConfirmedFinal else{return self}
         return Match(id:id,date:date,time:time,competition:competition,home:home,away:away,homeScore:final.home,awayScore:final.away,venue:venue,matchday:matchday,details:details,status:"FINISHED",providerMatchID:providerMatchID,utcKickoff:utcKickoff,stage:stage)
+    }
+    // Never infer a venue from a club's usual home ground. Only restore data
+    // for the same competition, teams and date; a provider venue takes priority.
+    func retainingVenue(from candidates:[Match])->Match {
+        guard venue.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return self}
+        let names=Set(candidates.filter { candidate in
+            candidate.competition == competition && candidate.home == home && candidate.away == away &&
+            candidate.date == date && candidate.matchday == matchday &&
+            (candidate.providerMatchID == nil || providerMatchID == nil || candidate.providerMatchID == providerMatchID) &&
+            (candidate.stage == nil || stage == nil || candidate.stage == stage)
+        }.map { $0.venue.trimmingCharacters(in:.whitespacesAndNewlines) }.filter { !$0.isEmpty })
+        guard names.count == 1,let known=names.first else{return self}
+        var copy=self
+        copy.venue=known
+        return copy
     }
     func pendingMatchday(at now:Date=Date(),observationStatus:String?=nil)->Bool {
         MatchdaySelection.pending(kickoff:kickoff,now:now,score:score,status:status,observationStatus:observationStatus)
@@ -191,7 +206,7 @@ struct Snapshot: Codable {
     let revision: Int?
     let asOf: String
     let season: String
-    let matches: [Match]
+    var matches: [Match]
     let news: [Article]
     let standing: Standing
     let players: [Player]
@@ -228,6 +243,12 @@ struct LeagueRow: Codable, Identifiable {
 }
 
 extension Snapshot {
+    func retainingVenues(from known:Snapshot?)->Snapshot {
+        guard let known, known.season == season, known.isStructurallyValid else{return self}
+        var copy=self
+        copy.matches=matches.map { $0.retainingVenue(from:known.matches) }
+        return copy
+    }
     var isStructurallyValid: Bool {
         guard !matches.isEmpty, !players.isEmpty,
               Set(matches.map { $0.id }).count == matches.count,
@@ -429,7 +450,8 @@ enum WorkerFootball {
                                  competition: name, home: home, away: away, homeScore: hs, awayScore: ascore,
                                  venue: fixture.venue ?? "", matchday: european && !leaguePhase ? nil : fixture.matchday,
                                  details: same ? previous?.details : nil, status: status,
-                                 providerMatchID: fixture.id, utcKickoff: status == "SCHEDULED" ? nil : utc,stage:fixture.stage))
+                                 providerMatchID: fixture.id, utcKickoff: status == "SCHEDULED" ? nil : utc,stage:fixture.stage)
+                .retainingVenue(from:oldMatches))
         }
         try require(leaguePhaseCount == expectedMatches && Set(matches.map { $0.id }).count == matches.count, "\(name): incomplete or duplicate league-phase fixtures")
         if route == "champions-league" {
@@ -525,14 +547,14 @@ final class FootballStore: ObservableObject {
     private var liveLastAttempt:Date?
     private var fallbackLastAttempt:Date?
     private let cacheKey = ExternalBeta.enabled ? "1907.snapshot.external.v1" : "1907.snapshot.v7"
-    private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json")!
+    private let endpoint = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/snapshot.json")!
     private var lastAttempt: Date?
     private let refreshCompletion = RefreshCompletion()
     init() {
         let decoder = JSONDecoder()
         let cached = (InternalBeta.enabled ? nil : UserDefaults.standard.data(forKey: cacheKey)).flatMap { try? decoder.decode(Snapshot.self, from: $0) }
         let bundled = Bundle.main.url(forResource: "snapshot", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(Snapshot.self, from: $0) }
-        if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached }
+        if let cached, cached.schema == 1, cached.isStructurallyValid, cached.asOf >= (bundled?.asOf ?? ""), (cached.revision ?? 0) >= (bundled?.revision ?? 0) { data = cached.retainingVenues(from:bundled) }
         else { data = bundled.flatMap { $0.isStructurallyValid ? $0 : nil } }
     }
     func refreshLive(force:Bool=false) async {
@@ -654,6 +676,9 @@ final class FootballStore: ObservableObject {
                             leagueTable: existing.leagueTable, championsTable: existing.championsTable,
                             championsTableAsOf: existing.championsTableAsOf, dataStatus: existing.dataStatus)
                     } else { baseline = editorial }
+                }
+                if editorial.schema == 1, (editorial.revision ?? 0) >= (baseline?.revision ?? 0) {
+                    baseline = baseline?.retainingVenues(from:editorial)
                 }
             } catch {
                 // Keep the last accepted snapshot as a baseline.
@@ -1072,7 +1097,8 @@ private enum MediaCache {
     }
     private static func download(_ url: URL, fresh: Bool) async throws -> UIImage {
         var request = URLRequest(url: url, cachePolicy: fresh ? .reloadIgnoringLocalCacheData : .returnCacheDataElseLoad, timeoutInterval: 15)
-        request.setValue("1907Live/0.3.4 (https://github.com/TheRingCorrupts/1907-live)",forHTTPHeaderField:"User-Agent")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.7"
+        request.setValue("1907Plus/\(version) (https://1907plus.com/)",forHTTPHeaderField:"User-Agent")
         request.setValue("image/png,image/*;q=0.9,*/*;q=0.1", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -1547,6 +1573,15 @@ struct MatchCard: View {
             }
         }.font(.caption.weight(.semibold)).foregroundStyle(Heritage.muted(scheme))
     }
+    private var venueLabel:some View {
+        HStack(spacing:5) {
+            Image(systemName:"mappin.and.ellipse").foregroundStyle(Heritage.controlText(scheme))
+                .accessibilityHidden(true)
+            Text(match.venue).foregroundStyle(Heritage.muted(scheme))
+                .lineLimit(2).minimumScaleFactor(0.85)
+        }.font(.caption.weight(.medium))
+            .accessibilityElement(children:.combine)
+    }
     private func openButton(_ onOpen:@escaping ()->Void)->some View {
         Button(action:onOpen) {
             HStack(spacing:6) {
@@ -1596,20 +1631,18 @@ struct MatchCard: View {
                 ViewThatFits(in:.horizontal) {
                     HStack(alignment:.center,spacing:8) {
                         if !match.venue.isEmpty {
-                            Text(match.venue).font(.caption).foregroundStyle(Heritage.muted(scheme))
-                                .lineLimit(1).minimumScaleFactor(0.8)
+                            venueLabel
                         }
                         Spacer(minLength:4)
                         openButton(onOpen)
                     }
                     VStack(alignment:.leading,spacing:2) {
-                        if !match.venue.isEmpty {Text(match.venue).font(.caption).foregroundStyle(Heritage.muted(scheme))}
+                        if !match.venue.isEmpty {venueLabel}
                         openButton(onOpen)
                     }
                 }
             } else if !match.venue.isEmpty {
-                Text(match.venue).font(.caption).foregroundStyle(Heritage.muted(scheme))
-                    .frame(maxWidth:.infinity,alignment:.center)
+                venueLabel.frame(maxWidth:.infinity,alignment:.center)
             }
         }.padding(.horizontal,15).padding(.top,13).padding(.bottom,onOpen == nil ? 12:5)
          .frame(maxWidth:.infinity,alignment:.leading)
@@ -2723,7 +2756,6 @@ struct MoreView: View {
                 link(ClubArchiveLabels.text("credits",lang), "list.bullet.rectangle", legalURL("credits"))
                 link(ClubArchiveLabels.text("support",lang), "questionmark.circle", legalURL("support"))
                 link("1907plus.com", "globe", "https://1907plus.com/")
-                link("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/TheRingCorrupts/1907-live")
             }
             #if DEBUG || INTERNAL_BETA
             detail("Matchday simulation","wrench.and.screwdriver",destination:MatchdayLab())
@@ -2754,7 +2786,7 @@ struct MoreView: View {
             }.foregroundStyle(.secondary).frame(maxWidth:.infinity).padding(.vertical,16)
     }
     private func legalURL(_ page:String)->String {
-        "https://theringcorrupts.github.io/1907-live/" + (lang == "it" ? "" : "en/") + page + ".html"
+        "https://1907plus.com/" + (lang == "it" ? "" : "en/") + page + ".html"
     }
     private func appearanceName(_ value:String)->String {
         switch value {

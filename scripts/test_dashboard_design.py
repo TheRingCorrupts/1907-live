@@ -37,6 +37,10 @@ class DashboardDesignTests(unittest.TestCase):
         self.assertIn("VStack(spacing:0)",home)
         self.assertIn("}.clipShape(RoundedRectangle(cornerRadius:8))",home)
         card=app.split("struct MatchCard: View",1)[1].split("struct MatchRow:",1)[0]
+        self.assertIn("private var venueLabel:some View",card)
+        self.assertIn('Image(systemName:"mappin.and.ellipse")',card)
+        self.assertIn("retainingVenue(from:oldMatches)",app)
+        self.assertIn("cached.retainingVenues(from:bundled)",app)
         self.assertIn("ScoreboardLiveBadge(observation:live",card)
         self.assertIn("ScoreboardGoals(goals:scoringGoals",card)
         self.assertIn("onBlue:false",card)

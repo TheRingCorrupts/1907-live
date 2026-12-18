@@ -25,7 +25,7 @@ class ReleaseOrderTests(unittest.TestCase):
             initial = {"apps":[{"bundleIdentifier":"com.theringcorrupts.live1907","version":"0.4.9.5","buildVersion":"179","versions":[]}]}
             source.write_text(json.dumps(initial))
             original = source.read_bytes()
-            env = dict(os.environ, GITHUB_REPOSITORY="example/repo", TAG="test", VERSION="0.4.9.5", BUILD_VERSION="177", IPA=str(ipa), RELEASE_NOTES="fixture")
+            env = dict(os.environ, DISTRIBUTION_REPOSITORY="example/repo", TAG="test", VERSION="0.4.9.5", BUILD_VERSION="177", IPA=str(ipa), RELEASE_NOTES="fixture")
             subprocess.run([sys.executable,str(script)],cwd=root,env=env,check=True)
             self.assertEqual(source.read_bytes(),original)
             env["BUILD_VERSION"]="179"
@@ -36,6 +36,7 @@ class ReleaseOrderTests(unittest.TestCase):
             published = json.loads(source.read_text())["apps"][0]
             self.assertEqual(published["version"],"0.4.9.6")
             self.assertEqual(published["buildVersion"],"180")
+            self.assertTrue(published["downloadURL"].startswith("https://github.com/example/repo/releases/download/"))
     def test_invalid_fails_closed(self):
         for version, build in [("latest","12"),("0.5.0","unknown"),("0.5.0","-1")]:
             with self.assertRaises(ValueError):

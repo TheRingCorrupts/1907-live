@@ -318,7 +318,7 @@ final class ComoNewsStore: ObservableObject {
         }.prefix(32))
     }
     private func refreshConfiguration() async -> RemoteConfiguration? {
-        let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/news-sources.json")!
+        let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/news-sources.json")!
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode), http.url?.host == url.host,
@@ -387,7 +387,7 @@ final class ComoNewsStore: ObservableObject {
     }
     private func refreshEditorial() async {
         guard !ExternalBeta.enabled else { return }
-        guard let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-live/main/data/snapshot.json") else { return }
+        guard let url = URL(string: "https://raw.githubusercontent.com/TheRingCorrupts/1907-plus-distribution/main/data/snapshot.json") else { return }
         do {
             let (bytes,response) = try await URLSession.shared.data(for: URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:10))
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
